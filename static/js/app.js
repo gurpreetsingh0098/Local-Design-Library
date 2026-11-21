@@ -962,6 +962,43 @@
     animateProjectPin(button);
   }, true);
 
+  function filterInspectorProjectPicker() {
+    const search = document.querySelector("[data-inspector-project-search]");
+    const results = document.getElementById("inspector-project-picker-results");
+    if (!search || !results) return;
+
+    const query = search.value.trim().toLocaleLowerCase();
+    const rows = Array.from(results.querySelectorAll("[data-inspector-project-option]"));
+    let visible = 0;
+    rows.forEach((row) => {
+      const matches = !query || (row.dataset.projectName || "").includes(query);
+      row.hidden = !matches;
+      if (matches) visible++;
+    });
+
+    const noResults = results.querySelector("[data-inspector-project-picker-no-results]");
+    if (noResults) noResults.hidden = !rows.length || visible > 0;
+  }
+
+  function setInspectorProjectPickerOpen(open, options = {}) {
+    const picker = document.querySelector("[data-inspector-project-picker]");
+    const trigger = document.querySelector("[data-inspector-project-picker-toggle]");
+    const search = picker?.querySelector("[data-inspector-project-search]");
+    if (!picker || !trigger) return;
+
+    picker.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+
+    if (options.resetSearch && search) search.value = "";
+    filterInspectorProjectPicker();
+    if (options.focusSearch && search) {
+      window.requestAnimationFrame(() => {
+        if (!picker.hidden) search.focus();
+      });
+    }
+  }
+
   function openProjectEditor(trigger = null, initial = null) {
     const modal = document.getElementById("project-editor-dialog");
     const form = modal?.querySelector("[data-project-editor-form]");
@@ -973,11 +1010,13 @@
       customColor: form.elements.namedItem("custom_color"),
       imageId: form.querySelector("[data-project-editor-image-id]"),
       fromInspector: form.querySelector("[data-project-editor-from-inspector]"),
+      fromPicker: form.querySelector("[data-project-editor-from-picker]"),
     };
     const projectId = trigger?.dataset.projectId || initial?.id || "";
     const inspectorImageId = trigger?.dataset.inspectorImageId || "";
     const isEdit = Boolean(projectId);
     const fromInspector = Boolean(inspectorImageId);
+    const fromProjectPicker = Boolean(trigger?.hasAttribute("data-project-picker-create"));
     form.reset();
     fields.name.value = trigger?.dataset.projectName || initial?.name || "";
     fields.description.value = trigger?.dataset.projectDescription || initial?.description || "";
@@ -989,6 +1028,7 @@
     if ((focusCustomColor || !knownColor) && /^#[0-9a-f]{6}$/i.test(color)) fields.customColor.value = color;
     fields.imageId.value = inspectorImageId;
     fields.fromInspector.value = fromInspector ? "true" : "";
+    fields.fromPicker.value = fromProjectPicker ? "true" : "";
     form.action = isEdit ? "/projects/" + encodeURIComponent(projectId) + "/update" : "/projects";
     form.setAttribute("hx-post", form.action);
     form.setAttribute("hx-target", fromInspector ? "#project-add-feedback" : "#content-region");
@@ -1033,7 +1073,48 @@
   });
 
   document.addEventListener("click", (event) => {
+    const picker = document.querySelector("[data-inspector-project-picker]");
     const target = event.target instanceof Element ? event.target : null;
+    if (!picker || picker.hidden || !target) return;
+    if (picker.contains(target) || target.closest("[data-inspector-project-picker-toggle]")) return;
+    setInspectorProjectPickerOpen(false);
+  }, true);
+
+  document.addEventListener("input", (event) => {
+    const search = event.target instanceof HTMLInputElement
+      ? event.target.closest("[data-inspector-project-search]")
+      : null;
+    if (search) filterInspectorProjectPicker();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const picker = document.querySelector("[data-inspector-project-picker]");
+    const target = event.target instanceof Element ? event.target : null;
+    if (!picker || picker.hidden || !target || !picker.contains(target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setInspectorProjectPickerOpen(false);
+    document.querySelector("[data-inspector-project-picker-toggle]")?.focus();
+  });
+
+  document.body.addEventListener("htmx:afterSwap", (event) => {
+    if (event.detail.target?.id === "inspector-project-picker-results") {
+      filterInspectorProjectPicker();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const pickerToggle = target?.closest("[data-inspector-project-picker-toggle]");
+    if (pickerToggle) {
+      const picker = document.querySelector("[data-inspector-project-picker]");
+      setInspectorProjectPickerOpen(Boolean(picker?.hidden), {
+        focusSearch: Boolean(picker?.hidden),
+        resetSearch: Boolean(picker?.hidden),
+      });
+      return;
+    }
     const zoomControl = target?.closest("[data-inspector-zoom]");
     if (zoomControl) {
       setInspectorZoom(zoomControl.dataset.inspectorZoom);
@@ -1050,6 +1131,9 @@
     }
     const createTrigger = target?.closest("[data-open-project-create]");
     if (createTrigger) {
+      if (createTrigger.hasAttribute("data-project-picker-create")) {
+        setInspectorProjectPickerOpen(false);
+      }
       openProjectEditor(createTrigger);
       return;
     }
@@ -1228,9 +1312,19 @@
       return;
     }
     if (event.detail.successful) {
+      const fromProjectPicker = form.elements.namedItem("from_project_picker")?.value === "true";
+      const imageId = form.elements.namedItem("image_id")?.value || "";
       refreshProjectColorStylesheet();
       if (modal?.open) modal.close();
-
+      if (fromProjectPicker) {
+        window.requestAnimationFrame(() => {
+          const inspectorPanel = document.querySelector(".inspector-panel");
+          const picker = document.querySelector("[data-inspector-project-picker]");
+          if (inspectorPanel?.dataset.imageId === imageId && picker?.dataset.imageId === imageId) {
+            setInspectorProjectPickerOpen(true, { focusSearch: true, resetSearch: true });
+          }
+        });
+      }
     }
   });
 
