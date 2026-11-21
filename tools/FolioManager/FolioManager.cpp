@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <cwchar>
 #include <cstring>
+#include <functional>
 #include <cstdlib>
 #include <cwctype>
 #include <iomanip>
