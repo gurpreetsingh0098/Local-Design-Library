@@ -4,7 +4,7 @@ const NORMALIZED_FILE_NAME = "REPLACE(REPLACE(REPLACE(REPLACE(i.file_name, '-', 
 const NORMALIZED_RELATIVE_PATH = "REPLACE(REPLACE(REPLACE(REPLACE(i.relative_path, '-', ''), '*', ''), '_', ''), ' ', '')";
 
 function normalizeSearchText(value) {
-  return String(value ?? '').replace(/[\\s*_-]+/g, '');
+  return String(value ?? '').replace(/[\s*_-]+/g, '');
 }
 
 function escapeLike(value) {
