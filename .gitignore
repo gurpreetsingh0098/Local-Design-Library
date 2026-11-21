@@ -47,3 +47,10 @@ npm-debug.log*
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# ==========================================
+# Folio Manager (.NET) build output
+# ==========================================
+**/bin/
+**/obj/
+/artifacts/
