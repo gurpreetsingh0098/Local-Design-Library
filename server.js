@@ -886,7 +886,9 @@ app.get('/media/:imageId', async (req, res, next) => {
     res.set('Cache-Control', 'private, max-age=0, must-revalidate');
     res.set('Content-Type', row.mime_type || mimeTypeForExtension(row.extension));
     if (['ai', 'ait', 'svgz'].includes(String(row.extension || '').toLowerCase())) {
-      res.set('Content-Disposition', 'attachment');
+      const downloadName = encodeURIComponent(String(row.file_name || 'asset'))
+        .replace(/['()*]/g, (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase());
+      res.set('Content-Disposition', "attachment; filename*=UTF-8''" + downloadName);
     }
     res.sendFile(imageFile);
   } catch (error) {
