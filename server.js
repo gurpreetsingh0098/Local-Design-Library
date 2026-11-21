@@ -667,7 +667,7 @@ async function findImage(imageId) {
 }
 
 
-async function imageNavigation(imageId, qValue, categoryValue, sortValue, projectId = null) {
+async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null) {
   const q = cleanFilter(qValue);
   const category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
@@ -677,7 +677,7 @@ async function imageNavigation(imageId, qValue, categoryValue, sortValue, projec
     sort: sort === 'name' ? '' : sort,
     project_id: projectId || '',
   };
-  const detailUrl = (id) => queryHref('/images/' + id, params);
+  const detailUrl = (id, offset = 0) => queryHref('/images/' + id, { ...params, offset: offset || '' });
 
   if (projectId) {
     const [projectRows] = await pool.execute(
@@ -695,6 +695,33 @@ async function imageNavigation(imageId, qValue, categoryValue, sortValue, projec
         next_url: projectIndex < projectIds.length - 1 ? detailUrl(projectIds[projectIndex + 1]) : '',
       };
     }
+  }
+
+  // Most gallery opens include their page offset. Use that small page window
+  // first so normal next/previous clicks do not load every image ID.
+  const page = await pageData(q, category, offsetValue, sort);
+  const pageIndex = page.images.findIndex((item) => item.id === imageId);
+  if (pageIndex >= 0) {
+    let previous = page.images[pageIndex - 1] || null;
+    let previousOffset = page.offset;
+    let next = page.images[pageIndex + 1] || null;
+    let nextOffset = page.offset;
+
+    if (!previous && page.offset > 0) {
+      const previousPage = await pageData(page.q, page.category, page.offset - 1, page.sort);
+      previous = previousPage.images[0] || null;
+      previousOffset = previousPage.offset;
+    }
+    if (!next && page.has_more) {
+      const nextPage = await pageData(page.q, page.category, page.offset + page.images.length, page.sort);
+      next = nextPage.images[0] || null;
+      nextOffset = nextPage.offset;
+    }
+
+    return {
+      previous_url: previous ? detailUrl(previous.id, previousOffset) : '',
+      next_url: next ? detailUrl(next.id, nextOffset) : '',
+    };
   }
 
   const sources = await sourceRecords();
@@ -741,7 +768,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
     const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId);
-    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.sort, projectId));
+    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.offset, req.query.sort, projectId));
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
