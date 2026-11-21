@@ -21,13 +21,14 @@ internal sealed class FolioController : IDisposable
     private readonly ManagerSettings _settings;
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(3) };
     private Process? _launcher;
+    private int? _activePort;
     private bool _disposed;
 
     public event Action<string>? LogMessage;
 
     public FolioController(ManagerSettings settings) => _settings = settings;
 
-    public int Port => ReadPort();
+    public int Port => _activePort ?? ReadPort();
     public string BaseUrl => $"http://127.0.0.1:{Port}/";
 
     public async Task<FolioStatus> GetStatusAsync()
@@ -71,9 +72,11 @@ internal sealed class FolioController : IDisposable
         if (_launcher is { HasExited: false })
             return OperationResult.Fail("Folio's launcher is already starting. Check the tray status and logs.");
 
+        _activePort = ReadPort();
         _launcher?.Dispose();
         _launcher = null;
 
+        _activePort = ReadPort();
         var startScript = Path.Combine(_settings.ProjectRoot, "Start.bat");
         var startInfo = new ProcessStartInfo
         {
