@@ -1,0 +1,30 @@
+<div id="inspector-project-picker-results" class="inspector-project-picker-results">
+  {% if message %}
+  <p class="inspector-project-picker-message{% if error %} inspector-project-picker-message--error{% endif %}" role="{% if error %}alert{% else %}status{% endif %}">{{ message }}</p>
+  {% endif %}
+  <ul class="inspector-project-picker-list">
+    {% for project in project_choices %}
+    <li class="inspector-project-picker-row" data-inspector-project-option data-project-name="{{ project.name|lower }}">
+      <span class="inspector-project-picker-color"{% if project.color != "none" %} style="background-color: {{ project.color }}"{% endif %} aria-hidden="true"></span>
+      <span class="inspector-project-picker-name" title="{{ project.name }}">{{ project.name }}</span>
+      {% if project.already_added %}
+      <span class="inspector-project-picker-added">Added</span>
+      {% else %}
+      <form class="inspector-project-picker-add-form" action="/projects/add-image" method="post" hx-post="/projects/add-image" hx-target="#inspector-project-picker-results" hx-swap="outerHTML">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="image_id" value="{{ image_id }}">
+        <input type="hidden" name="project_id" value="{{ project.id }}">
+        <input type="hidden" name="from_inspector" value="true">
+        <input type="hidden" name="from_project_picker" value="true">
+        <button class="inspector-project-picker-add" type="submit" aria-label="Add image to {{ project.name }}" title="Add to {{ project.name }}">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        </button>
+      </form>
+      {% endif %}
+    </li>
+    {% else %}
+    <li class="inspector-project-picker-empty">No projects yet. Create your first project below.</li>
+    {% endfor %}
+  </ul>
+  <p class="inspector-project-picker-no-results" data-inspector-project-picker-no-results hidden>No matching projects.</p>
+</div>
