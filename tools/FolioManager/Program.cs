@@ -1,8 +1,7 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Security.Cryptography;
-using System.Drawing.Drawing2D;
-using System.Runtime.InteropServices;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace FolioManager;
@@ -449,6 +448,17 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 Notify("Folio is running outside Folio Manager. Stop it using its original launcher first.", ToolTipIcon.Warning);
                 return;
             }
+            else if (_controller.LauncherAlive)
+            {
+                var stop = await _controller.StopAsync();
+                if (!stop.Success)
+                {
+                    _exiting = false;
+                    _statusTimer.Start();
+                    Notify(stop.Message, ToolTipIcon.Warning);
+                    return;
+                }
+            }
         }
         finally
         {
@@ -476,30 +486,15 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private static Icon LoadFolioIcon()
     {
-        using var bitmap = new Bitmap(32, 32);
-        using (var graphics = Graphics.FromImage(bitmap))
-        using (var light = new SolidBrush(Color.FromArgb(106, 212, 248)))
-        using (var medium = new SolidBrush(Color.FromArgb(7, 155, 224)))
-        using (var dark = new SolidBrush(Color.FromArgb(6, 74, 136)))
-        {
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            graphics.Clear(Color.Transparent);
-            graphics.FillPolygon(dark, [new Point(16, 13), new Point(30, 21), new Point(16, 29), new Point(2, 21)]);
-            graphics.FillPolygon(medium, [new Point(16, 7), new Point(30, 15), new Point(16, 23), new Point(2, 15)]);
-            graphics.FillPolygon(light, [new Point(16, 1), new Point(30, 9), new Point(16, 17), new Point(2, 9)]);
-        }
+        var assembly = Assembly.GetExecutingAssembly();
+        var resourceName = assembly.GetManifestResourceNames()
+            .FirstOrDefault(name => name.EndsWith("FolioManager.ico", StringComparison.OrdinalIgnoreCase));
 
-        var handle = bitmap.GetHicon();
-        try
-        {
-            var borrowed = Icon.FromHandle(handle);
-            return (Icon)borrowed.Clone();
-        }
-        finally
-        {
-            DestroyIcon(handle);
-        }
+        if (resourceName is null)
+            return SystemIcons.Application;
+
+        using var stream = assembly.GetManifestResourceStream(resourceName);
+        return stream is null ? SystemIcons.Application : new Icon(stream);
     }
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyIcon(IntPtr handle);}
+}
