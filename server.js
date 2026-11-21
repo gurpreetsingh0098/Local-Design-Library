@@ -772,7 +772,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
-      'WHERE p.is_archived = 0 ORDER BY p.is_pinned DESC, p.sort_order, p.id',
+      'WHERE p.is_archived = 0 ORDER BY p.id DESC',
       [image.id],
     );
     image.projects = projectChoices.map((project) => ({
