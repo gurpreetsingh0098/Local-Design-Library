@@ -8,10 +8,10 @@ const nunjucks = require('nunjucks');
 const cookieSession = require('cookie-session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
-const sharp = require('sharp');
 const { pool, initializeDatabase, pathHash } = require('./database');
 const { registerProjectRoutes } = require('./projects');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
+const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 
 const BASE_DIR = __dirname;
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
@@ -321,6 +321,9 @@ async function imageView(row, q = '', category = '', offset = 0, sort = 'name', 
     size_label: formatSize(row.size_bytes),
     width: Number(row.width || 0),
     height: Number(row.height || 0),
+    mime_type: row.mime_type || mimeTypeForExtension(row.extension),
+    preview_status: row.preview_status || 'pending',
+    preview_error: row.preview_error || '',
     thumbnail_url: '/thumbnails/' + row.id,
     file_url: '/media/' + row.id,
     detail_url: queryHref('/images/' + row.id, { q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '' }),
@@ -659,7 +662,7 @@ app.post('/sources/:sourceId/remove', requireCsrf, async (req, res, next) => {
 async function findImage(imageId) {
   const [rows] = await pool.execute(
     `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
-            i.size_bytes, i.modified_ns, i.width, i.height
+            i.size_bytes, i.modified_ns, i.width, i.height, i.mime_type, i.preview_status, i.preview_error
      FROM images i JOIN sources s ON s.id = i.source_id WHERE i.id = ? AND s.visible = 1`,
     [imageId],
   );
@@ -818,32 +821,55 @@ app.get('/thumbnails/:imageId', async (req, res, next) => {
     if (!row) return res.sendStatus(404);
     const sourceFile = await safeSourceImage(row);
     await fs.mkdir(path.join(DATA_DIR, 'thumbnails'), { recursive: true });
-    const suffix = `${row.source_id}-${row.id}-${row.modified_ns}-${row.size_bytes}-1280`;
-    const thumbnail = path.join(DATA_DIR, 'thumbnails', `${suffix}.webp`);
-    try {
-      const existing = await fs.stat(thumbnail);
-      if (existing.size === 0) throw new Error('Empty cache');
-    } catch {
-      const temporary = path.join(DATA_DIR, 'thumbnails', `${suffix}-${crypto.randomUUID()}.tmp.webp`);
-      try {
-        await sharp(sourceFile, { failOn: 'none' })
-          .rotate()
-          .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 80, effort: 4 })
-          .toFile(temporary);
-        try {
-          await fs.rename(temporary, thumbnail);
-        } catch (error) {
-          const existing = await fs.stat(thumbnail).catch(() => null);
-          if (!existing?.size) throw error;
-        }
-      } catch (error) {
-        await fs.rm(temporary, { force: true }).catch(() => {});
-        console.info(`Thumbnail fallback for ${imageId}: ${error.message}`);
-        return res.redirect(`/media/${imageId}`);
-      }
+
+    // Bump this key when preview rendering changes so stale fallback files are not reused.
+    const suffix = row.source_id + '-' + row.id + '-' + row.modified_ns + '-' + row.size_bytes + '-preview-v2';
+    const thumbnail = path.join(DATA_DIR, 'thumbnails', suffix + '.webp');
+    const existing = await fs.stat(thumbnail).catch(() => null);
+    if (existing && existing.size > 0) {
+      return res.type('image/webp')
+        .set('Cache-Control', 'public, max-age=31536000, immutable')
+        .sendFile(thumbnail);
     }
-    res.type('image/webp').set('Cache-Control', 'public, max-age=31536000, immutable').sendFile(thumbnail);
+
+    if (row.preview_status === 'unsupported' || row.preview_status === 'failed') {
+      const status = row.preview_status;
+      return res.status(200).type('image/svg+xml')
+        .set('X-Folio-Preview-Status', status)
+        .set('Cache-Control', 'no-store')
+        .send(renderUnavailablePreview(row.extension, row.preview_error));
+    }
+
+    const temporary = path.join(DATA_DIR, 'thumbnails', suffix + '-' + crypto.randomUUID() + '.tmp.webp');
+    try {
+      await createThumbnail(sourceFile, temporary);
+      try {
+        await fs.rename(temporary, thumbnail);
+      } catch (error) {
+        const raced = await fs.stat(thumbnail).catch(() => null);
+        if (!raced?.size) throw error;
+        await fs.rm(temporary, { force: true }).catch(() => {});
+      }
+      await pool.execute(
+        "UPDATE images SET preview_status = 'ready', preview_error = '' WHERE id = ? AND modified_ns = ?",
+        [imageId, row.modified_ns],
+      );
+      return res.type('image/webp')
+        .set('Cache-Control', 'public, max-age=31536000, immutable')
+        .sendFile(thumbnail);
+    } catch (error) {
+      await fs.rm(temporary, { force: true }).catch(() => {});
+      const failure = previewFailureState(error, row.extension);
+      await pool.execute(
+        'UPDATE images SET preview_status = ?, preview_error = ? WHERE id = ? AND modified_ns = ?',
+        [failure.status, failure.message, imageId, row.modified_ns],
+      ).catch(() => {});
+      console.info('Preview unavailable for image ' + imageId + ': ' + (error.code || error.message));
+      return res.status(200).type('image/svg+xml')
+        .set('X-Folio-Preview-Status', failure.status)
+        .set('Cache-Control', 'no-store')
+        .send(renderUnavailablePreview(row.extension, failure.message));
+    }
   } catch (error) {
     if (['ENOENT', 'EINVAL', 'Invalid image path', 'Source unavailable', 'Image leaves source', 'Image unavailable'].includes(error.code || error.message)) return res.sendStatus(404);
     next(error);
@@ -857,7 +883,12 @@ app.get('/media/:imageId', async (req, res, next) => {
     const row = await findImage(imageId);
     if (!row) return res.sendStatus(404);
     const imageFile = await safeSourceImage(row);
-    res.set('Cache-Control', 'private, max-age=0, must-revalidate').sendFile(imageFile);
+    res.set('Cache-Control', 'private, max-age=0, must-revalidate');
+    res.set('Content-Type', row.mime_type || mimeTypeForExtension(row.extension));
+    if (['ai', 'ait', 'svgz'].includes(String(row.extension || '').toLowerCase())) {
+      res.set('Content-Disposition', 'attachment');
+    }
+    res.sendFile(imageFile);
   } catch (error) {
     if (error.code === 'ENOENT' || error.message.includes('path') || error.message.includes('Source') || error.message.includes('Image')) return res.sendStatus(404);
     next(error);
