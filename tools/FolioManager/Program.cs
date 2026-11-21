@@ -157,21 +157,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         };
 
         _launchAtSignInItem.Checked = _settings.StartWithWindows;
-        _launchAtSignInItem.CheckedChanged += (_, _) =>
-        {
-            try
-            {
-                StartupRegistration.Apply(_launchAtSignInItem.Checked, Environment.ProcessPath ?? string.Empty);
-                _settings.StartWithWindows = _launchAtSignInItem.Checked;
-                _settings.Save();
-            }
-            catch (Exception exception)
-            {
-                ManagerSettings.Log($"Could not update Windows startup setting: {exception.Message}");
-                MessageBox.Show(exception.Message, "Folio Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                _launchAtSignInItem.CheckedChanged -= (_, _) => { };
-            }
-        };
+        _launchAtSignInItem.CheckedChanged += LaunchAtSignInChanged;
 
         _controller.LogMessage += ManagerSettings.Log;
         _statusTimer = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -181,6 +167,25 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _ = RefreshStatusAsync();
         if (_settings.AutoStartFolio)
             _ = RunActionAsync(() => _controller.StartAsync(), "Folio started.", showNotification: false);
+    }
+
+    private void LaunchAtSignInChanged(object? sender, EventArgs e)
+    {
+        var requested = _launchAtSignInItem.Checked;
+        try
+        {
+            StartupRegistration.Apply(requested, Environment.ProcessPath ?? string.Empty);
+            _settings.StartWithWindows = requested;
+            _settings.Save();
+        }
+        catch (Exception exception)
+        {
+            ManagerSettings.Log($"Could not update Windows startup setting: {exception.Message}");
+            _launchAtSignInItem.CheckedChanged -= LaunchAtSignInChanged;
+            _launchAtSignInItem.Checked = !requested;
+            _launchAtSignInItem.CheckedChanged += LaunchAtSignInChanged;
+            MessageBox.Show(exception.Message, "Folio Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private async Task RunActionAsync(Func<Task<OperationResult>> action, string successMessage, bool showNotification = true)
