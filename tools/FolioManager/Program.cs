@@ -23,12 +23,36 @@ internal static class Program
 
         try
         {
+            // Refuse an in-place executable upgrade while an older tray manager is
+            // still running from the per-user install directory.
+            using (var mutexProbe = new Mutex(initiallyOwned: true, MutexName, out bool noExistingManager))
+            {
+                if (!noExistingManager)
+                {
+                    MessageBox.Show(
+                        "Folio Manager is already running. Right-click its existing tray icon, choose Exit, then run this updated installer again.",
+                        "Folio Manager is already running",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                    return;
+                }
+
+                mutexProbe.ReleaseMutex();
+            }
+
             if (!EnsureInstalled())
                 return;
 
             using var mutex = new Mutex(initiallyOwned: true, MutexName, out bool createdNew);
             if (!createdNew)
+            {
+                MessageBox.Show(
+                    "Another Folio Manager instance started during installation. Close it and launch Folio Manager again.",
+                    "Folio Manager is already running",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 return;
+            }
 
             var settings = ManagerSettings.Load();
             if (!ProjectFolder.IsValid(settings.ProjectRoot))
@@ -72,8 +96,37 @@ internal static class Program
                 StringComparison.OrdinalIgnoreCase))
             return true;
 
-        if (!File.Exists(InstalledExecutable))
-            File.Copy(currentExecutable, InstalledExecutable, overwrite: false);
+        // The EXE may already be installed from an older release. Compare the
+        // actual binaries so launching a new download upgrades the per-user copy.
+        if (!File.Exists(InstalledExecutable) || !FilesAreIdentical(currentExecutable, InstalledExecutable))
+        {
+            var stagedExecutable = InstalledExecutable + ".new";
+            try
+            {
+                File.Copy(currentExecutable, stagedExecutable, overwrite: true);
+                File.Move(stagedExecutable, InstalledExecutable, overwrite: true);
+                ManagerSettings.Log("Installed or upgraded Folio Manager from the newly launched executable.");
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException(
+                    "Windows could not replace the installed Folio Manager. Make sure the previous Folio Manager is fully exited from the system tray, then run this updated EXE again.",
+                    exception);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(stagedExecutable))
+                        File.Delete(stagedExecutable);
+                }
+                catch { }
+            }
+        }
+        else
+        {
+            ManagerSettings.Log("The per-user Folio Manager installation is already current.");
+        }
 
         Process.Start(new ProcessStartInfo
         {
@@ -83,6 +136,18 @@ internal static class Program
         });
 
         return false;
+    }
+
+    private static bool FilesAreIdentical(string firstPath, string secondPath)
+    {
+        using var first = File.OpenRead(firstPath);
+        using var second = File.OpenRead(secondPath);
+        if (first.Length != second.Length)
+            return false;
+
+        var firstHash = SHA256.HashData(first);
+        var secondHash = SHA256.HashData(second);
+        return CryptographicOperations.FixedTimeEquals(firstHash, secondHash);
     }
 }
 
