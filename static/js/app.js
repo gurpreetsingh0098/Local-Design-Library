@@ -523,9 +523,13 @@
     });
   }
 
-  function syncFiltersFromLocation() {
+  function syncFiltersFromLocation({ preserveSearchInput = false } = {}) {
     const current = new URL(location.href);
-    if (searchInput) searchInput.value = current.searchParams.get("q") || "";
+    // Live-search responses only replace the gallery. While the search box is
+    // focused, keep its newer draft instead of rewinding it to a URL that may
+    // belong to an earlier in-flight request.
+    const keepSearchDraft = preserveSearchInput && searchInput && document.activeElement === searchInput;
+    if (searchInput && !keepSearchDraft) searchInput.value = current.searchParams.get("q") || "";
     if (categoryInput) categoryInput.value = current.searchParams.get("category") || "";
     const requestedSort = current.searchParams.get("sort") || "name";
     const sort = ["name", "name_desc", "changed", "size"].includes(requestedSort) ? requestedSort : "name";
@@ -1576,7 +1580,7 @@
       window.setTimeout(() => {
         syncSettingsNavigation();
         if (target.id === "content-region") {
-          syncFiltersFromLocation();
+          syncFiltersFromLocation({ preserveSearchInput: true });
           shell.dataset.sidebarOpen = "false";
           updateSidebarLabel();
           scheduleGalleryRefresh();
