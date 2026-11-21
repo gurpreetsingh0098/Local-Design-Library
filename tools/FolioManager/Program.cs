@@ -105,7 +105,11 @@ internal static class Program
             {
                 File.Copy(currentExecutable, stagedExecutable, overwrite: true);
                 File.Move(stagedExecutable, InstalledExecutable, overwrite: true);
-                ManagerSettings.Log("Installed or upgraded Folio Manager from the newly launched executable.");
+
+                if (!File.Exists(InstalledExecutable) || !FilesAreIdentical(currentExecutable, InstalledExecutable))
+                    throw new IOException("The installed executable did not match the downloaded executable after replacement.");
+
+                ManagerSettings.Log($"Installed or upgraded Folio Manager: {InstalledExecutable}");
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -125,7 +129,7 @@ internal static class Program
         }
         else
         {
-            ManagerSettings.Log("The per-user Folio Manager installation is already current.");
+            ManagerSettings.Log($"The per-user Folio Manager installation is already current: {InstalledExecutable}");
         }
 
         Process.Start(new ProcessStartInfo
