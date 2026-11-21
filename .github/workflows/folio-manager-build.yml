@@ -58,16 +58,16 @@ jobs:
             throw "Visual Studio developer shell setup failed with exit code $LASTEXITCODE."
           }
 
-          $rc = (Get-Command rc.exe -ErrorAction Stop).Source
-          $cl = (Get-Command cl.exe -ErrorAction Stop).Source
+          Get-Command rc.exe -ErrorAction Stop | Out-Null
+          Get-Command cl.exe -ErrorAction Stop | Out-Null
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
 
-          & $rc /nologo /fo artifacts/FolioManager.res tools/FolioManager/FolioManager.rc
+          & rc.exe /nologo /fo artifacts/FolioManager.res tools/FolioManager/FolioManager.rc
           if ($LASTEXITCODE -ne 0) {
             throw "Windows resource compilation failed with exit code $LASTEXITCODE."
           }
 
-          & $cl /nologo /std:c++20 /O1 /Os /MT /EHsc /W4 /Foartifacts/ /Feartifacts/FolioManager.exe tools/FolioManager/FolioManager.cpp artifacts/FolioManager.res /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF /INCREMENTAL:NO
+          & cl.exe /nologo /std:c++20 /O1 /Os /MT /EHsc /W4 /Foartifacts/ /Feartifacts/FolioManager.exe tools/FolioManager/FolioManager.cpp artifacts/FolioManager.res /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF /INCREMENTAL:NO
           if ($LASTEXITCODE -ne 0) {
             throw "Native Folio Manager compilation failed with exit code $LASTEXITCODE."
           }
