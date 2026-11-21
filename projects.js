@@ -376,7 +376,10 @@ function registerProjectRoutes(app, deps) {
     try {
       if (!projectId || !imageId) {
         const message = 'Choose a project and an available library image.';
-        if (fromProjectPicker && imageId) return renderInspectorPickerSwap(res, req, imageId, message, true);
+        if (fromProjectPicker) {
+          if (!imageId) return res.sendStatus(400);
+          return renderInspectorPickerSwap(res, req, imageId, message, true);
+        }
         if (fromInspector) return renderInspectorResult(res, req, null, message, true);
         return res.sendStatus(400);
       }
