@@ -47,6 +47,25 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           --output artifacts/FolioManager
 
+      - name: Verify source icon and embedded executable icon
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $sourceIconPath = Resolve-Path "tools/FolioManager/Assets/FolioManager.ico"
+          $sourceIcon = [System.Drawing.Icon]::new($sourceIconPath.Path)
+          if ($sourceIcon.Width -lt 16 -or $sourceIcon.Height -lt 16) {
+            throw "Folio Manager source icon is not a valid Windows icon."
+          }
+          $sourceIcon.Dispose()
+
+          $exePath = (Resolve-Path "artifacts/FolioManager/FolioManager.exe").Path
+          $exeIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath)
+          if ($null -eq $exeIcon) {
+            throw "FolioManager.exe does not contain an associated Windows application icon."
+          }
+          Write-Host "Verified executable icon: $($exeIcon.Width)x$($exeIcon.Height)"
+          $exeIcon.Dispose()
+
       - name: Upload Folio Manager executable
         uses: actions/upload-artifact@v7
         with:
