@@ -57,6 +57,7 @@
                 <input type="search" data-inspector-project-search aria-label="Search projects" placeholder="Search projects..." autocomplete="off">
               </div>
               {% set project_choices = image.projects %}
+              {% set image_id = image.id %}
               {% include "inspector-project-picker-results.html" %}
               <button class="inspector-project-picker-create" type="button" data-open-project-create data-project-picker-create data-inspector-image-id="{{ image.id }}">
                 <span class="material-symbols-outlined" aria-hidden="true">create_new_folder</span><span>Create new project</span>

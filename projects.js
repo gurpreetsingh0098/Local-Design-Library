@@ -246,11 +246,12 @@ function registerProjectRoutes(app, deps) {
       csrf_token: csrfToken(req),
       message: options.message || '',
       error: Boolean(options.error),
+      message_kind: options.messageKind || '',
     });
   }
 
-  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false) {
-    let result = await inspectorProjectPickerMarkup(req, imageId, { message, error });
+  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, messageKind = '') {
+    let result = await inspectorProjectPickerMarkup(req, imageId, { message, error, messageKind });
     if (refreshSidebar) result += renderSidebarList(await projectCards(), req, true);
     return res.set('Vary', 'HX-Request').send(result);
   }
@@ -582,7 +583,10 @@ function registerProjectRoutes(app, deps) {
         const message = result.affectedRows
           ? 'Removed from ' + project.name + '.'
           : 'This image is not in ' + project.name + '.';
-        return renderInspectorPickerSwap(res, req, imageId, message, false, Boolean(result.affectedRows));
+        return renderInspectorPickerSwap(
+          res, req, imageId, message, false, Boolean(result.affectedRows),
+          result.affectedRows ? 'removed' : '',
+        );
       }
 
       const [result] = await pool.execute(
