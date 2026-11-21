@@ -60,7 +60,7 @@ Manager settings and its random local-control token are stored under `%LOCALAPPD
 
 ### Update and recovery behavior
 
-Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, installs locked dependencies when the package manifests change, runs `npm run check`, and confirms that `static/ui/` remains synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
+Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, installs locked dependencies when the package manifests change or the local dependency folder is missing, runs `npm run check`, and confirms that `static/ui/` remains synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
 
 Stopping or exiting Folio Manager stops the website process only; MariaDB remains running. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
 
