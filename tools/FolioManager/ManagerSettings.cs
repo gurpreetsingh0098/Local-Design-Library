@@ -9,6 +9,7 @@ internal sealed class ManagerSettings
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "FolioManager");
     private static readonly string SettingsFile = Path.Combine(SettingsDirectory, "settings.json");
+    private static readonly object LogLock = new();
     public static string LogPath => Path.Combine(SettingsDirectory, "logs", "manager.log");
 
     public string ProjectRoot { get; set; } = "";
@@ -45,23 +46,26 @@ internal sealed class ManagerSettings
 
     public static void Log(string message)
     {
-        try
+        lock (LogLock)
         {
-            var directory = Path.GetDirectoryName(LogPath)!;
-            Directory.CreateDirectory(directory);
-            if (File.Exists(LogPath) && new FileInfo(LogPath).Length > 2 * 1024 * 1024)
+            try
             {
-                var previous = LogPath + ".1";
-                if (File.Exists(previous))
-                    File.Delete(previous);
-                File.Move(LogPath, previous);
-            }
+                var directory = Path.GetDirectoryName(LogPath)!;
+                Directory.CreateDirectory(directory);
+                if (File.Exists(LogPath) && new FileInfo(LogPath).Length > 2 * 1024 * 1024)
+                {
+                    var previous = LogPath + ".1";
+                    if (File.Exists(previous))
+                        File.Delete(previous);
+                    File.Move(LogPath, previous);
+                }
 
-            File.AppendAllText(LogPath, $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}] {message}{Environment.NewLine}");
-        }
-        catch
-        {
-            // Logging must never prevent the tray manager from operating.
+                File.AppendAllText(LogPath, $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}] {message}{Environment.NewLine}");
+            }
+            catch
+            {
+                // Logging must never prevent the tray manager from operating.
+            }
         }
     }
 }
