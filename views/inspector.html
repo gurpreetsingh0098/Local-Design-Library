@@ -75,7 +75,15 @@
         </div>
         <div id="project-add-feedback" class="project-add-feedback" aria-live="polite"></div>
       </section>
-      <a class="open-original" data-slot="button" data-variant="outline" href="{{ image.file_url }}" target="_blank" rel="noreferrer"><span>Open original image in new tab</span><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+      <div class="inspector-file-actions">
+        <a class="open-original" data-slot="button" data-variant="outline" href="{{ image.file_url }}" target="_blank" rel="noreferrer"><span>Open original image in new tab</span><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+        {% if image.can_open_location %}
+        <button class="open-original open-location" type="button" data-open-file-location data-action-url="/images/{{ image.id }}/open-location" data-csrf-token="{{ csrf_token }}">
+          <span data-open-location-label>Open file location</span><span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
+        </button>
+        <p class="open-location-status" data-open-location-status role="status" aria-live="polite"></p>
+        {% endif %}
+      </div>
     </aside>
   </div>
 </section>
