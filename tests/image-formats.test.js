@@ -33,3 +33,15 @@ test('known decoder failures are recorded without changing file discovery', () =
   assert.equal(state.status, 'failed');
   assert.match(state.message, /could not generate/i);
 });
+
+test('allows local SVG fragments and embedded raster data only', () => {
+  const safe = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g"/></defs><rect fill="url(#g)"/><image href="data:image/png;base64,AAAA"/></svg>');
+  assert.doesNotThrow(() => require('../image-formats').assertSafeSvg(safe));
+});
+
+test('rejects active SVG content and external resource references', () => {
+  const { assertSafeSvg } = require('../image-formats');
+  assert.throws(() => assertSafeSvg(Buffer.from('<svg><script>alert(1)</script></svg>')), /active/i);
+  assert.throws(() => assertSafeSvg(Buffer.from('<svg><image href="https://example.com/image.png"/></svg>')), /external/i);
+  assert.throws(() => assertSafeSvg(Buffer.from('<!DOCTYPE svg [<!ENTITY x "y">]><svg/>')), /active/i);
+});
