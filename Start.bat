@@ -5,7 +5,7 @@ cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
   echo Node.js was not found. Install Node.js 24.15 or newer, then run Start.bat again.
-  pause
+  if not defined FOLIO_MANAGER pause
   exit /b 1
 )
 
@@ -33,13 +33,14 @@ node server.js
 if %errorlevel%==75 goto run_server
 if errorlevel 1 (
   echo Local Design Library stopped. Check the database settings and server log above.
-  pause
+  if not defined FOLIO_MANAGER pause
+  exit /b 1
 )
 exit /b 0
 
 :ui_build_failed
 echo Folio could not build its interface. Check that the Node packages installed correctly.
-pause
+if not defined FOLIO_MANAGER pause
 exit /b 1
 
 :database_failed
