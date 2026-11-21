@@ -174,7 +174,7 @@ internal sealed class GitUpdater
             RedirectStandardError = true,
         };
 
-        info.Arguments = $"/d /s /c \\"\\\"{npm}\\\" {string.Join(" ", arguments)}\\"";
+        info.Arguments = "/d /s /c \"\"" + npm + "\" " + string.Join(" ", arguments) + "\"";
         return await RunProcessAsync(info, timeout);
     }
 
