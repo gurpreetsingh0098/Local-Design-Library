@@ -39,7 +39,8 @@ function normalizeExtension(extension) {
 }
 
 function getFormatInfo(extension) {
-  return FORMAT_REGISTRY[normalizeExtension(extension)] || null;
+  const key = normalizeExtension(extension);
+  return Object.hasOwn(FORMAT_REGISTRY, key) ? FORMAT_REGISTRY[key] : null;
 }
 
 function isDiscoverableExtension(extension) {
@@ -295,4 +296,5 @@ module.exports = {
   createThumbnail,
   previewFailureState,
   renderUnavailablePreview,
+  assertSafeSvg,
 };
