@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify application and generated UI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run project checks and build the UI
+        run: npm run check
+
+      - name: Verify generated UI is committed
+        shell: bash
+        run: |
+          if [[ -n "$(git status --porcelain -- static/ui)" ]]; then
+            echo "::error::Generated UI is out of date. Wait for the Sync generated UI workflow or regenerate it with npm run build:ui and commit static/ui/."
+            git status --short -- static/ui
+            exit 1
+          fi
+          echo "Generated UI is synchronized with ui/src/."
