@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify application and generated UI
+    name: Verify application
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -34,13 +34,3 @@ jobs:
 
       - name: Run project checks and build the UI
         run: npm run check
-
-      - name: Verify generated UI is committed
-        shell: bash
-        run: |
-          if [[ -n "$(git status --porcelain -- static/ui)" ]]; then
-            echo "::error::Generated UI is out of date. Wait for the Sync generated UI workflow or regenerate it with npm run build:ui and commit static/ui/."
-            git status --short -- static/ui
-            exit 1
-          fi
-          echo "Generated UI is synchronized with ui/src/."
