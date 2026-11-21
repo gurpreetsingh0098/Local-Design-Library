@@ -12,6 +12,7 @@ const { pool, initializeDatabase, pathHash } = require('./database');
 const { registerProjectRoutes } = require('./projects');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
+const { buildImageSearch } = require('./search');
 
 const BASE_DIR = __dirname;
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
@@ -82,10 +83,6 @@ function cleanFilter(value) {
 
 function cleanSort(value) {
   return typeof value === "string" && Object.hasOwn(SORT_ORDERS, value) ? value : "name";
-}
-
-function escapeLike(value) {
-  return value.replaceAll('!', '!!').replaceAll('%', '!%').replaceAll('_', '!_');
 }
 
 function formatSize(size) {
@@ -375,11 +372,10 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     const conditions = [`i.source_id IN (${marks})`];
     const values = [...ids];
     if (category) { conditions.push("i.category = ?"); values.push(category); }
-    if (q) {
-      const pattern = `%${escapeLike(q)}%`;
-      const quote = String.fromCharCode(39);
-      conditions.push(`(i.file_name LIKE ? ESCAPE ${quote}!${quote} OR i.relative_path LIKE ? ESCAPE ${quote}!${quote})`);
-      values.push(pattern, pattern);
+    const imageSearch = q ? buildImageSearch(q) : null;
+    if (imageSearch) {
+      conditions.push(imageSearch.condition);
+      values.push(...imageSearch.whereValues);
     }
     const fromWhere = `FROM images i JOIN sources s ON s.id = i.source_id WHERE ${conditions.join(" AND ")}`;
     const [countRows] = await pool.execute(`SELECT COUNT(*) AS count ${fromWhere}`, values);
@@ -388,9 +384,9 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     const [rows] = await pool.execute(
       `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
               i.size_bytes, i.modified_ns, i.width, i.height
-       ${fromWhere} ORDER BY ${SORT_ORDERS[sort]}
+       ${fromWhere} ${imageSearch ? `ORDER BY ${imageSearch.orderBy}, ${SORT_ORDERS[sort]}` : `ORDER BY ${SORT_ORDERS[sort]}`}
        LIMIT ? OFFSET ?`,
-      [...values, PAGE_SIZE + 1, offset],
+      [...values, ...(imageSearch?.orderValues || []), PAGE_SIZE + 1, offset],
     );
     hasMore = rows.length > PAGE_SIZE;
     images = await Promise.all(rows.slice(0, PAGE_SIZE).map((row) => imageView(row, q, category, offset, sort)));
