@@ -1104,37 +1104,56 @@
     }
   });
 
-  // Project membership forms use the delegated handler below rather than HTMX.
-  // This keeps add/remove behavior consistent on the first inspector open and
-  // after HTMX replaces the inspector or picker markup.
-  document.addEventListener("submit", async (event) => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.matches("[data-inspector-project-picker-action-form]")) return;
-
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (form.dataset.pending === "true") return;
-
-    const picker = form.closest("[data-inspector-project-picker]");
+  function showInspectorProjectPickerMessage(picker, text) {
     const results = picker?.querySelector("#inspector-project-picker-results");
-    const button = form.querySelector('button[type="submit"]');
-    const imageId = form.elements.namedItem("image_id")?.value || "";
-    const projectId = form.closest("[data-inspector-project-option]")?.dataset.projectId || "";
-    if (!picker || !results || !button || !imageId || picker.dataset.imageId !== imageId) return;
+    if (!results) return;
+    let message = results.querySelector(".inspector-project-picker-message");
+    if (!message) {
+      message = document.createElement("p");
+      message.className = "inspector-project-picker-message";
+      results.prepend(message);
+    }
+    message.classList.add("inspector-project-picker-message--error");
+    message.setAttribute("role", "alert");
+    message.textContent = text;
+  }
 
-    form.dataset.pending = "true";
+  async function updateInspectorProjectMembership(button) {
+    const picker = button.closest("[data-inspector-project-picker]");
+    const imageId = button.dataset.imageId || "";
+    const projectId = button.dataset.projectId || "";
+    const action = button.dataset.projectAction || "";
+    const actionUrl = button.dataset.actionUrl || "";
+    const csrfToken = button.dataset.csrfToken || "";
+
+    if (!picker || !imageId || !projectId || !actionUrl || !csrfToken ||
+        picker.dataset.imageId !== imageId || !["add", "remove"].includes(action)) {
+      showInspectorProjectPickerMessage(picker, "This project action is missing information. Close and reopen the image viewer, then try again.");
+      return;
+    }
+    if (button.disabled) return;
+
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
 
+    const body = new URLSearchParams({
+      _csrf: csrfToken,
+      image_id: imageId,
+      from_inspector: "true",
+      from_project_picker: "true",
+    });
+    if (action === "add") body.set("project_id", projectId);
+
     try {
-      const response = await fetch(form.action, {
+      const response = await fetch(actionUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
           "HX-Request": "true",
           "HX-Current-URL": window.location.href,
+          "Accept": "text/html",
         },
-        body: new URLSearchParams(new FormData(form)).toString(),
+        body: body.toString(),
         credentials: "same-origin",
       });
       const responseText = await response.text();
@@ -1149,15 +1168,14 @@
       const incomingResults = responseTemplate.content.querySelector("#inspector-project-picker-results");
       if (!incomingResults) throw new Error("The server did not return the updated project list.");
 
-      // Ignore a late response if the viewer has moved to a different image.
+      // Never apply a response to a different image if the user navigated while
+      // the request was in flight.
       const activePicker = document.querySelector("[data-inspector-project-picker]");
       const activeResults = activePicker?.querySelector("#inspector-project-picker-results");
       if (!activePicker || activePicker.dataset.imageId !== imageId || !activeResults) return;
 
       activeResults.replaceWith(incomingResults);
 
-      // Picker mutations return the sidebar as an HTMX out-of-band fragment.
-      // Apply it here because this request deliberately bypasses HTMX.
       const incomingSidebar = responseTemplate.content.querySelector("#project-sidebar-list");
       const currentSidebar = document.getElementById("project-sidebar-list");
       if (incomingSidebar && currentSidebar) {
@@ -1172,25 +1190,32 @@
 
       const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
         .find((row) => row.dataset.projectId === projectId);
-      updatedRow?.querySelector("button[type='submit']")?.focus({ preventScroll: true });
+      updatedRow?.querySelector("[data-inspector-project-picker-action]")?.focus({ preventScroll: true });
     } catch (error) {
-      const currentResults = document.getElementById("inspector-project-picker-results");
-      if (currentResults && picker.isConnected && picker.dataset.imageId === imageId) {
-        let message = currentResults.querySelector(".inspector-project-picker-message");
-        if (!message) {
-          message = document.createElement("p");
-          message.className = "inspector-project-picker-message inspector-project-picker-message--error";
-          currentResults.prepend(message);
-        }
-        message.classList.add("inspector-project-picker-message--error");
-        message.setAttribute("role", "alert");
-        message.textContent = error instanceof Error ? error.message : "The project could not be updated. Please try again.";
+      if (picker.isConnected && picker.dataset.imageId === imageId) {
+        showInspectorProjectPickerMessage(
+          picker,
+          error instanceof Error ? error.message : "The project could not be updated. Please try again.",
+        );
       }
     } finally {
-      delete form.dataset.pending;
-      button.disabled = false;
-      button.removeAttribute("aria-busy");
+      if (button.isConnected) {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      }
     }
+  }
+
+  // Use click delegation rather than form submission. These buttons live inside
+  // a dialog whose contents are replaced by HTMX; direct click handling avoids
+  // nested-form parsing and submit-event interception entirely.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const actionButton = target?.closest("[data-inspector-project-picker-action]");
+    if (!actionButton) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void updateInspectorProjectMembership(actionButton);
   }, true);
 
   document.addEventListener("click", (event) => {

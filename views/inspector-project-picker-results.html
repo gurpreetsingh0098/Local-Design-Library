@@ -12,20 +12,18 @@
       {% else %}
       {% set action_url = '/projects/add-image' %}
       {% endif %}
-      <form class="inspector-project-picker-action-form" data-inspector-project-picker-action-form action="{{ action_url }}" method="post">
-        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-        <input type="hidden" name="image_id" value="{{ image_id }}">
-        <input type="hidden" name="from_inspector" value="true">
-        <input type="hidden" name="from_project_picker" value="true">
-        {% if not project.already_added %}
-        <input type="hidden" name="project_id" value="{{ project.id }}">
-        {% endif %}
-        <button class="inspector-project-picker-action{% if project.already_added %} inspector-project-picker-action--remove{% else %} inspector-project-picker-action--add{% endif %}" type="submit"
-          aria-label="{% if project.already_added %}Remove image from {{ project.name }}{% else %}Add image to {{ project.name }}{% endif %}"
-          title="{% if project.already_added %}Remove from {{ project.name }}{% else %}Add to {{ project.name }}{% endif %}">
-          <span class="material-symbols-outlined" aria-hidden="true">{% if project.already_added %}remove{% else %}add{% endif %}</span>
-        </button>
-      </form>
+      <button class="inspector-project-picker-action{% if project.already_added %} inspector-project-picker-action--remove{% else %} inspector-project-picker-action--add{% endif %}"
+        type="button"
+        data-inspector-project-picker-action
+        data-project-action="{% if project.already_added %}remove{% else %}add{% endif %}"
+        data-action-url="{{ action_url }}"
+        data-project-id="{{ project.id }}"
+        data-image-id="{{ image_id }}"
+        data-csrf-token="{{ csrf_token }}"
+        aria-label="{% if project.already_added %}Remove image from {{ project.name }}{% else %}Add image to {{ project.name }}{% endif %}"
+        title="{% if project.already_added %}Remove from {{ project.name }}{% else %}Add to {{ project.name }}{% endif %}">
+        <span class="material-symbols-outlined" aria-hidden="true">{% if project.already_added %}remove{% else %}add{% endif %}</span>
+      </button>
     </li>
     {% else %}
     <li class="inspector-project-picker-empty">No projects yet. Create your first project below.</li>
