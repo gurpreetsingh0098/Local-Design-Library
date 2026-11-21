@@ -1135,7 +1135,7 @@
 
   function inspectorProjectContextId(urlValue) {
     const url = new URL(urlValue, window.location.origin);
-    const projectPageMatch = url.pathname.match(/^\\/projects\\/([0-9]+)\\/?$/);
+    const projectPageMatch = url.pathname.match(/^\/projects\/([0-9]+)\/?$/);
     if (projectPageMatch) return projectPageMatch[1];
     return url.pathname.startsWith("/images/") ? url.searchParams.get("project_id") || "" : "";
   }
