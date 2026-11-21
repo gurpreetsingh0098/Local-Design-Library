@@ -1195,9 +1195,10 @@
       // the request was in flight.
       const activePicker = document.querySelector("[data-inspector-project-picker]");
       const activeResults = activePicker?.querySelector("#inspector-project-picker-results");
-      if (!activePicker || activePicker.dataset.imageId !== imageId || !activeResults) return;
-
-      activeResults.replaceWith(incomingResults);
+      const updateCurrentPicker = Boolean(
+        activePicker && activePicker.dataset.imageId === imageId && activeResults,
+      );
+      if (updateCurrentPicker) activeResults.replaceWith(incomingResults);
 
       const incomingSidebar = responseTemplate.content.querySelector("#project-sidebar-list");
       const currentSidebar = document.getElementById("project-sidebar-list");
@@ -1228,11 +1229,13 @@
         }
       }
 
-      filterInspectorProjectPicker();
+      if (updateCurrentPicker) {
+        filterInspectorProjectPicker();
 
-      const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
-        .find((row) => row.dataset.projectId === projectId);
-      updatedRow?.querySelector("[data-inspector-project-picker-action]")?.focus({ preventScroll: true });
+        const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
+          .find((row) => row.dataset.projectId === projectId);
+        updatedRow?.querySelector("[data-inspector-project-picker-action]")?.focus({ preventScroll: true });
+      }
     } catch (error) {
       if (picker.isConnected && picker.dataset.imageId === imageId) {
         showInspectorProjectPickerMessage(
