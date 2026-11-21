@@ -962,13 +962,6 @@
     animateProjectPin(button);
   }, true);
 
-  function initializeInspectorProjectPicker(root = document) {
-    const results = root.matches?.("#inspector-project-picker-results")
-      ? root
-      : root.querySelector?.("#inspector-project-picker-results");
-    if (results) window.htmx?.process(results);
-  }
-
   function filterInspectorProjectPicker() {
     const search = document.querySelector("[data-inspector-project-search]");
     const results = document.getElementById("inspector-project-picker-results");
@@ -1107,14 +1100,98 @@
 
   document.body.addEventListener("htmx:afterSwap", (event) => {
     if (event.detail.target?.id === "inspector-project-picker-results") {
-      initializeInspectorProjectPicker(event.detail.target);
       filterInspectorProjectPicker();
     }
   });
 
-  // The inspector is injected into a dialog by HTMX. Process its picker forms
-  // explicitly as well as relying on HTMX's automatic processing of swapped nodes.
-  initializeInspectorProjectPicker(document.getElementById("inspector-content") || document);
+  // Project membership forms use the delegated handler below rather than HTMX.
+  // This keeps add/remove behavior consistent on the first inspector open and
+  // after HTMX replaces the inspector or picker markup.
+  document.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches("[data-inspector-project-picker-action-form]")) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (form.dataset.pending === "true") return;
+
+    const picker = form.closest("[data-inspector-project-picker]");
+    const results = picker?.querySelector("#inspector-project-picker-results");
+    const button = form.querySelector('button[type="submit"]');
+    const imageId = form.elements.namedItem("image_id")?.value || "";
+    const projectId = form.closest("[data-inspector-project-option]")?.dataset.projectId || "";
+    if (!picker || !results || !button || !imageId || picker.dataset.imageId !== imageId) return;
+
+    form.dataset.pending = "true";
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "HX-Request": "true",
+          "HX-Current-URL": window.location.href,
+        },
+        body: new URLSearchParams(new FormData(form)).toString(),
+        credentials: "same-origin",
+      });
+      const responseText = await response.text();
+      if (!response.ok) {
+        const errorDocument = new DOMParser().parseFromString(responseText, "text/html");
+        const message = errorDocument.body.textContent.trim().slice(0, 240);
+        throw new Error(message || "The project could not be updated. Please try again.");
+      }
+
+      const responseTemplate = document.createElement("template");
+      responseTemplate.innerHTML = responseText;
+      const incomingResults = responseTemplate.content.querySelector("#inspector-project-picker-results");
+      if (!incomingResults) throw new Error("The server did not return the updated project list.");
+
+      // Ignore a late response if the viewer has moved to a different image.
+      const activePicker = document.querySelector("[data-inspector-project-picker]");
+      const activeResults = activePicker?.querySelector("#inspector-project-picker-results");
+      if (!activePicker || activePicker.dataset.imageId !== imageId || !activeResults) return;
+
+      activeResults.replaceWith(incomingResults);
+
+      // Picker mutations return the sidebar as an HTMX out-of-band fragment.
+      // Apply it here because this request deliberately bypasses HTMX.
+      const incomingSidebar = responseTemplate.content.querySelector("#project-sidebar-list");
+      const currentSidebar = document.getElementById("project-sidebar-list");
+      if (incomingSidebar && currentSidebar) {
+        incomingSidebar.removeAttribute("hx-swap-oob");
+        currentSidebar.replaceWith(incomingSidebar);
+        window.htmx?.process(incomingSidebar);
+        syncProjectsNavigation();
+        refreshProjectColorStylesheet();
+      }
+
+      filterInspectorProjectPicker();
+
+      const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
+        .find((row) => row.dataset.projectId === projectId);
+      updatedRow?.querySelector("button[type='submit']")?.focus({ preventScroll: true });
+    } catch (error) {
+      const currentResults = document.getElementById("inspector-project-picker-results");
+      if (currentResults && picker.isConnected && picker.dataset.imageId === imageId) {
+        let message = currentResults.querySelector(".inspector-project-picker-message");
+        if (!message) {
+          message = document.createElement("p");
+          message.className = "inspector-project-picker-message inspector-project-picker-message--error";
+          currentResults.prepend(message);
+        }
+        message.classList.add("inspector-project-picker-message--error");
+        message.setAttribute("role", "alert");
+        message.textContent = error instanceof Error ? error.message : "The project could not be updated. Please try again.";
+      }
+    } finally {
+      delete form.dataset.pending;
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
+  }, true);
 
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -1374,7 +1451,6 @@
   document.body.addEventListener("htmx:afterSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "inspector-content") {
-      initializeInspectorProjectPicker(target);
       if (pendingInspectorNavigationUrl) {
         // Replace the current viewer entry rather than pushing another entry:
         // closing the viewer must always return directly to the gallery.
