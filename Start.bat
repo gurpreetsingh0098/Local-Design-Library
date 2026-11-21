@@ -20,9 +20,13 @@ call npm install --include=dev
 if errorlevel 1 goto setup_failed
 :packages_ready
 
+if defined FOLIO_MANAGER (
+  if exist "static\ui\app.js" if exist "static\ui\app.css" goto ui_ready
+)
 echo Building the Folio interface...
 call npm run build:ui
 if errorlevel 1 goto ui_build_failed
+:ui_ready
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Start-MariaDB.ps1"
 if errorlevel 1 goto database_failed
@@ -45,10 +49,10 @@ exit /b 1
 
 :database_failed
 echo Local MariaDB could not start. Check its installation and the data\mariadb.log file.
-pause
+if not defined FOLIO_MANAGER pause
 exit /b 1
 
 :setup_failed
 echo Local Design Library could not finish its first-time setup.
-pause
+if not defined FOLIO_MANAGER pause
 exit /b 1
