@@ -49,8 +49,13 @@ Desktop.ini
 .DS_Store
 
 # ==========================================
-# Folio Manager (.NET) build output
+# Folio Manager native and temporary build output
 # ==========================================
 **/bin/
 **/obj/
 /artifacts/
+
+# Native Windows compiler intermediates
+*.obj
+*.res
+*.pdb
