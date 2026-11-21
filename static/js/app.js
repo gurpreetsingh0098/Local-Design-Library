@@ -685,10 +685,14 @@
   function enableInspectorZoom(root) {
     const image = root?.querySelector("[data-inspector-image]");
     const button = root?.querySelector('[data-inspector-zoom="in"]');
+    const slider = root?.querySelector("[data-inspector-zoom-slider]");
     if (!image || !button) return;
     enableInspectorPan(root);
     enableInspectorNavigation(root);
-    const enable = () => { button.disabled = !image.naturalWidth; };
+    const enable = () => {
+      button.disabled = !image.naturalWidth;
+      if (slider) slider.disabled = !image.naturalWidth;
+    };
     if (image.complete) enable();
     else image.addEventListener("load", enable, { once: true });
   }
@@ -736,7 +740,10 @@
     if (!viewport || !image?.naturalWidth) return;
 
     const current = Number(viewport.dataset.zoom) || 1;
-    const next = action === "reset" ? 1 : Math.min(4, Math.max(1, Math.round((current + (action === "in" ? 0.25 : -0.25)) * 100) / 100));
+    const requested = typeof action === "number"
+      ? action
+      : action === "reset" ? 1 : current + (action === "in" ? 0.25 : -0.25);
+    const next = Math.min(4, Math.max(1, Math.round(requested * 4) / 4));
     const computedStyle = window.getComputedStyle(viewport);
     const widthSpace = Math.max(1, viewport.clientWidth - parseFloat(computedStyle.paddingLeft) - parseFloat(computedStyle.paddingRight));
     const heightSpace = Math.max(1, viewport.clientHeight - parseFloat(computedStyle.paddingTop) - parseFloat(computedStyle.paddingBottom));
@@ -781,6 +788,8 @@
     if (panHint) panHint.hidden = !canPan;
     const level = dialog.querySelector("[data-inspector-zoom-level]");
     if (level) level.textContent = next === 1 ? "Fit" : Math.round(next * 100) + "%";
+    const slider = dialog.querySelector("[data-inspector-zoom-slider]");
+    if (slider) slider.value = String(next);
     dialog.querySelector('[data-inspector-zoom="out"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="reset"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="in"]')?.toggleAttribute("disabled", next >= 4);
@@ -975,6 +984,14 @@
       error: content.querySelector(".project-form-message--error")?.textContent.trim() || "",
     });
   }
+
+  document.addEventListener("input", (event) => {
+    const slider = event.target instanceof HTMLInputElement
+      ? event.target.closest("[data-inspector-zoom-slider]")
+      : null;
+    if (!slider || slider.disabled) return;
+    setInspectorZoom(Number(slider.value));
+  });
 
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
