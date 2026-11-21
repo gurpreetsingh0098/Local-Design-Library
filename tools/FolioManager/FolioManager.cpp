@@ -1403,6 +1403,8 @@ int RunMessageLoop() {
     return static_cast<int>(message.wParam);
 }
 
+} // namespace
+
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     g_instance = instance;
     SetProcessDPIAware();
