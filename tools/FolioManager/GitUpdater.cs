@@ -27,7 +27,7 @@ internal sealed class GitUpdater
             return OperationResult.Fail($"Updates are only allowed from main. The current branch is '{branch.Output.Trim()}'. Switch to main with a clean working tree first.");
 
         var remote = await RunGitAsync(root, ["remote", "get-url", "origin"]);
-        if (!remote.Success || !remote.Output.Contains(ExpectedRepository, StringComparison.OrdinalIgnoreCase))
+        if (!remote.Success || !IsExpectedOrigin(remote.Output))
             return OperationResult.Fail("The origin remote does not match the configured private Folio GitHub repository. Update was refused.");
 
         var workingTree = await RunGitAsync(root, ["status", "--porcelain", "--untracked-files=normal"]);
@@ -81,7 +81,9 @@ internal sealed class GitUpdater
                 .Any(path => path.Equals("package.json", StringComparison.OrdinalIgnoreCase)
                     || path.Equals("package-lock.json", StringComparison.OrdinalIgnoreCase));
 
-            if (dependencyFilesChanged)
+            var dependenciesMissing = !Directory.Exists(Path.Combine(root, "node_modules"))
+                || !File.Exists(Path.Combine(root, "node_modules", ".bin", "vite.cmd"));
+            if (dependencyFilesChanged || dependenciesMissing)
             {
                 var install = await RunNpmAsync(root, ["ci", "--include=dev"], TimeSpan.FromMinutes(8));
                 if (!install.Success)
@@ -140,6 +142,23 @@ internal sealed class GitUpdater
         return updateSucceeded
             ? OperationResult.Ok("Folio updated from GitHub, checked, and restarted.")
             : OperationResult.Fail($"Update was rolled back. The previous version has been restored. {failure}");
+    }
+
+    private static bool IsExpectedOrigin(string value)
+    {
+        var remote = value.Trim().TrimEnd('/');
+        var accepted = new[]
+        {
+            "https://github.com/gurpreetsingh0098/Local-Design-Library",
+            "https://github.com/gurpreetsingh0098/Local-Design-Library.git",
+            "http://github.com/gurpreetsingh0098/Local-Design-Library",
+            "http://github.com/gurpreetsingh0098/Local-Design-Library.git",
+            "git@github.com:gurpreetsingh0098/Local-Design-Library",
+            "git@github.com:gurpreetsingh0098/Local-Design-Library.git",
+            "ssh://git@github.com/gurpreetsingh0098/Local-Design-Library",
+            "ssh://git@github.com/gurpreetsingh0098/Local-Design-Library.git",
+        };
+        return accepted.Contains(remote, StringComparer.OrdinalIgnoreCase);
     }
 
     private static async Task<CommandResult> RunGitAsync(string workingDirectory, string[] arguments, TimeSpan? timeout = null)
