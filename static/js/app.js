@@ -744,9 +744,8 @@
     const imageWidth = image.naturalWidth * fit * next;
     const imageHeight = image.naturalHeight * fit * next;
 
-    // Anchor zoom to the centre of the portion of the image currently visible
-    // inside the preview. This keeps the point being viewed stationary even
-    // when the image has been panned or is clipped at an edge.
+    // Anchor zoom to the centre of the image portion currently visible in
+    // the preview, rather than the image's top-left corner or the mouse.
     const currentRect = image.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
     const clipLeft = viewportRect.left + viewport.clientLeft;
@@ -787,9 +786,9 @@
       return;
     }
 
-    // Read the transformed image bounds after the new zoom/layout is applied.
-    // The difference tells us how far to scroll to keep the same image point
-    // beneath the anchor's previous screen position.
+    // Keep the preview in its flex layout while zoomed. Its unscaled image box
+    // stays centred on axes that still fit, while safe-centering moves only
+    // overflowing axes to the scroll origin.
     const nextRect = image.getBoundingClientRect();
     const nextScrollLeft = previousScrollLeft + nextRect.left + anchorImageX * next - anchorClientX;
     const nextScrollTop = previousScrollTop + nextRect.top + anchorImageY * next - anchorClientY;
