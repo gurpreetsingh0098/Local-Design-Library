@@ -128,6 +128,23 @@ function decodeBmp(input) {
     blueMask = 0x000000ff;
   }
 
+  // Some extended BMP headers leave the optional masks empty for BI_RGB.
+  // In that case use the standard BI_RGB channel layout instead of rejecting
+  // an otherwise valid 16-bit or 32-bit bitmap.
+  if (compression === 0 && (!redMask || !greenMask || !blueMask)) {
+    if (bpp === 16) {
+      redMask = 0x7c00;
+      greenMask = 0x03e0;
+      blueMask = 0x001f;
+      alphaMask = 0;
+    } else if (bpp === 32) {
+      redMask = 0x00ff0000;
+      greenMask = 0x0000ff00;
+      blueMask = 0x000000ff;
+      alphaMask = 0;
+    }
+  }
+
   if ([16, 32].includes(bpp) && (!redMask || !greenMask || !blueMask)) {
     throw invalidBmp('BMP color masks are invalid.');
   }
