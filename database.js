@@ -63,6 +63,9 @@ async function initializeDatabase({ seedDefault = true } = {}) {
   `);
   const [imageColumns] = await pool.query('SHOW COLUMNS FROM images');
   const imageColumnNames = new Set(imageColumns.map((column) => column.Field));
+  const imageFormatSchemaChanged = !imageColumnNames.has('mime_type')
+    || !imageColumnNames.has('preview_status')
+    || !imageColumnNames.has('preview_error');
   if (!imageColumnNames.has('mime_type')) {
     await pool.query("ALTER TABLE images ADD COLUMN mime_type VARCHAR(128) NOT NULL DEFAULT 'application/octet-stream' AFTER height");
   }
@@ -139,6 +142,16 @@ async function initializeDatabase({ seedDefault = true } = {}) {
   const [scanColumns] = await pool.query("SHOW COLUMNS FROM scan_state LIKE 'queue_built'");
   if (!scanColumns.length) {
     await pool.query('ALTER TABLE scan_state ADD COLUMN queue_built TINYINT(1) NOT NULL DEFAULT 0 AFTER processed');
+  }
+  if (imageFormatSchemaChanged) {
+    // Re-scan existing folders once after this format/preview schema upgrade so
+    // new extensions are discovered and legacy rows receive their MIME/status data.
+    await pool.query(
+      `UPDATE scan_state st JOIN sources s ON s.id = st.source_id
+       SET st.status = 'pending', st.processed = 0, st.queue_built = 0,
+           st.warning = 0, st.last_error = ''
+       WHERE s.visible = 1`,
+    );
   }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS scan_queue (
