@@ -8,7 +8,7 @@
     "start": "node server.js",
     "index:batch": "node scripts/index-batch.js",
     "import:sqlite": "node scripts/import-sqlite.js",
-    "check": "node --check server.js && node --check database.js && node --check scanner.js && node --check image-formats.js && node --check bmp-decoder.js && node --test && node --check projects.js && node --check scripts/index-batch.js && node --check scripts/import-sqlite.js && node --check ui/vite.config.mjs && node --check static/js/app.js && npm run build:ui",
+    "check": "node --check server.js && node --check search.js && node --check database.js && node --check scanner.js && node --check image-formats.js && node --check bmp-decoder.js && node --test && node --check projects.js && node --check scripts/index-batch.js && node --check scripts/import-sqlite.js && node --check ui/vite.config.mjs && node --check static/js/app.js && npm run build:ui",
     "build:ui": "vite build --config ui/vite.config.mjs"
   },
   "engines": {
