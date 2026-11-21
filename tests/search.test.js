@@ -10,6 +10,10 @@ test('normalizes only hyphens, asterisks and underscores', () => {
   assert.equal(normalizeSearchText('logo*final.svg'), 'logofinal.svg');
   assert.equal(normalizeSearchText('logo_final.svg'), 'logofinal.svg');
   assert.equal(normalizeSearchText('a.b (final).svg'), 'a.b (final).svg');
+  assert.equal(normalizeSearchText('pi h'), 'pih');
+  assert.equal(normalizeSearchText('pi  h'), 'pih');
+  assert.equal(normalizeSearchText('pi- h'), 'pih');
+  assert.equal(normalizeSearchText('PI_HARNESS'), 'PIHARNESS');
 });
 
 test('escapes SQL LIKE operators so special filename characters remain literal', () => {
@@ -34,7 +38,15 @@ test('prioritizes a byte-exact filename before case-insensitive and normalized m
 test('supports separator-free queries against filenames containing separators', () => {
   const search = buildImageSearch('logofinal.svg');
   assert.deepEqual(search.whereValues, ['%logofinal.svg%', '%logofinal.svg%', '%logofinal.svg%', '%logofinal.svg%']);
-  assert.ok(search.orderBy.includes("REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', '') = ?"));
+  assert.ok(search.orderBy.includes("REPLACE(REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', ''), ' ', '') = ?"));
+});
+
+
+test('matches a filename when a typed space replaces a filename separator', () => {
+  const search = buildImageSearch('pi h');
+  assert.deepEqual(search.whereValues, ['%pi h%', '%pi h%', '%pih%', '%pih%']);
+  assert.ok(search.condition.includes("REPLACE(REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', ''), ' ', '') LIKE ?"));
+  assert.equal(normalizeSearchText('pi-harness.png').startsWith(normalizeSearchText('pi h')), true);
 });
 
 test('does not turn a query made only of ignored separators into a match-all search', () => {
