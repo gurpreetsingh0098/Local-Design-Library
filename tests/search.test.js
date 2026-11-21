@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildImageSearch, escapeLike, normalizeSearchText } = require('../search');
 
-test('normalizes only hyphens, asterisks and underscores', () => {
+test('normalizes separators and whitespace while preserving other punctuation', () => {
   assert.equal(normalizeSearchText('My-Design_*_V2.png'), 'MyDesignV2.png');
   assert.equal(normalizeSearchText('logo-final.svg'), 'logofinal.svg');
   assert.equal(normalizeSearchText('logo*final.svg'), 'logofinal.svg');
@@ -23,7 +23,7 @@ test('escapes SQL LIKE operators so special filename characters remain literal',
 test('searches both literal and punctuation-normalized filenames and paths', () => {
   const search = buildImageSearch('logo-final.svg');
   assert.ok(search.condition.includes("i.file_name LIKE ? ESCAPE '!'"));
-  assert.ok(search.condition.includes("REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', '') LIKE ?"));
+  assert.ok(search.condition.includes("REPLACE(REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', ''), ' ', '') LIKE ?"));
   assert.deepEqual(search.whereValues, ['%logo-final.svg%', '%logo-final.svg%', '%logofinal.svg%', '%logofinal.svg%']);
 });
 
