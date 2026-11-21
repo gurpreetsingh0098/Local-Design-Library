@@ -1,4 +1,4 @@
-<section class="inspector-panel" data-slot="dialog-content">
+<section class="inspector-panel" data-slot="dialog-content" data-image-id="{{ image.id }}">
   <header class="inspector-header">
     <div class="inspector-heading">
       <div class="inspector-heading-row">
@@ -24,6 +24,16 @@
       <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Drag to pan when zoomed." tabindex="0">
         <img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}" data-inspector-image draggable="false">
       </div>
+      {% if image.previous_url %}
+      <a class="inspector-nav-arrow inspector-nav-arrow--previous" href="{{ image.previous_url }}" hx-get="{{ image.previous_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="previous" aria-label="Previous image" title="Previous image">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+      </a>
+      {% endif %}
+      {% if image.next_url %}
+      <a class="inspector-nav-arrow inspector-nav-arrow--next" href="{{ image.next_url }}" hx-get="{{ image.next_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="next" aria-label="Next image" title="Next image">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </a>
+      {% endif %}
     </section>
     <aside class="inspector-details" aria-label="File information and project actions">
       <h3 class="inspector-section-title"><span class="material-symbols-outlined" aria-hidden="true">info</span>File information</h3>

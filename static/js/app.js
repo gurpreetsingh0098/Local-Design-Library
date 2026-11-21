@@ -6,6 +6,7 @@
   let inspectorOpenedViaHtmx = false;
   let inspectorBackgroundUrl = null;
   let inspectorViewerUrl = null;
+  let pendingInspectorNavigationUrl = null;
   let searchInput = document.getElementById("global-search");
   let categoryInput = document.getElementById("search-category");
   let sortInput = document.getElementById("search-sort");
@@ -621,7 +622,13 @@
       if (event.target === dialog) closeInspector();
     });
 
-    if (dialog?.dataset.openInitially === "true" && !dialog.open) { dialog.showModal(); pauseNotificationsForDialog(); }
+    if (dialog?.dataset.openInitially === "true" && !dialog.open) {
+      inspectorOpenedViaHtmx = true;
+      inspectorBackgroundUrl = null;
+      inspectorViewerUrl = location.href;
+      dialog.showModal();
+      pauseNotificationsForDialog();
+    }
   }
 
   // HTMX normally restores a full body snapshot on popstate. For an image
@@ -656,11 +663,31 @@
     syncSettingsNavigation();
   }, true);
 
+  function enableInspectorNavigation(root) {
+    const previewShell = root?.querySelector(".inspector-preview-shell");
+    if (!previewShell || previewShell.dataset.inspectorNavBound === "true") return;
+    previewShell.dataset.inspectorNavBound = "true";
+
+    previewShell.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const bounds = previewShell.getBoundingClientRect();
+      if (bounds.width <= 0) return;
+      const position = (event.clientX - bounds.left) / bounds.width;
+      const side = position <= 0.2 ? "previous" : position >= 0.8 ? "next" : "";
+      if (side) previewShell.dataset.navVisible = side;
+      else delete previewShell.dataset.navVisible;
+    });
+    previewShell.addEventListener("pointerleave", () => {
+      delete previewShell.dataset.navVisible;
+    });
+  }
+
   function enableInspectorZoom(root) {
     const image = root?.querySelector("[data-inspector-image]");
     const button = root?.querySelector('[data-inspector-zoom="in"]');
     if (!image || !button) return;
     enableInspectorPan(root);
+    enableInspectorNavigation(root);
     const enable = () => { button.disabled = !image.naturalWidth; };
     if (image.complete) enable();
     else image.addEventListener("load", enable, { once: true });
@@ -1076,6 +1103,9 @@
   });
 
   document.body.addEventListener("htmx:afterRequest", (event) => {
+    if (event.detail.target?.id === "inspector-content" && !event.detail.successful) {
+      pendingInspectorNavigationUrl = null;
+    }
     const form = event.detail.elt;
     const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
     if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
@@ -1105,8 +1135,20 @@
 
   document.body.addEventListener("htmx:beforeRequest", (event) => {
     if (event.detail.target?.id !== "inspector-content") return;
-    inspectorBackgroundUrl = location.href;
     const trigger = event.detail.elt;
+    if (trigger instanceof HTMLAnchorElement && trigger.hasAttribute("data-inspector-nav")) {
+      pendingInspectorNavigationUrl = trigger.href;
+      // Direct /images/:id pages already have a viewer entry but no gallery
+      // background entry to preserve.
+      if (!inspectorOpenedViaHtmx && dialog?.open && location.pathname.startsWith("/images/")) {
+        inspectorOpenedViaHtmx = true;
+        inspectorBackgroundUrl = null;
+        inspectorViewerUrl = location.href;
+      }
+      return;
+    }
+    pendingInspectorNavigationUrl = null;
+    inspectorBackgroundUrl = location.href;
     inspectorViewerUrl = trigger instanceof HTMLAnchorElement ? trigger.href : null;
   });
 
@@ -1125,9 +1167,19 @@
   document.body.addEventListener("htmx:afterSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "inspector-content") {
+      if (pendingInspectorNavigationUrl) {
+        // Replace the current viewer entry rather than pushing another entry:
+        // closing the viewer must always return directly to the gallery.
+        history.replaceState(history.state, "", pendingInspectorNavigationUrl);
+        inspectorViewerUrl = pendingInspectorNavigationUrl;
+        pendingInspectorNavigationUrl = null;
+      }
       inspectorOpenedViaHtmx = true;
       enableInspectorZoom(target);
       if (dialog && !dialog.open) { dialog.showModal(); pauseNotificationsForDialog(); }
+      if (dialog) dialog.scrollTop = 0;
+      target.querySelector("[data-inspector-viewport]")?.scrollTo(0, 0);
+      target.querySelector(".inspector-details")?.scrollTo(0, 0);
     }
     if (target?.id === "content-region" || target?.id === "project-sidebar-list") syncProjectsNavigation();
     if (target?.id === "project-sidebar-list") refreshProjectColorStylesheet();
