@@ -686,6 +686,7 @@
     const image = root?.querySelector("[data-inspector-image]");
     const button = root?.querySelector('[data-inspector-zoom="in"]');
     const slider = root?.querySelector("[data-inspector-zoom-slider]");
+    const viewport = root?.querySelector("[data-inspector-viewport]");
     if (!image || !button) return;
     enableInspectorPan(root);
     enableInspectorNavigation(root);
@@ -695,6 +696,38 @@
     };
     if (image.complete) enable();
     else image.addEventListener("load", enable, { once: true });
+
+    // Use the wheel as the primary pointer-based zoom gesture. Accumulate
+    // high-frequency trackpad deltas so a single gesture does not jump
+    // through multiple zoom levels too aggressively.
+    if (viewport && viewport.dataset.wheelZoomBound !== "true") {
+      viewport.dataset.wheelZoomBound = "true";
+      let wheelRemainder = 0;
+      let wheelDirection = 0;
+      viewport.addEventListener("wheel", (event) => {
+        if (!image.naturalWidth || !event.deltaY) return;
+        event.preventDefault();
+
+        const deltaScale = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? 100 : 1;
+        const normalizedDelta = event.deltaY * deltaScale;
+        const direction = Math.sign(normalizedDelta);
+        if (direction !== wheelDirection) {
+          wheelRemainder = 0;
+          wheelDirection = direction;
+        }
+        wheelRemainder += normalizedDelta;
+
+        const steps = Math.min(4, Math.floor(Math.abs(wheelRemainder) / 100));
+        if (!steps) return;
+        wheelRemainder -= direction * steps * 100;
+
+        const currentZoom = Number(viewport.dataset.zoom) || 1;
+        const nextZoom = Math.min(4, Math.max(1, currentZoom - direction * steps * 0.25));
+        if (nextZoom !== currentZoom) {
+          setInspectorZoom(nextZoom, { x: event.clientX, y: event.clientY });
+        }
+      }, { passive: false });
+    }
   }
   function enableInspectorPan(root) {
     const viewport = root?.querySelector("[data-inspector-viewport]");
@@ -734,7 +767,7 @@
     viewport.addEventListener("pointercancel", stop);
     viewport.addEventListener("lostpointercapture", stop);
   }
-  function setInspectorZoom(action) {
+  function setInspectorZoom(action, pointerAnchor = null) {
     const viewport = dialog?.querySelector("[data-inspector-viewport]");
     const image = viewport?.querySelector("[data-inspector-image]");
     if (!viewport || !image?.naturalWidth) return;
@@ -751,8 +784,8 @@
     const imageWidth = image.naturalWidth * fit * next;
     const imageHeight = image.naturalHeight * fit * next;
 
-    // Anchor zoom to the centre of the image portion currently visible in
-    // the preview, rather than the image's top-left corner or the mouse.
+    // Wheel input anchors to the cursor position; button and slider input
+    // continue to anchor to the centre of the currently visible image area.
     const currentRect = image.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
     const clipLeft = viewportRect.left + viewport.clientLeft;
@@ -763,27 +796,32 @@
     const visibleTop = Math.max(clipTop, currentRect.top);
     const visibleRight = Math.min(clipRight, currentRect.right);
     const visibleBottom = Math.min(clipBottom, currentRect.bottom);
-    const anchorClientX = visibleRight > visibleLeft
-      ? (visibleLeft + visibleRight) / 2
-      : (clipLeft + clipRight) / 2;
-    const anchorClientY = visibleBottom > visibleTop
-      ? (visibleTop + visibleBottom) / 2
-      : (clipTop + clipBottom) / 2;
+    const hasPointerAnchor = Number.isFinite(pointerAnchor?.x) && Number.isFinite(pointerAnchor?.y);
+    const anchorClientX = hasPointerAnchor
+      ? Math.min(clipRight, Math.max(clipLeft, pointerAnchor.x))
+      : visibleRight > visibleLeft
+        ? (visibleLeft + visibleRight) / 2
+        : (clipLeft + clipRight) / 2;
+    const anchorClientY = hasPointerAnchor
+      ? Math.min(clipBottom, Math.max(clipTop, pointerAnchor.y))
+      : visibleBottom > visibleTop
+        ? (visibleTop + visibleBottom) / 2
+        : (clipTop + clipBottom) / 2;
     const anchorImageX = (anchorClientX - currentRect.left) / current;
     const anchorImageY = (anchorClientY - currentRect.top) / current;
-    const previousScrollLeft = viewport.scrollLeft;
-    const previousScrollTop = viewport.scrollTop;
 
     viewport.dataset.zoom = String(next);
     const canPan = next > 1 && (imageWidth > widthSpace + 1 || imageHeight > heightSpace + 1);
     viewport.dataset.panEnabled = String(canPan);
-    // Keep the visible centre stable on each axis. When a scaled dimension
-    // still fits, scale around its centre; when it overflows, use the top-left
-    // origin and compensate with scrolling so the clipped view stays anchored.
-    image.style.transformOrigin = [
-      imageWidth > widthSpace + 1 ? "0px" : "50%",
-      imageHeight > heightSpace + 1 ? "0px" : "50%",
-    ].join(" ");
+    // Keep the selected anchor stable. Pointer-driven zoom uses the exact
+    // cursor position as its transform origin; button and slider zoom retain
+    // the visible-area centre behavior on axes that still fit.
+    image.style.transformOrigin = hasPointerAnchor
+      ? `${anchorImageX}px ${anchorImageY}px`
+      : [
+        imageWidth > widthSpace + 1 ? "0px" : "50%",
+        imageHeight > heightSpace + 1 ? "0px" : "50%",
+      ].join(" ");
     const panHint = dialog.querySelector("[data-inspector-pan-hint]");
     if (panHint) panHint.hidden = !canPan;
     const level = dialog.querySelector("[data-inspector-zoom-level]");
@@ -803,12 +841,13 @@
       return;
     }
 
-    // Keep the preview in its flex layout while zoomed. Its unscaled image box
-    // stays centred on axes that still fit, while safe-centering moves only
-    // overflowing axes to the scroll origin.
+    // Preserve the selected image point on screen while the viewport scrolls
+    // to reveal the newly scaled image. Fit resets the pan position entirely.
     const nextRect = image.getBoundingClientRect();
-    const nextScrollLeft = previousScrollLeft + nextRect.left + anchorImageX * next - anchorClientX;
-    const nextScrollTop = previousScrollTop + nextRect.top + anchorImageY * next - anchorClientY;
+    // Read the post-scale scroll offsets: the browser may clamp them
+    // automatically when zooming out and the scrollable area shrinks.
+    const nextScrollLeft = viewport.scrollLeft + nextRect.left + anchorImageX * next - anchorClientX;
+    const nextScrollTop = viewport.scrollTop + nextRect.top + anchorImageY * next - anchorClientY;
     viewport.scrollTo({
       left: Math.max(0, nextScrollLeft),
       top: Math.max(0, nextScrollTop),

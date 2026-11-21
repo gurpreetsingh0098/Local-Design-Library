@@ -22,7 +22,7 @@
         <output class="inspector-zoom-level" data-inspector-zoom-level aria-label="Zoom level" aria-live="polite">Fit</output>
         <button class="inspector-zoom-fit" type="button" data-inspector-zoom="reset" disabled><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span><span>Fit</span></button>
       </div>
-      <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Drag to pan when zoomed." tabindex="0">
+      <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Scroll to zoom at the pointer; drag to pan when zoomed." tabindex="0">
         <img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}" data-inspector-image draggable="false">
       </div>
       {% if image.previous_url %}
