@@ -40,7 +40,7 @@ internal sealed class GitUpdater
         if (!oldCommit.Success)
             return OperationResult.Fail($"Git could not identify the current commit: {oldCommit.Output}");
 
-        var fetch = await RunGitAsync(root, ["fetch", "--prune", "origin", "main"], TimeSpan.FromMinutes(3));
+        var fetch = await RunGitAsync(root, ["fetch", "--prune", "origin"], TimeSpan.FromMinutes(3));
         if (!fetch.Success)
             return OperationResult.Fail($"Could not fetch origin/main. Check that Git for Windows and GitHub Desktop credentials are available. {fetch.Output}");
 
