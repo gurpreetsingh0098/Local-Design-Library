@@ -4,7 +4,7 @@
 
 ## Platform
 
-Local-first web application with an optional shared-hosting deployment. The server runs on Node.js 24.15+, Express, Nunjucks, HTMX, and MariaDB/MySQL. A small React and shadcn-style component layer is built with Vite and Tailwind CSS.
+Local-first web application with an optional shared-hosting deployment. The server runs on Node.js 24.15+, Express, Nunjucks, HTMX, and MariaDB/MySQL. A small React and shadcn-style component layer is built with Vite and Tailwind CSS. An optional Windows-only .NET 10 tray companion manages the local app during the temporary PC-hosted phase.
 
 ## Users
 
@@ -57,6 +57,13 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - For Hostinger shared hosting, use Node.js and MariaDB with a private server-side image root. The host's scheduled Node.js job runs `scripts/index-batch.js` in bounded batches because shared hosting does not keep a long-running index worker alive.
 - The MariaDB catalog stores image paths and metadata. SQLite support is limited to the one-way legacy catalog importer, which does not modify the SQLite source.
 - Thumbnails are cached under the private app data directory. Hosted source files and app data must remain outside public web folders.
+
+### Local Windows tray companion
+
+- Offer an optional Folio Manager executable for Windows that runs in the notification area, starts with the signed-in user, and can start, stop, restart, open, and update the local website.
+- The tray manager controls the existing Node.js app through `Start.bat`; MariaDB remains available when the website process is stopped.
+- Its GitHub update action pulls `origin/main` only from a clean local `main` checkout, validates the app with the existing check/build command, and restores the previous commit if the new version cannot be validated.
+- The tray manager is temporary local-operation tooling. It does not replace the Node.js server, alter the image library, or change the planned shared-hosting deployment.
 
 ## Product constraints
 
