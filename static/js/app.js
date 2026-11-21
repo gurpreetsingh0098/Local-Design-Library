@@ -770,6 +770,13 @@
     viewport.dataset.zoom = String(next);
     const canPan = next > 1 && (imageWidth > widthSpace + 1 || imageHeight > heightSpace + 1);
     viewport.dataset.panEnabled = String(canPan);
+    // Keep the visible centre stable on each axis. When a scaled dimension
+    // still fits, scale around its centre; when it overflows, use the top-left
+    // origin and compensate with scrolling so the clipped view stays anchored.
+    image.style.transformOrigin = [
+      imageWidth > widthSpace + 1 ? "0px" : "50%",
+      imageHeight > heightSpace + 1 ? "0px" : "50%",
+    ].join(" ");
     const panHint = dialog.querySelector("[data-inspector-pan-hint]");
     if (panHint) panHint.hidden = !canPan;
     const level = dialog.querySelector("[data-inspector-zoom-level]");
@@ -781,6 +788,7 @@
     if (next === 1) {
       // At fit, the image is fully visible and flex-centred; there is no
       // overflow to preserve, so clear any previous pan offsets.
+      image.style.removeProperty("transform-origin");
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
       return;
