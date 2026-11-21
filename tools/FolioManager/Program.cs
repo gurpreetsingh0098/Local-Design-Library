@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Security.Cryptography;
-using System.Reflection;
+using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace FolioManager;
@@ -91,6 +92,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly FolioController _controller;
     private readonly GitUpdater _updater;
     private readonly NotifyIcon _tray;
+    private readonly Icon _trayIcon;
     private readonly ToolStripMenuItem _statusItem;
     private readonly ToolStripMenuItem _openItem;
     private readonly ToolStripMenuItem _startItem;
@@ -135,9 +137,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Exit (stop Folio)", null, async (_, _) => await ExitAsync()));
 
+        _trayIcon = LoadFolioIcon();
         _tray = new NotifyIcon
         {
-            Icon = LoadFolioIcon(),
+            Icon = _trayIcon,
             Text = "Folio Manager - Starting",
             Visible = true,
             ContextMenuStrip = menu,
@@ -480,21 +483,46 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _statusTimer.Stop();
         _tray.Visible = false;
         _tray.Dispose();
+        _trayIcon.Dispose();
         _controller.Dispose();
         base.ExitThreadCore();
     }
 
     private static Icon LoadFolioIcon()
     {
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = assembly.GetManifestResourceNames()
-            .FirstOrDefault(name => name.EndsWith("FolioManager.ico", StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            using var bitmap = new Bitmap(32, 32);
+            using (var graphics = Graphics.FromImage(bitmap))
+            using (var light = new SolidBrush(Color.FromArgb(106, 212, 248)))
+            using (var medium = new SolidBrush(Color.FromArgb(7, 155, 224)))
+            using (var dark = new SolidBrush(Color.FromArgb(6, 74, 136)))
+            {
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.Clear(Color.Transparent);
+                graphics.FillPolygon(dark, [new Point(16, 13), new Point(30, 21), new Point(16, 29), new Point(2, 21)]);
+                graphics.FillPolygon(medium, [new Point(16, 7), new Point(30, 15), new Point(16, 23), new Point(2, 15)]);
+                graphics.FillPolygon(light, [new Point(16, 1), new Point(30, 9), new Point(16, 17), new Point(2, 9)]);
+            }
 
-        if (resourceName is null)
-            return SystemIcons.Application;
-
-        using var stream = assembly.GetManifestResourceStream(resourceName);
-        return stream is null ? SystemIcons.Application : new Icon(stream);
+            var handle = bitmap.GetHicon();
+            try
+            {
+                using var borrowedIcon = Icon.FromHandle(handle);
+                return (Icon)borrowedIcon.Clone();
+            }
+            finally
+            {
+                DestroyIcon(handle);
+            }
+        }
+        catch
+        {
+            return (Icon)SystemIcons.Application.Clone();
+        }
     }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(IntPtr handle);
 
 }
