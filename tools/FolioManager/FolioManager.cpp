@@ -245,7 +245,7 @@ bool ReadTextUtf8(const std::wstring& path, std::wstring& value) {
         CloseHandle(file);
         return false;
     }
-    std::string bytes(static_cast<size_t>(length.QuadPart), '\\0');
+    std::string bytes(static_cast<size_t>(length.QuadPart), '\0');
     size_t offset = 0;
     while (offset < bytes.size()) {
         DWORD read = 0;
