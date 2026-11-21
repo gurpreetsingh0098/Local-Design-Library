@@ -7,6 +7,7 @@
   let inspectorBackgroundUrl = null;
   let inspectorViewerUrl = null;
   let pendingInspectorNavigationUrl = null;
+  let inspectorNavPointer = null;
   let searchInput = document.getElementById("global-search");
   let categoryInput = document.getElementById("search-category");
   let sortInput = document.getElementById("search-sort");
@@ -663,23 +664,43 @@
     syncSettingsNavigation();
   }, true);
 
+  function syncInspectorNavigationVisibility(previewShell) {
+    if (!previewShell || !inspectorNavPointer) {
+      if (previewShell) delete previewShell.dataset.navVisible;
+      return;
+    }
+
+    const bounds = previewShell.getBoundingClientRect();
+    const inside = inspectorNavPointer.x >= bounds.left && inspectorNavPointer.x <= bounds.right &&
+      inspectorNavPointer.y >= bounds.top && inspectorNavPointer.y <= bounds.bottom;
+    if (!inside || bounds.width <= 0) {
+      delete previewShell.dataset.navVisible;
+      return;
+    }
+
+    const position = (inspectorNavPointer.x - bounds.left) / bounds.width;
+    const side = position <= 0.2 ? "previous" : position >= 0.8 ? "next" : "";
+    if (side) previewShell.dataset.navVisible = side;
+    else delete previewShell.dataset.navVisible;
+  }
+
+  // Track the mouse position independently of the inspector DOM. HTMX replaces
+  // the preview shell after image navigation, so the new shell must inherit the
+  // current pointer zone without requiring another mouse movement.
+  window.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    inspectorNavPointer = { x: event.clientX, y: event.clientY };
+    syncInspectorNavigationVisibility(dialog?.querySelector(".inspector-preview-shell"));
+  });
+  window.addEventListener("blur", () => {
+    inspectorNavPointer = null;
+    syncInspectorNavigationVisibility(dialog?.querySelector(".inspector-preview-shell"));
+  });
+
   function enableInspectorNavigation(root) {
     const previewShell = root?.querySelector(".inspector-preview-shell");
-    if (!previewShell || previewShell.dataset.inspectorNavBound === "true") return;
-    previewShell.dataset.inspectorNavBound = "true";
-
-    previewShell.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse") return;
-      const bounds = previewShell.getBoundingClientRect();
-      if (bounds.width <= 0) return;
-      const position = (event.clientX - bounds.left) / bounds.width;
-      const side = position <= 0.2 ? "previous" : position >= 0.8 ? "next" : "";
-      if (side) previewShell.dataset.navVisible = side;
-      else delete previewShell.dataset.navVisible;
-    });
-    previewShell.addEventListener("pointerleave", () => {
-      delete previewShell.dataset.navVisible;
-    });
+    if (!previewShell) return;
+    syncInspectorNavigationVisibility(previewShell);
   }
 
   function syncInspectorZoomSlider(slider) {
