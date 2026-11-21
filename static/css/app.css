@@ -1202,7 +1202,6 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 
 /* Inspector zoom is state-driven. */
-.inspector-preview[data-pan-enabled="true"] { display: block; }
 .inspector-preview[data-pan-enabled="true"] img { transform-origin: top left; }
 .inspector-preview[data-zoom="1.25"] img { transform: scale(1.25); }
 .inspector-preview[data-zoom="1.5"] img { transform: scale(1.5); }
