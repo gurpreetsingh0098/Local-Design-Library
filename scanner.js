@@ -1,10 +1,10 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const sharp = require('sharp');
 const { pool, relativePathHash } = require('./database');
+const { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } = require('./image-formats');
 
-const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif']);
+const IMAGE_EXTENSIONS = new Set([...DISCOVERABLE_EXTENSIONS].map((extension) => '.' + extension));
 const BATCH_SIZE = Math.min(500, Math.max(25, Number(process.env.SCAN_BATCH_SIZE || 250)));
 const SCAN_LOCK = 'local-design-library-indexer';
 
@@ -135,31 +135,49 @@ async function processImageBatch(connection, sourceId, scanId, sourceRoot) {
   let warned = false;
   for (const row of rows) {
     consumed.push(row.relative_path_hash);
+    let imagePath;
     try {
-      const imagePath = await imagePathFor(sourceRoot, row.relative_path);
-      const metadata = await sharp(imagePath, { failOn: 'none' }).metadata();
-      indexed.push([
-        sourceId,
-        row.relative_path,
-        row.relative_path_hash,
-        row.file_name,
-        row.category,
-        row.extension,
-        row.size_bytes,
-        row.modified_ns,
-        scanId,
-        Math.max(0, Math.trunc([5, 6, 7, 8].includes(metadata.orientation) ? metadata.height || 0 : metadata.width || 0)),
-        Math.max(0, Math.trunc([5, 6, 7, 8].includes(metadata.orientation) ? metadata.width || 0 : metadata.height || 0)),
-      ]);
+      imagePath = await imagePathFor(sourceRoot, row.relative_path);
     } catch {
       warned = true;
+      continue;
     }
+
+    let inspection;
+    let previewState;
+    try {
+      inspection = await inspectForIndex(imagePath, row.extension);
+      previewState = {
+        status: inspection.previewStatus || 'pending',
+        message: inspection.previewError || '',
+      };
+    } catch (error) {
+      inspection = { width: 0, height: 0 };
+      previewState = previewFailureState(error, row.extension);
+    }
+
+    indexed.push([
+      sourceId,
+      row.relative_path,
+      row.relative_path_hash,
+      row.file_name,
+      row.category,
+      row.extension,
+      row.size_bytes,
+      row.modified_ns,
+      scanId,
+      Math.max(0, Math.trunc(inspection.width || 0)),
+      Math.max(0, Math.trunc(inspection.height || 0)),
+      mimeTypeForExtension(row.extension),
+      previewState.status,
+      String(previewState.message || '').slice(0, 500),
+    ]);
   }
 
   if (indexed.length) {
     await connection.query(
-      `INSERT INTO images (source_id, relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns, scan_id, width, height)
-       VALUES ? ON DUPLICATE KEY UPDATE relative_path=VALUES(relative_path), file_name=VALUES(file_name), category=VALUES(category), extension=VALUES(extension), size_bytes=VALUES(size_bytes), modified_ns=VALUES(modified_ns), scan_id=VALUES(scan_id), width=VALUES(width), height=VALUES(height)`,
+      `INSERT INTO images (source_id, relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns, scan_id, width, height, mime_type, preview_status, preview_error)
+       VALUES ? ON DUPLICATE KEY UPDATE relative_path=VALUES(relative_path), file_name=VALUES(file_name), category=VALUES(category), extension=VALUES(extension), size_bytes=VALUES(size_bytes), modified_ns=VALUES(modified_ns), scan_id=VALUES(scan_id), width=VALUES(width), height=VALUES(height), mime_type=VALUES(mime_type), preview_status=VALUES(preview_status), preview_error=VALUES(preview_error)`,
       [indexed],
     );
   }
