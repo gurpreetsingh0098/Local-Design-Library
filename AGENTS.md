@@ -9,7 +9,16 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 - Send activity, status, toast, and notification messages through the shared notification system. Extend it when a new notification type is needed. Keep form-submission errors beside their form and blocking confirmations in the shared dialog.
 - Preserve current routes, template data contracts, and HTMX behavior unless the requested feature requires a change.
 - Node.js is the app runtime. Do not add Rust, Cargo, or a Python fallback.
-- Treat files under `static/ui/` as generated Vite output; update `ui/src/` and run `npm run build:ui` when React UI source changes.
+- Treat files under `static/ui/` as generated Vite output; update `ui/src/` and run `npm run build:ui` when React UI source changes. Never hand-edit generated files under `static/ui/`.
+- Keep `.agents/`, `.codex/`, and shared `.impeccable/` project resources versioned. Do not commit machine-local configuration, browser profiles, credentials, or local application data.
+
+## GitHub workflow
+
+- Treat `main` as the stable branch. Implement features, fixes, and refactors on separate topic branches and submit pull requests to `main`.
+- Pull requests targeting `main` run the `CI` workflow, which installs the locked dependencies with `npm ci` and runs `npm run check`.
+- Changes to `ui/src/`, `ui/vite.config.mjs`, `package.json`, or `package-lock.json` trigger the `Sync generated UI` workflow. It runs `npm run build:ui` and commits changed output under `static/ui/` to the same branch.
+- Review the generated UI synchronization commit as part of the pull request. A successful build is not a browser or behavior test.
+- After merging, synchronize the local checkout with GitHub Desktop before starting the next task.
 
 ## Verification
 
