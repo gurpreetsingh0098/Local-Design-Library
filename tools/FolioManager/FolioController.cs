@@ -28,6 +28,7 @@ internal sealed class FolioController : IDisposable
 
     public FolioController(ManagerSettings settings) => _settings = settings;
 
+    public bool LauncherAlive => _launcher is { HasExited: false };
     public int Port => _activePort ?? ReadPort();
     public string BaseUrl => $"http://127.0.0.1:{Port}/";
 
