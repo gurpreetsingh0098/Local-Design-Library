@@ -962,6 +962,13 @@
     animateProjectPin(button);
   }, true);
 
+  function initializeInspectorProjectPicker(root = document) {
+    const results = root.matches?.("#inspector-project-picker-results")
+      ? root
+      : root.querySelector?.("#inspector-project-picker-results");
+    if (results) window.htmx?.process(results);
+  }
+
   function filterInspectorProjectPicker() {
     const search = document.querySelector("[data-inspector-project-search]");
     const results = document.getElementById("inspector-project-picker-results");
@@ -1100,9 +1107,14 @@
 
   document.body.addEventListener("htmx:afterSwap", (event) => {
     if (event.detail.target?.id === "inspector-project-picker-results") {
+      initializeInspectorProjectPicker(event.detail.target);
       filterInspectorProjectPicker();
     }
   });
+
+  // The inspector is injected into a dialog by HTMX. Process its picker forms
+  // explicitly as well as relying on HTMX's automatic processing of swapped nodes.
+  initializeInspectorProjectPicker(document.getElementById("inspector-content") || document);
 
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -1362,6 +1374,7 @@
   document.body.addEventListener("htmx:afterSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "inspector-content") {
+      initializeInspectorProjectPicker(target);
       if (pendingInspectorNavigationUrl) {
         // Replace the current viewer entry rather than pushing another entry:
         // closing the viewer must always return directly to the gallery.
