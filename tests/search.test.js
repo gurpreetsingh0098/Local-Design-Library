@@ -9,7 +9,7 @@ test('normalizes separators and whitespace while preserving other punctuation', 
   assert.equal(normalizeSearchText('logo-final.svg'), 'logofinal.svg');
   assert.equal(normalizeSearchText('logo*final.svg'), 'logofinal.svg');
   assert.equal(normalizeSearchText('logo_final.svg'), 'logofinal.svg');
-  assert.equal(normalizeSearchText('a.b (final).svg'), 'a.b (final).svg');
+  assert.equal(normalizeSearchText('a.b (final).svg'), 'a.b(final).svg');
   assert.equal(normalizeSearchText('pi h'), 'pih');
   assert.equal(normalizeSearchText('pi  h'), 'pih');
   assert.equal(normalizeSearchText('pi- h'), 'pih');
