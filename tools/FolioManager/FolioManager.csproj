@@ -7,6 +7,12 @@
     <Nullable>enable</Nullable>
     <AssemblyName>FolioManager</AssemblyName>
     <RootNamespace>FolioManager</RootNamespace>
+    <AssemblyTitle>Folio Manager</AssemblyTitle>
+    <Product>Folio Manager</Product>
+    <Description>Local Design Library system tray manager</Description>
+    <Version>1.0.1</Version>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
+    <FileVersion>1.0.1.0</FileVersion>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
