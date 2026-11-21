@@ -97,6 +97,7 @@ int g_port = 5057;
 bool g_busy = false;
 bool g_exiting = false;
 bool g_trayAdded = false;
+UINT g_taskbarCreatedMessage = 0;
 
 std::wstring Join(const std::wstring& left, const std::wstring& right) {
     if (left.empty()) return right;
@@ -712,6 +713,29 @@ std::wstring FindGitExecutable() {
     }
     for (const auto& candidate : candidates)
         if (FileExists(candidate)) return candidate;
+
+    // GitHub Desktop bundles its own Git executable. Use it when Git is not
+    // on PATH or in the normal Program Files installation.
+    std::vector<std::wstring> desktopVersions;
+    WIN32_FIND_DATAW findData = {};
+    const std::wstring desktopPattern = Join(Join(g_localAppData, L"GitHubDesktop"), L"app-*");
+    HANDLE search = FindFirstFileW(desktopPattern.c_str(), &findData);
+    if (search != INVALID_HANDLE_VALUE) {
+        do {
+            if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                && wcscmp(findData.cFileName, L".") != 0
+                && wcscmp(findData.cFileName, L"..") != 0)
+                desktopVersions.push_back(Join(Join(g_localAppData, L"GitHubDesktop"), findData.cFileName));
+        } while (FindNextFileW(search, &findData));
+        FindClose(search);
+    }
+    std::sort(desktopVersions.begin(), desktopVersions.end(), std::greater<std::wstring>());
+    for (const auto& version : desktopVersions) {
+        const std::wstring bundledCmd = Join(version, L"resources\\app\\git\\cmd\\git.exe");
+        const std::wstring bundledMingw = Join(version, L"resources\\app\\git\\mingw64\\bin\\git.exe");
+        if (FileExists(bundledCmd)) return bundledCmd;
+        if (FileExists(bundledMingw)) return bundledMingw;
+    }
     return L"git.exe";
 }
 
@@ -1300,6 +1324,20 @@ void ShowTrayMenu() {
 }
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (g_taskbarCreatedMessage && message == g_taskbarCreatedMessage) {
+        // Explorer can restart independently of this process. Re-register the
+        // notification-area icon so the manager does not require a restart.
+        g_tray.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+        g_tray.hIcon = g_icon;
+        g_tray.uCallbackMessage = kTrayMessage;
+        g_trayAdded = Shell_NotifyIconW(NIM_ADD, &g_tray) == TRUE;
+        if (g_trayAdded) {
+            g_tray.uVersion = NOTIFYICON_VERSION_4;
+            Shell_NotifyIconW(NIM_SETVERSION, &g_tray);
+            UpdateTrayStatus();
+        }
+        return 0;
+    }
     switch (message) {
     case WM_CREATE:
         SetTimer(window, kStatusTimer, 4000, nullptr);
@@ -1346,6 +1384,7 @@ bool CreateTrayWindow() {
     windowClass.hIcon = static_cast<HICON>(LoadImageW(g_instance, MAKEINTRESOURCEW(IDI_FOLIO_APP),
         IMAGE_ICON, 0, 0, LR_DEFAULTSIZE));
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    g_taskbarCreatedMessage = RegisterWindowMessageW(L"TaskbarCreated");
     if (!RegisterClassExW(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
         return false;
 
