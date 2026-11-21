@@ -54,9 +54,9 @@ The repository workflow `.github/workflows/folio-manager-build.yml` builds a sel
 2. Stop any website instance currently launched by the old `Start.bat` before handing control to Folio Manager. The tray manager will not take over or force-stop an externally launched instance.
 3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout. When you launch a newer `FolioManager.exe` downloaded from GitHub, it compares the new binary with the per-user installed copy and replaces it automatically before starting. If the older manager is already running, exit it from its tray menu and run the new EXE again.
 4. By default, the manager registers itself to start at the current Windows user's sign-in and starts Folio automatically. Both preferences can be changed from the tray menu.
-5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, or change startup preferences.
+5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, or change startup preferences. The install folder should contain `FolioManager.exe`, `settings.json`, and a `logs` directory.
 
-Manager settings and its random local-control token are stored under `%LOCALAPPDATA%\FolioManager`; logs are stored at `%LOCALAPPDATA%\FolioManager\logs\manager.log`. The token is passed only to the local server process and is not committed or sent to GitHub.
+The installed executable, `settings.json`, and logs are kept together under `%LOCALAPPDATA%\Programs\Folio Manager\`. Settings from earlier releases under `%LOCALAPPDATA%\FolioManager\` are migrated on first launch. The manager's random local-control token stays in `settings.json`, is passed only to the local server process, and is never committed or sent to GitHub.
 
 ### Update and recovery behavior
 
