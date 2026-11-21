@@ -155,6 +155,84 @@ function chooseWindowsFolder() {
     });
   });
 }
+const FOLIO_MANAGER_TOKEN = process.env.FOLIO_MANAGER_TOKEN || '';
+const MANAGER_CONTROL_ENABLED = !IS_PRODUCTION
+  && process.platform === 'win32'
+  && process.env.FOLIO_MANAGER === '1'
+  && /^[a-f0-9]{64}$/i.test(FOLIO_MANAGER_TOKEN);
+let managerStopRequested = false;
+
+function isLoopbackManagerRequest(req) {
+  const address = req.socket?.remoteAddress || '';
+  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+}
+
+function isValidManagerRequest(req) {
+  if (!MANAGER_CONTROL_ENABLED || !isLoopbackManagerRequest(req)) return false;
+  const supplied = Buffer.from(String(req.get('X-Folio-Manager-Token') || ''));
+  const expected = Buffer.from(FOLIO_MANAGER_TOKEN);
+  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+}
+
+// Private loopback-only control endpoints used by the Folio tray manager.
+// They are enabled only when the manager starts this local Windows process
+// with a random per-installation token. They are never enabled in production.
+if (MANAGER_CONTROL_ENABLED) {
+  app.get('/_folio-manager/status', (req, res) => {
+    if (!isValidManagerRequest(req)) return res.sendStatus(404);
+    res.set('Cache-Control', 'no-store').json({
+      running: true,
+      managed: true,
+      pid: process.pid,
+      port: PORT,
+      uptimeSeconds: Math.floor(process.uptime()),
+    });
+  });
+
+  app.post('/_folio-manager/stop', (req, res) => {
+    if (!isValidManagerRequest(req)) return res.sendStatus(404);
+    if (managerStopRequested) return res.status(409).json({ stopping: true });
+
+    managerStopRequested = true;
+    res.status(202).json({ stopping: true });
+    res.once('finish', () => {
+      setTimeout(() => {
+        void (async () => {
+          // Let an active image-index batch finish before closing the database pool.
+          if (localIndexer) {
+            await Promise.race([
+              localIndexer.catch(() => {}),
+              new Promise((resolve) => setTimeout(resolve, 5000)),
+            ]);
+          }
+
+          if (!httpServer) {
+            await pool.end().catch(() => {});
+            process.exit(0);
+          }
+
+          const forceClose = setTimeout(() => {
+            httpServer?.closeAllConnections?.();
+            pool.end().catch(() => {}).finally(() => process.exit(0));
+          }, 9000);
+          forceClose.unref();
+
+          httpServer.close(() => {
+            clearTimeout(forceClose);
+            pool.end().catch(() => {}).finally(() => process.exit(0));
+          });
+          httpServer.closeIdleConnections?.();
+          setTimeout(() => httpServer?.closeAllConnections?.(), 2500).unref();
+        })().catch(async (error) => {
+          console.error('Folio Manager shutdown failed:', error.message);
+          await pool.end().catch(() => {});
+          process.exit(1);
+        });
+      }, 150).unref();
+    });
+  });
+}
+
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
 app.use((req, res, next) => {
   if (!AUTH_REQUIRED || req.path === '/login' || req.path.startsWith('/static/')) return next();
