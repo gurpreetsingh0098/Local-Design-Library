@@ -11,7 +11,8 @@
   }
 
   function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, finite(value)));
+    const result = Math.max(min, Math.min(max, finite(value)));
+    return result === 0 ? 0 : result;
   }
 
   function panLimits(imageWidth, imageHeight, viewportWidth, viewportHeight) {
