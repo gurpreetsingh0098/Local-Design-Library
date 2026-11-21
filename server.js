@@ -885,10 +885,15 @@ app.get('/media/:imageId', async (req, res, next) => {
     const imageFile = await safeSourceImage(row);
     res.set('Cache-Control', 'private, max-age=0, must-revalidate');
     res.set('Content-Type', row.mime_type || mimeTypeForExtension(row.extension));
-    if (['ai', 'ait', 'svgz'].includes(String(row.extension || '').toLowerCase())) {
+    const originalExtension = String(row.extension || '').toLowerCase();
+    if (['ai', 'ait', 'svgz'].includes(originalExtension)) {
       const downloadName = encodeURIComponent(String(row.file_name || 'asset'))
         .replace(/['()*]/g, (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase());
       res.set('Content-Disposition', "attachment; filename*=UTF-8''" + downloadName);
+    } else if (originalExtension === 'svg') {
+      // Render original SVGs in a sandboxed document context: no scripts,
+      // network requests, local-file reads or top-level navigation.
+      res.set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:");
     }
     res.sendFile(imageFile);
   } catch (error) {
