@@ -19,9 +19,7 @@
 #include <cwchar>
 #include <cstring>
 #include <cstdlib>
-#include <iterator>
 #include <cwctype>
-#include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -239,9 +237,26 @@ std::wstring JsonEscape(const std::wstring& value) {
 }
 
 bool ReadTextUtf8(const std::wstring& path, std::wstring& value) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file) return false;
-    std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER length = {};
+    if (!GetFileSizeEx(file, &length) || length.QuadPart < 0 || length.QuadPart > 16 * 1024 * 1024) {
+        CloseHandle(file);
+        return false;
+    }
+    std::string bytes(static_cast<size_t>(length.QuadPart), '\\0');
+    size_t offset = 0;
+    while (offset < bytes.size()) {
+        DWORD read = 0;
+        const DWORD requested = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 1024 * 1024));
+        if (!ReadFile(file, bytes.data() + offset, requested, &read, nullptr) || read == 0) {
+            CloseHandle(file);
+            return false;
+        }
+        offset += read;
+    }
+    CloseHandle(file);
     if (bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF
         && static_cast<unsigned char>(bytes[1]) == 0xBB && static_cast<unsigned char>(bytes[2]) == 0xBF)
         bytes.erase(0, 3);
@@ -251,10 +266,22 @@ bool ReadTextUtf8(const std::wstring& path, std::wstring& value) {
 
 bool WriteTextUtf8(const std::wstring& path, const std::wstring& value) {
     const std::string bytes = WideToUtf8(value);
-    std::ofstream file(path, std::ios::binary | std::ios::trunc);
-    if (!file) return false;
-    file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    return file.good();
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    size_t offset = 0;
+    bool ok = true;
+    while (offset < bytes.size()) {
+        DWORD written = 0;
+        const DWORD requested = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 1024 * 1024));
+        if (!WriteFile(file, bytes.data() + offset, requested, &written, nullptr) || written == 0) {
+            ok = false;
+            break;
+        }
+        offset += written;
+    }
+    CloseHandle(file);
+    return ok;
 }
 
 void Log(const std::wstring& message) {
@@ -1354,12 +1381,15 @@ bool InitializePaths() {
         CoTaskMemFree(known);
     } else g_localAppData = localAppData;
 
-    g_installDir = Join(Join(g_localAppData, L"Programs"), L"Folio Manager");
+    const std::wstring programsDirectory = Join(g_localAppData, L"Programs");
+    g_installDir = Join(programsDirectory, L"Folio Manager");
     g_installedExe = Join(g_installDir, L"FolioManager.exe");
     g_settingsPath = Join(g_installDir, L"settings.json");
     g_legacySettingsPath = Join(Join(g_localAppData, L"FolioManager"), L"settings.json");
     g_logPath = Join(Join(g_installDir, L"logs"), L"manager.log");
-    return EnsureDirectory(Join(g_installDir, L"logs"));
+    return EnsureDirectory(programsDirectory)
+        && EnsureDirectory(g_installDir)
+        && EnsureDirectory(Join(g_installDir, L"logs"));
 }
 
 int RunMessageLoop() {
