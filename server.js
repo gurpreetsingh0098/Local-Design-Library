@@ -2,7 +2,7 @@ require('dotenv').config();
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { execFile, spawn } = require('node:child_process');
+const { execFile } = require('node:child_process');
 const express = require('express');
 const nunjucks = require('nunjucks');
 const cookieSession = require('cookie-session');
@@ -13,6 +13,7 @@ const { registerProjectRoutes, PROJECT_DISPLAY_ORDER } = require('./projects');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch } = require('./search');
+const { revealFileInExplorer } = require('./windows-explorer');
 
 const BASE_DIR = __dirname;
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
@@ -809,21 +810,6 @@ async function safeSourceImage(row) {
   const stat = await fs.lstat(target);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Image unavailable');
   return target;
-}
-
-function revealFileInExplorer(filePath) {
-  return new Promise((resolve, reject) => {
-    const explorer = spawn('explorer.exe', [`/select,${filePath}`], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: false,
-    });
-    explorer.once('error', reject);
-    explorer.once('spawn', () => {
-      explorer.unref();
-      resolve();
-    });
-  });
 }
 
 if (CAN_OPEN_FILE_LOCATION) {
