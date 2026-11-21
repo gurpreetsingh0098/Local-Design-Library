@@ -52,12 +52,27 @@ async function initializeDatabase({ seedDefault = true } = {}) {
       scan_id CHAR(36) NOT NULL,
       width INT UNSIGNED NOT NULL DEFAULT 0,
       height INT UNSIGNED NOT NULL DEFAULT 0,
+      mime_type VARCHAR(128) NOT NULL DEFAULT 'application/octet-stream',
+      preview_status VARCHAR(16) NOT NULL DEFAULT 'pending',
+      preview_error VARCHAR(500) NOT NULL DEFAULT '',
       UNIQUE KEY images_source_path (source_id, relative_path_hash),
       KEY images_category_name (category, file_name(160)),
       KEY images_source_category (source_id, category, file_name(160)),
       CONSTRAINT images_source_fk FOREIGN KEY (source_id) REFERENCES sources(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+  const [imageColumns] = await pool.query('SHOW COLUMNS FROM images');
+  const imageColumnNames = new Set(imageColumns.map((column) => column.Field));
+  if (!imageColumnNames.has('mime_type')) {
+    await pool.query("ALTER TABLE images ADD COLUMN mime_type VARCHAR(128) NOT NULL DEFAULT 'application/octet-stream' AFTER height");
+  }
+  if (!imageColumnNames.has('preview_status')) {
+    await pool.query("ALTER TABLE images ADD COLUMN preview_status VARCHAR(16) NOT NULL DEFAULT 'pending' AFTER mime_type");
+  }
+  if (!imageColumnNames.has('preview_error')) {
+    await pool.query("ALTER TABLE images ADD COLUMN preview_error VARCHAR(500) NOT NULL DEFAULT '' AFTER preview_status");
+  }
+
   await pool.query(
     'CREATE TABLE IF NOT EXISTS projects (' +
     'id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, ' +
