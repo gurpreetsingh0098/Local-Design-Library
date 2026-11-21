@@ -1,6 +1,6 @@
 <div id="inspector-project-picker-results" class="inspector-project-picker-results">
   {% if message %}
-  <p class="inspector-project-picker-message{% if error %} inspector-project-picker-message--error{% endif %}" role="{% if error %}alert{% else %}status{% endif %}">{{ message }}</p>
+  <p class="inspector-project-picker-message{% if error %} inspector-project-picker-message--error{% elif message_kind == "removed" %} inspector-project-picker-message--removed{% endif %}" role="{% if error %}alert{% else %}status{% endif %}">{{ message }}</p>
   {% endif %}
   <ul class="inspector-project-picker-list">
     {% for project in project_choices %}
