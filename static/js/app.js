@@ -744,9 +744,39 @@
     const imageWidth = image.naturalWidth * fit * next;
     const imageHeight = image.naturalHeight * fit * next;
 
+    // Anchor zoom to the centre of the image portion currently visible in
+    // the preview, rather than the image's top-left corner or the mouse.
+    const currentRect = image.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    const clipLeft = viewportRect.left + viewport.clientLeft;
+    const clipTop = viewportRect.top + viewport.clientTop;
+    const clipRight = clipLeft + viewport.clientWidth;
+    const clipBottom = clipTop + viewport.clientHeight;
+    const visibleLeft = Math.max(clipLeft, currentRect.left);
+    const visibleTop = Math.max(clipTop, currentRect.top);
+    const visibleRight = Math.min(clipRight, currentRect.right);
+    const visibleBottom = Math.min(clipBottom, currentRect.bottom);
+    const anchorClientX = visibleRight > visibleLeft
+      ? (visibleLeft + visibleRight) / 2
+      : (clipLeft + clipRight) / 2;
+    const anchorClientY = visibleBottom > visibleTop
+      ? (visibleTop + visibleBottom) / 2
+      : (clipTop + clipBottom) / 2;
+    const anchorImageX = (anchorClientX - currentRect.left) / current;
+    const anchorImageY = (anchorClientY - currentRect.top) / current;
+    const previousScrollLeft = viewport.scrollLeft;
+    const previousScrollTop = viewport.scrollTop;
+
     viewport.dataset.zoom = String(next);
     const canPan = next > 1 && (imageWidth > widthSpace + 1 || imageHeight > heightSpace + 1);
     viewport.dataset.panEnabled = String(canPan);
+    // Keep the visible centre stable on each axis. When a scaled dimension
+    // still fits, scale around its centre; when it overflows, use the top-left
+    // origin and compensate with scrolling so the clipped view stays anchored.
+    image.style.transformOrigin = [
+      imageWidth > widthSpace + 1 ? "0px" : "50%",
+      imageHeight > heightSpace + 1 ? "0px" : "50%",
+    ].join(" ");
     const panHint = dialog.querySelector("[data-inspector-pan-hint]");
     if (panHint) panHint.hidden = !canPan;
     const level = dialog.querySelector("[data-inspector-zoom-level]");
@@ -755,11 +785,26 @@
     dialog.querySelector('[data-inspector-zoom="reset"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="in"]')?.toggleAttribute("disabled", next >= 4);
 
-    requestAnimationFrame(() => viewport.scrollTo({
-      left: next === 1 ? 0 : Math.max(0, (imageWidth - widthSpace) / 2),
-      top: next === 1 ? 0 : Math.max(0, (imageHeight - heightSpace) / 2),
-      behavior: "smooth",
-    }));
+    if (next === 1) {
+      // At fit, the image is fully visible and flex-centred; there is no
+      // overflow to preserve, so clear any previous pan offsets.
+      image.style.removeProperty("transform-origin");
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+      return;
+    }
+
+    // Keep the preview in its flex layout while zoomed. Its unscaled image box
+    // stays centred on axes that still fit, while safe-centering moves only
+    // overflowing axes to the scroll origin.
+    const nextRect = image.getBoundingClientRect();
+    const nextScrollLeft = previousScrollLeft + nextRect.left + anchorImageX * next - anchorClientX;
+    const nextScrollTop = previousScrollTop + nextRect.top + anchorImageY * next - anchorClientY;
+    viewport.scrollTo({
+      left: Math.max(0, nextScrollLeft),
+      top: Math.max(0, nextScrollTop),
+      behavior: "instant",
+    });
   }
   function closeInspector() {
     if (location.pathname.startsWith("/images/")) {
