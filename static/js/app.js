@@ -727,12 +727,37 @@
     if (!image || !button) return;
     enableInspectorPan(root);
     enableInspectorNavigation(root);
+
     const enable = () => {
-      button.disabled = !image.naturalWidth;
-      if (slider) slider.disabled = !image.naturalWidth;
+      const available = Boolean(image.naturalWidth && image.naturalHeight);
+      button.disabled = !available;
+      if (slider) slider.disabled = !available;
+      if (available && viewport) {
+        applyInspectorPan(
+          viewport,
+          image,
+          Number(viewport.dataset.panX) || 0,
+          Number(viewport.dataset.panY) || 0,
+        );
+      }
     };
     if (image.complete) enable();
     else image.addEventListener("load", enable, { once: true });
+
+    // Re-clamp the current pan when the viewer or its available image area resizes.
+    if (viewport && typeof ResizeObserver !== "undefined" && viewport.dataset.panResizeBound !== "true") {
+      viewport.dataset.panResizeBound = "true";
+      const resizeObserver = new ResizeObserver(() => {
+        if (!image.naturalWidth) return;
+        applyInspectorPan(
+          viewport,
+          image,
+          Number(viewport.dataset.panX) || 0,
+          Number(viewport.dataset.panY) || 0,
+        );
+      });
+      resizeObserver.observe(viewport);
+    }
 
     // Use the wheel as the primary pointer-based zoom gesture. Accumulate
     // high-frequency trackpad deltas so a single gesture does not jump
@@ -766,44 +791,89 @@
       }, { passive: false });
     }
   }
+
+  function inspectorViewportSpace(viewport) {
+    const style = window.getComputedStyle(viewport);
+    return {
+      width: Math.max(1, viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
+      height: Math.max(1, viewport.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)),
+    };
+  }
+
+  function applyInspectorPan(viewport, image, panX, panY) {
+    if (!viewport || !image) return { x: 0, y: 0, canPan: false };
+    const geometry = window.FolioInspectorGeometry;
+    if (!geometry) return { x: 0, y: 0, canPan: false };
+
+    const zoom = Number(viewport.dataset.zoom) || 1;
+    const space = inspectorViewportSpace(viewport);
+    const clamped = geometry.clampPan(
+      panX,
+      panY,
+      image.offsetWidth * zoom,
+      image.offsetHeight * zoom,
+      space.width,
+      space.height,
+    );
+
+    viewport.dataset.panX = String(clamped.x);
+    viewport.dataset.panY = String(clamped.y);
+    image.style.setProperty("--inspector-pan-x", clamped.x + "px");
+    image.style.setProperty("--inspector-pan-y", clamped.y + "px");
+
+    const canPan = zoom > 1 && clamped.canPan;
+    viewport.dataset.panEnabled = String(canPan);
+    const panHint = viewport.closest(".inspector-preview-shell")?.querySelector("[data-inspector-pan-hint]");
+    if (panHint) panHint.hidden = !canPan;
+    return { ...clamped, canPan };
+  }
+
   function enableInspectorPan(root) {
     const viewport = root?.querySelector("[data-inspector-viewport]");
     if (!viewport || viewport.dataset.panBound === "true") return;
     viewport.dataset.panBound = "true";
 
-    let pointerId = null;
-    let startX = 0;
-    let startY = 0;
-    let startLeft = 0;
-    let startTop = 0;
+    let drag = null;
     const stop = (event) => {
-      if (pointerId !== event.pointerId) return;
-      pointerId = null;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const pointerId = drag.pointerId;
+      drag = null;
       delete viewport.dataset.panning;
-      if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+      if (viewport.hasPointerCapture(pointerId)) viewport.releasePointerCapture(pointerId);
     };
 
     viewport.addEventListener("pointerdown", (event) => {
       if (viewport.dataset.panEnabled !== "true" || !event.isPrimary || event.button !== 0) return;
       if (event.target instanceof Element && event.target.closest("button, a, input, select, textarea")) return;
-      pointerId = event.pointerId;
-      startX = event.clientX;
-      startY = event.clientY;
-      startLeft = viewport.scrollLeft;
-      startTop = viewport.scrollTop;
+
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        panX: Number(viewport.dataset.panX) || 0,
+        panY: Number(viewport.dataset.panY) || 0,
+      };
       viewport.dataset.panning = "true";
-      viewport.setPointerCapture(pointerId);
+      viewport.setPointerCapture(event.pointerId);
       event.preventDefault();
     });
+
     viewport.addEventListener("pointermove", (event) => {
-      if (pointerId !== event.pointerId) return;
-      viewport.scrollLeft = startLeft - (event.clientX - startX);
-      viewport.scrollTop = startTop - (event.clientY - startY);
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      event.preventDefault();
+      applyInspectorPan(
+        viewport,
+        viewport.querySelector("[data-inspector-image]"),
+        drag.panX + event.clientX - drag.startX,
+        drag.panY + event.clientY - drag.startY,
+      );
     });
+
     viewport.addEventListener("pointerup", stop);
     viewport.addEventListener("pointercancel", stop);
     viewport.addEventListener("lostpointercapture", stop);
   }
+
   function setInspectorZoom(action, pointerAnchor = null) {
     const viewport = dialog?.querySelector("[data-inspector-viewport]");
     const image = viewport?.querySelector("[data-inspector-image]");
@@ -814,15 +884,9 @@
       ? action
       : action === "reset" ? 1 : current + (action === "in" ? 0.25 : -0.25);
     const next = Math.min(4, Math.max(1, Math.round(requested * 4) / 4));
-    const computedStyle = window.getComputedStyle(viewport);
-    const widthSpace = Math.max(1, viewport.clientWidth - parseFloat(computedStyle.paddingLeft) - parseFloat(computedStyle.paddingRight));
-    const heightSpace = Math.max(1, viewport.clientHeight - parseFloat(computedStyle.paddingTop) - parseFloat(computedStyle.paddingBottom));
-    const fit = Math.min(1, widthSpace / image.naturalWidth, heightSpace / image.naturalHeight);
-    const imageWidth = image.naturalWidth * fit * next;
-    const imageHeight = image.naturalHeight * fit * next;
+    const geometry = window.FolioInspectorGeometry;
+    if (!geometry) return;
 
-    // Wheel input anchors to the cursor position; button and slider input
-    // continue to anchor to the centre of the currently visible image area.
     const currentRect = image.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
     const clipLeft = viewportRect.left + viewport.clientLeft;
@@ -844,23 +908,33 @@
       : visibleBottom > visibleTop
         ? (visibleTop + visibleBottom) / 2
         : (clipTop + clipBottom) / 2;
-    const anchorImageX = (anchorClientX - currentRect.left) / current;
-    const anchorImageY = (anchorClientY - currentRect.top) / current;
+    const currentPanX = Number(viewport.dataset.panX) || 0;
+    const currentPanY = Number(viewport.dataset.panY) || 0;
+    const imageCenterX = (currentRect.left + currentRect.right) / 2 - currentPanX;
+    const imageCenterY = (currentRect.top + currentRect.bottom) / 2 - currentPanY;
+    const space = inspectorViewportSpace(viewport);
+
+    const nextPan = next === 1
+      ? { x: 0, y: 0 }
+      : geometry.preserveZoomAnchor({
+        anchorX: anchorClientX,
+        anchorY: anchorClientY,
+        centerX: imageCenterX,
+        centerY: imageCenterY,
+        currentZoom: current,
+        nextZoom: next,
+        panX: currentPanX,
+        panY: currentPanY,
+        imageWidth: image.offsetWidth,
+        imageHeight: image.offsetHeight,
+        viewportWidth: space.width,
+        viewportHeight: space.height,
+      });
 
     viewport.dataset.zoom = String(next);
-    const canPan = next > 1 && (imageWidth > widthSpace + 1 || imageHeight > heightSpace + 1);
-    viewport.dataset.panEnabled = String(canPan);
-    // Keep the selected anchor stable. Pointer-driven zoom uses the exact
-    // cursor position as its transform origin; button and slider zoom retain
-    // the visible-area centre behavior on axes that still fit.
-    image.style.transformOrigin = hasPointerAnchor
-      ? `${anchorImageX}px ${anchorImageY}px`
-      : [
-        imageWidth > widthSpace + 1 ? "0px" : "50%",
-        imageHeight > heightSpace + 1 ? "0px" : "50%",
-      ].join(" ");
-    const panHint = dialog.querySelector("[data-inspector-pan-hint]");
-    if (panHint) panHint.hidden = !canPan;
+    image.style.setProperty("--inspector-zoom", String(next));
+    applyInspectorPan(viewport, image, nextPan.x, nextPan.y);
+
     const level = dialog.querySelector("[data-inspector-zoom-level]");
     if (level) level.textContent = next === 1 ? "Fit" : Math.round(next * 100) + "%";
     const slider = dialog.querySelector("[data-inspector-zoom-slider]");
@@ -871,28 +945,6 @@
     dialog.querySelector('[data-inspector-zoom="out"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="reset"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="in"]')?.toggleAttribute("disabled", next >= 4);
-
-    if (next === 1) {
-      // At fit, the image is fully visible and flex-centred; there is no
-      // overflow to preserve, so clear any previous pan offsets.
-      image.style.removeProperty("transform-origin");
-      viewport.scrollLeft = 0;
-      viewport.scrollTop = 0;
-      return;
-    }
-
-    // Preserve the selected image point on screen while the viewport scrolls
-    // to reveal the newly scaled image. Fit resets the pan position entirely.
-    const nextRect = image.getBoundingClientRect();
-    // Read the post-scale scroll offsets: the browser may clamp them
-    // automatically when zooming out and the scrollable area shrinks.
-    const nextScrollLeft = viewport.scrollLeft + nextRect.left + anchorImageX * next - anchorClientX;
-    const nextScrollTop = viewport.scrollTop + nextRect.top + anchorImageY * next - anchorClientY;
-    viewport.scrollTo({
-      left: Math.max(0, nextScrollLeft),
-      top: Math.max(0, nextScrollTop),
-      behavior: "instant",
-    });
   }
   function closeInspector() {
     if (location.pathname.startsWith("/images/")) {
