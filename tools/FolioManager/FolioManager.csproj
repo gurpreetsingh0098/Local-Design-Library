@@ -14,7 +14,4 @@
     <PublishTrimmed>false</PublishTrimmed>
     <ApplicationIcon>Assets/FolioManager.ico</ApplicationIcon>
   </PropertyGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Assets/FolioManager.ico" />
-  </ItemGroup>
 </Project>
