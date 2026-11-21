@@ -4,6 +4,8 @@
 
   let dialog = document.getElementById("inspector");
   let inspectorOpenedViaHtmx = false;
+  let inspectorBackgroundUrl = null;
+  let inspectorViewerUrl = null;
   let searchInput = document.getElementById("global-search");
   let categoryInput = document.getElementById("search-category");
   let sortInput = document.getElementById("search-sort");
@@ -627,19 +629,28 @@
   // just to close a dialog. Keep the existing page DOM and only toggle the
   // viewer while moving between its paired history entries.
   window.addEventListener("popstate", (event) => {
-    const imageRoute = location.pathname.startsWith("/images/");
-    if (inspectorOpenedViaHtmx && dialog?.open && !imageRoute) {
+    const currentUrl = location.href;
+    if (inspectorOpenedViaHtmx && dialog?.open && inspectorBackgroundUrl === currentUrl) {
+      // Back from the viewer: keep the already-rendered gallery and just close
+      // the dialog before HTMX can replace the body from its history cache.
       event.stopImmediatePropagation();
       dialog.close();
       syncFiltersFromLocation();
       syncSettingsNavigation();
       return;
     }
-    if (inspectorOpenedViaHtmx && !dialog?.open && imageRoute) {
+    if (inspectorOpenedViaHtmx && !dialog?.open && inspectorViewerUrl === currentUrl) {
+      // Forward back into the same viewer entry while its gallery is still
+      // mounted. The inspector content is retained in the dialog.
       event.stopImmediatePropagation();
       dialog.showModal();
       pauseNotificationsForDialog();
       return;
+    }
+    if (inspectorOpenedViaHtmx && currentUrl !== inspectorBackgroundUrl && currentUrl !== inspectorViewerUrl) {
+      inspectorOpenedViaHtmx = false;
+      inspectorBackgroundUrl = null;
+      inspectorViewerUrl = null;
     }
     syncFiltersFromLocation();
     syncSettingsNavigation();
@@ -1092,12 +1103,21 @@
     }
   });
 
+  document.body.addEventListener("htmx:beforeRequest", (event) => {
+    if (event.detail.target?.id !== "inspector-content") return;
+    inspectorBackgroundUrl = location.href;
+    const trigger = event.detail.elt;
+    inspectorViewerUrl = trigger instanceof HTMLAnchorElement ? trigger.href : null;
+  });
+
   document.body.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "content-region") {
       // A different page is replacing the background. The previous viewer
       // history shortcut must no longer intercept navigation for that page.
       inspectorOpenedViaHtmx = false;
+      inspectorBackgroundUrl = null;
+      inspectorViewerUrl = null;
       disconnectGalleryMasonry(target.querySelector("#gallery-grid"));
     }
   });
