@@ -2,14 +2,14 @@ require('dotenv').config();
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 const express = require('express');
 const nunjucks = require('nunjucks');
 const cookieSession = require('cookie-session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const { pool, initializeDatabase, pathHash } = require('./database');
-const { registerProjectRoutes } = require('./projects');
+const { registerProjectRoutes, PROJECT_DISPLAY_ORDER } = require('./projects');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch } = require('./search');
@@ -30,6 +30,7 @@ const SORT_ORDERS = Object.freeze({
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
 const CAN_RESTART_SERVER = !IS_PRODUCTION && process.platform === 'win32' && process.env.FOLIO_SUPERVISED === '1';
+const CAN_OPEN_FILE_LOCATION = !IS_PRODUCTION && process.platform === 'win32';
 const HOSTED_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
 let localIndexer = null;
 let httpServer = null;
@@ -159,13 +160,13 @@ const MANAGER_CONTROL_ENABLED = !IS_PRODUCTION
   && /^[a-f0-9]{64}$/i.test(FOLIO_MANAGER_TOKEN);
 let managerStopRequested = false;
 
-function isLoopbackManagerRequest(req) {
+function isLoopbackRequest(req) {
   const address = req.socket?.remoteAddress || '';
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
 }
 
 function isValidManagerRequest(req) {
-  if (!MANAGER_CONTROL_ENABLED || !isLoopbackManagerRequest(req)) return false;
+  if (!MANAGER_CONTROL_ENABLED || !isLoopbackRequest(req)) return false;
   const supplied = Buffer.from(String(req.get('X-Folio-Manager-Token') || ''));
   const expected = Buffer.from(FOLIO_MANAGER_TOKEN);
   return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
@@ -771,7 +772,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
-      'WHERE p.is_archived = 0 ORDER BY p.id DESC',
+      'WHERE p.is_archived = 0 ORDER BY ' + PROJECT_DISPLAY_ORDER,
       [image.id],
     );
     image.projects = projectChoices.map((project) => ({
@@ -782,6 +783,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     }));
     image.has_available_projects = image.projects.some((project) => !project.already_added);
     image.current_project_id = projectId;
+    image.can_open_location = CAN_OPEN_FILE_LOCATION && isLoopbackRequest(req);
     const inspector = nunjucks.render('inspector.html', { image, csrf_token: csrfToken(req) });
     if (isHtmx(req)) return res.set('Vary', 'HX-Request').send(inspector);
     const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
@@ -807,6 +809,51 @@ async function safeSourceImage(row) {
   const stat = await fs.lstat(target);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Image unavailable');
   return target;
+}
+
+function revealFileInExplorer(filePath) {
+  return new Promise((resolve, reject) => {
+    const explorer = spawn('explorer.exe', [`/select,${filePath}`], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false,
+    });
+    explorer.once('error', reject);
+    explorer.once('spawn', () => {
+      explorer.unref();
+      resolve();
+    });
+  });
+}
+
+if (CAN_OPEN_FILE_LOCATION) {
+  app.post('/images/:imageId/open-location', (req, res, next) => {
+    if (!isLoopbackRequest(req)) return res.sendStatus(404);
+    next();
+  }, requireCsrf, async (req, res, next) => {
+    const imageId = Number(req.params.imageId);
+    if (!Number.isSafeInteger(imageId) || imageId < 1) return res.sendStatus(404);
+    try {
+      const row = await findImage(imageId);
+      if (!row) return res.status(404).json({ error: 'This image is no longer available.' });
+
+      let target;
+      try {
+        target = await safeSourceImage(row);
+      } catch {
+        return res.status(404).json({ error: 'The original file is no longer available in its source folder.' });
+      }
+
+      try {
+        await revealFileInExplorer(target);
+      } catch {
+        return res.status(503).json({ error: 'Windows File Explorer could not open this file location.' });
+      }
+      return res.json({ success: true });
+    } catch (error) {
+      return next(error);
+    }
+  });
 }
 
 app.get('/thumbnails/:imageId', async (req, res, next) => {
