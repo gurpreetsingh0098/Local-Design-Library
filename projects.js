@@ -227,6 +227,50 @@ function registerProjectRoutes(app, deps) {
     return res.set('Vary', 'HX-Request').send(result);
   }
 
+  async function inspectorProjectPickerMarkup(req, imageId, options = {}) {
+    const [rows] = await pool.execute(
+      'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
+      'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
+      'WHERE p.is_archived = 0 ORDER BY p.id DESC',
+      [imageId],
+    );
+    const projectChoices = rows.map((project) => ({
+      id: Number(project.id),
+      name: project.name,
+      color: project.color,
+      already_added: project.included_image_id !== null,
+    }));
+    return nunjucks.render('inspector-project-picker-results.html', {
+      project_choices: projectChoices,
+      image_id: imageId,
+      csrf_token: csrfToken(req),
+      message: options.message || '',
+      error: Boolean(options.error),
+    });
+  }
+
+  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false) {
+    let result = await inspectorProjectPickerMarkup(req, imageId, { message, error });
+    if (refreshSidebar) result += renderSidebarList(await projectCards(), req, true);
+    return res.set('Vary', 'HX-Request').send(result);
+  }
+
+  async function renderInspectorPickerCreateResult(res, req, imageId, projectId) {
+    const project = await projectExists(projectId);
+    let result = nunjucks.render('project-action-result.html', {
+      project,
+      message: 'Project created and image added.',
+      error: false,
+    });
+    const picker = await inspectorProjectPickerMarkup(req, imageId);
+    result += picker.replace(
+      'id="inspector-project-picker-results"',
+      'id="inspector-project-picker-results" hx-swap-oob="outerHTML"',
+    );
+    result += renderSidebarList(await projectCards(), req, true);
+    return res.set('Vary', 'HX-Request').send(result);
+  }
+
   async function createProject(name, description, color, imageId = null) {
     const connection = await pool.getConnection();
     try {
@@ -277,6 +321,7 @@ function registerProjectRoutes(app, deps) {
 
   app.post('/projects', requireCsrf, async (req, res, next) => {
     const fromInspector = req.body.from_inspector === 'true';
+    const fromProjectPicker = req.body.from_project_picker === 'true';
     const formName = typeof req.body.name === 'string' ? req.body.name : '';
     const nameResult = validateName(req.body.name);
     const descriptionResult = validateDescription(req.body.description);
@@ -301,6 +346,9 @@ function registerProjectRoutes(app, deps) {
       }
       const projectId = await createProject(nameResult.value, descriptionResult.value, color, imageId);
       if (fromInspector) {
+        if (fromProjectPicker && imageId) {
+          return renderInspectorPickerCreateResult(res, req, imageId, projectId);
+        }
         return renderInspectorResult(res, req, projectId, 'Project created and image added.', false, true);
       }
       if (!isHtmx(req)) return res.redirect('/projects/' + projectId);
@@ -324,9 +372,14 @@ function registerProjectRoutes(app, deps) {
     const projectId = parseId(req.body.project_id);
     const imageId = parseId(req.body.image_id);
     const fromInspector = req.body.from_inspector === 'true';
+    const fromProjectPicker = req.body.from_project_picker === 'true';
     try {
       if (!projectId || !imageId) {
         const message = 'Choose a project and an available library image.';
+        if (fromProjectPicker) {
+          if (!imageId) return res.sendStatus(400);
+          return renderInspectorPickerSwap(res, req, imageId, message, true);
+        }
         if (fromInspector) return renderInspectorResult(res, req, null, message, true);
         return res.sendStatus(400);
       }
@@ -334,6 +387,7 @@ function registerProjectRoutes(app, deps) {
       if (!projectRows || !image || projectRows.is_archived) {
         const message = !projectRows ? 'That project could not be found.' :
           (!image ? 'That image is no longer available in the library.' : 'Unarchive this project before adding images.');
+        if (fromProjectPicker && imageId) return renderInspectorPickerSwap(res, req, imageId, message, true);
         if (fromInspector) return renderInspectorResult(res, req, projectRows?.id || null, message, true);
         return res.sendStatus(404);
       }
@@ -342,7 +396,8 @@ function registerProjectRoutes(app, deps) {
         'SELECT ?, ?, COALESCE(MIN(sort_order), 1) - 1 FROM project_images WHERE project_id = ?',
         [projectId, imageId, projectId],
       );
-      const message = result.affectedRows ? 'Image added to ' + projectRows.name + '.' : 'This image is already in ' + projectRows.name + '.';
+      const message = result.affectedRows ? 'Added to ' + projectRows.name + '.' : 'This image is already in ' + projectRows.name + '.';
+      if (fromProjectPicker) return renderInspectorPickerSwap(res, req, imageId, message, false, true);
       if (fromInspector) return renderInspectorResult(res, req, projectId, message);
       if (!isHtmx(req)) return res.redirect('/projects/' + projectId);
       return renderProjectPage(req, res, next, projectId, { message });

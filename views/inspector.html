@@ -45,26 +45,25 @@
         <div><dt>Folder</dt><dd class="detail-path">{{ image.relative_path }}</dd></div>
       </dl>
       <section class="inspector-project-actions" aria-labelledby="inspector-project-actions-title">
-        <h3 id="inspector-project-actions-title">Add this image to a project</h3>
-        {% if image.projects.length and image.has_available_projects %}
-        <form class="inspector-add-form" action="/projects/add-image" method="post" hx-post="/projects/add-image" hx-target="#project-add-feedback" hx-swap="innerHTML">
-          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-          <input type="hidden" name="image_id" value="{{ image.id }}">
-          <input type="hidden" name="from_inspector" value="true">
-          <label for="image-project-select">Choose an existing project</label>
-          <select id="image-project-select" data-slot="select-trigger" name="project_id" required>
-            {% for project in image.projects %}
-            <option value="{{ project.id }}"{% if project.id == image.current_project_id and not project.already_added %} selected{% endif %}{% if project.already_added %} disabled{% endif %}>{{ project.name }}{% if project.already_added %} · Added{% endif %}</option>
-            {% endfor %}
-          </select>
-          <button class="source-button source-button--primary" type="submit"><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add to project</span></button>
-        </form>
-        {% elif image.projects.length %}
-        <p class="project-add-note">This image is already in every project.</p>
-        {% else %}
-        <p class="project-add-note">Create a project to start collecting images.</p>
-        {% endif %}
-        <button class="source-button inspector-create-project" type="button" data-open-project-create data-inspector-image-id="{{ image.id }}"><span class="material-symbols-outlined" aria-hidden="true">create_new_folder</span><span>Create project &amp; add image</span></button>
+        <div class="inspector-project-actions-heading">
+          <h3 id="inspector-project-actions-title">Add this image to a project</h3>
+          <div class="inspector-project-picker-wrap">
+            <button class="inspector-project-picker-toggle" type="button" data-inspector-project-picker-toggle aria-controls="inspector-project-picker-{{ image.id }}" aria-expanded="false">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add</span>
+            </button>
+            <div class="inspector-project-picker" id="inspector-project-picker-{{ image.id }}" data-inspector-project-picker data-image-id="{{ image.id }}" hidden>
+              <div class="inspector-project-picker-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" data-inspector-project-search aria-label="Search projects" placeholder="Search projects..." autocomplete="off">
+              </div>
+              {% set project_choices = image.projects %}
+              {% include "inspector-project-picker-results.html" %}
+              <button class="inspector-project-picker-create" type="button" data-open-project-create data-project-picker-create data-inspector-image-id="{{ image.id }}">
+                <span class="material-symbols-outlined" aria-hidden="true">create_new_folder</span><span>Create new project</span>
+              </button>
+            </div>
+          </div>
+        </div>
         <div id="project-add-feedback" class="project-add-feedback" aria-live="polite"></div>
       </section>
       <a class="open-original" data-slot="button" data-variant="outline" href="{{ image.file_url }}" target="_blank" rel="noreferrer"><span>Open original image in new tab</span><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
