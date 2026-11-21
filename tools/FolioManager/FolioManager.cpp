@@ -1343,10 +1343,21 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     case WM_CREATE:
         SetTimer(window, kStatusTimer, 4000, nullptr);
         return 0;
-    case kTrayMessage:
-        if (lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU) ShowTrayMenu();
-        else if (lParam == WM_LBUTTONDBLCLK) OpenFolio();
+    case kTrayMessage: {
+        // NOTIFYICON_VERSION_4 packs the notification code in LOWORD(lParam)
+        // and the icon ID in HIWORD(lParam). Comparing the entire lParam with
+        // WM_RBUTTONUP/WM_CONTEXTMENU silently misses every modern tray event.
+        const UINT eventCode = LOWORD(lParam);
+        const UINT iconId = HIWORD(lParam);
+        if (iconId != g_tray.uID) return 0;
+
+        if (eventCode == WM_CONTEXTMENU || eventCode == WM_RBUTTONUP) {
+            ShowTrayMenu();
+        } else if (eventCode == WM_LBUTTONDBLCLK) {
+            OpenFolio();
+        }
         return 0;
+    }
     case WM_TIMER:
         if (wParam == kStatusTimer && !g_busy && !g_exiting) UpdateTrayStatus();
         return 0;
