@@ -682,11 +682,23 @@
     });
   }
 
+  function syncInspectorZoomSlider(slider) {
+    if (!slider) return;
+    const min = Number(slider.min) || 0;
+    const max = Number(slider.max);
+    const value = Number(slider.value);
+    const progress = Number.isFinite(max) && max > min && Number.isFinite(value)
+      ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100))
+      : 0;
+    slider.style.setProperty("--zoom-progress", progress + "%");
+  }
+
   function enableInspectorZoom(root) {
     const image = root?.querySelector("[data-inspector-image]");
     const button = root?.querySelector('[data-inspector-zoom="in"]');
     const slider = root?.querySelector("[data-inspector-zoom-slider]");
     const viewport = root?.querySelector("[data-inspector-viewport]");
+    syncInspectorZoomSlider(slider);
     if (!image || !button) return;
     enableInspectorPan(root);
     enableInspectorNavigation(root);
@@ -827,7 +839,10 @@
     const level = dialog.querySelector("[data-inspector-zoom-level]");
     if (level) level.textContent = next === 1 ? "Fit" : Math.round(next * 100) + "%";
     const slider = dialog.querySelector("[data-inspector-zoom-slider]");
-    if (slider) slider.value = String(next);
+    if (slider) {
+      slider.value = String(next);
+      syncInspectorZoomSlider(slider);
+    }
     dialog.querySelector('[data-inspector-zoom="out"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="reset"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="in"]')?.toggleAttribute("disabled", next >= 4);
@@ -1118,6 +1133,13 @@
     message.textContent = text;
   }
 
+  function inspectorProjectContextId(urlValue) {
+    const url = new URL(urlValue, window.location.origin);
+    const projectPageMatch = url.pathname.match(/^\\/projects\\/([0-9]+)\\/?$/);
+    if (projectPageMatch) return projectPageMatch[1];
+    return url.pathname.startsWith("/images/") ? url.searchParams.get("project_id") || "" : "";
+  }
+
   async function updateInspectorProjectMembership(button) {
     const picker = button.closest("[data-inspector-project-picker]");
     const imageId = button.dataset.imageId || "";
@@ -1132,6 +1154,7 @@
       return;
     }
     if (button.disabled) return;
+    const requestPageUrl = window.location.href;
 
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
@@ -1150,7 +1173,7 @@
         headers: {
           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
           "HX-Request": "true",
-          "HX-Current-URL": window.location.href,
+          "HX-Current-URL": requestPageUrl,
           "Accept": "text/html",
         },
         body: body.toString(),
@@ -1184,6 +1207,25 @@
         window.htmx?.process(incomingSidebar);
         syncProjectsNavigation();
         refreshProjectColorStylesheet();
+      }
+
+      const incomingContent = responseTemplate.content.querySelector('#content-region[hx-swap-oob="outerHTML"]');
+      if (incomingContent && inspectorProjectContextId(requestPageUrl) === projectId &&
+          inspectorProjectContextId(window.location.href) === projectId) {
+        const currentContent = document.getElementById("content-region");
+        if (currentContent) {
+          const scrollX = window.scrollX;
+          const scrollY = window.scrollY;
+          disconnectGalleryMasonry(currentContent.querySelector("#gallery-grid"));
+          incomingContent.removeAttribute("hx-swap-oob");
+          currentContent.replaceWith(incomingContent);
+          window.htmx?.process(incomingContent);
+          document.body.dispatchEvent(new CustomEvent("htmx:afterSwap", {
+            bubbles: true,
+            detail: { target: incomingContent },
+          }));
+          window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+        }
       }
 
       filterInspectorProjectPicker();
