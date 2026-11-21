@@ -47,6 +47,75 @@
   const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
   if (notificationRegion && !hasPopover) notificationRegion.removeAttribute("popover");
 
+  // CSS columns fill each vertical column before moving to the next one.
+  // Use row-flowing CSS Grid instead, measuring each card and spanning enough
+  // small grid tracks to retain the masonry appearance without reordering the
+  // gallery's left-to-right DOM reading order.
+  const galleryMasonryObservers = new WeakMap();
+  const galleryMasonryFrames = new WeakMap();
+
+  function scheduleGalleryMasonryLayout(grid) {
+    if (!grid?.isConnected || galleryMasonryFrames.has(grid)) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      galleryMasonryFrames.delete(grid);
+      if (!grid.isConnected || !grid.classList.contains("is-masonry")) return;
+
+      const styles = window.getComputedStyle(grid);
+      const trackHeight = Number.parseFloat(styles.gridAutoRows);
+      const rowGap = Number.parseFloat(styles.rowGap) || 0;
+      if (!Number.isFinite(trackHeight) || trackHeight <= 0) return;
+
+      Array.from(grid.children).forEach((tile) => {
+        if (!tile.classList.contains("image-tile")) return;
+        const height = tile.getBoundingClientRect().height;
+        if (!Number.isFinite(height) || height <= 0) return;
+
+        const span = Math.max(1, Math.ceil((height + rowGap) / (trackHeight + rowGap)));
+        if (tile.style.getPropertyValue("--gallery-row-span") !== String(span)) {
+          tile.style.setProperty("--gallery-row-span", String(span));
+        }
+      });
+    });
+
+    galleryMasonryFrames.set(grid, frame);
+  }
+
+  function setupGalleryMasonry(grid) {
+    if (!grid) return;
+    if (typeof ResizeObserver !== "function") {
+      // The fallback is a normal row-major CSS Grid with natural row heights.
+      grid.classList.remove("is-masonry");
+      return;
+    }
+
+    grid.classList.add("is-masonry");
+    let observer = galleryMasonryObservers.get(grid);
+    if (!observer) {
+      observer = new ResizeObserver(() => scheduleGalleryMasonryLayout(grid));
+      galleryMasonryObservers.set(grid, observer);
+    }
+
+    Array.from(grid.children).forEach((tile) => {
+      if (tile.classList.contains("image-tile") && !tile.dataset.masonryObserved) {
+        tile.dataset.masonryObserved = "true";
+        observer.observe(tile);
+      }
+    });
+
+    scheduleGalleryMasonryLayout(grid);
+  }
+
+  function disconnectGalleryMasonry(grid) {
+    if (!grid) return;
+    galleryMasonryObservers.get(grid)?.disconnect();
+    galleryMasonryObservers.delete(grid);
+
+    const frame = galleryMasonryFrames.get(grid);
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    galleryMasonryFrames.delete(grid);
+  }
+
   function setNotificationToastStackVisible(visible) {
     if (!notificationToastStack) return;
     const shouldOpen = Boolean(visible) && !notificationPanelIsOpen() && !document.querySelector("dialog[open]");
@@ -999,6 +1068,13 @@
     }
   });
 
+  document.body.addEventListener("htmx:beforeSwap", (event) => {
+    const target = event.detail.target;
+    if (target?.id === "content-region") {
+      disconnectGalleryMasonry(target.querySelector("#gallery-grid"));
+    }
+  });
+
   document.body.addEventListener("htmx:afterSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "inspector-content") {
@@ -1016,6 +1092,10 @@
         if (id && seen.has(id)) tile.remove();
         else if (id) seen.add(id);
       });
+      setupGalleryMasonry(target);
+    }
+    if (target?.id === "content-region") {
+      setupGalleryMasonry(target.querySelector("#gallery-grid"));
     }
     if (target?.id === "settings-panel-content" || target?.id === "content-region") {
       window.setTimeout(() => {
@@ -1330,11 +1410,16 @@
 
     if (!currentGrid && incomingGrid) {
       currentResults.replaceWith(incomingResults.cloneNode(true));
+      const newGrid = currentResults.querySelector("#gallery-grid");
+      setupGalleryMasonry(newGrid);
       window.htmx?.process(document.getElementById("gallery-results"));
       return;
     }
     if (currentGrid && !incomingGrid) {
-      if (incoming.dataset.indexing !== "true") currentResults.replaceWith(incomingResults.cloneNode(true));
+      if (incoming.dataset.indexing !== "true") {
+        disconnectGalleryMasonry(currentGrid);
+        currentResults.replaceWith(incomingResults.cloneNode(true));
+      }
       return;
     }
     if (!currentGrid && !incomingGrid) {
@@ -1368,6 +1453,8 @@
       currentMore.replaceWith(incomingMore.cloneNode(true));
       window.htmx?.process(currentResults.querySelector("#load-more-container"));
     }
+
+    setupGalleryMasonry(currentGrid);
   }
 
   function scheduleGalleryRefresh(delay = 2000) {
@@ -1408,5 +1495,6 @@
     }
   }
 
+  setupGalleryMasonry(document.querySelector("#gallery-grid"));
   scheduleGalleryRefresh();
 })();
