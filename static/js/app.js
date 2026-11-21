@@ -708,9 +708,7 @@
         if (!image.naturalWidth || !event.deltaY) return;
         event.preventDefault();
 
-        const deltaScale = event.deltaMode === 1
-          ? 40
-          : event.deltaMode === 2 ? Math.max(100, viewport.clientHeight) : 1;
+        const deltaScale = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? 100 : 1;
         const normalizedDelta = event.deltaY * deltaScale;
         const direction = Math.sign(normalizedDelta);
         if (direction !== wheelDirection) {
@@ -786,8 +784,8 @@
     const imageWidth = image.naturalWidth * fit * next;
     const imageHeight = image.naturalHeight * fit * next;
 
-    // Anchor zoom to the centre of the image portion currently visible in
-    // the preview, rather than the image's top-left corner or the mouse.
+    // Wheel input anchors to the cursor position; button and slider input
+    // continue to anchor to the centre of the currently visible image area.
     const currentRect = image.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
     const clipLeft = viewportRect.left + viewport.clientLeft;
@@ -815,9 +813,9 @@
     viewport.dataset.zoom = String(next);
     const canPan = next > 1 && (imageWidth > widthSpace + 1 || imageHeight > heightSpace + 1);
     viewport.dataset.panEnabled = String(canPan);
-    // Keep the visible centre stable on each axis. When a scaled dimension
-    // still fits, scale around its centre; when it overflows, use the top-left
-    // origin and compensate with scrolling so the clipped view stays anchored.
+    // Keep the selected anchor stable. Pointer-driven zoom uses the exact
+    // cursor position as its transform origin; button and slider zoom retain
+    // the visible-area centre behavior on axes that still fit.
     image.style.transformOrigin = hasPointerAnchor
       ? `${anchorImageX}px ${anchorImageY}px`
       : [
@@ -843,9 +841,8 @@
       return;
     }
 
-    // Keep the preview in its flex layout while zoomed. Its unscaled image box
-    // stays centred on axes that still fit, while safe-centering moves only
-    // overflowing axes to the scroll origin.
+    // Preserve the selected image point on screen while the viewport scrolls
+    // to reveal the newly scaled image. Fit resets the pan position entirely.
     const nextRect = image.getBoundingClientRect();
     // Read the post-scale scroll offsets: the browser may clamp them
     // automatically when zooming out and the scrollable area shrinks.
