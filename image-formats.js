@@ -112,7 +112,7 @@ async function readSvgBuffer(filePath, compressed) {
 
 function assertSafeSvg(buffer) {
   const source = buffer.toString('utf8');
-  if (!/<svg(?:\s|>)/i.test(source)) {
+  if (!/<svg(?:\s|\/?>)/i.test(source)) {
     throw formatError('INVALID_VECTOR', 'The file does not contain a valid SVG document.');
   }
   if (/<!DOCTYPE|<!ENTITY|<script\b|<foreignObject\b|@import\b|\bon[a-z]+\s*=/i.test(source)) {
