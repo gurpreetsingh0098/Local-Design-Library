@@ -76,8 +76,6 @@ internal sealed class FolioController : IDisposable
         _activePort = ReadPort();
         _launcher?.Dispose();
         _launcher = null;
-
-        _activePort = ReadPort();
         var startScript = Path.Combine(_settings.ProjectRoot, "Start.bat");
         var startInfo = new ProcessStartInfo
         {
