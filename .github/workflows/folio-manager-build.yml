@@ -7,6 +7,7 @@ on:
     paths:
       - "tools/FolioManager/**"
       - "Start.bat"
+      - "Start-MariaDB.ps1"
       - "server.js"
       - ".github/workflows/folio-manager-build.yml"
   push:
@@ -15,6 +16,7 @@ on:
     paths:
       - "tools/FolioManager/**"
       - "Start.bat"
+      - "Start-MariaDB.ps1"
       - "server.js"
       - ".github/workflows/folio-manager-build.yml"
   workflow_dispatch:
@@ -24,7 +26,7 @@ permissions:
 
 jobs:
   publish:
-    name: Build self-contained Windows tray manager
+    name: Build native Windows tray manager
     runs-on: windows-latest
     timeout-minutes: 20
 
@@ -32,44 +34,38 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Set up .NET 10 LTS
-        uses: actions/setup-dotnet@v6
+      - name: Configure MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
         with:
-          dotnet-version: 10.0.x
+          arch: x64
 
-      - name: Publish single-file Windows executable
-        run: >
-          dotnet publish tools/FolioManager/FolioManager.csproj
-          --configuration Release
-          --runtime win-x64
-          --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          --output artifacts/FolioManager
+      - name: Compile native Windows executable
+        shell: cmd
+        run: |
+          if not exist artifacts mkdir artifacts
+          rc /nologo /fo artifacts\FolioManager.res tools\FolioManager\FolioManager.rc
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++20 /O1 /Os /MT /EHsc /W4 /Foartifacts\ /Feartifacts\FolioManager.exe tools\FolioManager\FolioManager.cpp artifacts\FolioManager.res /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF /INCREMENTAL:NO
+          if errorlevel 1 exit /b 1
 
-      - name: Verify source icon and embedded executable icon
+      - name: Verify icon and report executable size
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          $sourceIconPath = Resolve-Path "tools/FolioManager/Assets/FolioManager.ico"
-          $sourceIcon = [System.Drawing.Icon]::new($sourceIconPath.Path)
-          if ($sourceIcon.Width -lt 16 -or $sourceIcon.Height -lt 16) {
-            throw "Folio Manager source icon is not a valid Windows icon."
-          }
-          $sourceIcon.Dispose()
-
-          $exePath = (Resolve-Path "artifacts/FolioManager/FolioManager.exe").Path
-          $exeIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath)
-          if ($null -eq $exeIcon) {
+          $exe = (Resolve-Path "artifacts/FolioManager.exe").Path
+          $file = Get-Item $exe
+          Write-Host "Native FolioManager.exe size: $($file.Length) bytes"
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+          if ($null -eq $icon) {
             throw "FolioManager.exe does not contain an associated Windows application icon."
           }
-          Write-Host "Verified executable icon: $($exeIcon.Width)x$($exeIcon.Height)"
-          $exeIcon.Dispose()
+          Write-Host "Verified associated executable icon: $($icon.Width)x$($icon.Height)"
+          $icon.Dispose()
 
-      - name: Upload Folio Manager executable
+      - name: Upload native Folio Manager executable
         uses: actions/upload-artifact@v7
         with:
-          name: FolioManager-win-x64
-          path: artifacts/FolioManager/FolioManager.exe
+          name: FolioManager-native-win-x64
+          path: artifacts/FolioManager.exe
           if-no-files-found: error
           retention-days: 30

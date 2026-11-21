@@ -1,0 +1,32 @@
+#include <windows.h>
+#include "resource.h"
+
+IDI_FOLIO_APP ICON "tools/FolioManager/Assets/FolioManager.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Folio\0"
+            VALUE "FileDescription", "Folio Manager - Native Windows tray manager\0"
+            VALUE "FileVersion", "1.1.0.0\0"
+            VALUE "InternalName", "FolioManager\0"
+            VALUE "OriginalFilename", "FolioManager.exe\0"
+            VALUE "ProductName", "Folio Manager\0"
+            VALUE "ProductVersion", "1.1.0.0\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
