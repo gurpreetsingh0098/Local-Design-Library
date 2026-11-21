@@ -259,7 +259,7 @@ function registerProjectRoutes(app, deps) {
 
   async function renderActiveProjectPageOob(req, affectedProjectId) {
     const currentUrl = new URL(req.get('HX-Current-URL') || '/', 'http://127.0.0.1');
-    const projectPageMatch = currentUrl.pathname.match(/^\\/projects\\/([0-9]+)\\/?$/);
+    const projectPageMatch = currentUrl.pathname.match(/^\/projects\/([0-9]+)\/?$/);
     const imageProjectId = currentUrl.pathname.startsWith('/images/')
       ? parseId(currentUrl.searchParams.get('project_id'))
       : null;
