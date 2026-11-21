@@ -1131,8 +1131,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .inspector-project-picker-color { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--muted); }
 .inspector-project-picker-name { min-width: 0; flex: 1 1 auto; overflow: hidden; color: var(--ink-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .inspector-project-picker-action-form { flex: 0 0 auto; margin: 0; }
-.inspector-project-picker-action { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink-soft); cursor: pointer; opacity: 0; transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease; }
-.inspector-project-picker-row:hover .inspector-project-picker-action, .inspector-project-picker-row:focus-within .inspector-project-picker-action { opacity: 1; }
+.inspector-project-picker-action { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink-soft); cursor: pointer; opacity: 1; transition: background-color 120ms ease, color 120ms ease; }
 .inspector-project-picker-action--add:hover { border-color: var(--line); background: var(--surface); color: var(--ink); }
 .inspector-project-picker-action--remove { color: var(--warning); }
 .inspector-project-picker-action--remove:hover { border-color: color-mix(in srgb, var(--warning) 35%, var(--line)); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); color: var(--warning); }
