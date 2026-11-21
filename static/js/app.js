@@ -3,6 +3,7 @@
   if (!shell) return;
 
   let dialog = document.getElementById("inspector");
+  let inspectorOpenedViaHtmx = false;
   let searchInput = document.getElementById("global-search");
   let categoryInput = document.getElementById("search-category");
   let sortInput = document.getElementById("search-sort");
@@ -97,10 +98,12 @@
     }
 
     Array.from(grid.children).forEach((tile) => {
-      if (tile.classList.contains("image-tile") && !tile.dataset.masonryObserved) {
-        tile.dataset.masonryObserved = "true";
-        observer.observe(tile);
-      }
+      if (!tile.classList.contains("image-tile")) return;
+      // A history snapshot can preserve old DOM data attributes after its
+      // original ResizeObserver has been discarded. Observe unconditionally:
+      // calling observe twice for the same target is safe and idempotent.
+      delete tile.dataset.masonryObserved;
+      observer.observe(tile);
     });
 
     scheduleGalleryMasonryLayout(grid);
@@ -619,7 +622,28 @@
     if (dialog?.dataset.openInitially === "true" && !dialog.open) { dialog.showModal(); pauseNotificationsForDialog(); }
   }
 
-  window.addEventListener("popstate", () => { syncFiltersFromLocation(); syncSettingsNavigation(); });
+  // HTMX normally restores a full body snapshot on popstate. For an image
+  // viewer opened inside the current page, that recreates every gallery image
+  // just to close a dialog. Keep the existing page DOM and only toggle the
+  // viewer while moving between its paired history entries.
+  window.addEventListener("popstate", (event) => {
+    const imageRoute = location.pathname.startsWith("/images/");
+    if (inspectorOpenedViaHtmx && dialog?.open && !imageRoute) {
+      event.stopImmediatePropagation();
+      dialog.close();
+      syncFiltersFromLocation();
+      syncSettingsNavigation();
+      return;
+    }
+    if (inspectorOpenedViaHtmx && !dialog?.open && imageRoute) {
+      event.stopImmediatePropagation();
+      dialog.showModal();
+      pauseNotificationsForDialog();
+      return;
+    }
+    syncFiltersFromLocation();
+    syncSettingsNavigation();
+  }, true);
 
   function enableInspectorZoom(root) {
     const image = root?.querySelector("[data-inspector-image]");
@@ -1071,6 +1095,9 @@
   document.body.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "content-region") {
+      // A different page is replacing the background. The previous viewer
+      // history shortcut must no longer intercept navigation for that page.
+      inspectorOpenedViaHtmx = false;
       disconnectGalleryMasonry(target.querySelector("#gallery-grid"));
     }
   });
@@ -1078,6 +1105,7 @@
   document.body.addEventListener("htmx:afterSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "inspector-content") {
+      inspectorOpenedViaHtmx = true;
       enableInspectorZoom(target);
       if (dialog && !dialog.open) { dialog.showModal(); pauseNotificationsForDialog(); }
     }
@@ -1124,6 +1152,9 @@
   // HTMX restores cached body markup with fresh nodes, so reconnect page controls after back navigation.
   document.body.addEventListener("htmx:historyRestore", () => {
     bindCurrentPage();
+    // History restoration creates fresh gallery nodes; reconnect the observer
+    // so image loads and responsive resizes recalculate their masonry spans.
+    setupGalleryMasonry(document.querySelector("#gallery-grid"));
     restoreProjectEditor();
     syncFiltersFromLocation();
     syncSettingsNavigation();
