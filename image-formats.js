@@ -227,7 +227,13 @@ async function createThumbnail(sourceFile, targetFile) {
     });
   } else if (info.renderer === 'svg' || info.renderer === 'svgz') {
     const svg = await readSvgBuffer(sourceFile, info.renderer === 'svgz');
-    image = sharp(svg, { failOn: 'none', density: 96, limitInputPixels: MAX_IMAGE_PIXELS });
+    const svgOptions = { failOn: 'none', density: 96, limitInputPixels: MAX_IMAGE_PIXELS };
+    const svgMetadata = await sharp(svg, svgOptions).metadata();
+    const svgDimensions = dimensionsFromMetadata(svgMetadata);
+    if (!svgDimensions.width || !svgDimensions.height) {
+      throw formatError('INVALID_VECTOR', 'This SVG does not declare usable dimensions.');
+    }
+    image = sharp(svg, svgOptions);
   } else if (info.renderer === 'illustrator-pdf') {
     const pdf = await readIllustratorPdf(sourceFile);
     try {
