@@ -744,6 +744,30 @@
     const imageWidth = image.naturalWidth * fit * next;
     const imageHeight = image.naturalHeight * fit * next;
 
+    // Anchor zoom to the centre of the portion of the image currently visible
+    // inside the preview. This keeps the point being viewed stationary even
+    // when the image has been panned or is clipped at an edge.
+    const currentRect = image.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    const clipLeft = viewportRect.left + viewport.clientLeft;
+    const clipTop = viewportRect.top + viewport.clientTop;
+    const clipRight = clipLeft + viewport.clientWidth;
+    const clipBottom = clipTop + viewport.clientHeight;
+    const visibleLeft = Math.max(clipLeft, currentRect.left);
+    const visibleTop = Math.max(clipTop, currentRect.top);
+    const visibleRight = Math.min(clipRight, currentRect.right);
+    const visibleBottom = Math.min(clipBottom, currentRect.bottom);
+    const anchorClientX = visibleRight > visibleLeft
+      ? (visibleLeft + visibleRight) / 2
+      : (clipLeft + clipRight) / 2;
+    const anchorClientY = visibleBottom > visibleTop
+      ? (visibleTop + visibleBottom) / 2
+      : (clipTop + clipBottom) / 2;
+    const anchorImageX = (anchorClientX - currentRect.left) / current;
+    const anchorImageY = (anchorClientY - currentRect.top) / current;
+    const previousScrollLeft = viewport.scrollLeft;
+    const previousScrollTop = viewport.scrollTop;
+
     viewport.dataset.zoom = String(next);
     const canPan = next > 1 && (imageWidth > widthSpace + 1 || imageHeight > heightSpace + 1);
     viewport.dataset.panEnabled = String(canPan);
@@ -755,11 +779,25 @@
     dialog.querySelector('[data-inspector-zoom="reset"]')?.toggleAttribute("disabled", next <= 1);
     dialog.querySelector('[data-inspector-zoom="in"]')?.toggleAttribute("disabled", next >= 4);
 
-    requestAnimationFrame(() => viewport.scrollTo({
-      left: next === 1 ? 0 : Math.max(0, (imageWidth - widthSpace) / 2),
-      top: next === 1 ? 0 : Math.max(0, (imageHeight - heightSpace) / 2),
-      behavior: "smooth",
-    }));
+    if (next === 1) {
+      // At fit, the image is fully visible and flex-centred; there is no
+      // overflow to preserve, so clear any previous pan offsets.
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+      return;
+    }
+
+    // Read the transformed image bounds after the new zoom/layout is applied.
+    // The difference tells us how far to scroll to keep the same image point
+    // beneath the anchor's previous screen position.
+    const nextRect = image.getBoundingClientRect();
+    const nextScrollLeft = previousScrollLeft + nextRect.left + anchorImageX * next - anchorClientX;
+    const nextScrollTop = previousScrollTop + nextRect.top + anchorImageY * next - anchorClientY;
+    viewport.scrollTo({
+      left: Math.max(0, nextScrollLeft),
+      top: Math.max(0, nextScrollTop),
+      behavior: "instant",
+    });
   }
   function closeInspector() {
     if (location.pathname.startsWith("/images/")) {
