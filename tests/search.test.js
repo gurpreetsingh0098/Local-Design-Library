@@ -30,7 +30,7 @@ test('searches both literal and punctuation-normalized filenames and paths', () 
 test('prioritizes a byte-exact filename before case-insensitive and normalized matches', () => {
   const search = buildImageSearch('logo*_final.svg');
   assert.ok(search.orderBy.indexOf('BINARY i.file_name = BINARY ? THEN 0') < search.orderBy.indexOf('i.file_name = ? THEN 1'));
-  assert.ok(search.orderBy.indexOf('i.file_name = ? THEN 1') < search.orderBy.indexOf('REPLACE(REPLACE(REPLACE(i.file_name'));
+  assert.ok(search.orderBy.indexOf('i.file_name = ? THEN 1') < search.orderBy.indexOf('REPLACE(REPLACE(REPLACE(REPLACE(i.file_name'));
   assert.equal(search.orderValues[0], 'logo*_final.svg');
   assert.equal(search.orderValues[6], 'logofinal.svg');
 });
