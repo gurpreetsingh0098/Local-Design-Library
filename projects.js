@@ -57,7 +57,7 @@ function registerProjectRoutes(app, deps) {
       'FROM projects p LEFT JOIN project_images pi ON pi.project_id = p.id ' +
       'LEFT JOIN images i ON i.id = pi.image_id LEFT JOIN sources s ON s.id = i.source_id ' +
       'GROUP BY p.id, p.name, p.description, p.color, p.is_pinned, p.is_archived, p.sort_order ' +
-      'ORDER BY p.is_archived, p.is_pinned DESC, p.sort_order, p.id',
+      'ORDER BY p.is_archived, p.is_pinned DESC, CASE WHEN p.is_pinned = 1 THEN p.sort_order END, p.id DESC',
     );
     return rows.map((row) => ({
       id: Number(row.id),
@@ -250,10 +250,28 @@ function registerProjectRoutes(app, deps) {
     });
   }
 
-  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, messageKind = '') {
+  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, messageKind = '', affectedProjectId = null) {
     let result = await inspectorProjectPickerMarkup(req, imageId, { message, error, messageKind });
     if (refreshSidebar) result += renderSidebarList(await projectCards(), req, true);
+    if (affectedProjectId) result += await renderActiveProjectPageOob(req, affectedProjectId);
     return res.set('Vary', 'HX-Request').send(result);
+  }
+
+  async function renderActiveProjectPageOob(req, affectedProjectId) {
+    const currentUrl = new URL(req.get('HX-Current-URL') || '/', 'http://127.0.0.1');
+    const projectPageMatch = currentUrl.pathname.match(/^\/projects\/([0-9]+)\/?$/);
+    const imageProjectId = currentUrl.pathname.startsWith('/images/')
+      ? parseId(currentUrl.searchParams.get('project_id'))
+      : null;
+    const activeProjectId = projectPageMatch ? parseId(projectPageMatch[1]) : imageProjectId;
+    if (activeProjectId !== affectedProjectId) return '';
+
+    const context = await projectPageContext(req, affectedProjectId);
+    if (!context?.project) return '';
+    return nunjucks.render('projects.html', context).replace(
+      'id="content-region"',
+      'id="content-region" hx-swap-oob="outerHTML"',
+    );
   }
 
   async function renderInspectorPickerCreateResult(res, req, imageId, projectId) {
@@ -301,7 +319,7 @@ function registerProjectRoutes(app, deps) {
   app.locals.projectSidebarData = async () => {
     const [rows] = await pool.query(
       'SELECT id, name, description, color, is_pinned, is_archived FROM projects ' +
-      'ORDER BY is_archived, is_pinned DESC, sort_order, id',
+      'ORDER BY is_archived, is_pinned DESC, CASE WHEN is_pinned = 1 THEN sort_order END, id DESC',
     );
     return sidebarGroups(rows.map((row) => ({
       id: Number(row.id),
@@ -398,7 +416,7 @@ function registerProjectRoutes(app, deps) {
         [projectId, imageId, projectId],
       );
       const message = result.affectedRows ? 'Added to ' + projectRows.name + '.' : 'This image is already in ' + projectRows.name + '.';
-      if (fromProjectPicker) return renderInspectorPickerSwap(res, req, imageId, message, false, true);
+      if (fromProjectPicker) return renderInspectorPickerSwap(res, req, imageId, message, false, true, '', result.affectedRows ? projectId : null);
       if (fromInspector) return renderInspectorResult(res, req, projectId, message);
       if (!isHtmx(req)) return res.redirect('/projects/' + projectId);
       return renderProjectPage(req, res, next, projectId, { message });
@@ -585,7 +603,7 @@ function registerProjectRoutes(app, deps) {
           : 'This image is not in ' + project.name + '.';
         return renderInspectorPickerSwap(
           res, req, imageId, message, false, Boolean(result.affectedRows),
-          result.affectedRows ? 'removed' : '',
+          result.affectedRows ? 'removed' : '', result.affectedRows ? projectId : null,
         );
       }
 
