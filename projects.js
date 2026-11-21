@@ -3,6 +3,7 @@
 const NAME_LIMIT = 100;
 const DESCRIPTION_LIMIT = 1000;
 const DEFAULT_COLOR = 'none';
+const PROJECT_DISPLAY_ORDER = 'p.is_archived, p.is_pinned DESC, CASE WHEN p.is_pinned = 1 THEN p.sort_order END, p.id DESC';
 
 function parseId(value) {
   const id = Number(value);
@@ -57,7 +58,7 @@ function registerProjectRoutes(app, deps) {
       'FROM projects p LEFT JOIN project_images pi ON pi.project_id = p.id ' +
       'LEFT JOIN images i ON i.id = pi.image_id LEFT JOIN sources s ON s.id = i.source_id ' +
       'GROUP BY p.id, p.name, p.description, p.color, p.is_pinned, p.is_archived, p.sort_order ' +
-      'ORDER BY p.is_archived, p.is_pinned DESC, CASE WHEN p.is_pinned = 1 THEN p.sort_order END, p.id DESC',
+      'ORDER BY ' + PROJECT_DISPLAY_ORDER,
     );
     return rows.map((row) => ({
       id: Number(row.id),
@@ -231,7 +232,7 @@ function registerProjectRoutes(app, deps) {
     const [rows] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
-      'WHERE p.is_archived = 0 ORDER BY p.id DESC',
+      'WHERE p.is_archived = 0 ORDER BY ' + PROJECT_DISPLAY_ORDER,
       [imageId],
     );
     const projectChoices = rows.map((project) => ({
@@ -318,8 +319,8 @@ function registerProjectRoutes(app, deps) {
 
   app.locals.projectSidebarData = async () => {
     const [rows] = await pool.query(
-      'SELECT id, name, description, color, is_pinned, is_archived FROM projects ' +
-      'ORDER BY is_archived, is_pinned DESC, CASE WHEN is_pinned = 1 THEN sort_order END, id DESC',
+      'SELECT p.id, p.name, p.description, p.color, p.is_pinned, p.is_archived FROM projects p ' +
+      'ORDER BY ' + PROJECT_DISPLAY_ORDER,
     );
     return sidebarGroups(rows.map((row) => ({
       id: Number(row.id),
@@ -620,4 +621,4 @@ function registerProjectRoutes(app, deps) {
   });
 }
 
-module.exports = { registerProjectRoutes };
+module.exports = { registerProjectRoutes, PROJECT_DISPLAY_ORDER };
