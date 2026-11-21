@@ -17,6 +17,9 @@
 #include <array>
 #include <cstdint>
 #include <cwchar>
+#include <cstring>
+#include <cstdlib>
+#include <iterator>
 #include <cwctype>
 #include <fstream>
 #include <iomanip>
@@ -1383,20 +1386,36 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 1;
     }
 
-    g_mutex = CreateMutexW(nullptr, TRUE, kMutexName);
-    if (!g_mutex || GetLastError() == ERROR_ALREADY_EXISTS) {
+    // Probe the shared mutex before replacing an installed binary. Release it
+    // before relaunching the copied EXE, which must acquire the same mutex itself.
+    SetLastError(ERROR_SUCCESS);
+    HANDLE mutexProbe = CreateMutexW(nullptr, TRUE, kMutexName);
+    const bool managerAlreadyRunning = !mutexProbe || GetLastError() == ERROR_ALREADY_EXISTS;
+    if (managerAlreadyRunning) {
         MessageBoxW(nullptr,
             L"Folio Manager is already running. Right-click its existing tray icon, choose Exit, then run this updated EXE again.",
             L"Folio Manager is already running", MB_ICONINFORMATION | MB_OK);
-        if (g_mutex) CloseHandle(g_mutex);
+        if (mutexProbe) CloseHandle(mutexProbe);
+        if (winsockReady) WSACleanup();
+        CoUninitialize();
+        return 0;
+    }
+    ReleaseMutex(mutexProbe);
+    CloseHandle(mutexProbe);
+
+    if (!EnsureInstalled()) {
         if (winsockReady) WSACleanup();
         CoUninitialize();
         return 0;
     }
 
-    if (!EnsureInstalled()) {
-        ReleaseMutex(g_mutex);
-        CloseHandle(g_mutex);
+    SetLastError(ERROR_SUCCESS);
+    g_mutex = CreateMutexW(nullptr, TRUE, kMutexName);
+    if (!g_mutex || GetLastError() == ERROR_ALREADY_EXISTS) {
+        MessageBoxW(nullptr,
+            L"Folio Manager started in another process. Close the other tray icon and launch Folio Manager again.",
+            L"Folio Manager is already running", MB_ICONINFORMATION | MB_OK);
+        if (g_mutex) CloseHandle(g_mutex);
         if (winsockReady) WSACleanup();
         CoUninitialize();
         return 0;
