@@ -25,6 +25,20 @@ Start.bat keeps the local server available for Settings → Server → Restart s
 
 
 
+
+## GitHub development workflow
+
+Use `main` as the stable branch. Make changes on a separate feature, fix, or refactor branch and open a pull request to `main`.
+
+GitHub Actions provides two repository workflows:
+
+- **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`, which performs the project's configured JavaScript syntax checks and builds the React/Vite interface. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
+- **Sync generated UI** runs when `ui/src/`, `ui/vite.config.mjs`, `package.json`, or `package-lock.json` changes on a branch. It runs `npm run build:ui` and commits changed generated files under `static/ui/` back to that same branch. Review this generated-output commit in the pull request.
+
+The generated-UI workflow requires GitHub Actions to be allowed to write repository contents. Its workflow-level permission is limited to `contents: write`; the CI workflow uses `contents: read`. The generated-UI workflow does not deploy the application.
+
+These workflows do not run MariaDB, inspect the local image library, or replace browser and behavior testing. After merging a pull request, use GitHub Desktop to **Fetch origin** and **Pull origin**, then test the application locally with its configured database and image folders.
+
 ## Image source and catalog
 
 The app reads the source images in place. It does not rename, move, delete, or write to them. The MySQL catalog stores paths and metadata. WebP previews are cached under `data/thumbnails`; set `APP_DATA_DIR` to a persistent private folder when deploying.
