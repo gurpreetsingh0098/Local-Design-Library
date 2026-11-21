@@ -52,7 +52,7 @@ The repository workflow `.github/workflows/folio-manager-build.yml` builds a sel
 
 1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.js`, and `.git` folder are present.
 2. Stop any website instance currently launched by the old `Start.bat` before handing control to Folio Manager. The tray manager will not take over or force-stop an externally launched instance.
-3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout.
+3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout. When you launch a newer `FolioManager.exe` downloaded from GitHub, it compares the new binary with the per-user installed copy and replaces it automatically before starting. If the older manager is already running, exit it from its tray menu and run the new EXE again.
 4. By default, the manager registers itself to start at the current Windows user's sign-in and starts Folio automatically. Both preferences can be changed from the tray menu.
 5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, or change startup preferences.
 
