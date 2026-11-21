@@ -4,7 +4,7 @@
   {% endif %}
   <ul class="inspector-project-picker-list">
     {% for project in project_choices %}
-    <li class="inspector-project-picker-row" data-inspector-project-option data-project-name="{{ project.name|lower }}">
+    <li class="inspector-project-picker-row" data-inspector-project-option data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
       <span class="inspector-project-picker-color"{% if project.color != "none" %} style="background-color: {{ project.color }}"{% endif %} aria-hidden="true"></span>
       <span class="inspector-project-picker-name" title="{{ project.name }}">{{ project.name }}</span>
       {% if project.already_added %}
@@ -12,7 +12,7 @@
       {% else %}
       {% set action_url = '/projects/add-image' %}
       {% endif %}
-      <form class="inspector-project-picker-action-form" action="{{ action_url }}" method="post" hx-post="{{ action_url }}" hx-target="#inspector-project-picker-results" hx-swap="outerHTML">
+      <form class="inspector-project-picker-action-form" data-inspector-project-picker-action-form action="{{ action_url }}" method="post">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
         <input type="hidden" name="image_id" value="{{ image_id }}">
         <input type="hidden" name="from_inspector" value="true">
