@@ -565,8 +565,26 @@ function registerProjectRoutes(app, deps) {
   app.post('/projects/:projectId/images/:imageId/remove', requireCsrf, async (req, res, next) => {
     const projectId = parseId(req.params.projectId);
     const imageId = parseId(req.params.imageId);
+    const fromProjectPicker = req.body.from_project_picker === 'true';
     if (!projectId || !imageId) return res.sendStatus(404);
     try {
+      if (fromProjectPicker) {
+        const [project, image] = await Promise.all([projectExists(projectId), findImage(imageId)]);
+        if (!project || !image || project.is_archived) {
+          const message = !project ? 'That project could not be found.' :
+            (!image ? 'That image is no longer available in the library.' : 'Unarchive this project before changing its images.');
+          return renderInspectorPickerSwap(res, req, imageId, message, true);
+        }
+        const [result] = await pool.execute(
+          'DELETE FROM project_images WHERE project_id = ? AND image_id = ?',
+          [projectId, imageId],
+        );
+        const message = result.affectedRows
+          ? 'Removed from ' + project.name + '.'
+          : 'This image is not in ' + project.name + '.';
+        return renderInspectorPickerSwap(res, req, imageId, message, false, Boolean(result.affectedRows));
+      }
+
       const [result] = await pool.execute(
         'DELETE FROM project_images WHERE project_id = ? AND image_id = ?',
         [projectId, imageId],
