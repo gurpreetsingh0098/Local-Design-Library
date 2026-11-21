@@ -5,10 +5,11 @@ namespace FolioManager;
 
 internal sealed class ManagerSettings
 {
-    private static readonly string SettingsDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "FolioManager");
+    private static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    // Keep the installed EXE, settings, and logs together in one per-user folder.
+    private static readonly string SettingsDirectory = Path.Combine(LocalAppData, "Programs", "Folio Manager");
     private static readonly string SettingsFile = Path.Combine(SettingsDirectory, "settings.json");
+    private static readonly string LegacySettingsFile = Path.Combine(LocalAppData, "FolioManager", "settings.json");
     private static readonly object LogLock = new();
     public static string LogPath => Path.Combine(SettingsDirectory, "logs", "manager.log");
 
@@ -26,6 +27,19 @@ internal sealed class ManagerSettings
                 var loaded = JsonSerializer.Deserialize<ManagerSettings>(File.ReadAllText(SettingsFile));
                 if (loaded is not null)
                     return loaded;
+            }
+
+            // Preserve settings and the per-installation token from earlier builds,
+            // which stored configuration under %LOCALAPPDATA%\FolioManager.
+            if (File.Exists(LegacySettingsFile))
+            {
+                var legacy = JsonSerializer.Deserialize<ManagerSettings>(File.ReadAllText(LegacySettingsFile));
+                if (legacy is not null)
+                {
+                    legacy.Save();
+                    Log("Migrated Folio Manager settings from the previous per-user settings folder.");
+                    return legacy;
+                }
             }
         }
         catch (Exception exception)
