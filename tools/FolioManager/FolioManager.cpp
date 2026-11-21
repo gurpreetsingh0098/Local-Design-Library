@@ -740,13 +740,19 @@ std::wstring FindGitExecutable() {
     return L"git.exe";
 }
 
-CommandResult RunGit(const std::vector<std::wstring>& arguments, DWORD timeoutMs = 120000) {
+CommandResult RunGit(const std::vector<std::wstring>& arguments, DWORD timeoutMs = 120000,
+    bool allowCredentialPrompt = false) {
     const std::wstring executable = FindGitExecutable();
     std::wstring commandLine = QuoteArgument(executable);
     for (const auto& argument : arguments)
         commandLine += L" " + QuoteArgument(argument);
-    return RunCommand(executable, commandLine, g_settings.projectRoot, timeoutMs,
-        { L"GIT_TERMINAL_PROMPT=0", L"GCM_INTERACTIVE=never" });
+
+    // Keep local/background Git checks non-interactive, but allow Git Credential
+    // Manager to use its GUI/browser sign-in flow for authenticated remote calls.
+    const std::vector<std::wstring> environment = allowCredentialPrompt
+        ? std::vector<std::wstring>{ L"GIT_TERMINAL_PROMPT=0", L"GCM_INTERACTIVE=auto" }
+        : std::vector<std::wstring>{ L"GIT_TERMINAL_PROMPT=0", L"GCM_INTERACTIVE=never" };
+    return RunCommand(executable, commandLine, g_settings.projectRoot, timeoutMs, environment);
 }
 
 CommandResult RunNpm(const std::wstring& arguments, DWORD timeoutMs) {
@@ -1060,9 +1066,9 @@ Result UpdateFromGitHub() {
     if (!oldCommitResult.success) return { false, L"Git could not identify the current commit: " + oldCommitResult.output };
     const std::wstring oldCommit = FirstLine(oldCommitResult.output);
 
-    auto fetch = RunGit({ L"fetch", L"--prune", L"origin" }, 180000);
+    auto fetch = RunGit({ L"fetch", L"--prune", L"origin" }, 180000, true);
     if (!fetch.success)
-        return { false, L"Could not fetch origin/main. Check Git for Windows and your GitHub Desktop credentials. " + fetch.output };
+        return { false, L"Could not fetch origin/main. Git could not authenticate or contact GitHub. Complete any Git Credential Manager sign-in window, or sign in to GitHub Desktop, then retry. " + fetch.output };
 
     auto counts = RunGit({ L"rev-list", L"--left-right", L"--count", L"HEAD...origin/main" });
     if (!counts.success) return { false, L"Could not compare local and remote main: " + counts.output };
@@ -1081,7 +1087,7 @@ Result UpdateFromGitHub() {
 
     bool updateSucceeded = false;
     std::wstring failure;
-    auto pull = RunGit({ L"pull", L"--ff-only", L"origin", L"main" }, 180000);
+    auto pull = RunGit({ L"pull", L"--ff-only", L"origin", L"main" }, 180000, true);
     if (!pull.success) {
         failure = L"Could not fast-forward main: " + pull.output;
     } else {
@@ -1266,6 +1272,7 @@ void RunUpdateAction() {
         L"Folio Manager will update the local checkout from origin/main.\n\n"
         L"The website will be stopped during the update. Updates are refused when the "
         L"local Git branch is not main or when there are local source-code changes.\n\n"
+        L"If Git needs to re-authenticate, Git Credential Manager may open a browser sign-in window.\n\n"
         L"Continue?",
         L"Update Folio from GitHub", MB_ICONQUESTION | MB_YESNO) != IDYES) return;
 
