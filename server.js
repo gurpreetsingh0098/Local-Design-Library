@@ -666,6 +666,72 @@ async function findImage(imageId) {
   return rows[0] || null;
 }
 
+
+async function imageNavigation(imageId, qValue, categoryValue, sortValue, projectId = null) {
+  const q = cleanFilter(qValue);
+  const category = cleanFilter(categoryValue);
+  const sort = cleanSort(sortValue);
+  const params = {
+    q,
+    category,
+    sort: sort === 'name' ? '' : sort,
+    project_id: projectId || '',
+  };
+  const detailUrl = (id) => queryHref('/images/' + id, params);
+
+  if (projectId) {
+    const [projectRows] = await pool.execute(
+      'SELECT pi.image_id FROM project_images pi ' +
+      'JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
+      'WHERE pi.project_id = ? AND s.visible = 1 ' +
+      'ORDER BY pi.sort_order, pi.added_at DESC, pi.image_id DESC',
+      [projectId],
+    );
+    const projectIds = projectRows.map((item) => Number(item.image_id));
+    const projectIndex = projectIds.indexOf(imageId);
+    if (projectIndex >= 0) {
+      return {
+        previous_url: projectIndex > 0 ? detailUrl(projectIds[projectIndex - 1]) : '',
+        next_url: projectIndex < projectIds.length - 1 ? detailUrl(projectIds[projectIndex + 1]) : '',
+      };
+    }
+  }
+
+  const sources = await sourceRecords();
+  const activeSources = sources.filter((source) => source.visible && source.available);
+  if (!activeSources.length) return { previous_url: '', next_url: '' };
+
+  const sourceIds = activeSources.map((source) => source.id);
+  const marks = sourceIds.map(() => '?').join(',');
+  const conditions = [`i.source_id IN (${marks})`];
+  const values = [...sourceIds];
+
+  if (category) {
+    conditions.push('i.category = ?');
+    values.push(category);
+  }
+  if (q) {
+    const pattern = `%${escapeLike(q)}%`;
+    const quote = String.fromCharCode(39);
+    conditions.push(`(i.file_name LIKE ? ESCAPE ${quote}!${quote} OR i.relative_path LIKE ? ESCAPE ${quote}!${quote})`);
+    values.push(pattern, pattern);
+  }
+
+  const [rows] = await pool.execute(
+    `SELECT i.id FROM images i JOIN sources s ON s.id = i.source_id
+     WHERE ${conditions.join(' AND ')} ORDER BY ${SORT_ORDERS[sort]}`,
+    values,
+  );
+  const ids = rows.map((item) => Number(item.id));
+  const index = ids.indexOf(imageId);
+  if (index < 0) return { previous_url: '', next_url: '' };
+
+  return {
+    previous_url: index > 0 ? detailUrl(ids[index - 1]) : '',
+    next_url: index < ids.length - 1 ? detailUrl(ids[index + 1]) : '',
+  };
+}
+
 app.get('/images/:imageId', async (req, res, next) => {
   try {
     const imageId = Number(req.params.imageId);
@@ -675,6 +741,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
     const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId);
+    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.sort, projectId));
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
