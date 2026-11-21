@@ -1134,6 +1134,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .inspector-project-picker-add { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink-soft); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 120ms ease, background-color 120ms ease; }
 .inspector-project-picker-row:hover .inspector-project-picker-add, .inspector-project-picker-row:focus-within .inspector-project-picker-add { opacity: 1; pointer-events: auto; }
 .inspector-project-picker-add:hover { border-color: var(--line); background: var(--surface); color: var(--ink); }
+.inspector-project-picker-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; opacity: 1; pointer-events: auto; }
 .inspector-project-picker-add .material-symbols-outlined { font-size: 19px; }
 .inspector-project-picker-added { flex: 0 0 auto; padding: 3px 7px; border-radius: 999px; background: var(--accent-wash); color: var(--muted); font-size: 10px; font-weight: 600; }
 .inspector-project-picker-empty, .inspector-project-picker-no-results { margin: 0; padding: 12px 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -1149,7 +1150,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .open-original:hover { background: var(--accent-wash); }
 @media (pointer: coarse) {
   .inspector-zoom-button, .inspector-zoom-fit { min-inline-size: 44px; min-block-size: 44px; }
-  .inspector-project-picker-add { opacity: 1; pointer-events: auto; }
+  .inspector-project-picker-add { width: 44px; height: 44px; opacity: 1; pointer-events: auto; }
   .inspector-project-picker-toggle { min-height: 40px; }
 }
 @media (max-width: 760px) {
