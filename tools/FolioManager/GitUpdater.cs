@@ -262,5 +262,5 @@ internal sealed class GitUpdater
         value.Length <= maxLength ? value : value[^maxLength..];
 
     private sealed record CommandResult(bool Success, string Output);
-    private sealed class UpdateException(string message) : Exception(message);
+    private sealed class UpdateException(string message) : Exception(message) { }
 }
