@@ -68,7 +68,7 @@ internal sealed class GitUpdater
         try
         {
             // Fetch + fast-forward merge is equivalent to a pull, with the remote state inspected first.
-            var pull = await RunGitAsync(root, ["merge", "--ff-only", "origin/main"], TimeSpan.FromMinutes(2));
+            var pull = await RunGitAsync(root, ["pull", "--ff-only", "origin", "main"], TimeSpan.FromMinutes(3));
             if (!pull.Success)
                 throw new UpdateException($"Could not fast-forward main: {pull.Output}");
 
@@ -226,9 +226,23 @@ internal sealed class GitUpdater
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         if (!string.IsNullOrWhiteSpace(programFiles))
+        {
             candidates.Add(Path.Combine(programFiles, "Git", "cmd", "git.exe"));
+            candidates.Add(Path.Combine(programFiles, "Git", "bin", "git.exe"));
+        }
         if (!string.IsNullOrWhiteSpace(programFilesX86))
             candidates.Add(Path.Combine(programFilesX86, "Git", "cmd", "git.exe"));
+
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var desktopApps = Path.Combine(localAppData, "GitHubDesktop");
+        if (Directory.Exists(desktopApps))
+        {
+            foreach (var appDirectory in Directory.GetDirectories(desktopApps, "app-*").OrderByDescending(path => path, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(Path.Combine(appDirectory, "resources", "app", "git", "cmd", "git.exe"));
+                candidates.Add(Path.Combine(appDirectory, "resources", "app", "git", "mingw64", "bin", "git.exe"));
+            }
+        }
 
         return candidates.FirstOrDefault(File.Exists) ?? "git.exe";
     }
