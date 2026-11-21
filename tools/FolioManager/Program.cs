@@ -359,7 +359,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _startItem.Enabled = !_busy && !status.Running;
             _stopItem.Enabled = !_busy && status.Running && status.Managed;
             _restartItem.Enabled = !_busy && status.Running && status.Managed;
-            _updateItem.Enabled = !_busy;
+            _updateItem.Enabled = !_busy && (!status.Running || status.Managed);
         }
         catch (Exception exception)
         {
