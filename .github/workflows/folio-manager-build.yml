@@ -35,9 +35,27 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Configure MSVC x64
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          if (-not (Test-Path $vswhere)) {
+            throw "Visual Studio Installer (vswhere.exe) was not found on this runner."
+          }
+
+          $installationPath = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $installationPath) {
+            throw "No Visual Studio installation with the MSVC x64 C++ toolchain was found."
+          }
+
+          $devShell = Join-Path $installationPath 'Common7/Tools/Launch-VsDevShell.ps1'
+          if (-not (Test-Path $devShell)) {
+            throw "Visual Studio developer shell was not found at: $devShell"
+          }
+
+          & $devShell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          if ($LASTEXITCODE -ne 0) {
+            throw "Visual Studio developer shell setup failed with exit code $LASTEXITCODE."
+          }
 
       - name: Compile native Windows executable
         shell: cmd
