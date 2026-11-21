@@ -1,0 +1,15 @@
+<main id="content-region" class="content-region">
+  <section class="library-view sources-view">
+    <p class="sources-back"><a href="/" data-slot="button" data-variant="ghost"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span><span>Back to gallery</span></a></p>
+    <header class="library-header">
+      <div class="heading-copy">
+        <h1>Source folders</h1>
+        <p class="library-subheading">{% if hosted %}Choose folders inside the private server image directory.{% else %}Choose which local folders appear in your image library.{% endif %}</p>
+      </div>
+
+    </header>
+
+    {% include "source-manager.html" %}
+  </section>
+</main>
+

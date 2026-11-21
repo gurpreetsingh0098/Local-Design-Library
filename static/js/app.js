@@ -1,0 +1,1412 @@
+(() => {
+  let shell = document.getElementById("app-shell");
+  if (!shell) return;
+
+  let dialog = document.getElementById("inspector");
+  let searchInput = document.getElementById("global-search");
+  let categoryInput = document.getElementById("search-category");
+  let sortInput = document.getElementById("search-sort");
+  let themeButton = document.querySelector("[data-theme-toggle]");
+  let sidebarButton = document.querySelector("[data-sidebar-toggle]");
+  const mobileQuery = window.matchMedia("(max-width: 760px)");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+  let savedTheme = null;
+  let savedCollapse = null;
+  let savedProjectsExpanded = null;
+  let pendingProjectPinId = null;
+  let projectColorCloseTimer = null;
+  try {
+    savedTheme = localStorage.getItem("local-design-library-theme");
+    savedCollapse = localStorage.getItem("local-design-library-sidebar");
+    savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
+  } catch (_) {}
+
+  let notificationToggle = document.querySelector("[data-notification-toggle]");
+  const notificationRegion = document.getElementById("notification-region");
+  const notificationList = notificationRegion?.querySelector("[data-notification-list]");
+  const notificationCount = document.querySelector("[data-notification-count]");
+  const notificationEmpty = notificationRegion?.querySelector("[data-notification-empty]");
+  const notificationClearAll = notificationRegion?.querySelector("[data-notification-clear-all]");
+  const notificationToastStack = document.getElementById("notification-toast-stack");
+  const projectColorStylesheet = document.getElementById("project-color-stylesheet");
+  const notificationAnnouncer = document.getElementById("notification-announcer");
+  const notificationStates = new Map();
+  const notificationToasts = new Map();
+  let activeScanNotificationId = null;
+  let notificationPanelOpenState = false;
+  const hasPopover = typeof notificationRegion?.showPopover === "function";
+  const hasToastPopover = typeof notificationToastStack?.showPopover === "function";
+  if (notificationToastStack) {
+    notificationToastStack.dataset.open = "false";
+    if (!hasToastPopover) {
+      notificationToastStack.removeAttribute("popover");
+      notificationToastStack.hidden = true;
+    }
+  }
+  const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  if (notificationRegion && !hasPopover) notificationRegion.removeAttribute("popover");
+
+  function setNotificationToastStackVisible(visible) {
+    if (!notificationToastStack) return;
+    const shouldOpen = Boolean(visible) && !notificationPanelIsOpen() && !document.querySelector("dialog[open]");
+    notificationToastStack.dataset.open = String(shouldOpen);
+    if (hasToastPopover) {
+      const isOpen = notificationToastStack.matches(":popover-open");
+      if (shouldOpen && !isOpen) notificationToastStack.showPopover();
+      else if (!shouldOpen && isOpen) notificationToastStack.hidePopover();
+    } else {
+      notificationToastStack.hidden = !shouldOpen;
+    }
+  }
+
+  function flushPendingNotificationToasts() {
+    if (notificationPanelIsOpen() || document.querySelector("dialog[open]")) return;
+    notificationList?.querySelectorAll("[data-notification-toast-pending]").forEach((entry) => {
+      delete entry.dataset.notificationToastPending;
+      if (entry.dataset.notificationAnnouncementPending) {
+        delete entry.dataset.notificationAnnouncementPending;
+        announceNotification(entry.querySelector(".notification-message")?.textContent.trim() || "");
+      }
+      showNotificationToast(entry, entry.dataset.notificationLevel || "success");
+    });
+  }
+
+  function pauseNotificationsForDialog() {
+    pauseAllNotificationToasts();
+    setNotificationToastStackVisible(false);
+  }
+
+  function refreshProjectColorStylesheet() {
+    if (projectColorStylesheet) projectColorStylesheet.href = "/project-colors.css?v=" + Date.now();
+  }
+
+  function notificationPanelIsOpen() {
+    return hasPopover ? notificationRegion.matches(":popover-open") : notificationRegion?.dataset.open === "true";
+  }
+
+  function syncNotificationControls() {
+    if (!notificationRegion) return;
+    const panelOpen = notificationPanelIsOpen();
+    document.body.dataset.notificationPanelOpen = String(panelOpen);
+    const count = notificationList?.children.length || 0;
+    if (notificationCount) {
+      notificationCount.textContent = count > 9 ? "9+" : String(count);
+      notificationCount.hidden = count === 0;
+    }
+    notificationRegion.dataset.open = String(panelOpen);
+    notificationToggle?.setAttribute("aria-expanded", String(panelOpen));
+    notificationToggle?.setAttribute("aria-label", count ? "Notifications, " + count + (count === 1 ? " notice" : " notices") : "Notifications");
+    if (notificationClearAll) notificationClearAll.disabled = count === 0;
+    if (notificationEmpty) notificationEmpty.hidden = count !== 0;
+    if (panelOpen !== notificationPanelOpenState) {
+      notificationPanelOpenState = panelOpen;
+      if (panelOpen) {
+        pauseAllNotificationToasts();
+        setNotificationToastStackVisible(false);
+      } else {
+        resumeAllNotificationToasts();
+        setNotificationToastStackVisible(Boolean(notificationToastStack?.children.length));
+        flushPendingNotificationToasts();
+      }
+    }
+  }
+
+  function setNotificationPanel(open) {
+    if (!notificationRegion) return;
+    notificationRegion.dataset.open = String(open);
+    if (hasPopover) {
+      const current = notificationRegion.matches(":popover-open");
+      if (open && !current) notificationRegion.showPopover();
+      else if (!open && current) notificationRegion.hidePopover();
+    }
+    syncNotificationControls();
+  }
+
+  function relativeNotificationAge(timestamp) {
+    const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+    if (seconds < 10) return "Just now";
+    if (seconds < 60) return relativeTimeFormatter.format(-seconds, "second");
+    if (seconds < 3600) return relativeTimeFormatter.format(-Math.floor(seconds / 60), "minute");
+    if (seconds < 86400) return relativeTimeFormatter.format(-Math.floor(seconds / 3600), "hour");
+    if (seconds < 604800) return relativeTimeFormatter.format(-Math.floor(seconds / 86400), "day");
+    if (seconds < 2629800) return relativeTimeFormatter.format(-Math.floor(seconds / 604800), "week");
+    if (seconds < 31557600) return relativeTimeFormatter.format(-Math.floor(seconds / 2629800), "month");
+    return relativeTimeFormatter.format(-Math.floor(seconds / 31557600), "year");
+  }
+
+  function elapsedNotificationDuration(timestamp) {
+    const totalSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (days) return days + "d " + hours + "h";
+    if (hours) return hours + "h " + minutes + "m";
+    if (minutes) return minutes + "m " + seconds + "s";
+    return seconds + "s";
+  }
+
+  function updateNotificationAges() {
+    document.querySelectorAll("[data-notification-age]").forEach((time) => {
+      const timestamp = Number(time.dataset.createdAt);
+      if (!timestamp) return;
+      const running = time.closest(".notification-entry")?.dataset.notificationLevel === "progress";
+      time.classList.toggle("notification-age--running", running);
+      if (running) {
+        time.removeAttribute("datetime");
+        time.title = "Started " + new Date(timestamp).toLocaleString();
+        time.textContent = "Running for " + elapsedNotificationDuration(timestamp);
+        return;
+      }
+      time.dateTime = new Date(timestamp).toISOString();
+      time.title = new Date(timestamp).toLocaleString();
+      time.textContent = relativeNotificationAge(timestamp);
+    });
+  }
+
+  function announceNotification(message) {
+    if (typeof document.ariaNotify === "function") {
+      document.ariaNotify(message, { priority: "normal" });
+    } else if (notificationAnnouncer) {
+      notificationAnnouncer.textContent = "";
+      window.requestAnimationFrame(() => { notificationAnnouncer.textContent = message; });
+    }
+  }
+
+  function removeNotificationToast(id) {
+    const record = notificationToasts.get(id);
+    if (record && record.timer !== null) window.clearTimeout(record.timer);
+    record?.element.remove();
+    notificationToasts.delete(id);
+    if (!notificationToastStack?.children.length) setNotificationToastStackVisible(false);
+  }
+
+  function pauseNotificationToast(id) {
+    const record = notificationToasts.get(id);
+    if (!record || record.persistent || record.timer === null) return;
+    window.clearTimeout(record.timer);
+    record.timer = null;
+    record.remaining = Math.max(0, record.remaining - (Date.now() - record.startedAt));
+    record.element.classList.add("notification-toast--paused");
+    if (record.remaining <= 0) removeNotificationToast(id);
+  }
+
+  function resumeNotificationToast(id) {
+    const record = notificationToasts.get(id);
+    if (!record || record.persistent || record.timer !== null || notificationPanelIsOpen() || document.querySelector("dialog[open]")) return;
+    if (record.remaining <= 0) { removeNotificationToast(id); return; }
+    record.startedAt = Date.now();
+    record.element.classList.remove("notification-toast--paused");
+    record.timer = window.setTimeout(() => removeNotificationToast(id), record.remaining);
+  }
+
+  function pauseAllNotificationToasts() {
+    for (const id of notificationToasts.keys()) pauseNotificationToast(id);
+  }
+
+  function resumeAllNotificationToasts() {
+    for (const id of notificationToasts.keys()) resumeNotificationToast(id);
+  }
+
+  function showNotificationToast(entry, level) {
+    const id = entry.dataset.notificationId;
+    removeNotificationToast(id);
+    if (!notificationToastStack || notificationPanelIsOpen()) return;
+    if (document.querySelector("dialog[open]")) {
+      entry.dataset.notificationToastPending = "true";
+      return;
+    }
+    delete entry.dataset.notificationToastPending;
+    const toast = entry.cloneNode(true);
+    toast.classList.remove("notification-source");
+    toast.classList.add("notification-toast");
+    toast.dataset.notificationToast = "true";
+    toast.setAttribute("role", "group");
+    toast.setAttribute("aria-label", (level === "error" ? "Error" : level === "warning" ? "Warning" : "Status") + " notification");
+    if (level !== "progress") {
+      const duration = level === "error" || level === "warning" ? 9000 : 5500;
+      const countdown = document.createElement("span");
+      countdown.className = "notification-toast-countdown";
+      countdown.setAttribute("aria-hidden", "true");
+      toast.append(countdown);
+      notificationToasts.set(id, { element: toast, duration, remaining: duration, startedAt: 0, timer: null, persistent: false });
+    } else {
+      toast.classList.add("notification-toast--persistent");
+      notificationToasts.set(id, { element: toast, duration: 0, remaining: 0, startedAt: 0, timer: null, persistent: true });
+    }
+    notificationToastStack.prepend(toast);
+    setNotificationToastStackVisible(true);
+    resumeNotificationToast(id);
+  }
+
+  function dismissNotification(entry) {
+    if (!entry || !notificationList) return;
+    const id = entry.dataset.notificationId;
+    const hadFocus = entry.contains(document.activeElement);
+    const adjacent = entry.nextElementSibling || entry.previousElementSibling;
+    if (entry.hasAttribute("data-notification-toast")) {
+      entry.remove();
+      removeNotificationToast(id);
+      notificationEntryFor(id)?.remove();
+    } else {
+      entry.remove();
+      removeNotificationToast(id);
+    }
+    syncNotificationControls();
+    if (hadFocus) (adjacent?.querySelector("[data-notification-close]") || notificationToggle)?.focus();
+  }
+
+  function notificationEntryFor(id) {
+    return Array.from(notificationList?.children || []).find((entry) => entry.dataset.notificationId === id) || null;
+  }
+
+  function notificationSignature(level, message) {
+    return level + "\u0000" + message;
+  }
+
+  function publishNotification(source, id, level, message, createdAt = Date.now()) {
+    const signature = notificationSignature(level, message);
+    if (notificationStates.get(id) === signature) { source.remove(); return false; }
+    const existing = notificationEntryFor(id);
+    const hadFocus = existing?.contains(document.activeElement);
+    source.dataset.notificationId = id;
+    source.dataset.notificationLevel = level;
+    source.removeAttribute("data-notification-source");
+    source.classList.remove("notification-source");
+    source.hidden = false;
+    source.setAttribute("role", "listitem");
+    const age = source.querySelector("[data-notification-age]");
+    if (age) age.dataset.createdAt = String(Number(createdAt) || Date.now());
+    notificationStates.set(id, signature);
+    if (existing) existing.replaceWith(source);
+    else notificationList.prepend(source);
+    updateNotificationAges();
+    syncNotificationControls();
+    if (notificationPanelIsOpen()) removeNotificationToast(id);
+    else showNotificationToast(source, level);
+    if (document.querySelector("dialog[open]")) source.dataset.notificationAnnouncementPending = "true";
+    else announceNotification(message);
+    if (hadFocus) source.querySelector("[data-notification-close]")?.focus();
+    return true;
+  }
+
+  function createNotificationSource(id, level, message) {
+    const icons = { progress: "sync", success: "check_circle", warning: "warning", error: "error" };
+    const entry = document.createElement("article");
+    entry.className = "notification-entry notification-source notification--" + level;
+    entry.dataset.notificationId = id;
+    entry.dataset.notificationLevel = level;
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "notification-icon";
+    iconWrap.setAttribute("aria-hidden", "true");
+    const icon = document.createElement("span");
+    icon.className = "material-symbols-outlined";
+    icon.textContent = icons[level] || "notifications";
+    iconWrap.append(icon);
+    const copy = document.createElement("div");
+    copy.className = "notification-copy";
+    const text = document.createElement("p");
+    text.className = "notification-message";
+    text.textContent = message;
+    const age = document.createElement("time");
+    age.className = "notification-age";
+    age.dataset.notificationAge = "";
+    age.dataset.createdAt = String(Date.now());
+    copy.append(text, age);
+    const close = document.createElement("button");
+    close.className = "notification-close";
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss notification");
+    close.dataset.notificationClose = "";
+    const closeIcon = document.createElement("span");
+    closeIcon.className = "material-symbols-outlined";
+    closeIcon.setAttribute("aria-hidden", "true");
+    closeIcon.textContent = "close";
+    close.append(closeIcon);
+    entry.append(iconWrap, copy, close);
+    return entry;
+  }
+
+  function notifyNotification(id, level, message, createdAt) {
+    if (!notificationList) return;
+    const previous = notificationEntryFor(id);
+    const previousStartedAt = Number(previous?.querySelector("[data-notification-age]")?.dataset.createdAt);
+    const timestamp = level === "progress" && previous?.dataset.notificationLevel === "progress" && previousStartedAt
+      ? previousStartedAt
+      : Number(createdAt) || Date.now();
+    publishNotification(createNotificationSource(id, level, message), id, level, message, timestamp);
+  }
+
+  function updateNotificationEntry(entry, level, message, createdAt = Date.now()) {
+    if (!entry) return;
+    notifyNotification(entry.dataset.notificationId, level, message, createdAt);
+  }
+
+  function finishActiveScan() {
+    if (!activeScanNotificationId) return;
+    notifyNotification(activeScanNotificationId, "success", "Folder scan complete.");
+    activeScanNotificationId = null;
+  }
+
+  function processNotificationSources(root = document) {
+    if (!notificationRegion || !notificationList) return;
+    const contentRegion = root instanceof Element && root.id === "content-region"
+      ? root
+      : root.querySelector?.("#content-region") || (root === document ? document.getElementById("content-region") : null);
+    const indexing = contentRegion?.dataset.indexing === "true";
+    const progressSource = contentRegion?.querySelector("[data-scan-progress]");
+    const finalScanSource = contentRegion?.querySelector('[data-notification-source][data-notification-origin="scan"]');
+
+    if (indexing && progressSource) {
+      if (!activeScanNotificationId) activeScanNotificationId = "scan-progress:" + crypto.randomUUID();
+      progressSource.dataset.notificationId = activeScanNotificationId;
+    } else if (activeScanNotificationId && contentRegion && !indexing) {
+      const finalId = finalScanSource?.dataset.notificationId;
+      if (finalScanSource && finalId && !notificationStates.has(finalId)) {
+        removeNotificationToast(activeScanNotificationId);
+        const progress = notificationEntryFor(activeScanNotificationId);
+        if (progress) {
+          const signature = notificationStates.get(activeScanNotificationId);
+          notificationStates.delete(activeScanNotificationId);
+          progress.dataset.notificationId = finalId;
+          notificationStates.set(finalId, signature);
+        }
+      } else {
+        finishActiveScan();
+      }
+      activeScanNotificationId = null;
+    }
+
+    const sources = [];
+    if (root instanceof Element && root.matches("[data-notification-source]")) sources.push(root);
+    sources.push(...root.querySelectorAll("[data-notification-source]"));
+    sources.forEach((source) => {
+      const message = source.querySelector(".notification-message")?.textContent.trim();
+      if (!message) { source.remove(); return; }
+      const level = source.dataset.notificationLevel || "success";
+      const id = source.dataset.notificationId || "notice:" + crypto.randomUUID();
+      publishNotification(source, id, level, message, Number(source.dataset.notificationCreated) || Date.now());
+    });
+    syncNotificationControls();
+  }
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
+  shell.dataset.sidebarCollapsed = savedCollapse || "false";
+  shell.dataset.sidebarOpen = "false";
+
+  function updateThemeLabel() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    themeButton?.setAttribute("aria-label", dark ? "Switch to light appearance" : "Switch to dark appearance");
+    if (themeMeta) themeMeta.content = dark ? "#09090b" : "#ffffff";
+  }
+
+  function updateSidebarLabel() {
+    if (!sidebarButton) return;
+    const open = shell.dataset.sidebarOpen === "true";
+    const collapsed = shell.dataset.sidebarCollapsed === "true";
+    const label = mobileQuery.matches
+      ? (open ? "Close navigation" : "Open navigation")
+      : (collapsed ? "Expand navigation" : "Collapse navigation");
+    sidebarButton.setAttribute("aria-label", label);
+    sidebarButton.title = label;
+  }
+
+
+  function updateCategoryLinks() {
+    const current = new URL(location.href);
+    const activeCategory = current.searchParams.get("category") || categoryInput?.value || "";
+    const query = searchInput ? searchInput.value.trim() : current.searchParams.get("q") || "";
+    const requestedSort = current.searchParams.get("sort") || sortInput?.value || "name";
+    const sort = ["name", "name_desc", "changed", "size"].includes(requestedSort) ? requestedSort : "name";
+    if (categoryInput) categoryInput.value = activeCategory;
+
+    document.querySelectorAll(".category-link").forEach((link) => {
+      const category = new URL(link.href, location.origin).searchParams.get("category") || "";
+      const full = new URL("/", location.origin);
+      const partial = new URL("/gallery", location.origin);
+      if (category) {
+        full.searchParams.set("category", category);
+        partial.searchParams.set("category", category);
+      }
+      if (query) {
+        full.searchParams.set("q", query);
+        partial.searchParams.set("q", query);
+      }
+      if (sort !== "name") {
+        full.searchParams.set("sort", sort);
+        partial.searchParams.set("sort", sort);
+      }
+      link.href = full.pathname + full.search;
+      link.setAttribute("hx-get", partial.pathname + partial.search);
+      link.setAttribute("hx-push-url", full.pathname + full.search);
+      const selected = category === activeCategory;
+      link.classList.toggle("is-active", selected);
+      if (selected) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
+  function syncFiltersFromLocation() {
+    const current = new URL(location.href);
+    if (searchInput) searchInput.value = current.searchParams.get("q") || "";
+    if (categoryInput) categoryInput.value = current.searchParams.get("category") || "";
+    const requestedSort = current.searchParams.get("sort") || "name";
+    const sort = ["name", "name_desc", "changed", "size"].includes(requestedSort) ? requestedSort : "name";
+    if (sortInput) sortInput.value = sort;
+    const sortSelect = document.querySelector("[data-gallery-sort]");
+    if (sortSelect) sortSelect.value = sort;
+    updateCategoryLinks();
+  }
+
+  function syncSettingsNavigation() {
+    const settingsLink = document.querySelector(".source-manage");
+    const onSettings = location.pathname.startsWith("/settings");
+    settingsLink?.classList.toggle("is-active", onSettings);
+    if (onSettings) settingsLink?.setAttribute("aria-current", "page");
+    else settingsLink?.removeAttribute("aria-current");
+
+
+    const section = document.getElementById("settings-panel-content")?.dataset.section;
+    document.querySelectorAll(".settings-section-link").forEach((link) => {
+      const active = link.dataset.settingsSection === section;
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    syncProjectsNavigation();
+  }
+
+  function syncProjectsNavigation() {
+    const toggle = document.querySelector("[data-projects-toggle]");
+    const list = document.getElementById("project-sidebar-list");
+    if (toggle && list) {
+      let expanded = savedProjectsExpanded !== "false";
+      try {
+        const stored = localStorage.getItem("local-design-library-projects-expanded");
+        if (stored !== null) expanded = stored !== "false";
+      } catch (_) {}
+      list.hidden = !expanded;
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.setAttribute("aria-label", expanded ? "Hide projects" : "Show projects");
+      toggle.title = expanded ? "Hide projects" : "Show projects";
+      const icon = toggle.querySelector(".material-symbols-outlined");
+      if (icon) icon.textContent = expanded ? "expand_more" : "chevron_right";
+    }
+    const url = new URL(location.href);
+    const match = location.pathname.match(/^\/projects\/(\d+)/);
+    const activeId = match ? match[1] : (location.pathname.startsWith("/images/") ? url.searchParams.get("project_id") : null);
+    document.querySelectorAll("[data-project-sidebar-link]").forEach((link) => {
+      const active = Boolean(activeId && link.dataset.projectId === activeId);
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
+  function bindCurrentPage() {
+    shell = document.getElementById("app-shell");
+    dialog = document.getElementById("inspector");
+    enableInspectorZoom(dialog);
+    searchInput = document.getElementById("global-search");
+    categoryInput = document.getElementById("search-category");
+    sortInput = document.getElementById("search-sort");
+    themeButton = document.querySelector("[data-theme-toggle]");
+    sidebarButton = document.querySelector("[data-sidebar-toggle]");
+    syncProjectsNavigation();
+
+    themeButton?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      updateThemeLabel();
+      try { localStorage.setItem("local-design-library-theme", next); } catch (_) {}
+    });
+
+    sidebarButton?.addEventListener("click", () => {
+      if (mobileQuery.matches) {
+        shell.dataset.sidebarOpen = shell.dataset.sidebarOpen !== "true" ? "true" : "false";
+      } else {
+        const next = shell.dataset.sidebarCollapsed !== "true";
+        shell.dataset.sidebarCollapsed = String(next);
+        try { localStorage.setItem("local-design-library-sidebar", String(next)); } catch (_) {}
+      }
+      updateSidebarLabel();
+    });
+
+    document.querySelector("[data-sidebar-close]")?.addEventListener("click", () => {
+      shell.dataset.sidebarOpen = "false";
+      updateSidebarLabel();
+    });
+
+    searchInput?.addEventListener("input", updateCategoryLinks);
+    dialog?.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeInspector();
+    });
+    dialog?.addEventListener("click", (event) => {
+      if (event.target === dialog) closeInspector();
+    });
+
+    if (dialog?.dataset.openInitially === "true" && !dialog.open) { dialog.showModal(); pauseNotificationsForDialog(); }
+  }
+
+  window.addEventListener("popstate", () => { syncFiltersFromLocation(); syncSettingsNavigation(); });
+
+  function enableInspectorZoom(root) {
+    const image = root?.querySelector("[data-inspector-image]");
+    const button = root?.querySelector('[data-inspector-zoom="in"]');
+    if (!image || !button) return;
+    enableInspectorPan(root);
+    const enable = () => { button.disabled = !image.naturalWidth; };
+    if (image.complete) enable();
+    else image.addEventListener("load", enable, { once: true });
+  }
+  function enableInspectorPan(root) {
+    const viewport = root?.querySelector("[data-inspector-viewport]");
+    if (!viewport || viewport.dataset.panBound === "true") return;
+    viewport.dataset.panBound = "true";
+
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let startLeft = 0;
+    let startTop = 0;
+    const stop = (event) => {
+      if (pointerId !== event.pointerId) return;
+      pointerId = null;
+      delete viewport.dataset.panning;
+      if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+    };
+
+    viewport.addEventListener("pointerdown", (event) => {
+      if (viewport.dataset.panEnabled !== "true" || !event.isPrimary || event.button !== 0) return;
+      if (event.target instanceof Element && event.target.closest("button, a, input, select, textarea")) return;
+      pointerId = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      startLeft = viewport.scrollLeft;
+      startTop = viewport.scrollTop;
+      viewport.dataset.panning = "true";
+      viewport.setPointerCapture(pointerId);
+      event.preventDefault();
+    });
+    viewport.addEventListener("pointermove", (event) => {
+      if (pointerId !== event.pointerId) return;
+      viewport.scrollLeft = startLeft - (event.clientX - startX);
+      viewport.scrollTop = startTop - (event.clientY - startY);
+    });
+    viewport.addEventListener("pointerup", stop);
+    viewport.addEventListener("pointercancel", stop);
+    viewport.addEventListener("lostpointercapture", stop);
+  }
+  function setInspectorZoom(action) {
+    const viewport = dialog?.querySelector("[data-inspector-viewport]");
+    const image = viewport?.querySelector("[data-inspector-image]");
+    if (!viewport || !image?.naturalWidth) return;
+
+    const current = Number(viewport.dataset.zoom) || 1;
+    const next = action === "reset" ? 1 : Math.min(4, Math.max(1, Math.round((current + (action === "in" ? 0.25 : -0.25)) * 100) / 100));
+    const computedStyle = window.getComputedStyle(viewport);
+    const widthSpace = Math.max(1, viewport.clientWidth - parseFloat(computedStyle.paddingLeft) - parseFloat(computedStyle.paddingRight));
+    const heightSpace = Math.max(1, viewport.clientHeight - parseFloat(computedStyle.paddingTop) - parseFloat(computedStyle.paddingBottom));
+    const fit = Math.min(1, widthSpace / image.naturalWidth, heightSpace / image.naturalHeight);
+    const imageWidth = image.naturalWidth * fit * next;
+    const imageHeight = image.naturalHeight * fit * next;
+
+    viewport.dataset.zoom = String(next);
+    const canPan = next > 1 && (imageWidth > widthSpace + 1 || imageHeight > heightSpace + 1);
+    viewport.dataset.panEnabled = String(canPan);
+    const panHint = dialog.querySelector("[data-inspector-pan-hint]");
+    if (panHint) panHint.hidden = !canPan;
+    const level = dialog.querySelector("[data-inspector-zoom-level]");
+    if (level) level.textContent = next === 1 ? "Fit" : Math.round(next * 100) + "%";
+    dialog.querySelector('[data-inspector-zoom="out"]')?.toggleAttribute("disabled", next <= 1);
+    dialog.querySelector('[data-inspector-zoom="reset"]')?.toggleAttribute("disabled", next <= 1);
+    dialog.querySelector('[data-inspector-zoom="in"]')?.toggleAttribute("disabled", next >= 4);
+
+    requestAnimationFrame(() => viewport.scrollTo({
+      left: next === 1 ? 0 : Math.max(0, (imageWidth - widthSpace) / 2),
+      top: next === 1 ? 0 : Math.max(0, (imageHeight - heightSpace) / 2),
+      behavior: "smooth",
+    }));
+  }
+  function closeInspector() {
+    if (location.pathname.startsWith("/images/")) {
+      if (dialog?.dataset.openInitially === "true") location.assign("/");
+      else if (history.length > 1) history.back();
+      else location.assign("/");
+    } else if (dialog?.open) {
+      dialog.close();
+    }
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (!searchInput) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    const shortcut = (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === "/") || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k");
+    if (!shortcut) return;
+    event.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  });
+
+
+  function selectCustomProjectColor(event) {
+    const input = event.target instanceof HTMLInputElement ? event.target.closest("[data-project-color-picker]") : null;
+    if (!input) return;
+    const custom = input.form?.querySelector('input[name="color"][value="custom"]');
+    if (custom) custom.checked = true;
+  }
+  document.addEventListener("input", selectCustomProjectColor);
+  document.addEventListener("change", selectCustomProjectColor);
+
+  function syncProjectCharacterCount(input) {
+    const output = input.parentElement?.querySelector("[data-project-character-count-output]");
+    if (output) output.textContent = input.value.length + "/" + input.maxLength;
+  }
+
+  document.addEventListener("input", (event) => {
+    const input = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
+      ? event.target.closest("[data-project-character-count]")
+      : null;
+    if (input) syncProjectCharacterCount(input);
+  });
+
+  function closeProjectActionPopovers() {
+    window.clearTimeout(projectColorCloseTimer);
+    projectColorCloseTimer = null;
+    document.querySelectorAll("[data-project-popover]").forEach((popover) => {
+      if (popover.matches(":popover-open")) popover.hidePopover();
+    });
+  }
+
+  function scheduleProjectColorClose(trigger, panel) {
+    window.clearTimeout(projectColorCloseTimer);
+    projectColorCloseTimer = window.setTimeout(() => {
+      if (trigger.matches(":hover") || panel.matches(":hover") ||
+          trigger === document.activeElement || panel.contains(document.activeElement)) return;
+      if (panel.matches(":popover-open")) panel.hidePopover();
+    }, 160);
+  }
+
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const target = event.target instanceof Element ? event.target : null;
+    const trigger = target?.closest(".project-change-color-trigger");
+    const panel = target?.closest("[data-project-color-popover]");
+    if (!trigger && !panel) return;
+    window.clearTimeout(projectColorCloseTimer);
+    if (trigger) {
+      const colorPanel = document.getElementById(trigger.getAttribute("aria-controls"));
+      if (colorPanel && !colorPanel.matches(":popover-open")) trigger.click();
+    }
+  });
+
+  document.addEventListener("pointerout", (event) => {
+    if (event.pointerType === "touch") return;
+    const target = event.target instanceof Element ? event.target : null;
+    const trigger = target?.closest(".project-change-color-trigger");
+    const panel = target?.closest("[data-project-color-popover]");
+    if (!trigger && !panel) return;
+    const colorPanel = panel || document.getElementById(trigger.getAttribute("aria-controls"));
+    const colorTrigger = trigger || Array.from(document.querySelectorAll(".project-change-color-trigger"))
+      .find((button) => button.getAttribute("aria-controls") === colorPanel?.id);
+    const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
+    if (!colorPanel || !colorTrigger ||
+        colorPanel.contains(related) || colorTrigger.contains(related)) return;
+    scheduleProjectColorClose(colorTrigger, colorPanel);
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target?.closest("[data-project-actions]")) closeProjectActionPopovers();
+  }, true);
+
+  function animateProjectPin(button) {
+    if (!button) return;
+    button.classList.remove("is-toggling");
+    void button.offsetWidth;
+    button.classList.add("is-toggling");
+    window.setTimeout(() => button.classList.remove("is-toggling"), 320);
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-project-pin-toggle]") : null;
+    if (!button) return;
+    pendingProjectPinId = button.dataset.projectId;
+    animateProjectPin(button);
+  }, true);
+
+  function openProjectEditor(trigger = null, initial = null) {
+    const modal = document.getElementById("project-editor-dialog");
+    const form = modal?.querySelector("[data-project-editor-form]");
+    if (!modal || !form) return;
+    const fields = {
+      name: form.elements.namedItem("name"),
+      description: form.elements.namedItem("description"),
+      color: form.elements.namedItem("color"),
+      customColor: form.elements.namedItem("custom_color"),
+      imageId: form.querySelector("[data-project-editor-image-id]"),
+      fromInspector: form.querySelector("[data-project-editor-from-inspector]"),
+    };
+    const projectId = trigger?.dataset.projectId || initial?.id || "";
+    const inspectorImageId = trigger?.dataset.inspectorImageId || "";
+    const isEdit = Boolean(projectId);
+    const fromInspector = Boolean(inspectorImageId);
+    form.reset();
+    fields.name.value = trigger?.dataset.projectName || initial?.name || "";
+    fields.description.value = trigger?.dataset.projectDescription || initial?.description || "";
+    form.querySelectorAll("[data-project-character-count]").forEach(syncProjectCharacterCount);
+    const color = trigger?.dataset.projectColor || initial?.color || "none";
+    const focusCustomColor = trigger?.dataset.projectFocus === "color";
+    const knownColor = Array.from(fields.color).some((option) => option.value === color);
+    fields.color.value = focusCustomColor ? "custom" : knownColor ? color : "custom";
+    if ((focusCustomColor || !knownColor) && /^#[0-9a-f]{6}$/i.test(color)) fields.customColor.value = color;
+    fields.imageId.value = inspectorImageId;
+    fields.fromInspector.value = fromInspector ? "true" : "";
+    form.action = isEdit ? "/projects/" + encodeURIComponent(projectId) + "/update" : "/projects";
+    form.setAttribute("hx-post", form.action);
+    form.setAttribute("hx-target", fromInspector ? "#project-add-feedback" : "#content-region");
+    form.setAttribute("hx-swap", fromInspector ? "innerHTML" : "outerHTML");
+    const kicker = modal.querySelector("[data-project-editor-kicker]");
+    const title = modal.querySelector("[data-project-editor-title]");
+    const submit = modal.querySelector("[data-project-editor-submit]");
+    const feedback = modal.querySelector("[data-project-editor-feedback]");
+    if (kicker) kicker.textContent = fromInspector ? "Add to project" : isEdit ? "Project settings" : "Projects";
+    if (title) title.textContent = fromInspector ? "Create project" : isEdit ? "Edit project" : "New project";
+    if (submit) submit.textContent = fromInspector ? "Create and add" : isEdit ? "Save changes" : "Create project";
+    if (feedback) feedback.textContent = initial?.error || "";
+    closeProjectActionPopovers();
+    window.htmx?.process(form);
+    if (!modal.open) {
+      modal.showModal();
+      pauseNotificationsForDialog();
+    }
+    const focusTarget = trigger?.dataset.projectFocus === "description" ? fields.description :
+      trigger?.dataset.projectFocus === "color" ? fields.customColor : fields.name;
+    window.requestAnimationFrame(() => { focusTarget?.focus(); if (focusTarget === fields.name) focusTarget.select(); });
+  }
+
+  function restoreProjectEditor() {
+    const content = document.getElementById("content-region");
+    if (content?.dataset.projectEditorOpen !== "true") return;
+    openProjectEditor(null, {
+      id: content.dataset.projectEditorId,
+      name: content.dataset.projectEditorName,
+      description: content.dataset.projectEditorDescription,
+      color: content.dataset.projectEditorColor,
+      error: content.querySelector(".project-form-message--error")?.textContent.trim() || "",
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const zoomControl = target?.closest("[data-inspector-zoom]");
+    if (zoomControl) {
+      setInspectorZoom(zoomControl.dataset.inspectorZoom);
+      return;
+    }
+    if (target?.closest("[data-close-inspector]")) closeInspector();
+    const projectsToggle = target?.closest("[data-projects-toggle]");
+    if (projectsToggle) {
+      const expanded = projectsToggle.getAttribute("aria-expanded") !== "true";
+      savedProjectsExpanded = String(expanded);
+      try { localStorage.setItem("local-design-library-projects-expanded", String(expanded)); } catch (_) {}
+      syncProjectsNavigation();
+      return;
+    }
+    const createTrigger = target?.closest("[data-open-project-create]");
+    if (createTrigger) {
+      openProjectEditor(createTrigger);
+      return;
+    }
+    const editTrigger = target?.closest("[data-open-project-editor]");
+    if (editTrigger) {
+      closeProjectActionPopovers();
+      openProjectEditor(editTrigger);
+      return;
+    }
+    if (target?.closest("[data-close-project-editor]")) {
+      document.getElementById("project-editor-dialog")?.close();
+      return;
+    }
+    if (target?.closest("[data-open-add-folder]")) {
+      const addFolderDialog = document.getElementById("add-folder-dialog");
+      if (addFolderDialog && !addFolderDialog.open) {
+        addFolderDialog.showModal();
+        pauseNotificationsForDialog();
+      }
+      return;
+    }
+    const closeButton = target?.closest("[data-close-add-folder]");
+    if (closeButton) {
+      closeButton.closest("dialog")?.close();
+      return;
+    }
+    const addDialog = target?.closest("[data-add-folder-dialog]");
+    if (target === addDialog && addDialog.open) addDialog.close();
+  });
+
+  document.addEventListener("toggle", (event) => {
+    const popover = event.target;
+    if (!(popover instanceof HTMLElement) || !popover.matches("[data-project-popover]")) return;
+    const open = popover.matches(":popover-open");
+    const trigger = Array.from(document.querySelectorAll("[popovertarget]")).find((button) => button.getAttribute("popovertarget") === popover.id);
+    trigger?.setAttribute("aria-expanded", String(open));
+  }, true);
+
+  const pendingConfirmations = new WeakSet();
+  document.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-app-confirm")) return;
+    if (form.dataset.confirmPassed === "true") { delete form.dataset.confirmPassed; return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (pendingConfirmations.has(form)) return;
+    const modal = document.getElementById("app-confirm-dialog");
+    if (!modal || modal.open) return;
+    pendingConfirmations.add(form);
+    const title = modal.querySelector("#app-confirm-title");
+    const message = modal.querySelector("#app-confirm-message");
+    const confirmButton = modal.querySelector("[data-confirm-submit]");
+    if (title) title.textContent = form.dataset.confirmTitle || "Continue?";
+    if (message) message.textContent = form.dataset.confirmMessage || "Are you sure you want to continue?";
+    if (confirmButton) confirmButton.textContent = form.dataset.confirmLabel || "Confirm";
+    const result = await new Promise((resolve) => {
+      modal.addEventListener("close", () => resolve(modal.returnValue), { once: true });
+      modal.returnValue = "";
+      modal.showModal();
+      pauseNotificationsForDialog();
+    });
+    pendingConfirmations.delete(form);
+    if (result === "confirm" && form.isConnected) {
+      form.dataset.confirmPassed = "true";
+      if (event.submitter instanceof HTMLElement && event.submitter.form === form) form.requestSubmit(event.submitter);
+      else form.requestSubmit();
+    }
+  }, true);
+  document.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-restart-server")) return;
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const status = form.querySelector("[data-restart-status]");
+    if (!button || !status) return;
+    button.disabled = true;
+    status.textContent = "Restarting server…";
+    const restartNotificationId = "server-restart:" + crypto.randomUUID();
+    notifyNotification(restartNotificationId, "progress", "Restarting server…");
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: new URLSearchParams(new FormData(form)),
+        credentials: "same-origin",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "The server could not be restarted.");
+      status.textContent = "Restarting. This page will reconnect automatically.";
+      notifyNotification(restartNotificationId, "progress", "Server restarting. This page will reconnect automatically.");
+      const deadline = Date.now() + 60000;
+      const reconnect = async () => {
+        try {
+          const check = await fetch("/settings/server", { cache: "no-store", credentials: "same-origin" });
+          if (check.ok) { window.location.reload(); return; }
+        } catch (_) {}
+        if (Date.now() >= deadline) {
+          status.textContent = "The server has not returned yet. Refresh the page in a moment.";
+          notifyNotification(restartNotificationId, "error", status.textContent);
+          button.disabled = false;
+          return;
+        }
+        window.setTimeout(reconnect, 1200);
+      };
+      window.setTimeout(reconnect, 1500);
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : "The server could not be restarted.";
+      notifyNotification(restartNotificationId, "error", status.textContent);
+      button.disabled = false;
+    }
+  });
+  bindCurrentPage();
+  restoreProjectEditor();
+  document.addEventListener("click", async (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-browse-folder]") : null;
+    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+    const form = button.closest("form");
+    const panel = button.closest("[data-add-folder-dialog]");
+    const input = form?.querySelector("#new-source-path");
+    const csrf = form?.querySelector('input[name="_csrf"]')?.value;
+    const status = panel?.querySelector("[data-browse-status]");
+    const label = button.querySelector("[data-browse-label]");
+    if (!form || !input || !csrf || !status) return;
+
+    event.preventDefault();
+    button.disabled = true;
+    if (label) label.textContent = "Opening…";
+    status.textContent = "Choose a folder in the dialog.";
+    try {
+      const response = await fetch(button.dataset.browseUrl || "/sources/browse", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: new URLSearchParams({ _csrf: csrf }),
+        credentials: "same-origin",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "The folder picker could not be opened.");
+      if (result.path) {
+        input.value = result.path;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        status.textContent = "Folder selected. Add it to start indexing.";
+        input.focus();
+      } else {
+        status.textContent = "No folder selected.";
+      }
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : "The folder picker could not be opened.";
+    } finally {
+      button.disabled = false;
+      if (label) label.textContent = "Browse";
+    }
+  });
+
+  document.body.addEventListener("htmx:afterRequest", (event) => {
+    const form = event.detail.elt;
+    const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
+    if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
+      pendingProjectPinId = null;
+      pinButton.classList.remove("is-toggling");
+    }
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-project-editor-form")) return;
+    const modal = document.getElementById("project-editor-dialog");
+    const feedback = modal?.querySelector("[data-project-editor-feedback]");
+    const xhr = event.detail.xhr;
+    let errorMessage = "";
+    if (xhr?.responseText) {
+      const response = new DOMParser().parseFromString(xhr.responseText, "text/html");
+      errorMessage = response.querySelector(".project-form-message--error, .project-action-result--error")?.textContent.trim() || "";
+    }
+    if (errorMessage) {
+      if (feedback) feedback.textContent = errorMessage;
+      form.querySelector('[name="name"]')?.focus();
+      return;
+    }
+    if (event.detail.successful) {
+      refreshProjectColorStylesheet();
+      if (modal?.open) modal.close();
+
+    }
+  });
+
+  document.body.addEventListener("htmx:afterSwap", (event) => {
+    const target = event.detail.target;
+    if (target?.id === "inspector-content") {
+      enableInspectorZoom(target);
+      if (dialog && !dialog.open) { dialog.showModal(); pauseNotificationsForDialog(); }
+    }
+    if (target?.id === "content-region" || target?.id === "project-sidebar-list") syncProjectsNavigation();
+    if (target?.id === "project-sidebar-list") refreshProjectColorStylesheet();
+    const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
+    processNotificationSources(sourceRoot);
+    if (target?.id === "gallery-grid") {
+      const seen = new Set();
+      Array.from(target.children).forEach((tile) => {
+        const id = tile.dataset.imageId;
+        if (id && seen.has(id)) tile.remove();
+        else if (id) seen.add(id);
+      });
+    }
+    if (target?.id === "settings-panel-content" || target?.id === "content-region") {
+      window.setTimeout(() => {
+        syncSettingsNavigation();
+        if (target.id === "content-region") {
+          syncFiltersFromLocation();
+          shell.dataset.sidebarOpen = "false";
+          updateSidebarLabel();
+          scheduleGalleryRefresh();
+        }
+      }, 0);
+    }
+  });
+  document.body.addEventListener("htmx:oobAfterSwap", (event) => {
+    if (event.detail.target?.id === "project-sidebar-list") {
+      syncProjectsNavigation();
+      if (pendingProjectPinId) {
+        const button = Array.from(event.detail.target.querySelectorAll("[data-project-pin-toggle]")).find((item) => item.dataset.projectId === pendingProjectPinId);
+        animateProjectPin(button);
+        pendingProjectPinId = null;
+      }
+    }
+    processNotificationSources(event.detail.target || document);
+  });
+
+  // HTMX restores cached body markup with fresh nodes, so reconnect page controls after back navigation.
+  document.body.addEventListener("htmx:historyRestore", () => {
+    bindCurrentPage();
+    restoreProjectEditor();
+    syncFiltersFromLocation();
+    syncSettingsNavigation();
+    updateThemeLabel();
+    updateSidebarLabel();
+    processNotificationSources(document);
+    updateNotificationAges();
+    syncNotificationControls();
+    scheduleGalleryRefresh();
+  });
+  mobileQuery.addEventListener("change", updateSidebarLabel);
+  notificationRegion?.addEventListener("toggle", syncNotificationControls);
+  notificationToastStack?.addEventListener("pointerover", (event) => {
+    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) pauseNotificationToast(toast.dataset.notificationId);
+  });
+  notificationToastStack?.addEventListener("pointerout", (event) => {
+    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId);
+  });
+  notificationToastStack?.addEventListener("focusin", (event) => {
+    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    if (toast) pauseNotificationToast(toast.dataset.notificationId);
+  });
+  notificationToastStack?.addEventListener("focusout", (event) => {
+    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId);
+  });
+  notificationToggle?.addEventListener("click", (event) => {
+    if (hasPopover) return;
+    event.preventDefault();
+    setNotificationPanel(!notificationPanelIsOpen());
+  });
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const closeButton = target?.closest("[data-notification-close]");
+    if (closeButton) dismissNotification(closeButton.closest(".notification-entry"));
+    if (target?.closest("[data-notification-clear-all]")) {
+      notificationList?.replaceChildren();
+      for (const id of notificationToasts.keys()) removeNotificationToast(id);
+      syncNotificationControls();
+      announceNotification("Notifications cleared.");
+    }
+  });
+  document.addEventListener("close", (event) => {
+    if (event.target instanceof HTMLDialogElement && !document.querySelector("dialog[open]")) {
+      resumeAllNotificationToasts();
+      setNotificationToastStackVisible(Boolean(notificationToastStack?.children.length));
+      flushPendingNotificationToasts();
+    }
+    processNotificationSources(document);
+    syncNotificationControls();
+  }, true);
+  updateNotificationAges();
+  window.setInterval(updateNotificationAges, 1000);
+  updateThemeLabel();
+  updateSidebarLabel();
+  syncFiltersFromLocation();
+  syncSettingsNavigation();
+  processNotificationSources(document);
+  syncNotificationControls();
+
+  let pendingProjectDrag = null;
+  let activeProjectDrag = null;
+
+  function projectGridCards(grid) {
+    return Array.from(grid.querySelectorAll("[data-project-image-card]"));
+  }
+
+  function clearProjectDropMarkers(grid) {
+    grid.querySelectorAll("[data-drop-edge]").forEach((card) => {
+      card.classList.remove("is-drop-target--before", "is-drop-target--after");
+      delete card.dataset.dropEdge;
+    });
+  }
+
+  function restoreProjectDrag(state) {
+    if (state.mode === "pointer" && state.didMove) state.card.dataset.draggedAt = String(Date.now());
+    clearProjectDropMarkers(state.grid);
+    state.grid.classList.remove("is-dragging");
+    state.card.classList.remove("is-drag-source");
+    state.original.forEach((card) => state.grid.append(card));
+    state.card.focus({ preventScroll: true });
+    activeProjectDrag = null;
+  }
+
+  function moveProjectCard(state, index) {
+    const cards = projectGridCards(state.grid).filter((card) => card !== state.card);
+    const targetIndex = Math.max(0, Math.min(index, cards.length));
+    if (cards[targetIndex]) state.grid.insertBefore(state.card, cards[targetIndex]);
+    else state.grid.append(state.card);
+  }
+
+  async function saveProjectImageOrder(state) {
+    const grid = state.grid;
+    const ids = projectGridCards(grid).map((card) => Number(card.dataset.imageId));
+    if (ids.length < 2 || ids.every((id, index) => id === Number(state.original[index]?.dataset.imageId))) return;
+    grid.dataset.savingOrder = "true";
+    try {
+      const response = await fetch(grid.dataset.reorderUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "HX-Request": "true", "HX-Current-URL": location.href },
+        body: new URLSearchParams({ _csrf: grid.dataset.csrf, image_ids: JSON.stringify(ids) }),
+        credentials: "same-origin",
+      });
+      if (!response.ok) {
+        let message = "Image order could not be saved.";
+        try { message = (await response.json()).error || message; } catch (_) {}
+        throw new Error(message);
+      }
+      notifyNotification("project-reorder:" + crypto.randomUUID(), "success", "Moodboard order saved.");
+    } catch (error) {
+      state.original.forEach((card) => grid.append(card));
+      notifyNotification("project-reorder:" + crypto.randomUUID(), "error", (error.message || "Image order could not be saved.") + " Your previous arrangement was restored.");
+    } finally {
+      delete grid.dataset.savingOrder;
+    }
+  }
+
+  function finishProjectDrag(state, cancel = false) {
+    if (activeProjectDrag !== state) return;
+    if (cancel) { restoreProjectDrag(state); announceNotification("Image order change canceled."); return; }
+    clearProjectDropMarkers(state.grid);
+    state.grid.classList.remove("is-dragging");
+    state.card.classList.remove("is-drag-source");
+    activeProjectDrag = null;
+    void saveProjectImageOrder(state);
+  }
+
+  function projectDropTarget(state, x, y) {
+    const candidates = projectGridCards(state.grid).filter((card) => card !== state.card);
+    clearProjectDropMarkers(state.grid);
+    if (!candidates.length) return null;
+    const gap = parseFloat(getComputedStyle(state.grid).columnGap) || 0;
+    let nearest = null;
+    let distance = Infinity;
+    for (let index = 0; index <= candidates.length; index++) {
+      const before = index < candidates.length;
+      const card = candidates[before ? index : index - 1];
+      const rect = card.getBoundingClientRect();
+      let markerX = before ? rect.left - gap / 2 : rect.right + gap / 2;
+      if (index > 0 && before) {
+        const previousRect = candidates[index - 1].getBoundingClientRect();
+        const sameRow = Math.abs(previousRect.top - rect.top) < Math.min(previousRect.height, rect.height) / 2;
+        if (sameRow) markerX = (previousRect.right + rect.left) / 2;
+      }
+      const nearestY = Math.max(rect.top + 8, Math.min(y, rect.bottom - 8));
+      const nextDistance = Math.hypot(x - markerX, y - nearestY);
+      if (nextDistance < distance) {
+        nearest = { card, before, markerX };
+        distance = nextDistance;
+      }
+    }
+    if (!nearest) return null;
+    nearest.card.dataset.dropEdge = nearest.before ? "left" : "right";
+    nearest.card.classList.add(nearest.before ? "is-drop-target--before" : "is-drop-target--after");
+    return nearest;
+  }
+
+  function startProjectPointerDrag(state, event) {
+    pendingProjectDrag = null;
+    activeProjectDrag = state;
+    state.didMove = true;
+    state.grid.classList.add("is-dragging");
+    state.card.classList.add("is-drag-source");
+    state.card.focus({ preventScroll: true });
+    try { state.card.setPointerCapture(event.pointerId); } catch (_) {}
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    const card = event.target instanceof Element ? event.target.closest("[data-project-image-card]") : null;
+    const grid = card?.closest("[data-project-image-grid]");
+    if (!card || !grid || event.button !== 0 || !event.isPrimary || activeProjectDrag || pendingProjectDrag || grid.dataset.savingOrder === "true") return;
+    pendingProjectDrag = { grid, card, original: projectGridCards(grid), mode: "pointer", pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, didMove: false, target: null };
+  });
+
+  document.addEventListener("pointermove", (event) => {
+    let state = activeProjectDrag;
+    if (!state && pendingProjectDrag?.pointerId === event.pointerId) {
+      const pending = pendingProjectDrag;
+      if (Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY) < 6) return;
+      event.preventDefault();
+      startProjectPointerDrag(pending, event);
+      state = activeProjectDrag;
+    }
+    if (!state || state.mode !== "pointer" || state.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    if (event.clientY < 56) window.scrollBy(0, -12);
+    else if (event.clientY > innerHeight - 56) window.scrollBy(0, 12);
+    state.target = projectDropTarget(state, event.clientX, event.clientY);
+  }, { capture: true, passive: false });
+
+  document.addEventListener("pointerup", (event) => {
+    if (pendingProjectDrag?.pointerId === event.pointerId) { pendingProjectDrag = null; return; }
+    const state = activeProjectDrag;
+    if (!state || state.mode !== "pointer" || state.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    state.card.dataset.draggedAt = String(Date.now());
+    const rect = state.card.getBoundingClientRect();
+    state.target = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
+      ? null : projectDropTarget(state, event.clientX, event.clientY);
+    if (state.target) {
+      if (state.target.before) state.grid.insertBefore(state.card, state.target.card);
+      else state.grid.insertBefore(state.card, state.target.card.nextSibling);
+      state.card.scrollIntoView({ block: "nearest", inline: "nearest" });
+      state.card.focus({ preventScroll: true });
+    }
+    finishProjectDrag(state);
+  });
+
+  document.addEventListener("pointercancel", (event) => {
+    if (pendingProjectDrag?.pointerId === event.pointerId) { pendingProjectDrag = null; return; }
+    const state = activeProjectDrag;
+    if (state?.mode === "pointer" && state.pointerId === event.pointerId) finishProjectDrag(state, true);
+  });
+
+  document.addEventListener("dragstart", (event) => {
+    if (event.target instanceof Element && event.target.closest("[data-project-image-grid]")) event.preventDefault();
+  });
+
+  document.addEventListener("click", (event) => {
+    const card = event.target instanceof Element ? event.target.closest("[data-project-image-card]") : null;
+    const draggedAt = Number(card?.dataset.draggedAt);
+    if (card && draggedAt && Date.now() - draggedAt < 900) {
+      delete card.dataset.draggedAt;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
+  document.addEventListener("keydown", (event) => {
+    const card = event.target instanceof Element ? event.target.closest("[data-project-image-card]") : null;
+    const focusedCard = card && event.target === card;
+    let state = activeProjectDrag;
+    if (state?.mode === "pointer" && event.key === "Escape") {
+      event.preventDefault();
+      try { state.card.releasePointerCapture(state.pointerId); } catch (_) {}
+      finishProjectDrag(state, true);
+      return;
+    }
+    if (!state && focusedCard && gridReady(card.closest("[data-project-image-grid]")) && (event.key === " " || event.key === "Enter")) {
+      event.preventDefault();
+      const grid = card.closest("[data-project-image-grid]");
+      state = { grid, card, original: projectGridCards(grid), mode: "keyboard" };
+      activeProjectDrag = state;
+      grid.classList.add("is-dragging");
+      card.classList.add("is-drag-source");
+      announceNotification("Picked up image. Use the arrow keys to move it, Space to drop, or Escape to cancel.");
+      return;
+    }
+    if (!state || state.mode !== "keyboard" || state.card !== card) return;
+    if (event.key === "Escape") { event.preventDefault(); finishProjectDrag(state, true); return; }
+    if (event.key === " " || event.key === "Enter") { event.preventDefault(); finishProjectDrag(state); return; }
+    const columns = Math.max(1, getComputedStyle(state.grid).gridTemplateColumns.trim().split(/\s+/).length);
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const cards = projectGridCards(state.grid);
+    const currentIndex = cards.indexOf(state.card);
+    const nextIndex = Math.max(0, Math.min(cards.length - 1, currentIndex + delta));
+    if (nextIndex === currentIndex) return;
+    moveProjectCard(state, cards.indexOf(state.card) + delta);
+    state.card.scrollIntoView({ block: "nearest", inline: "nearest" });
+    state.card.focus({ preventScroll: true });
+    const position = projectGridCards(state.grid).indexOf(state.card) + 1;
+    announceNotification("Image moved to position " + position + " of " + cards.length + ".");
+  });
+
+  function gridReady(grid) { return Boolean(grid && grid.dataset.savingOrder !== "true"); }
+
+  let galleryRefreshTimer = null;
+  let galleryRefreshInFlight = false;
+
+  function updateGalleryResults(current, incoming) {
+    const currentCount = current.querySelector(".result-count strong");
+    const incomingCount = incoming.querySelector(".result-count strong");
+    if (currentCount && incomingCount) currentCount.textContent = incomingCount.textContent;
+
+    const currentResults = current.querySelector("#gallery-results");
+    const incomingResults = incoming.querySelector("#gallery-results");
+    if (!currentResults || !incomingResults) return;
+    const currentGrid = currentResults.querySelector("#gallery-grid");
+    const incomingGrid = incomingResults.querySelector("#gallery-grid");
+
+    if (!currentGrid && incomingGrid) {
+      currentResults.replaceWith(incomingResults.cloneNode(true));
+      window.htmx?.process(document.getElementById("gallery-results"));
+      return;
+    }
+    if (currentGrid && !incomingGrid) {
+      if (incoming.dataset.indexing !== "true") currentResults.replaceWith(incomingResults.cloneNode(true));
+      return;
+    }
+    if (!currentGrid && !incomingGrid) {
+      if (incoming.dataset.indexing !== "true") currentResults.replaceWith(incomingResults.cloneNode(true));
+      return;
+    }
+
+    const known = new Set(Array.from(currentGrid.children, (tile) => tile.dataset.imageId));
+    const nextTiles = Array.from(incomingGrid.children);
+    nextTiles.forEach((nextTile, index) => {
+      const id = nextTile.dataset.imageId;
+      if (!id || known.has(id)) return;
+      let anchor = null;
+      for (let i = index + 1; i < nextTiles.length; i++) {
+        const nextId = nextTiles[i].dataset.imageId;
+        if (nextId && known.has(nextId)) {
+          anchor = Array.from(currentGrid.children).find((tile) => tile.dataset.imageId === nextId) || null;
+          if (anchor) break;
+        }
+      }
+      if (!anchor) anchor = currentGrid.children[nextTiles.length] || null;
+      const tile = nextTile.cloneNode(true);
+      currentGrid.insertBefore(tile, anchor);
+      known.add(id);
+      window.htmx?.process(tile);
+    });
+
+    const currentMore = currentResults.querySelector("#load-more-container");
+    const incomingMore = incomingResults.querySelector("#load-more-container");
+    if (currentMore && incomingMore && currentMore.innerHTML !== incomingMore.innerHTML) {
+      currentMore.replaceWith(incomingMore.cloneNode(true));
+      window.htmx?.process(currentResults.querySelector("#load-more-container"));
+    }
+  }
+
+  function scheduleGalleryRefresh(delay = 2000) {
+    window.clearTimeout(galleryRefreshTimer);
+    const region = document.getElementById("content-region");
+    if (region?.dataset.indexing !== "true" || !region.dataset.refreshHref) return;
+    const href = region.dataset.refreshHref;
+    galleryRefreshTimer = window.setTimeout(() => refreshGallery(href), delay);
+  }
+
+  async function refreshGallery(href) {
+    if (galleryRefreshInFlight) {
+      scheduleGalleryRefresh(500);
+      return;
+    }
+    galleryRefreshInFlight = true;
+    try {
+      const response = await fetch(href, { headers: { "HX-Request": "true" } });
+      if (!response.ok) throw new Error("Gallery refresh failed");
+      const template = document.createElement("template");
+      template.innerHTML = await response.text();
+      const incoming = template.content.querySelector("#content-region");
+      const current = document.getElementById("content-region");
+      if (!incoming || !current || current.dataset.indexing !== "true" || current.dataset.refreshHref !== href) return;
+
+      const nextStatus = incoming.querySelector("#scan-status");
+      const currentStatus = current.querySelector("#scan-status");
+      if (nextStatus && currentStatus) currentStatus.replaceWith(nextStatus.cloneNode(true));
+      current.dataset.indexing = incoming.dataset.indexing;
+      current.dataset.refreshHref = incoming.dataset.refreshHref;
+      processNotificationSources(current);
+      updateGalleryResults(current, incoming);
+      scheduleGalleryRefresh();
+    } catch (_) {
+      scheduleGalleryRefresh(5000);
+    } finally {
+      galleryRefreshInFlight = false;
+    }
+  }
+
+  scheduleGalleryRefresh();
+})();

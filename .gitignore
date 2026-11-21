@@ -1,0 +1,49 @@
+
+# ==========================================
+# Environment and sensitive configuration
+# ==========================================
+/.env
+.env.*
+!/.env.example
+
+# ==========================================
+# Node.js dependencies
+# ==========================================
+/node_modules/
+
+# ==========================================
+# Local database files
+# ==========================================
+/data/*.sqlite
+/data/*.sqlite3
+/data/*.db
+/data/*.sqlite-shm
+/data/*.sqlite-wal
+/data/thumbnails/
+/data/mariadb.log
+
+# ==========================================
+# Local browser/debugging profile
+# Contains cookies, sessions, login data,
+# tokens, browser databases and caches.
+# NEVER upload this directory.
+# ==========================================
+/.ui-dbg-25272/
+
+# ==========================================
+# Machine-specific Impeccable configuration
+# ==========================================
+/.impeccable/config.local.json
+
+# ==========================================
+# Runtime logs
+# ==========================================
+*.log
+npm-debug.log*
+
+# ==========================================
+# Operating system files
+# ==========================================
+Thumbs.db
+Desktop.ini
+.DS_Store

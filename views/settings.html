@@ -1,0 +1,32 @@
+<main id="content-region" class="content-region">
+  <section class="library-view settings-view">
+    <p class="sources-back"><a href="/" hx-get="/gallery" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/" data-slot="button" data-variant="ghost"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span><span>Back to gallery</span></a></p>
+    <header class="library-header">
+      <div class="heading-copy">
+        <h1>Settings</h1>
+        <p class="library-subheading">Control your library folders and server.</p>
+      </div>
+    </header>
+
+    <div class="settings-layout">
+      <nav class="settings-section-nav" aria-label="Settings sections">
+        <p class="settings-section-label">Libraries</p>
+        <a class="settings-section-link{% if settings_section == 'folders' %} is-active{% endif %}" href="/settings" hx-get="/settings" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-push-url="true" data-settings-section="folders"{% if settings_section == 'folders' %} aria-current="page"{% endif %}>
+          <span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
+          <span>Libraries</span>
+          <span class="material-symbols-outlined settings-section-arrow" aria-hidden="true">arrow_forward</span>
+        </a>
+        <p class="settings-section-label settings-section-label--spaced">System</p>
+        <a class="settings-section-link{% if settings_section == 'server' %} is-active{% endif %}" href="/settings/server" hx-get="/settings/server" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-push-url="true" data-settings-section="server"{% if settings_section == 'server' %} aria-current="page"{% endif %}>
+          <span class="material-symbols-outlined" aria-hidden="true">dns</span>
+          <span>Server</span>
+          <span class="material-symbols-outlined settings-section-arrow" aria-hidden="true">arrow_forward</span>
+        </a>
+      </nav>
+
+      <div class="settings-panel">
+        {% include "settings-panel.html" %}
+      </div>
+    </div>
+  </section>
+</main>

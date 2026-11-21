@@ -1,0 +1,63 @@
+# Local Design Library
+
+A personal image browser for design references. The web server uses Node.js 24.15+, Express, Nunjucks, HTMX, MySQL/MariaDB, and Sharp. The interface uses shadcn/ui React components built with Vite and Tailwind CSS, while keeping the existing gallery routes and image catalog.
+
+Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
+## What Folio includes
+
+- A responsive masonry image library with global search, category filtering, sorting, and saved Roomy, Balanced, and Compact density choices.
+- An image inspector that preserves gallery position and includes zoom, panning, file details, open-original, and add-to-project actions.
+- Projects in the sidebar, with descriptions, preset and custom hue-wheel colors, immediate title/sidebar color updates, pin/archive/remove actions, image suggestions, and drag-to-reorder moodboards.
+- A Settings section for managing read-only image folders and local server restart, plus one notification system with separate countdown toasts and persistent history.
+
+The product is named **Local Design Library**; **Folio** is its logo and visual brand. Original images stay in their configured folders and are never modified by the app.
+
+## Run on this PC
+
+Node.js 24.15 or newer and a local MySQL-compatible database are required. The project now runs on Node.js.
+
+1. Install or start MySQL/MariaDB (XAMPP includes MariaDB). In phpMyAdmin or the database console, run `scripts/create-database.sql`.
+2. Copy `.env.example` to `.env` and set `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` for that database. The default image source is `D:\D Drive`.
+3. For a fresh migration, you can import an existing SQLite catalog by running `npm install`, then `npm run import:sqlite -- "data/library.sqlite"` **before the first app start**. The importer reads SQLite without modifying it and imports into an empty MySQL catalog. This PC's catalog has already been imported into MariaDB. If you skip import, the app builds a fresh catalog by scanning the configured image folders.
+4. Double-click `Start.bat`. It installs Node packages when required packages are missing, builds the shadcn interface, starts MariaDB in a hidden, loopback-only background process if needed, and opens `http://127.0.0.1:5057`. MariaDB can remain running until Windows shuts down; the next launch checks for it before starting another copy.
+
+Start.bat keeps the local server available for Settings → Server → Restart server. The restart briefly pauses the web app and leaves MariaDB running. Launching node server.js directly does not enable the in-app restart.
+
+
+
+## Image source and catalog
+
+The app reads the source images in place. It does not rename, move, delete, or write to them. The MySQL catalog stores paths and metadata. WebP previews are cached under `data/thumbnails`; set `APP_DATA_DIR` to a persistent private folder when deploying.
+
+The local app scans visible folders in bounded batches when it starts and when a folder is added, edited, or shown. It ignores symbolic links and keeps existing index rows if a scan encounters unreadable files. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
+
+## Deploy to Hostinger shared hosting
+
+Hostinger Unlimited currently supports Node.js web apps and Express. Choose Node.js 24 in the app settings, create a MySQL database in hPanel, deploy the project, then set these environment variables in the app settings:
+
+- `NODE_ENV=production`
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+- `IMAGE_ROOT` — absolute path to the private server folder where you upload image files
+- `APP_DATA_DIR` — persistent storage outside the deployment-managed `hbuilds` and `public_html` folders
+- `AUTH_PASSWORD` — private library password (at least 16 characters)
+- `SESSION_SECRET` — random secret with at least 32 characters
+
+The images on `D:\D Drive` do not travel with the website. Upload a separate private copy to the server and add folders inside `IMAGE_ROOT` through **Libraries**. The hosted app rejects folder paths outside that root. Keep database credentials and image files out of public web folders and deployment archives.
+
+Before uploading, run `npm run build:ui` and include the generated `static/ui` folder. Hostinger serves the built UI and does not need Vite or Tailwind at runtime. Do not upload `node_modules`, `.env`, or the local data directory in a ZIP; let Hostinger install server packages from `package-lock.json`. Hostinger stops an individual web request after 120 seconds and does not keep background workers running. Set up a scheduled Node.js cron job to run `scripts/index-batch.js` once per minute, with the environment file loaded, for example:
+
+```text
+node --env-file=/path/to/private/app.env /path/to/deployed/app/scripts/index-batch.js
+```
+
+Each run indexes up to 250 images and exits. Continue the job until the gallery scan completes; the app displays progress while it runs. A scan enumerates the selected folders, so use an image root sized for the storage and processing limits of your hosting plan.
+
+Before sharing the site, enable HTTPS in Hostinger and keep `AUTH_PASSWORD` set. The production app refuses to start without the private image root, password, and session secret.
+
+## Database import notes
+
+The SQLite importer only works when the destination MySQL catalog has no sources or images. It refuses to replace a non-empty catalog. On Hostinger, imported Windows source paths will not exist; upload images to the server, then edit each folder path to its corresponding server path. The importer never changes the original SQLite file.
+
+
+
+

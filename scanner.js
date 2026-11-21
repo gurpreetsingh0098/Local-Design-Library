@@ -1,0 +1,287 @@
+const crypto = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const sharp = require('sharp');
+const { pool, relativePathHash } = require('./database');
+
+const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif']);
+const BATCH_SIZE = Math.min(500, Math.max(25, Number(process.env.SCAN_BATCH_SIZE || 250)));
+const SCAN_LOCK = 'local-design-library-indexer';
+
+function isInside(root, target) {
+  const relative = path.relative(root, target);
+  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+}
+
+async function* walkImages(root, onProblem) {
+  const pending = [root];
+  while (pending.length) {
+    const current = pending.pop();
+    let entries;
+    try {
+      entries = await fs.readdir(current, { withFileTypes: true });
+    } catch {
+      onProblem();
+      continue;
+    }
+    for (const entry of entries) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        pending.push(fullPath);
+        continue;
+      }
+      if (!entry.isFile() || !IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) continue;
+      yield fullPath;
+    }
+  }
+}
+
+async function currentScan(connection, sourceId, scanId) {
+  const [rows] = await connection.execute(
+    'SELECT s.path FROM sources s JOIN scan_state st ON st.source_id = s.id WHERE s.id = ? AND s.visible = 1 AND st.scan_id = ? AND st.status = \'running\'',
+    [sourceId, scanId],
+  );
+  return rows[0] || null;
+}
+
+async function addWarning(connection, sourceId, scanId) {
+  await connection.execute(
+    'UPDATE scan_state SET warning = 1, last_error = ? WHERE source_id = ? AND scan_id = ?',
+    ['Some folders or images could not be read.', sourceId, scanId],
+  );
+}
+
+async function buildQueue(connection, sourceId, scanId, storedRoot) {
+  let root;
+  try {
+    root = await fs.realpath(storedRoot);
+    const rootStat = await fs.stat(root);
+    if (!rootStat.isDirectory()) throw new Error('Not a directory');
+    if (process.env.NODE_ENV === 'production') {
+      const allowedRoot = await fs.realpath(process.env.IMAGE_ROOT || '');
+      if (!isInside(allowedRoot, root)) throw new Error('Source is outside IMAGE_ROOT');
+    }
+  } catch {
+    await addWarning(connection, sourceId, scanId);
+    await connection.execute(
+      'UPDATE scan_state SET status = \'complete\' WHERE source_id = ? AND scan_id = ?',
+      [sourceId, scanId],
+    );
+    return;
+  }
+
+  let warned = false;
+  let batch = [];
+  for await (const filePath of walkImages(root, () => { warned = true; })) {
+    if (!(await currentScan(connection, sourceId, scanId))) return;
+    try {
+      const metadata = await fs.stat(filePath, { bigint: true });
+      const relativePath = path.relative(root, filePath).split(path.sep).join('/');
+      const parts = relativePath.split('/');
+      const extension = path.extname(filePath).slice(1).toUpperCase();
+      batch.push([
+        sourceId,
+        scanId,
+        relativePath,
+        relativePathHash(relativePath),
+        path.basename(filePath),
+        parts.length > 1 ? parts[0] : 'Unsorted',
+        extension,
+        metadata.size.toString(),
+        metadata.mtimeNs.toString(),
+      ]);
+    } catch {
+      warned = true;
+    }
+    if (batch.length >= BATCH_SIZE) {
+      await insertQueueBatch(connection, batch);
+      batch = [];
+    }
+  }
+  if (batch.length) await insertQueueBatch(connection, batch);
+  if (warned) await addWarning(connection, sourceId, scanId);
+}
+
+async function insertQueueBatch(connection, rows) {
+  await connection.query(
+    `INSERT INTO scan_queue (source_id, scan_id, relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns)
+     VALUES ? ON DUPLICATE KEY UPDATE scan_id=VALUES(scan_id), relative_path=VALUES(relative_path), file_name=VALUES(file_name), category=VALUES(category), extension=VALUES(extension), size_bytes=VALUES(size_bytes), modified_ns=VALUES(modified_ns)`,
+    [rows],
+  );
+}
+
+async function imagePathFor(sourceRoot, relativePath) {
+  if (typeof relativePath !== 'string' || !relativePath || relativePath.includes('\\')) throw new Error('Invalid path');
+  const parts = relativePath.split('/');
+  if (parts.some((part) => !part || part === '.' || part === '..')) throw new Error('Invalid path');
+  const root = await fs.realpath(sourceRoot);
+  const target = await fs.realpath(path.join(root, ...parts));
+  if (!isInside(root, target)) throw new Error('Path leaves source');
+  const stat = await fs.lstat(target);
+  if (!stat.isFile() || stat.isSymbolicLink() || !IMAGE_EXTENSIONS.has(path.extname(target).toLowerCase())) throw new Error('Not an image file');
+  return target;
+}
+
+async function processImageBatch(connection, sourceId, scanId, sourceRoot) {
+  const [rows] = await connection.execute(
+    'SELECT relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns FROM scan_queue WHERE source_id = ? AND scan_id = ? ORDER BY relative_path_hash LIMIT ?',
+    [sourceId, scanId, BATCH_SIZE],
+  );
+  if (!rows.length) return 0;
+
+  const indexed = [];
+  const consumed = [];
+  let warned = false;
+  for (const row of rows) {
+    consumed.push(row.relative_path_hash);
+    try {
+      const imagePath = await imagePathFor(sourceRoot, row.relative_path);
+      const metadata = await sharp(imagePath, { failOn: 'none' }).metadata();
+      indexed.push([
+        sourceId,
+        row.relative_path,
+        row.relative_path_hash,
+        row.file_name,
+        row.category,
+        row.extension,
+        row.size_bytes,
+        row.modified_ns,
+        scanId,
+        Math.max(0, Math.trunc([5, 6, 7, 8].includes(metadata.orientation) ? metadata.height || 0 : metadata.width || 0)),
+        Math.max(0, Math.trunc([5, 6, 7, 8].includes(metadata.orientation) ? metadata.width || 0 : metadata.height || 0)),
+      ]);
+    } catch {
+      warned = true;
+    }
+  }
+
+  if (indexed.length) {
+    await connection.query(
+      `INSERT INTO images (source_id, relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns, scan_id, width, height)
+       VALUES ? ON DUPLICATE KEY UPDATE relative_path=VALUES(relative_path), file_name=VALUES(file_name), category=VALUES(category), extension=VALUES(extension), size_bytes=VALUES(size_bytes), modified_ns=VALUES(modified_ns), scan_id=VALUES(scan_id), width=VALUES(width), height=VALUES(height)`,
+      [indexed],
+    );
+  }
+  await connection.query(
+    `DELETE FROM scan_queue WHERE source_id = ? AND scan_id = ? AND relative_path_hash IN (${consumed.map(() => '?').join(',')})`,
+    [sourceId, scanId, ...consumed],
+  );
+  if (warned) await addWarning(connection, sourceId, scanId);
+  await connection.execute(
+    'UPDATE scan_state SET processed = processed + ? WHERE source_id = ? AND scan_id = ?',
+    [rows.length, sourceId, scanId],
+  );
+  return rows.length;
+}
+
+async function finishIfEmpty(connection, sourceId, scanId) {
+  const [queued] = await connection.execute(
+    'SELECT 1 FROM scan_queue WHERE source_id = ? AND scan_id = ? LIMIT 1',
+    [sourceId, scanId],
+  );
+  if (queued.length) return false;
+  const [stateRows] = await connection.execute(
+    'SELECT warning FROM scan_state WHERE source_id = ? AND scan_id = ? AND status = \'running\'',
+    [sourceId, scanId],
+  );
+  if (!stateRows.length) return true;
+  if (!stateRows[0].warning) {
+    await connection.execute('DELETE FROM images WHERE source_id = ? AND scan_id <> ?', [sourceId, scanId]);
+  }
+  await connection.execute(
+    'UPDATE scan_state SET status = \'complete\' WHERE source_id = ? AND scan_id = ?',
+    [sourceId, scanId],
+  );
+  return true;
+}
+
+async function hasPendingScans(connection) {
+  const [rows] = await connection.query("SELECT 1 FROM scan_state WHERE status IN ('pending','running') LIMIT 1");
+  return rows.length > 0;
+}
+
+async function runOneBatch() {
+  const connection = await pool.getConnection();
+  let locked = false;
+  let activeScan = null;
+  try {
+    const [lockRows] = await connection.execute('SELECT GET_LOCK(?, 0) AS acquired', [SCAN_LOCK]);
+    locked = Number(lockRows[0]?.acquired) === 1;
+    if (!locked) return { worked: false, more: true };
+
+    const [states] = await connection.query(
+      `SELECT st.source_id, st.scan_id, st.status, s.path
+       FROM scan_state st JOIN sources s ON s.id = st.source_id
+       WHERE st.status IN ('pending','running') AND s.visible = 1
+       ORDER BY st.source_id LIMIT 1`,
+    );
+    const state = states[0];
+    if (!state) return { worked: false, more: false };
+    activeScan = state;
+
+    if (state.status === 'pending') {
+      await connection.execute(
+        'UPDATE scan_state SET status = \'running\', processed = 0, queue_built = 0, warning = 0, last_error = \'\' WHERE source_id = ? AND scan_id = ?',
+        [state.source_id, state.scan_id],
+      );
+      await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
+    }
+
+    const [checkpointRows] = await connection.execute('SELECT queue_built FROM scan_state WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
+    if (checkpointRows.length && !Number(checkpointRows[0].queue_built)) {
+      await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
+      await buildQueue(connection, state.source_id, state.scan_id, state.path);
+      await connection.execute('UPDATE scan_state SET queue_built = 1 WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
+    }
+
+    const current = await currentScan(connection, state.source_id, state.scan_id);
+    if (current) {
+      await processImageBatch(connection, state.source_id, state.scan_id, current.path);
+      await finishIfEmpty(connection, state.source_id, state.scan_id);
+    }
+    return { worked: true, more: await hasPendingScans(connection) };
+  } catch (error) {
+    if (activeScan) {
+      await connection.execute(
+        `UPDATE scan_state SET status = 'error', last_error = 'The folder scan stopped. Check that the connected folders are available, then start another scan.'
+         WHERE source_id = ? AND scan_id = ?`,
+        [activeScan.source_id, activeScan.scan_id],
+      ).catch(() => {});
+    }
+    throw error;
+  } finally {
+    if (locked) {
+      try { await connection.execute('SELECT RELEASE_LOCK(?)', [SCAN_LOCK]); } catch {}
+    }
+    connection.release();
+  }
+}
+
+async function requestScan(sourceId) {
+  await pool.execute('DELETE FROM scan_queue WHERE source_id = ?', [sourceId]);
+  await pool.execute(
+    `INSERT INTO scan_state (source_id, scan_id, status, processed, queue_built, warning, last_error)
+     VALUES (?, ?, 'pending', 0, 0, 0, '')
+     ON DUPLICATE KEY UPDATE scan_id=VALUES(scan_id), status='pending', processed=0, queue_built=0, warning=0, last_error=''`,
+    [sourceId, crypto.randomUUID()],
+  );
+}
+
+async function requestInitialScans({ forceVisible = false } = {}) {
+  await pool.query(
+    `INSERT IGNORE INTO scan_state (source_id, scan_id, status)
+     SELECT id, UUID(), IF(visible = 1, 'pending', 'hidden') FROM sources`,
+  );
+  if (!forceVisible) return;
+  const [sources] = await pool.query('SELECT id FROM sources WHERE visible = 1 ORDER BY id');
+  for (const source of sources) await requestScan(source.id);
+}
+
+module.exports = { runOneBatch, requestScan, requestInitialScans, BATCH_SIZE };
+
+
+
+
+
+

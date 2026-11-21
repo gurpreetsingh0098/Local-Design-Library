@@ -1,0 +1,36 @@
+---
+version: 1
+slug: "views-index-html-legacy"
+primary_target: "views/index.html"
+related_targets: [".impeccable/surfaces/views-index-html.md","static/css/app.css","static/js/app.js","views/gallery.html","views/gallery_items.html","views/projects.html","views/project-actions-menu.html","views/source-manager.html","views/settings.html","views/inspector.html","ui/src"]
+---
+
+# Local Design Library gallery and workspace
+
+Scope and mode: The main library, categories, project workspace, image inspector, Settings, notification system, and sign-in. Operate mode.
+
+Audience and task: One person on a Windows PC browses read-only design images, finds useful references, inspects them without losing their place, and collects selected images into projects. Hosted Node.js use is supported with a private image root.
+
+Content and constraints: Preserve the existing Node.js, Express, Nunjucks, HTMX, MariaDB routes and template data. Keep the image library read-only. Preserve search, category filters, sort, saved density, theme, Projects, inspector history and scroll return, Libraries, Server, authentication, notifications, and responsive layouts. Never invent collection counts or capabilities.
+
+Chosen direction and memorable moment: The current direction is the user's selected default shadcn/ui New York neutral style. Keep the Folio SVG logo and symbol; use white/zinc light surfaces, near-black zinc dark surfaces, system sans, clear borders, restrained radii, compact controls, and locally hosted Material Symbols. The memorable moment is inspecting a reference at a useful size, then returning to the same gallery position with the project action ready.
+
+Unresolved decisions: None for the current build.
+
+## Direction contract
+
+THESIS: A focused image workspace should make references easy to scan while familiar neutral controls stay predictable and quiet.
+
+OWN-WORLD: Apply the same shadcn-style neutral component grammar across the sidebar, search, gallery, project workspace, settings, inspector, and dialogs. Use the local Folio SVG assets and Material Symbols consistently. Keep all authored styling in CSS; all notifications go through the shared notification system.
+
+STORY: Search or choose a category, scan the masonry wall, inspect an image and return to the same place, then collect it in a project. Manage image folders and local server controls in Settings. The original image files stay untouched.
+
+FIRST VIEWPORT: The sidebar holds Folio, category filter and categories, a collapsible Projects list, and the library status/settings area. Projects and Browse by category use matching rectangular bordered sections. In expanded layouts, project header controls appear on hover or focus; touch layouts show them without hover. The sticky top bar holds global search, the appearance pill, and notification history. The main area places the collection title and right-aligned count above sorting and density controls, then a responsive masonry gallery.
+
+PROJECTS: Show projects in the sidebar, with add, collapse, pin, color, archive, edit, and remove actions. Full project rows highlight on hover/focus and reveal pin and More options controls; keep them visible on touch and hidden in the collapsed desktop sidebar. Project detail keeps More options next to its title, uses the shared density control below the heading, and presents image cards with drag-anywhere left/right reordering plus category-based suggestions. Color submenu popovers stay attached to their trigger and adapt to viewport edges. Use the same circular hue-wheel swatch for Custom in Edit Details and Change color. Successful Edit Details saves update the project title and sidebar colors immediately.
+
+NOTIFICATIONS: Separate top-right toasts show a countdown; the header bell opens the full history. Progress stays visible with a spinner and elapsed time, and its completion or failure updates the same process entry. Do not add a separate notification surface.
+
+FORM: User-pinned shadcn/ui New York neutral default, with shadcn/ui documentation, GitHub Primer, and Linear as quality references. This explicit direction overrides earlier editorial concepts. Build path: code-first; saved as the project default in `.impeccable/config.json`.
+
+FINISH: Keep this brief, `PRODUCT.md`, `DESIGN.md`, and `README.md` synchronized with the shipped behavior and project rules.

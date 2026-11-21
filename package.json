@@ -1,0 +1,38 @@
+{
+  "name": "local-design-library",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal image archive with a local-first gallery and shared-hosting deployment option.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "index:batch": "node scripts/index-batch.js",
+    "import:sqlite": "node scripts/import-sqlite.js",
+    "check": "node --check server.js && node --check database.js && node --check scanner.js && node --check scripts/index-batch.js && node --check scripts/import-sqlite.js && node --check ui/vite.config.mjs && node --check static/js/app.js && npm run build:ui",
+    "build:ui": "vite build --config ui/vite.config.mjs"
+  },
+  "engines": {
+    "node": ">=24.15"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cookie-session": "^2.1.0",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "mysql2": "^3.14.1",
+    "nunjucks": "^3.2.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.5",
+    "tailwind-merge": "^3.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.8"
+  }
+}

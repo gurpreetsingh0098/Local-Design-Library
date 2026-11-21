@@ -1,0 +1,53 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+where node >nul 2>nul
+if errorlevel 1 (
+  echo Node.js was not found. Install Node.js 24.15 or newer, then run Start.bat again.
+  pause
+  exit /b 1
+)
+
+if not exist ".env" (
+  copy ".env.example" ".env" >nul
+  echo Created .env. Check the database settings before continuing.
+)
+
+if exist "node_modules\.bin\vite.cmd" if exist "node_modules\@tailwindcss\vite\package.json" if exist "node_modules\react\package.json" if exist "node_modules\react-dom\package.json" goto packages_ready
+echo Installing the app's Node.js packages. Internet access is needed once.
+call npm install --include=dev
+if errorlevel 1 goto setup_failed
+:packages_ready
+
+echo Building the Folio interface...
+call npm run build:ui
+if errorlevel 1 goto ui_build_failed
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Start-MariaDB.ps1"
+if errorlevel 1 goto database_failed
+
+:run_server
+set "FOLIO_SUPERVISED=1"
+node server.js
+if %errorlevel%==75 goto run_server
+if errorlevel 1 (
+  echo Local Design Library stopped. Check the database settings and server log above.
+  pause
+)
+exit /b 0
+
+:ui_build_failed
+echo Folio could not build its interface. Check that the Node packages installed correctly.
+pause
+exit /b 1
+
+:database_failed
+echo Local MariaDB could not start. Check its installation and the data\mariadb.log file.
+pause
+exit /b 1
+
+:setup_failed
+echo Local Design Library could not finish its first-time setup.
+pause
+exit /b 1

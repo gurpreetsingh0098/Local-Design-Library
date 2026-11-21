@@ -1,0 +1,8 @@
+{% for image in page.images %}
+<article class="image-tile" data-slot="card" data-image-id="{{ image.id }}">
+  <a class="image-link" href="{{ image.detail_url }}" hx-get="{{ image.detail_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="{{ image.detail_url }}" aria-label="Inspect {{ image.file_name }}">
+    <div class="image-frame"><img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}"{% if image.width > 0 and image.height > 0 %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if loop.first %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"><span class="image-type" data-slot="badge">{{ image.extension }}</span><span class="inspect-hint" aria-hidden="true">View image</span></div>
+  </a>
+  <div class="image-caption"><span class="image-name" title="{{ image.file_name }}">{{ image.file_name }}</span><span class="image-category" data-slot="badge">{{ image.category }}</span></div>
+</article>
+{% endfor %}

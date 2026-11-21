@@ -1,0 +1,731 @@
+require('dotenv').config();
+const crypto = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { execFile } = require('node:child_process');
+const express = require('express');
+const nunjucks = require('nunjucks');
+const cookieSession = require('cookie-session');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
+const sharp = require('sharp');
+const { pool, initializeDatabase, pathHash } = require('./database');
+const { registerProjectRoutes } = require('./projects');
+const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
+
+const BASE_DIR = __dirname;
+const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
+const VIEWS_DIR = path.join(BASE_DIR, 'views');
+const PORT = Number(process.env.PORT || 5057);
+const PAGE_SIZE = 80;
+const MAX_FILTER_LENGTH = 160;
+const MAX_SOURCE_PATH_LENGTH = 4096;
+const SORT_ORDERS = Object.freeze({
+  name: "i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
+  name_desc: "i.file_name COLLATE utf8mb4_unicode_ci DESC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
+  changed: "i.modified_ns DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
+  size: "i.size_bytes DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
+});
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
+const CAN_RESTART_SERVER = !IS_PRODUCTION && process.platform === 'win32' && process.env.FOLIO_SUPERVISED === '1';
+const HOSTED_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
+let localIndexer = null;
+let httpServer = null;
+let restartRequested = false;
+
+if (IS_PRODUCTION && !HOSTED_ROOT) {
+  throw new Error('Set IMAGE_ROOT to a private folder containing the images on the server.');
+}
+if (IS_PRODUCTION && (!process.env.AUTH_PASSWORD || process.env.AUTH_PASSWORD.length < 16)) {
+  throw new Error('Set AUTH_PASSWORD to a password with at least 16 characters before production startup.');
+}
+if (IS_PRODUCTION && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
+  throw new Error('Set SESSION_SECRET to a random value with at least 32 characters before production startup.');
+}
+
+const app = express();
+app.disable('x-powered-by');
+if (IS_PRODUCTION) app.set('trust proxy', 1);
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:'],
+      styleSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+  referrerPolicy: { policy: 'no-referrer' },
+}));
+app.use(express.urlencoded({ extended: false, limit: '8kb' }));
+app.use(cookieSession({
+  name: 'ldl_session',
+  keys: [process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex')],
+  maxAge: 12 * 60 * 60 * 1000,
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: IS_PRODUCTION,
+}));
+app.use('/static', express.static(path.join(BASE_DIR, 'static'), { maxAge: IS_PRODUCTION ? '7d' : 0, etag: true }));
+
+nunjucks.configure(VIEWS_DIR, { autoescape: true, express: app, noCache: !IS_PRODUCTION });
+
+function cleanFilter(value) {
+  return String(value || '').trim().slice(0, MAX_FILTER_LENGTH);
+}
+
+function cleanSort(value) {
+  return typeof value === "string" && Object.hasOwn(SORT_ORDERS, value) ? value : "name";
+}
+
+function escapeLike(value) {
+  return value.replaceAll('!', '!!').replaceAll('%', '!%').replaceAll('_', '!_');
+}
+
+function formatSize(size) {
+  let value = Number(size || 0);
+  for (const unit of ['B', 'KB', 'MB', 'GB', 'TB']) {
+    if (value < 1024 || unit === 'TB') return unit === 'B' ? `${Math.round(value)} B` : `${(value).toFixed(1)} ${unit}`;
+    value /= 1024;
+  }
+  return `${size} B`;
+}
+
+function queryHref(route, values) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) if (value !== '' && value !== null && value !== undefined) query.set(key, String(value));
+  const suffix = query.toString();
+  return suffix ? `${route}?${suffix}` : route;
+}
+
+function setFlash(req, message, category = 'success') {
+  const flashes = Array.isArray(req.session.flashes) ? req.session.flashes : [];
+  flashes.push({ id: crypto.randomUUID(), message, category, createdAt: Date.now() });
+  req.session.flashes = flashes.slice(-4);
+}
+
+function takeFlashes(req) {
+  const messages = Array.isArray(req.session.flashes) ? req.session.flashes : [];
+  req.session.flashes = [];
+  return messages;
+}
+
+function csrfToken(req) {
+  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(32).toString('hex');
+  return req.session.csrf;
+}
+
+function validToken(expected, actual) {
+  if (typeof expected !== 'string' || typeof actual !== 'string') return false;
+  const left = Buffer.from(expected);
+  const right = Buffer.from(actual);
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
+function requireCsrf(req, res, next) {
+  if (!validToken(req.session.csrf, req.body?._csrf)) return res.status(400).send('The page expired. Go back and try again.');
+  next();
+}
+
+function chooseWindowsFolder() {
+  return new Promise((resolve, reject) => {
+    const script = [
+      '$ErrorActionPreference = "Stop"',
+      'Add-Type -AssemblyName System.Windows.Forms',
+      '$dialog = New-Object System.Windows.Forms.FolderBrowserDialog',
+      '$dialog.Description = "Choose an image folder"',
+      '$dialog.ShowNewFolderButton = $false',
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
+      'if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Write($dialog.SelectedPath) }',
+    ].join('; ');
+    execFile('powershell.exe', ['-NoProfile', '-STA', '-Command', script], {
+      windowsHide: true,
+      encoding: 'utf8',
+      timeout: 300000,
+      maxBuffer: 8192,
+    }, (error, stdout) => {
+      if (error) return reject(error);
+      resolve(String(stdout || '').trim());
+    });
+  });
+}
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
+app.use((req, res, next) => {
+  if (!AUTH_REQUIRED || req.path === '/login' || req.path.startsWith('/static/')) return next();
+  if (req.session?.authenticated) return next();
+  if (req.method === 'GET' || req.method === 'HEAD') return res.redirect('/login');
+  return res.status(401).send('Sign in to use the library.');
+});
+
+app.get('/project-colors.css', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT id, color FROM projects');
+    const rules = [];
+    for (const row of rows) {
+      const id = Number(row.id);
+      const color = typeof row.color === 'string' && /^#[0-9a-f]{6}$/i.test(row.color) ? row.color.toLowerCase() : null;
+      if (!Number.isSafeInteger(id) || id < 1 || !color) continue;
+      rules.push('.sidebar-project-link[data-project-id="' + id + '"], .project-title-name[data-project-id="' + id + '"] { color: ' + color + '; }');
+    }
+    res.type('text/css').set('Cache-Control', 'no-store').send(rules.join('\n'));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/health', (_req, res) => res.type('text').send('ok'));
+app.get('/login', (req, res) => {
+  if (!AUTH_REQUIRED) return res.redirect('/');
+  res.render('login.html', { csrf_token: csrfToken(req), error: '' });
+});
+app.post('/login', authLimiter, requireCsrf, (req, res) => {
+  const expected = Buffer.from(process.env.AUTH_PASSWORD || '');
+  const submitted = Buffer.from(String(req.body.password || ''));
+  const ok = expected.length > 0 && expected.length === submitted.length && crypto.timingSafeEqual(expected, submitted);
+  if (!ok) return res.status(401).render('login.html', { csrf_token: csrfToken(req), error: 'That password did not match.' });
+  req.session = { authenticated: true, csrf: crypto.randomBytes(32).toString('hex') };
+  res.redirect('/');
+});
+app.post('/logout', requireCsrf, (req, res) => {
+  req.session = null;
+  res.redirect('/login');
+});
+
+function isInside(root, target) {
+  const relative = path.relative(root, target);
+  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+}
+
+async function normalizeSourcePath(value) {
+  const input = String(value || '').trim();
+  if (!input || input.length > MAX_SOURCE_PATH_LENGTH || !path.isAbsolute(input)) throw new Error('Enter a full path to an existing folder.');
+  let realPath;
+  try { realPath = await fs.realpath(input); } catch { throw new Error('That folder could not be opened.'); }
+  let stat;
+  try { stat = await fs.stat(realPath); } catch { throw new Error('That folder could not be opened.'); }
+  if (!stat.isDirectory()) throw new Error('Choose an existing folder.');
+  if (IS_PRODUCTION) {
+    let root;
+    try { root = await fs.realpath(HOSTED_ROOT); } catch { throw new Error('The server image folder is unavailable.'); }
+    if (!isInside(root, realPath)) throw new Error('Choose a folder inside the configured server image folder.');
+  }
+  return realPath;
+}
+
+async function sourceRecords() {
+  const [rows] = await pool.query(
+    `SELECT s.id, s.path, s.visible, COUNT(i.id) AS image_count
+     FROM sources s LEFT JOIN images i ON i.source_id = s.id
+     GROUP BY s.id ORDER BY s.id`,
+  );
+  return Promise.all(rows.map(async (row) => {
+    let available = false;
+    try { available = (await fs.stat(row.path)).isDirectory(); } catch {}
+    return { ...row, id: Number(row.id), visible: Boolean(row.visible), image_count: Number(row.image_count), available };
+  }));
+}
+
+async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null) {
+  return {
+    id: Number(row.id),
+    source_id: Number(row.source_id),
+    source_path: row.source_path,
+    relative_path: row.relative_path,
+    file_name: row.file_name,
+    category: row.category,
+    extension: row.extension,
+    size_label: formatSize(row.size_bytes),
+    width: Number(row.width || 0),
+    height: Number(row.height || 0),
+    thumbnail_url: '/thumbnails/' + row.id,
+    file_url: '/media/' + row.id,
+    detail_url: queryHref('/images/' + row.id, { q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '' }),
+  };
+}
+
+async function scanSummary() {
+  const [all] = await pool.query("SELECT COUNT(*) AS running FROM scan_state WHERE status IN ('pending','running')");
+  const [warnings] = await pool.query("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS warning_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'complete' AND st.warning = 1 AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
+  const [errors] = await pool.query("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS error_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'error' AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
+  return {
+    indexing: Number(all[0].running) > 0,
+    warning: warnings.length > 0,
+    error: errors[0]?.last_error || '',
+    warningText: warnings[0]?.last_error || 'Some folders or images could not be read. Existing index entries were kept.',
+    warningId: warnings[0]?.scan_id || '',
+    errorId: errors[0]?.scan_id || '',
+    warningAt: Number(warnings[0]?.warning_at) || 0,
+    errorAt: Number(errors[0]?.error_at) || 0,
+  };
+}
+
+async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortValue = "") {
+  const q = cleanFilter(qValue);
+  let category = cleanFilter(categoryValue);
+  const sort = cleanSort(sortValue);
+  const sortParam = sort === "name" ? "" : sort;
+  let offset = Math.max(0, Math.trunc(Number(offsetValue) || 0));
+  const sources = await sourceRecords();
+  const activeSources = sources.filter((source) => source.visible && source.available);
+  const state = await scanSummary();
+  const categoryCounts = {};
+  let allCount = 0;
+  let total = 0;
+  let images = [];
+  let hasMore = false;
+
+  if (activeSources.length) {
+    const ids = activeSources.map((source) => source.id);
+    const marks = ids.map(() => "?").join(",");
+    const [categoryRows] = await pool.execute(
+      `SELECT category, COUNT(*) AS count FROM images WHERE source_id IN (${marks}) GROUP BY category ORDER BY category COLLATE utf8mb4_unicode_ci`,
+      ids,
+    );
+    for (const row of categoryRows) categoryCounts[row.category] = Number(row.count);
+    allCount = Object.values(categoryCounts).reduce((sum, value) => sum + value, 0);
+    if (!Object.hasOwn(categoryCounts, category)) category = "";
+
+    const conditions = [`i.source_id IN (${marks})`];
+    const values = [...ids];
+    if (category) { conditions.push("i.category = ?"); values.push(category); }
+    if (q) {
+      const pattern = `%${escapeLike(q)}%`;
+      const quote = String.fromCharCode(39);
+      conditions.push(`(i.file_name LIKE ? ESCAPE ${quote}!${quote} OR i.relative_path LIKE ? ESCAPE ${quote}!${quote})`);
+      values.push(pattern, pattern);
+    }
+    const fromWhere = `FROM images i JOIN sources s ON s.id = i.source_id WHERE ${conditions.join(" AND ")}`;
+    const [countRows] = await pool.execute(`SELECT COUNT(*) AS count ${fromWhere}`, values);
+    total = Number(countRows[0].count);
+    offset = Math.min(offset, Math.max(0, total - 1));
+    const [rows] = await pool.execute(
+      `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
+              i.size_bytes, i.modified_ns, i.width, i.height
+       ${fromWhere} ORDER BY ${SORT_ORDERS[sort]}
+       LIMIT ? OFFSET ?`,
+      [...values, PAGE_SIZE + 1, offset],
+    );
+    hasMore = rows.length > PAGE_SIZE;
+    images = await Promise.all(rows.slice(0, PAGE_SIZE).map((row) => imageView(row, q, category, offset, sort)));
+  }
+
+  const categories = [{ value: "", label: "All images", count: allCount }, ...Object.entries(categoryCounts).map(([label, count]) => ({ value: label, label, count }))];
+  const categoryItems = categories.map((item) => {
+    const params = { q, category: item.value, sort: sortParam };
+    return {
+      label: item.label,
+      count: item.count,
+      selected: item.value === category,
+      href: queryHref("/", params),
+      partial_href: queryHref("/gallery", params),
+    };
+  });
+  const filterQuery = { q, category, sort: sortParam };
+  const nextHref = hasMore ? queryHref("/gallery", { ...filterQuery, offset: offset + images.length, more: "1" }) : "";
+  const visibleSourceCount = sources.filter((source) => source.visible).length;
+  const hiddenSourceCount = sources.length - visibleSourceCount;
+  const heading = q ? "Search results" : category || "Design references";
+  return {
+    heading,
+    subheading: q ? `Matches for “${q}” in your image archive.` : "A visual index of images from your selected folders.",
+    total,
+    images,
+    categories: categoryItems,
+    q,
+    category,
+    sort,
+    filters_active: Boolean(q || category),
+    clear_query_href: queryHref("/", { category, sort: sortParam }),
+    clear_query_partial_href: queryHref("/gallery", { category, sort: sortParam }),
+    clear_category_href: queryHref("/", { q, sort: sortParam }),
+    clear_category_partial_href: queryHref("/gallery", { q, sort: sortParam }),
+    clear_filters_href: queryHref("/", { sort: sortParam }),
+    clear_filters_partial_href: queryHref("/gallery", { sort: sortParam }),
+    source_available: activeSources.length > 0,
+    source_configured: sources.length > 0,
+    source_label: activeSources.map((source) => source.path).join(" · "),
+    source_count: sources.length,
+    visible_source_count: visibleSourceCount,
+    hidden_source_count: hiddenSourceCount,
+    available_source_count: sources.filter((source) => source.available).length,
+    indexing: state.indexing,
+    index_error: activeSources.length ? state.error : "",
+    index_warning: state.warning && activeSources.length ? state.warningText : "",
+    index_warning_at: state.warningAt,
+    index_warning_id: state.warningId,
+    index_error_at: state.errorAt,
+    index_error_id: state.errorId,
+    refresh_href: queryHref("/gallery", filterQuery),
+    offset,
+    has_more: hasMore,
+    next_href: nextHref,
+  };
+}
+
+function isHtmx(req) {
+  return String(req.get('HX-Request') || '').toLowerCase() === 'true';
+}
+
+async function renderAppShell(res, req, page, region, options = {}) {
+  const projectsSidebar = options.projects_sidebar || await app.locals.projectSidebarData?.() || { active: [], archived: [] };
+  return res.render('index.html', {
+    page,
+    region,
+    inspector: options.inspector || '',
+    open_inspector: options.open_inspector ? 'true' : 'false',
+    auth_required: AUTH_REQUIRED,
+    csrf_token: csrfToken(req),
+    settings_page: Boolean(options.settings_page),
+
+    projects_sidebar: projectsSidebar,
+  });
+}
+
+async function renderFullPage(res, page, inspector = '', openInspector = false, req, options = {}) {
+  const region = nunjucks.render('gallery.html', { page });
+  return renderAppShell(res, req, page, region, {
+    ...options,
+    inspector,
+    open_inspector: openInspector,
+  });
+}
+
+function scheduleLocalIndexing() {
+  if (IS_PRODUCTION || localIndexer) return;
+  localIndexer = (async () => {
+    try {
+      while (true) {
+        const result = await runOneBatch();
+        if (!result.more || !result.worked) break;
+      }
+    } catch (error) {
+      console.error('Image scan stopped:', error.message);
+    } finally {
+      localIndexer = null;
+    }
+  })();
+}
+
+app.get('/', async (req, res, next) => {
+  try {
+    const page = await pageData(req.query.q, req.query.category, 0, req.query.sort);
+    await renderFullPage(res, page, '', false, req);
+    scheduleLocalIndexing();
+  } catch (error) { next(error); }
+});
+
+app.get('/gallery', async (req, res, next) => {
+  try {
+    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
+    if (isHtmx(req) && req.query.more === '1') {
+      res.set('Vary', 'HX-Request').render('gallery_more.html', { page });
+      return;
+    }
+    if (isHtmx(req)) {
+      res.set('Vary', 'HX-Request').render('gallery.html', { page });
+      return;
+    }
+    await renderFullPage(res, page, '', false, req);
+  } catch (error) { next(error); }
+});
+
+async function renderSettings(req, res, next, section) {
+  try {
+    const partial = isHtmx(req);
+    const page = partial ? null : await pageData();
+    const csrf = csrfToken(req);
+    const settingsContext = {
+      page,
+      csrf_token: csrf,
+      settings_section: section,
+      hosted: IS_PRODUCTION,
+      server_port: PORT,
+      can_restart_server: CAN_RESTART_SERVER,
+      sources: section === 'folders' ? await sourceRecords() : [],
+      flashes: section === 'folders' ? takeFlashes(req) : [],
+      can_browse: !IS_PRODUCTION && process.platform === 'win32',
+    };
+    if (partial) {
+      res.set('Vary', 'HX-Request').render('settings-panel.html', settingsContext);
+    } else {
+      res.render('index.html', {
+        page,
+        region: nunjucks.render('settings.html', settingsContext),
+        inspector: '',
+        open_inspector: 'false',
+        auth_required: AUTH_REQUIRED,
+        csrf_token: csrf,
+        settings_page: true,
+        projects_sidebar: await app.locals.projectSidebarData?.() || { active: [], archived: [] },
+      });
+    }
+    if (section === 'folders') scheduleLocalIndexing();
+  } catch (error) { next(error); }
+}
+app.get('/settings', (req, res, next) => renderSettings(req, res, next, 'folders'));
+app.get('/settings/server', (req, res, next) => renderSettings(req, res, next, 'server'));
+
+if (CAN_RESTART_SERVER) {
+  app.post('/settings/restart', requireCsrf, (_req, res) => {
+    if (restartRequested) return res.status(409).json({ error: 'A restart is already in progress.' });
+    restartRequested = true;
+    res.once('finish', () => {
+      setTimeout(() => {
+        if (!httpServer) return process.exit(75);
+        httpServer.close(() => {
+          pool.end().catch(() => {}).finally(() => process.exit(75));
+        });
+        httpServer.closeIdleConnections?.();
+        setTimeout(() => httpServer.closeAllConnections?.(), 2500).unref();
+        setTimeout(() => process.exit(75), 10000).unref();
+      }, 250);
+    });
+    res.status(202).json({ restarting: true });
+  });
+}
+app.get('/sources', (_req, res) => res.redirect('/settings'));
+
+if (!IS_PRODUCTION && process.platform === 'win32') {
+  app.post('/sources/browse', requireCsrf, async (_req, res) => {
+    try {
+      res.json({ path: await chooseWindowsFolder() });
+    } catch {
+      res.status(503).json({ error: 'The folder picker could not be opened. Enter the path instead.' });
+    }
+  });
+}
+function finishSourceAction(req, res, next) {
+  if (isHtmx(req)) return renderSettings(req, res, next, 'folders');
+  return res.redirect('/settings');
+}
+
+app.post('/sources', requireCsrf, async (req, res, next) => {
+  try {
+    const sourcePath = await normalizeSourcePath(req.body.path);
+    const [result] = await pool.execute('INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)', [sourcePath, pathHash(sourcePath)]);
+    await requestScan(result.insertId);
+    setFlash(req, 'Folder added. Its images are being indexed.');
+    scheduleLocalIndexing();
+    return finishSourceAction(req, res, next);
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') setFlash(req, 'That folder is already in your library.', 'error');
+    else if (error.message?.startsWith('Enter ') || error.message?.startsWith('That ') || error.message?.startsWith('Choose ') || error.message === 'The server image folder is unavailable.') setFlash(req, error.message, 'error');
+    else return next(error);
+    return finishSourceAction(req, res, next);
+  }
+});
+
+app.post('/sources/:sourceId/edit', requireCsrf, async (req, res, next) => {
+  try {
+    const sourceId = Number(req.params.sourceId);
+    if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
+    const sourcePath = await normalizeSourcePath(req.body.path);
+    const [rows] = await pool.execute('SELECT path, visible FROM sources WHERE id = ?', [sourceId]);
+    if (!rows.length) return res.sendStatus(404);
+    if (path.normalize(rows[0].path) !== path.normalize(sourcePath)) {
+      await pool.execute('UPDATE sources SET path = ?, path_hash = ? WHERE id = ?', [sourcePath, pathHash(sourcePath), sourceId]);
+      await pool.execute('DELETE FROM images WHERE source_id = ?', [sourceId]);
+    }
+    if (rows[0].visible) {
+      await requestScan(sourceId);
+      scheduleLocalIndexing();
+    }
+    setFlash(req, rows[0].visible ? 'Folder path updated. Its images are being indexed.' : 'Folder path updated. Show it to add its images to the gallery.');
+    return finishSourceAction(req, res, next);
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') setFlash(req, 'That folder is already in your library.', 'error');
+    else if (error.message?.startsWith('Enter ') || error.message?.startsWith('That ') || error.message?.startsWith('Choose ') || error.message === 'The server image folder is unavailable.') setFlash(req, error.message, 'error');
+    else return next(error);
+    return finishSourceAction(req, res, next);
+  }
+});
+
+app.post('/sources/:sourceId/visibility', requireCsrf, async (req, res, next) => {
+  try {
+    const sourceId = Number(req.params.sourceId);
+    if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
+    const [rows] = await pool.execute('SELECT visible FROM sources WHERE id = ?', [sourceId]);
+    if (!rows.length) return res.sendStatus(404);
+    const visible = !Boolean(rows[0].visible);
+    await pool.execute('UPDATE sources SET visible = ? WHERE id = ?', [Number(visible), sourceId]);
+    if (visible) {
+      await requestScan(sourceId);
+      setFlash(req, 'Folder is visible in the library. Its images are being indexed.');
+      scheduleLocalIndexing();
+    } else {
+      await pool.execute('DELETE FROM scan_queue WHERE source_id = ?', [sourceId]);
+      await pool.execute("UPDATE scan_state SET status = 'hidden' WHERE source_id = ?", [sourceId]);
+      setFlash(req, 'Folder is hidden from the library.');
+    }
+    return finishSourceAction(req, res, next);
+  } catch (error) { next(error); }
+});
+
+app.post('/sources/:sourceId/remove', requireCsrf, async (req, res, next) => {
+  try {
+    const sourceId = Number(req.params.sourceId);
+    if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
+    const [result] = await pool.execute('DELETE FROM sources WHERE id = ?', [sourceId]);
+    if (!result.affectedRows) return res.sendStatus(404);
+    setFlash(req, 'Folder removed from the library. Its files remain untouched.');
+    return finishSourceAction(req, res, next);
+  } catch (error) { next(error); }
+});
+
+async function findImage(imageId) {
+  const [rows] = await pool.execute(
+    `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
+            i.size_bytes, i.modified_ns, i.width, i.height
+     FROM images i JOIN sources s ON s.id = i.source_id WHERE i.id = ? AND s.visible = 1`,
+    [imageId],
+  );
+  return rows[0] || null;
+}
+
+app.get('/images/:imageId', async (req, res, next) => {
+  try {
+    const imageId = Number(req.params.imageId);
+    if (!Number.isSafeInteger(imageId) || imageId < 1) return res.sendStatus(404);
+    const row = await findImage(imageId);
+    if (!row) return res.sendStatus(404);
+    const rawProjectId = Number(req.query.project_id);
+    const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
+    const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId);
+    const [projectChoices] = await pool.execute(
+      'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
+      'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
+      'WHERE p.is_archived = 0 ORDER BY p.is_pinned DESC, p.sort_order, p.id',
+      [image.id],
+    );
+    image.projects = projectChoices.map((project) => ({
+      id: Number(project.id),
+      name: project.name,
+      color: project.color,
+      already_added: project.included_image_id !== null,
+    }));
+    image.has_available_projects = image.projects.some((project) => !project.already_added);
+    image.current_project_id = projectId;
+    const inspector = nunjucks.render('inspector.html', { image, csrf_token: csrfToken(req) });
+    if (isHtmx(req)) return res.set('Vary', 'HX-Request').send(inspector);
+    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
+    await renderFullPage(res, page, inspector, true, req);
+  } catch (error) { next(error); }
+});
+
+registerProjectRoutes(app, { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell });
+
+async function safeSourceImage(row) {
+  if (typeof row.relative_path !== 'string' || !row.relative_path || row.relative_path.includes('\\')) throw new Error('Invalid image path');
+  const parts = row.relative_path.split('/');
+  if (parts.some((part) => !part || part === '.' || part === '..')) throw new Error('Invalid image path');
+  const [sourceRows] = await pool.execute('SELECT path, visible FROM sources WHERE id = ?', [row.source_id]);
+  if (!sourceRows.length || !sourceRows[0].visible) throw new Error('Source unavailable');
+  const root = await fs.realpath(sourceRows[0].path);
+  if (IS_PRODUCTION) {
+    const allowedRoot = await fs.realpath(HOSTED_ROOT);
+    if (!isInside(allowedRoot, root)) throw new Error('Source is outside the server image folder');
+  }
+  const target = await fs.realpath(path.join(root, ...parts));
+  if (!isInside(root, target)) throw new Error('Image leaves source');
+  const stat = await fs.lstat(target);
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Image unavailable');
+  return target;
+}
+
+app.get('/thumbnails/:imageId', async (req, res, next) => {
+  try {
+    const imageId = Number(req.params.imageId);
+    if (!Number.isSafeInteger(imageId) || imageId < 1) return res.sendStatus(404);
+    const row = await findImage(imageId);
+    if (!row) return res.sendStatus(404);
+    const sourceFile = await safeSourceImage(row);
+    await fs.mkdir(path.join(DATA_DIR, 'thumbnails'), { recursive: true });
+    const suffix = `${row.source_id}-${row.id}-${row.modified_ns}-${row.size_bytes}-1280`;
+    const thumbnail = path.join(DATA_DIR, 'thumbnails', `${suffix}.webp`);
+    try {
+      const existing = await fs.stat(thumbnail);
+      if (existing.size === 0) throw new Error('Empty cache');
+    } catch {
+      const temporary = path.join(DATA_DIR, 'thumbnails', `${suffix}-${crypto.randomUUID()}.tmp.webp`);
+      try {
+        await sharp(sourceFile, { failOn: 'none' })
+          .rotate()
+          .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 80, effort: 4 })
+          .toFile(temporary);
+        try {
+          await fs.rename(temporary, thumbnail);
+        } catch (error) {
+          const existing = await fs.stat(thumbnail).catch(() => null);
+          if (!existing?.size) throw error;
+        }
+      } catch (error) {
+        await fs.rm(temporary, { force: true }).catch(() => {});
+        console.info(`Thumbnail fallback for ${imageId}: ${error.message}`);
+        return res.redirect(`/media/${imageId}`);
+      }
+    }
+    res.type('image/webp').set('Cache-Control', 'public, max-age=31536000, immutable').sendFile(thumbnail);
+  } catch (error) {
+    if (['ENOENT', 'EINVAL', 'Invalid image path', 'Source unavailable', 'Image leaves source', 'Image unavailable'].includes(error.code || error.message)) return res.sendStatus(404);
+    next(error);
+  }
+});
+
+app.get('/media/:imageId', async (req, res, next) => {
+  try {
+    const imageId = Number(req.params.imageId);
+    if (!Number.isSafeInteger(imageId) || imageId < 1) return res.sendStatus(404);
+    const row = await findImage(imageId);
+    if (!row) return res.sendStatus(404);
+    const imageFile = await safeSourceImage(row);
+    res.set('Cache-Control', 'private, max-age=0, must-revalidate').sendFile(imageFile);
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.message.includes('path') || error.message.includes('Source') || error.message.includes('Image')) return res.sendStatus(404);
+    next(error);
+  }
+});
+
+app.use((_req, res) => res.status(404).send('Page not found.'));
+app.use((error, _req, res, _next) => {
+  console.error('Request failed:', error.code || error.message);
+  if (res.headersSent) return;
+  res.status(500).send('Local Design Library could not complete that request. Check the server log and settings.');
+});
+
+async function start() {
+  await initializeDatabase();
+  await requestInitialScans({ forceVisible: !IS_PRODUCTION });
+  await fs.mkdir(path.join(DATA_DIR, 'thumbnails'), { recursive: true });
+  const host = IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1';
+  httpServer = app.listen(PORT, host, () => {
+    const url = `http://${host === '127.0.0.1' ? host : 'localhost'}:${PORT}/`;
+    console.log(`Local Design Library is listening at ${url}`);
+    if (!IS_PRODUCTION && process.env.OPEN_BROWSER !== 'false' && process.platform === 'win32') {
+      setTimeout(() => execFile('cmd.exe', ['/c', 'start', '', url], { windowsHide: true }, () => {}), 800);
+    }
+    if (!IS_PRODUCTION) scheduleLocalIndexing();
+  });
+}
+
+start().catch(async (error) => {
+  console.error('Could not start Local Design Library:', error.message);
+  console.error('Check the database settings in .env and confirm the MySQL/MariaDB service is running.');
+  await pool.end().catch(() => {});
+  process.exitCode = 1;
+});
+
+process.on('SIGINT', async () => { await pool.end().catch(() => {}); process.exit(0); });
+process.on('SIGTERM', async () => { await pool.end().catch(() => {}); process.exit(0); });
+
+
+
+
+
+
