@@ -1335,7 +1335,6 @@
     const label = button.querySelector("[data-open-location-label]");
     const status = button.parentElement?.querySelector("[data-open-location-status]");
     const originalLabel = label?.textContent || "Open file location";
-    const imageId = button.closest(".inspector-panel")?.dataset.imageId || "";
 
     if (!actionUrl || !csrfToken) {
       if (status) status.textContent = "This action is not available. Close and reopen the image viewer, then try again.";
