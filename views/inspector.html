@@ -23,7 +23,15 @@
         <button class="inspector-zoom-fit" type="button" data-inspector-zoom="reset" disabled><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span><span>Fit</span></button>
       </div>
       <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Scroll to zoom at the pointer; drag to pan when zoomed." tabindex="0">
+        {% if image.preview_status == 'unsupported' or image.preview_status == 'failed' %}
+        <div class="inspector-preview-unavailable" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">insert_drive_file</span>
+          <strong>Preview unavailable</strong>
+          <p>{{ image.preview_error or 'This file is indexed, but Folio could not render a preview.' }}</p>
+        </div>
+        {% else %}
         <img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}" data-inspector-image draggable="false">
+        {% endif %}
       </div>
       {% if image.previous_url %}
       <a class="inspector-nav-arrow inspector-nav-arrow--previous" href="{{ image.previous_url }}" hx-get="{{ image.previous_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="previous" aria-label="Previous image" title="Previous image">
