@@ -8,8 +8,9 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 - Keep authored UI styling in CSS. Do not use HTML `style` attributes, React `style` props, `element.style`, or `style.setProperty()`.
 - Send activity, status, toast, and notification messages through the shared notification system. Extend it when a new notification type is needed. Keep form-submission errors beside their form and blocking confirmations in the shared dialog.
 - Preserve current routes, template data contracts, and HTMX behavior unless the requested feature requires a change.
-- Node.js is the app runtime. Do not add Rust, Cargo, or a Python fallback.
-- Treat files under `static/ui/` as generated Vite output; update `ui/src/` and run `npm run build:ui` when React UI source changes. Never hand-edit generated files under `static/ui/`.
+- Node.js is the Local Design Library web-app runtime. The optional Windows tray companion under `tools/FolioManager/` is a separate .NET 10 WinForms utility; it does not host or replace the website. Do not add Rust, Cargo, or a Python fallback.
+- Treat files under `static/ui/` as generated Vite output; update `ui/src/` and run `npm run build:ui` when React UI source changes.
+- Keep `.agents/`, `.codex/`, and shared `.impeccable/` project resources versioned. Keep browser profiles, local-only configuration, credentials, databases, image-library content, and generated build directories out of Git. Never hand-edit generated files under `static/ui/`.
 - Keep `.agents/`, `.codex/`, and shared `.impeccable/` project resources versioned. Do not commit machine-local configuration, browser profiles, credentials, or local application data.
 
 ## GitHub workflow
@@ -19,6 +20,14 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 - Changes to `ui/src/`, `ui/vite.config.mjs`, `package.json`, or `package-lock.json` trigger the `Sync generated UI` workflow. It runs `npm run build:ui` and commits changed output under `static/ui/` to the same branch.
 - Review the generated UI synchronization commit as part of the pull request. A successful build is not a browser or behavior test.
 - After merging, synchronize the local checkout with GitHub Desktop before starting the next task.
+
+## Windows tray companion
+
+- `tools/FolioManager/` is a Windows-only .NET 10 WinForms system-tray controller for the existing local Node.js application. Do not port website behavior into the desktop utility.
+- The tray manager controls the local checkout through `Start.bat`. Its private loopback control endpoints must remain disabled in production and must require the generated per-installation token; never expose that token in the repository, logs, or browser UI.
+- The tray manager's GitHub update action is limited to a clean local `main` checkout of this repository. It must use the user's existing Git credential manager, refuse local changes/divergent commits, use fast-forward-only updates, check the app build, and roll back to the previous commit if the update cannot be validated.
+- The tray manager build is produced by `.github/workflows/folio-manager-build.yml`; it must remain self-contained for Windows x64 and must not require the .NET runtime to be installed on the user's PC.
+- Keep the tray-manager install, startup, update, and recovery instructions current in `README.md`.
 
 ## Verification
 

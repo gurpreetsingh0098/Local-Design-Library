@@ -33,4 +33,6 @@ NOTIFICATIONS: Separate top-right toasts show a countdown; the header bell opens
 
 FORM: User-pinned shadcn/ui New York neutral default, with shadcn/ui documentation, GitHub Primer, and Linear as quality references. This explicit direction overrides earlier editorial concepts. Build path: code-first; saved as the project default in `.impeccable/config.json`.
 
+LOCAL COMPANION: The temporary Windows installation may use a Folio Manager system-tray executable. It starts the existing local Node.js app through `Start.bat`, shows a right-click menu for Open, Start, Stop, Restart, Update from GitHub, logs, and startup preferences. The tray companion does not host the site or change the web UI. Updates are restricted to a clean local `main` checkout and must be validated before the site restarts.
+
 FINISH: Keep this brief, `PRODUCT.md`, `DESIGN.md`, and `README.md` synchronized with the shipped behavior and project rules.

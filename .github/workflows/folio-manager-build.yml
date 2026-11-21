@@ -1,0 +1,56 @@
+name: Folio Manager Build
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/FolioManager/**"
+      - "Start.bat"
+      - "server.js"
+      - ".github/workflows/folio-manager-build.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/FolioManager/**"
+      - "Start.bat"
+      - "server.js"
+      - ".github/workflows/folio-manager-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build self-contained Windows tray manager
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10 LTS
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish single-file Windows executable
+        run: >
+          dotnet publish tools/FolioManager/FolioManager.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          --output artifacts/FolioManager
+
+      - name: Upload Folio Manager executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: FolioManager-win-x64
+          path: artifacts/FolioManager/FolioManager.exe
+          if-no-files-found: error
+          retention-days: 30

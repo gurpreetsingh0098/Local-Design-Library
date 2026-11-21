@@ -156,6 +156,17 @@ Use one notification system for scan progress, scan results, folder changes, pro
 
 Preserve visible focus, accessible names for icon-only controls, keyboard access, responsive layouts, theme persistence, source-folder operations, notification history, and inspector scroll restoration. Keep the current restrained card lift, image zoom, and inspector transition. Respect reduced-motion preferences. Use real buttons for actions and links for navigation. Give menus a stable anchor and viewport-aware flip behavior.
 
+## Windows tray companion
+
+Folio Manager is an optional Windows-only companion for the temporary local-hosted installation. It is a small, self-contained system-tray executable, not a second website interface.
+
+- Show the Folio symbol as the notification-area icon and use a native Windows context menu on right-click.
+- Keep the menu compact and action-oriented: Open Folio, Start, Stop, Restart, Update from GitHub, View logs, Change project folder, startup preferences, and Exit.
+- Show a concise status in the menu and tray tooltip: starting/working, running, stopped, external/unmanaged, or status unavailable. Disable actions that cannot safely run in the current state.
+- Confirm disruptive Stop, Update, and Exit actions. Use tray notifications for completion and errors; write diagnostics to the manager log.
+- The GitHub update flow must explain when it refuses to proceed because the checkout is not clean or is not on `main`. Never silently discard local changes.
+- The desktop companion uses native Windows menu styling. Do not add its styles to the web app CSS or change the shadcn/ui web visual system for it.
+
 ## Implementation rules
 
 - Keep all authored interface styling in CSS files. Do not add HTML `style` attributes, React `style` props, or JavaScript writes through `element.style` or `style.setProperty()`. Express UI state with classes or data attributes and style it in CSS.

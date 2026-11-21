@@ -39,6 +39,33 @@ The generated-UI workflow requires GitHub Actions to be allowed to write reposit
 
 These workflows do not run MariaDB, inspect the local image library, or replace browser and behavior testing. After merging a pull request, use GitHub Desktop to **Fetch origin** and **Pull origin**, then test the application locally with its configured database and image folders.
 
+
+## Optional Windows tray manager
+
+Folio Manager is a small Windows-only system-tray companion for the temporary local-PC installation. It controls the existing Node.js website; it does not replace the web server or database.
+
+### Build and download
+
+The repository workflow `.github/workflows/folio-manager-build.yml` builds a self-contained Windows x64 executable using .NET 10 LTS. After the workflow succeeds on `main`, download the `FolioManager-win-x64` artifact from that GitHub Actions run. The EXE includes its .NET runtime; the PC still needs the app's existing Node.js 24.15+ and MariaDB prerequisites.
+
+### First launch
+
+1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.js`, and `.git` folder are present.
+2. Stop any website instance currently launched by the old `Start.bat` before handing control to Folio Manager. The tray manager will not take over or force-stop an externally launched instance.
+3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout.
+4. By default, the manager registers itself to start at the current Windows user's sign-in and starts Folio automatically. Both preferences can be changed from the tray menu.
+5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, or change startup preferences.
+
+Manager settings and its random local-control token are stored under `%LOCALAPPDATA%\FolioManager`; logs are stored at `%LOCALAPPDATA%\FolioManager\logs\manager.log`. The token is passed only to the local server process and is not committed or sent to GitHub.
+
+### Update and recovery behavior
+
+Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, installs locked dependencies when the package manifests change or the local dependency folder is missing, runs `npm run check`, and confirms that `static/ui/` remains synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
+
+Stopping or exiting Folio Manager stops the website process only; MariaDB remains running. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
+
+To update the tray manager executable itself, close Folio Manager and replace `%LOCALAPPDATA%\Programs\Folio Manager\FolioManager.exe` with the newer `FolioManager.exe` artifact from GitHub Actions. The tray manager's own build does not deploy the website.
+
 ## Image source and catalog
 
 The app reads the source images in place. It does not rename, move, delete, or write to them. The MySQL catalog stores paths and metadata. WebP previews are cached under `data/thumbnails`; set `APP_DATA_DIR` to a persistent private folder when deploying.
