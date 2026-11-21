@@ -1159,6 +1159,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .open-location-status { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
 @media (max-width: 760px) { .open-location { display: none; } }
 @media (pointer: coarse) {
+  .open-location { display: none; }
   .inspector-zoom-button, .inspector-zoom-fit { min-inline-size: 44px; min-block-size: 44px; }
   .inspector-project-picker-action { width: 44px; height: 44px; opacity: 1; }
   .inspector-project-picker-toggle { min-height: 40px; }
