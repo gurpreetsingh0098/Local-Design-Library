@@ -46,7 +46,7 @@ Folio Manager is a small Windows-only system-tray companion for the temporary lo
 
 ### Build and download
 
-The repository workflow `.github/workflows/folio-manager-build.yml` builds a self-contained Windows x64 executable using .NET 10 LTS. After the workflow succeeds on `main`, download the `FolioManager-win-x64` artifact from that GitHub Actions run. The EXE includes its .NET runtime; the PC still needs the app's existing Node.js 24.15+ and MariaDB prerequisites.
+The repository workflow `.github/workflows/folio-manager-build.yml` builds a native Windows x64 executable in C++ with MSVC and Windows system APIs. It does not bundle the .NET runtime, Electron, or another application runtime. After the workflow succeeds on `main`, download the `FolioManager-native-win-x64` artifact from that GitHub Actions run. The PC still needs the app's existing Node.js 24.15+ and MariaDB prerequisites; Git for Windows is also needed for tray-based updates.
 
 ### First launch
 
@@ -62,9 +62,9 @@ The installed executable, `settings.json`, and logs are kept together under `%LO
 
 Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, installs locked dependencies when the package manifests change or the local dependency folder is missing, runs `npm run check`, and confirms that `static/ui/` remains synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
 
-Stopping or exiting Folio Manager stops the website process only; MariaDB remains running. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
+Stopping or exiting Folio Manager requests graceful website shutdown. If the server does not stop within the timeout, the manager can terminate only the verified `node.exe` process reported by its private local endpoint; it does not recursively kill the process tree. MariaDB remains running. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
 
-To update the tray manager executable itself, close Folio Manager and replace `%LOCALAPPDATA%\Programs\Folio Manager\FolioManager.exe` with the newer `FolioManager.exe` artifact from GitHub Actions. The tray manager's own build does not deploy the website.
+To update the tray manager executable itself, exit the current tray instance, download the latest `FolioManager.exe` artifact, and launch it from Downloads. It copies itself into the per-user install folder, verifies the copy, and starts the updated executable. The tray manager's own build does not deploy the website.
 
 ## Image source and catalog
 
