@@ -21,6 +21,7 @@
 #include <cstdlib>
 #include <cwctype>
 #include <iomanip>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -28,6 +29,7 @@
 #include "resource.h"
 
 #pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "user32.lib")
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "uuid.lib")
 #pragma comment(lib, "winhttp.lib")
