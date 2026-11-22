@@ -15,6 +15,7 @@ const { attachImageMetadata, registerImageMetadataRoutes } = require('./image-me
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch } = require('./search');
+const { loadComparisonRows, parseComparisonImageIds } = require('./image-compare');
 const { revealFileInExplorer } = require('./windows-explorer');
 
 const BASE_DIR = __dirname;
@@ -799,6 +800,24 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     next_url: index < ids.length - 1 ? detailUrl(ids[index + 1]) : '',
   };
 }
+
+
+app.get('/images/compare', async (req, res, next) => {
+  try {
+    const parsed = parseComparisonImageIds(req.query.ids);
+    if (parsed.error) return res.status(400).type('text').send(parsed.error);
+
+    const loaded = await loadComparisonRows(pool, parsed.value);
+    if (loaded.error) return res.status(loaded.status || 404).type('text').send(loaded.error);
+
+    const images = await attachImageMetadata(
+      pool,
+      await Promise.all(loaded.value.map((row) => imageView(row))),
+    );
+    const html = nunjucks.render('image-compare.html', { images });
+    return res.set('Cache-Control', 'private, no-store').type('html').send(html);
+  } catch (error) { return next(error); }
+});
 
 app.get('/images/:imageId', async (req, res, next) => {
   try {
