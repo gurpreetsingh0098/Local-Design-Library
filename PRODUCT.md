@@ -35,12 +35,6 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Let the user open the original file in a new tab. The original is still served from its source folder and remains unchanged.
 - Add the image to an existing project or create a project and add it in the same workflow.
 
-### Favorites
-
-- Save or remove an image with a heart control on its gallery card or in the image inspector. Favorites are a quick personal shortlist and do not require creating or maintaining a project.
-- Browse Favorites from the sidebar. Removing an image updates the Favorites view immediately; the catalog retains the flag separately from the read-only image file.
-- Use the Favorites-only rule in Smart Collections to combine favorites with other search, folder, project, tag, rating, colour, and file metadata rules.
-
 ### Collect images in projects
 
 - Create projects and edit their names, descriptions, and colors. Projects can be pinned, archived, restored, or removed through the custom confirmation dialog.
@@ -58,7 +52,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 
 ### Image review metadata and batch actions
 
-- Assign each image a 0–5 star rating, one of seven colour labels (including no label), a favorite state, and multiple reusable tags.
+- Assign each image a 0–5 star rating, one of seven colour labels (including no label), and multiple reusable tags.
 - Select one or more images in the library or a Smart Collection and apply rating, colour-label, and tag-add/tag-remove changes in one batch.
 - Display ratings, colour labels, and tags on gallery cards and in the image inspector, where each image's review metadata can also be edited directly. Use tags, minimum rating, and colour label as additional Smart Collection rules.
 - Store all review metadata in the MariaDB catalog, separately from indexed file metadata. Scanning and reviewing never writes to original image files.

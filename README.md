@@ -5,11 +5,11 @@ A personal image browser for design references. The web server uses Node.js 24.1
 Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
 ## What Folio includes
 
-- A responsive masonry image library with global search, category filtering, sorting, a one-click Favorites shortlist, and saved Roomy, Balanced, and Compact density choices.
+- A responsive masonry image library with global search, category filtering, sorting, and saved Roomy, Balanced, and Compact density choices.
 - An image inspector that preserves gallery position and includes zoom, panning, file details, open-original, and add-to-project actions.
 - Projects in the sidebar, with descriptions, preset and custom hue-wheel colors, immediate title/sidebar color updates, pin/archive/remove actions, image suggestions, and drag-to-reorder moodboards.
-- Smart Collections with saved rules for search text, category, format, source folder, project membership, pixel dimensions, modification age, file size, tags, minimum rating, colour label, and Favorites-only. Results update from the indexed catalog instead of storing a fixed image list.
-- Image review metadata with 0–5 star ratings, colour labels, Favorites state, reusable tags, single-image editing in the inspector, gallery selection, and batch rating/label/tag/Favorites actions.
+- Smart Collections with saved rules for search text, category, format, source folder, project membership, pixel dimensions, modification age, file size, tags, minimum rating, and colour label. Results update from the indexed catalog instead of storing a fixed image list.
+- Image review metadata with 0–5 star ratings, colour labels, reusable tags, single-image editing in the inspector, gallery selection, and batch rating/label/tag actions.
 - A Settings section for managing read-only image folders and local server restart, plus one notification system with separate countdown toasts and persistent history.
 
 The product is named **Local Design Library**; **Folio** is its logo and visual brand. Original images stay in their configured folders and are never modified by the app.

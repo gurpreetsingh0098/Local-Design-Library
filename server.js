@@ -311,7 +311,7 @@ async function sourceRecords() {
   }));
 }
 
-async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null, favoritesOnly = false) {
+async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null) {
   return {
     id: Number(row.id),
     source_id: Number(row.source_id),
@@ -328,7 +328,7 @@ async function imageView(row, q = '', category = '', offset = 0, sort = 'name', 
     preview_error: row.preview_error || '',
     thumbnail_url: '/thumbnails/' + row.id,
     file_url: '/media/' + row.id,
-    detail_url: queryHref('/images/' + row.id, { q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '', favorites_only: favoritesOnly ? '1' : '' }),
+    detail_url: queryHref('/images/' + row.id, { q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '' }),
   };
 }
 
@@ -348,12 +348,11 @@ async function scanSummary() {
   };
 }
 
-async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortValue = "", favoritesOnly = false) {
+async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortValue = "") {
   const q = cleanFilter(qValue);
   let category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
   const sortParam = sort === "name" ? "" : sort;
-  favoritesOnly = favoritesOnly === true;
   let offset = Math.max(0, Math.trunc(Number(offsetValue) || 0));
   const sources = await sourceRecords();
   const activeSources = sources.filter((source) => source.visible && source.available);
@@ -377,7 +376,6 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
 
     const conditions = [`i.source_id IN (${marks})`];
     const values = [...ids];
-    if (favoritesOnly) conditions.push('EXISTS (SELECT 1 FROM image_metadata im WHERE im.image_id = i.id AND im.is_favorite = 1)');
     if (category) { conditions.push("i.category = ?"); values.push(category); }
     const imageSearch = q ? buildImageSearch(q) : null;
     if (imageSearch) {
@@ -396,7 +394,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
       [...values, ...(imageSearch?.orderValues || []), PAGE_SIZE + 1, offset],
     );
     hasMore = rows.length > PAGE_SIZE;
-    images = await attachImageMetadata(pool, await Promise.all(rows.slice(0, PAGE_SIZE).map((row) => imageView(row, q, category, offset, sort, null, favoritesOnly))));
+    images = await attachImageMetadata(pool, await Promise.all(rows.slice(0, PAGE_SIZE).map((row) => imageView(row, q, category, offset, sort))));
   }
 
   const categories = [{ value: "", label: "All images", count: allCount }, ...Object.entries(categoryCounts).map(([label, count]) => ({ value: label, label, count }))];
@@ -411,15 +409,13 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     };
   });
   const filterQuery = { q, category, sort: sortParam };
-  const galleryRoute = favoritesOnly ? "/favorites" : "/gallery";
-  const nextHref = hasMore ? queryHref(galleryRoute, { ...filterQuery, offset: offset + images.length, more: "1" }) : "";
+  const nextHref = hasMore ? queryHref("/gallery", { ...filterQuery, offset: offset + images.length, more: "1" }) : "";
   const visibleSourceCount = sources.filter((source) => source.visible).length;
   const hiddenSourceCount = sources.length - visibleSourceCount;
-  const heading = favoritesOnly ? "Favorites" : q ? "Search results" : category || "Design references";
+  const heading = q ? "Search results" : category || "Design references";
   return {
     heading,
-    subheading: favoritesOnly ? "Your saved design references. Remove the heart to take an image out of this view." : q ? `Matches for “${q}” in your image archive.` : "A visual index of images from your selected folders.",
-    favorite_view: favoritesOnly,
+    subheading: q ? `Matches for “${q}” in your image archive.` : "A visual index of images from your selected folders.",
     total,
     images,
     categories: categoryItems,
@@ -447,7 +443,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     index_warning_id: state.warningId,
     index_error_at: state.errorAt,
     index_error_id: state.errorId,
-    refresh_href: queryHref(galleryRoute, filterQuery),
+    refresh_href: queryHref("/gallery", filterQuery),
     offset,
     has_more: hasMore,
     next_href: nextHref,
@@ -512,21 +508,6 @@ app.get('/', async (req, res, next) => {
 app.get('/gallery', async (req, res, next) => {
   try {
     const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
-    if (isHtmx(req) && req.query.more === '1') {
-      res.set('Vary', 'HX-Request').render('gallery_more.html', { page });
-      return;
-    }
-    if (isHtmx(req)) {
-      res.set('Vary', 'HX-Request').render('gallery.html', { page });
-      return;
-    }
-    await renderFullPage(res, page, '', false, req);
-  } catch (error) { next(error); }
-});
-
-app.get('/favorites', async (req, res, next) => {
-  try {
-    const page = await pageData('', '', req.query.offset, req.query.sort, true);
     if (isHtmx(req) && req.query.more === '1') {
       res.set('Vary', 'HX-Request').render('gallery_more.html', { page });
       return;
@@ -693,7 +674,7 @@ async function findImage(imageId) {
 }
 
 
-async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null, smartCollectionId = null, favoritesOnly = false) {
+async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null, smartCollectionId = null) {
   const q = cleanFilter(qValue);
   const category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
@@ -703,7 +684,6 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     sort: sort === 'name' ? '' : sort,
     project_id: projectId || '',
     smart_collection_id: smartCollectionId || '',
-    favorites_only: favoritesOnly ? '1' : '',
   };
   const detailUrl = (id, offset = 0) => queryHref('/images/' + id, { ...params, offset: offset || '' });
 
@@ -739,7 +719,7 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
 
   // Most gallery opens include their page offset. Use that small page window
   // first so normal next/previous clicks do not load every image ID.
-  const page = await pageData(q, category, offsetValue, sort, favoritesOnly);
+  const page = await pageData(q, category, offsetValue, sort);
   const pageIndex = page.images.findIndex((item) => item.id === imageId);
   if (pageIndex >= 0) {
     let previous = page.images[pageIndex - 1] || null;
@@ -748,12 +728,12 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     let nextOffset = page.offset;
 
     if (!previous && page.offset > 0) {
-      const previousPage = await pageData(page.q, page.category, page.offset - 1, page.sort, favoritesOnly);
+      const previousPage = await pageData(page.q, page.category, page.offset - 1, page.sort);
       previous = previousPage.images[0] || null;
       previousOffset = previousPage.offset;
     }
     if (!next && page.has_more) {
-      const nextPage = await pageData(page.q, page.category, page.offset + page.images.length, page.sort, favoritesOnly);
+      const nextPage = await pageData(page.q, page.category, page.offset + page.images.length, page.sort);
       next = nextPage.images[0] || null;
       nextOffset = nextPage.offset;
     }
@@ -777,7 +757,6 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     conditions.push('i.category = ?');
     values.push(category);
   }
-  if (favoritesOnly) conditions.push('EXISTS (SELECT 1 FROM image_metadata im WHERE im.image_id = i.id AND im.is_favorite = 1)');
   if (q) {
     const pattern = `%${escapeLike(q)}%`;
     const quote = String.fromCharCode(39);
@@ -810,11 +789,10 @@ app.get('/images/:imageId', async (req, res, next) => {
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
     const rawSmartCollectionId = Number(req.query.smart_collection_id);
     const smartCollectionId = Number.isSafeInteger(rawSmartCollectionId) && rawSmartCollectionId > 0 ? rawSmartCollectionId : null;
-    const favoritesOnly = req.query.favorites_only === '1' && !smartCollectionId && !projectId;
-    const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId, favoritesOnly);
+    const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId);
     await attachImageMetadata(pool, [image]);
     if (smartCollectionId) image.detail_url = queryHref('/images/' + image.id, { smart_collection_id: smartCollectionId });
-    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.offset, req.query.sort, projectId, smartCollectionId, favoritesOnly));
+    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.offset, req.query.sort, projectId, smartCollectionId));
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
@@ -832,9 +810,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     image.can_open_location = CAN_OPEN_FILE_LOCATION && isLoopbackRequest(req);
     const inspector = nunjucks.render('inspector.html', { image, csrf_token: csrfToken(req) });
     if (isHtmx(req)) return res.set('Vary', 'HX-Request').send(inspector);
-    const page = favoritesOnly
-      ? await pageData('', '', req.query.offset, req.query.sort, true)
-      : await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
+    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
     await renderFullPage(res, page, inspector, true, req);
   } catch (error) { next(error); }
 });

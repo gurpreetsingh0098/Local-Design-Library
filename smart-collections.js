@@ -25,7 +25,6 @@ function emptyFilters() {
     tag_id: null,
     min_rating: null,
     color_label: '',
-    favorites_only: false,
     min_width: null,
     max_width: null,
     min_height: null,
@@ -62,11 +61,6 @@ function validateFilters(input = {}) {
   const extension = input.extension === undefined || input.extension === null ? '' : String(input.extension).trim().toUpperCase();
   const sort = input.sort === undefined || input.sort === null || input.sort === '' ? 'name' : String(input.sort);
   const colorLabel = input.color_label === undefined || input.color_label === null ? '' : String(input.color_label);
-  const rawFavoritesOnly = input.favorites_only;
-  const favoritesOnlyText = rawFavoritesOnly === undefined || rawFavoritesOnly === null || rawFavoritesOnly === ''
-    ? '0' : String(rawFavoritesOnly).toLowerCase();
-  if (!['0', '1', 'false', 'true', 'on'].includes(favoritesOnlyText)) return { error: 'Choose a valid favorites-only setting.' };
-  const favoritesOnly = ['1', 'true', 'on'].includes(favoritesOnlyText);
 
   if (query.length > QUERY_LIMIT) return { error: 'Search text can be up to 160 characters.' };
   if (category.length > CATEGORY_LIMIT) return { error: 'Category names can be up to 255 characters.' };
@@ -113,7 +107,6 @@ function validateFilters(input = {}) {
       extension,
       ...values,
       color_label: colorLabel,
-      favorites_only: favoritesOnly,
       sort,
     },
   };
@@ -181,9 +174,6 @@ function buildSmartCollectionQuery(filtersValue, activeSourceIds, now = Date.now
   if (filters.color_label) {
     conditions.push("COALESCE((SELECT im.color_label FROM image_metadata im WHERE im.image_id = i.id), 'none') = ?");
     values.push(filters.color_label);
-  }
-  if (filters.favorites_only) {
-    conditions.push('EXISTS (SELECT 1 FROM image_metadata im WHERE im.image_id = i.id AND im.is_favorite = 1)');
   }
   if (filters.min_width !== null) {
     conditions.push('i.width >= ?');
@@ -257,7 +247,6 @@ function filterSummary(filters, options) {
   }
   if (filters.min_rating !== null) summary.push({ label: 'Rating', value: filters.min_rating + '+ stars' });
   if (filters.color_label) summary.push({ label: 'Colour label', value: filters.color_label === 'none' ? 'No label' : filters.color_label });
-  if (filters.favorites_only) summary.push({ label: 'Favorites', value: 'Favorites only' });
   const dimensions = [];
   if (filters.min_width !== null) dimensions.push('width ≥ ' + filters.min_width + ' px');
   if (filters.max_width !== null) dimensions.push('width ≤ ' + filters.max_width + ' px');
