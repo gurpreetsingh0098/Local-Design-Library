@@ -43,6 +43,17 @@
           </div>
           {% include "project-sidebar-list.html" %}
         </section>
+        <section class="sidebar-projects sidebar-smart-collections" aria-labelledby="sidebar-smart-collections-heading">
+          <div class="sidebar-projects-heading">
+            <div class="sidebar-projects-title-group">
+              <p id="sidebar-smart-collections-heading" class="sidebar-label sidebar-projects-title"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">filter_alt</span><span class="sidebar-label-text">Smart Collections</span></p>
+            </div>
+            <div class="sidebar-projects-controls">
+              <a class="sidebar-project-add" href="/smart-collections/new" data-smart-collection-create aria-label="Create smart collection" title="Create smart collection"><span class="material-symbols-outlined" aria-hidden="true">add</span></a>
+            </div>
+          </div>
+          {% include "smart-collection-sidebar-list.html" %}
+        </section>
         <section class="sidebar-categories" aria-labelledby="sidebar-categories-heading">
           <p class="sidebar-label sidebar-categories-title" id="sidebar-categories-heading"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">category</span><span class="sidebar-label-text">Browse by category</span></p>
           <div class="category-filter" data-shadcn-widget="category-filter"></div>
