@@ -28,7 +28,8 @@ function parseComparisonImageIds(value) {
 }
 
 async function loadComparisonRows(pool, imageIds) {
-  if (!Array.isArray(imageIds) || imageIds.length < MIN_COMPARE_IMAGES || imageIds.length > MAX_COMPARE_IMAGES) {
+  if (!Array.isArray(imageIds) || imageIds.length < MIN_COMPARE_IMAGES || imageIds.length > MAX_COMPARE_IMAGES ||
+      imageIds.some((id) => !Number.isSafeInteger(id) || id < 1) || new Set(imageIds).size !== imageIds.length) {
     return { error: INVALID_COMPARE_SELECTION };
   }
 
