@@ -282,6 +282,8 @@ function registerSmartCollectionRoutes(app, deps) {
       filters,
       options,
       form_error: error,
+      form_name: req.body?.name ?? (collection ? collection.name : ''),
+      form_description: req.body?.description ?? (collection ? collection.description : ''),
       csrf_token: csrfToken(req),
     });
     if (isHtmx(req)) {
