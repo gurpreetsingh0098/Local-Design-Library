@@ -285,7 +285,7 @@ function registerSmartCollectionRoutes(app, deps) {
     }
     const [projectRows] = await pool.query('SELECT id, name FROM projects ORDER BY name COLLATE utf8mb4_unicode_ci, id');
     const projects = projectRows.map((row) => ({ id: Number(row.id), name: row.name }));
-    const tags = await tagCatalogue(pool);
+    const tags = await tagCatalogue(pool, sourceIds);
     return { sources, categories, projects, tags };
   }
 
