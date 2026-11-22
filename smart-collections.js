@@ -277,6 +277,8 @@ function registerSmartCollectionRoutes(app, deps) {
   async function renderForm(req, res, collection, filters, error = '', status = 200) {
     const options = await filterOptions();
     const page = await pageShellData();
+    const selectedSourceId = Number(filters?.source_id) || null;
+    const selectedProjectId = Number(filters?.project_id) || null;
     const region = nunjucks.render('smart-collection-form.html', {
       collection,
       filters,
@@ -284,6 +286,8 @@ function registerSmartCollectionRoutes(app, deps) {
       form_error: error,
       form_name: req.body?.name ?? (collection ? collection.name : ''),
       form_description: req.body?.description ?? (collection ? collection.description : ''),
+      missing_source_id: selectedSourceId !== null && !options.sources.some((source) => source.id === selectedSourceId),
+      missing_project_id: selectedProjectId !== null && !options.projects.some((project) => project.id === selectedProjectId),
       csrf_token: csrfToken(req),
     });
     if (isHtmx(req)) {
