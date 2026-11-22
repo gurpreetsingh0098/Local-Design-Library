@@ -35,6 +35,8 @@ FAVORITES: Gallery cards and the inspector expose a heart toggle that saves cata
 
 IMAGE REVIEW: Gallery cards expose 0–5 star ratings, colour-label dots, tag chips, and per-image selection controls. The shared bulk toolbar applies rating, label, and tag additions/removals to up to 200 selected images at a time. The inspector also edits one image at a time, including clearing a rating or label and adding or removing individual tags. Metadata remains in the catalog, separate from the read-only source images.
 
+COMPARE: The gallery selection toolbar can compare two to four selected images in a focused dialog. Each comparison card uses a matching contain-fitted preview and shows resolution, format, file size, rating, colour label, Favorites state, tags, and relative path. Original images open separately; source files remain read-only.
+
 NOTIFICATIONS: Separate top-right toasts show a countdown; the header bell opens the full history. Progress stays visible with a spinner and elapsed time, and its completion or failure updates the same process entry. Do not add a separate notification surface.
 
 FORM: User-pinned shadcn/ui New York neutral default, with shadcn/ui documentation, GitHub Primer, and Linear as quality references. This explicit direction overrides earlier editorial concepts. Build path: code-first; saved as the project default in `.impeccable/config.json`.
