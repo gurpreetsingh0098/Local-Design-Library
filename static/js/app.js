@@ -1642,7 +1642,19 @@
       toolbar.querySelector("[data-bulk-label]").value = "";
       toolbar.querySelector("[data-bulk-tag]").value = "";
       toolbar.querySelector("[data-bulk-tag-action]").value = "";
-      imageBulkFeedback("Updated metadata for " + result.images.length + " image" + (result.images.length === 1 ? "" : "s") + ".");
+      const isSmartCollectionView = /^\/smart-collections\/\d+$/.test(window.location.pathname);
+      if (isSmartCollectionView && window.htmx?.ajax) {
+        try {
+          await window.htmx.ajax("GET", window.location.pathname + window.location.search, {
+            target: "#content-region",
+            swap: "outerHTML",
+          });
+        } catch (_) {
+          imageBulkFeedback("Metadata was saved, but this collection could not be refreshed. Refresh the page to update its matching images.", true);
+        }
+      } else {
+        imageBulkFeedback("Updated metadata for " + result.images.length + " image" + (result.images.length === 1 ? "" : "s") + ".");
+      }
       notifyNotification("image-metadata:" + crypto.randomUUID(), "success", "Image metadata updated.");
       announceNotification("Image metadata updated for " + result.images.length + " images.");
     } catch (error) {
