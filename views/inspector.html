@@ -67,7 +67,7 @@
             <div class="inspector-review-favorite-row">
               <span class="inspector-review-field-label">Favorite</span>
               <button class="inspector-favorite-toggle{% if image.is_favorite %} is-favorite{% endif %}" type="button" data-inspector-favorite data-image-id="{{ image.id }}" aria-pressed="{{ 'true' if image.is_favorite else 'false' }}" aria-label="{{ 'Remove from favorites' if image.is_favorite else 'Add to favorites' }}">
-                <span class="material-symbols-outlined" aria-hidden="true">{{ 'favorite' if image.is_favorite else 'favorite_border' }}</span><span>{{ 'Saved to favorites' if image.is_favorite else 'Add to favorites' }}</span>
+                <span class="material-symbols-outlined" aria-hidden="true">{{ 'favorite' if image.is_favorite else 'favorite_border' }}</span><span data-inspector-favorite-label>{{ 'Saved to favorites' if image.is_favorite else 'Add to favorites' }}</span>
               </button>
             </div>
             <div class="inspector-review-field">
