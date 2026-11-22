@@ -682,8 +682,12 @@
       return;
     }
 
-    const position = (inspectorNavPointer.x - bounds.left) / bounds.width;
-    const side = position <= 0.2 ? "previous" : position >= 0.8 ? "next" : "";
+    const zoomControls = previewShell.querySelector(".inspector-zoom-controls");
+    const side = window.FolioInspectorGeometry?.navigationSide(
+      bounds,
+      inspectorNavPointer,
+      zoomControls?.getBoundingClientRect(),
+    ) || "";
     if (side) previewShell.dataset.navVisible = side;
     else delete previewShell.dataset.navVisible;
   }
@@ -707,31 +711,32 @@
     syncInspectorNavigationVisibility(previewShell);
   }
 
-  function syncInspectorZoomSlider(slider) {
-    if (!slider) return;
-    const min = Number(slider.min) || 0;
-    const max = Number(slider.max);
-    const value = Number(slider.value);
-    const progress = Number.isFinite(max) && max > min && Number.isFinite(value)
-      ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100))
-      : 0;
-    slider.style.setProperty("--zoom-progress", progress + "%");
+  function syncInspectorZoomControls(root) {
+    const viewport = root?.querySelector("[data-inspector-viewport]");
+    const image = viewport?.querySelector("[data-inspector-image]");
+    const available = Boolean(image?.naturalWidth && image?.naturalHeight);
+    const zoom = Math.min(4, Math.max(1, Number(viewport?.dataset.zoom) || 1));
+    const zoomIn = root?.querySelector('[data-inspector-zoom="in"]');
+    const zoomOut = root?.querySelector('[data-inspector-zoom="out"]');
+    const fit = root?.querySelector('[data-inspector-zoom="reset"]');
+    const level = root?.querySelector("[data-inspector-zoom-level]");
+
+    if (zoomIn) zoomIn.disabled = !available || zoom >= 4;
+    if (zoomOut) zoomOut.disabled = !available || zoom <= 1;
+    if (fit) fit.disabled = !available || zoom <= 1;
+    if (level) level.textContent = zoom === 1 ? "Fit" : Math.round(zoom * 100) + "%";
   }
 
   function enableInspectorZoom(root) {
     const image = root?.querySelector("[data-inspector-image]");
-    const button = root?.querySelector('[data-inspector-zoom="in"]');
-    const slider = root?.querySelector("[data-inspector-zoom-slider]");
+    const controls = root?.querySelector(".inspector-zoom-controls");
     const viewport = root?.querySelector("[data-inspector-viewport]");
-    syncInspectorZoomSlider(slider);
-    if (!image || !button) return;
+    if (!image || !controls) return;
     enableInspectorPan(root);
     enableInspectorNavigation(root);
 
     const enable = () => {
       const available = Boolean(image.naturalWidth && image.naturalHeight);
-      button.disabled = !available;
-      if (slider) slider.disabled = !available;
       if (available && viewport) {
         applyInspectorPan(
           viewport,
@@ -740,6 +745,7 @@
           Number(viewport.dataset.panY) || 0,
         );
       }
+      syncInspectorZoomControls(root);
     };
     if (image.complete) enable();
     else image.addEventListener("load", enable, { once: true });
@@ -759,9 +765,7 @@
       resizeObserver.observe(viewport);
     }
 
-    // Use the wheel as the primary pointer-based zoom gesture. Accumulate
-    // high-frequency trackpad deltas so a single gesture does not jump
-    // through multiple zoom levels too aggressively.
+    // Keep wheel zoom smooth on both mouse wheels and high-resolution trackpads.
     if (viewport && viewport.dataset.wheelZoomBound !== "true") {
       viewport.dataset.wheelZoomBound = "true";
       let wheelRemainder = 0;
@@ -935,16 +939,7 @@
     image.style.setProperty("--inspector-zoom", String(next));
     applyInspectorPan(viewport, image, nextPan.x, nextPan.y);
 
-    const level = dialog.querySelector("[data-inspector-zoom-level]");
-    if (level) level.textContent = next === 1 ? "Fit" : Math.round(next * 100) + "%";
-    const slider = dialog.querySelector("[data-inspector-zoom-slider]");
-    if (slider) {
-      slider.value = String(next);
-      syncInspectorZoomSlider(slider);
-    }
-    dialog.querySelector('[data-inspector-zoom="out"]')?.toggleAttribute("disabled", next <= 1);
-    dialog.querySelector('[data-inspector-zoom="reset"]')?.toggleAttribute("disabled", next <= 1);
-    dialog.querySelector('[data-inspector-zoom="in"]')?.toggleAttribute("disabled", next >= 4);
+    syncInspectorZoomControls(dialog);
   }
   function closeInspector() {
     if (location.pathname.startsWith("/images/")) {
@@ -1155,14 +1150,6 @@
       error: content.querySelector(".project-form-message--error")?.textContent.trim() || "",
     });
   }
-
-  document.addEventListener("input", (event) => {
-    const slider = event.target instanceof HTMLInputElement
-      ? event.target.closest("[data-inspector-zoom-slider]")
-      : null;
-    if (!slider || slider.disabled) return;
-    setInspectorZoom(Number(slider.value));
-  });
 
   document.addEventListener("click", (event) => {
     const picker = document.querySelector("[data-inspector-project-picker]");
