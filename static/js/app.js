@@ -1685,7 +1685,7 @@
       notifyNotification("image-review:" + crypto.randomUUID(), "success", "Image review metadata updated.");
       announceNotification("Image review metadata saved.");
 
-      if (/^\/smart-collections\/\\d+$/.test(window.location.pathname) && window.htmx?.ajax) {
+      if (/^\/smart-collections\/\d+$/.test(window.location.pathname) && window.htmx?.ajax) {
         try {
           await window.htmx.ajax("GET", window.location.pathname + window.location.search, {
             target: "#content-region",
