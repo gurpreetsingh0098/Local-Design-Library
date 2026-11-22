@@ -1091,6 +1091,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .inspector-zoom-controls { position: absolute; z-index: 8; right: 18px; bottom: 18px; display: flex; width: 54px; flex-direction: column; align-items: stretch; padding: 4px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); box-shadow: 0 8px 26px rgb(0 0 0 / 18%); backdrop-filter: blur(10px); user-select: none; -webkit-user-select: none; }
 .inspector-zoom-button { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); cursor: pointer; }
 .inspector-zoom-button:hover:not(:disabled), .inspector-zoom-fit:hover:not(:disabled) { background: var(--accent-wash); color: var(--ink); }
+.inspector-zoom-button:focus-visible, .inspector-zoom-fit:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .inspector-zoom-button:disabled, .inspector-zoom-fit:disabled { cursor: default; opacity: .42; }
 .inspector-zoom-button .material-symbols-outlined { font-size: 22px; }
 .inspector-zoom-fit { display: flex; width: 44px; min-height: 46px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; margin: 0; padding: 4px 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: 10px; font-weight: 600; line-height: 1.15; cursor: pointer; }
