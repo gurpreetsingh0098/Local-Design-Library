@@ -138,11 +138,11 @@ Use a saved-rules editor for Smart Collections, separate from manually curated P
 
 ### Image review metadata
 
-Use a compact review row beneath each gallery caption for the 0–5 star rating, colour-label dot, and up to three tag chips. The selected image set exposes one shared bulk toolbar with rating, colour label, tag text, and add/remove action. Keep tag text editable as plain text and display validation or save errors in the toolbar. The same review metadata is visible in the inspector. Metadata belongs to the catalog, never the original files.
+Use a compact review row beneath each gallery caption for the 0–5 star rating, colour-label dot, and up to three tag chips. The selected image set exposes one shared bulk toolbar with rating, colour label, tag text, and add/remove action. Keep tag text editable as plain text and display validation or save errors in the toolbar. In the inspector, edit one image at a time: set or clear its rating, choose its colour label, add tags, and remove individual tags. Save each change through the shared metadata endpoint and update the matching gallery card immediately. Metadata belongs to the catalog, never the original files.
 
 ### Image inspector
 
-The inspector is a centered dialog with a preview and a file-information rail on wide screens, stacked on narrow screens. It shows category, filename, type, size, source folder, and relative path. Zoom controls include zoom in/out and Fit; dragging pans only while zoomed. Keep open-original and add/create-project actions available. Opening and closing the inspector must preserve gallery scroll position.
+The inspector is a centered dialog with a preview and a file-information rail on wide screens, stacked on narrow screens. It shows category, filename, type, size, source folder, and relative path, plus single-image review controls for rating, colour label, and tags. Zoom controls include zoom in/out and Fit; dragging pans only while zoomed. Keep open-original and add/create-project actions available. Opening and closing the inspector must preserve gallery scroll position.
 
 ### Settings
 
