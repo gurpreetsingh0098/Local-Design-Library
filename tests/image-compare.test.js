@@ -68,3 +68,21 @@ test('does not query for selections outside the comparison limit', async () => {
   assert.deepEqual(result, { error: INVALID_COMPARE_SELECTION });
   assert.equal(queried, false);
 });
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+test('gallery bulk toolbar enables comparison only through an explicit action', () => {
+  const toolbar = fs.readFileSync(path.join(__dirname, '..', 'views', 'image-bulk-toolbar.html'), 'utf8');
+  const client = fs.readFileSync(path.join(__dirname, '..', 'static', 'js', 'app.js'), 'utf8');
+  const template = fs.readFileSync(path.join(__dirname, '..', 'views', 'image-compare.html'), 'utf8');
+
+  assert.match(toolbar, /data-open-image-compare disabled/);
+  assert.match(client, /selectedImageIds\.size >= 2 && selectedImageIds\.size <= MAX_COMPARISON_IMAGES/);
+  assert.match(client, /fetch\("\/images\/compare\?/);
+  assert.match(client, /imageCompareDialog\.close\(\)/);
+  assert.match(template, /image-compare-grid--\{\{ images\.length \}\}/);
+  assert.match(template, /Resolution/);
+  assert.match(template, /File size/);
+  assert.match(template, /Open original/);
+});
