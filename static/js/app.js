@@ -1635,6 +1635,37 @@
     }
   }
 
+  async function refreshInspectorSmartCollection() {
+    const viewerUrl = new URL(window.location.href);
+    if (!/^\/images\/\d+\/?$/.test(viewerUrl.pathname)) return false;
+    const collectionId = viewerUrl.searchParams.get("smart_collection_id") || "";
+    if (!/^\d+$/.test(collectionId)) return false;
+
+    const currentContent = document.getElementById("content-region");
+    if (!currentContent) throw new Error("The Smart Collection gallery could not be found.");
+    const response = await fetch("/smart-collections/" + collectionId, {
+      headers: { "HX-Request": "true", "Accept": "text/html" },
+      credentials: "same-origin",
+    });
+    if (!response.ok) throw new Error("The Smart Collection could not be refreshed.");
+    const responseTemplate = document.createElement("template");
+    responseTemplate.innerHTML = await response.text();
+    const incomingContent = responseTemplate.content.querySelector("#content-region");
+    if (!incomingContent) throw new Error("The updated Smart Collection gallery could not be loaded.");
+
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    disconnectGalleryMasonry(currentContent.querySelector("#gallery-grid"));
+    currentContent.replaceWith(incomingContent);
+    window.htmx?.process(incomingContent);
+    document.body.dispatchEvent(new CustomEvent("htmx:afterSwap", {
+      bubbles: true,
+      detail: { target: incomingContent },
+    }));
+    window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+    return true;
+  }
+
   async function saveInspectorMetadata(control, changes) {
     const editor = control.closest("[data-inspector-review-editor]");
     const panel = editor?.closest(".inspector-panel");
@@ -1685,17 +1716,12 @@
       notifyNotification("image-review:" + crypto.randomUUID(), "success", "Image review metadata updated.");
       announceNotification("Image review metadata saved.");
 
-      if (/^\/smart-collections\/\d+$/.test(window.location.pathname) && window.htmx?.ajax) {
-        try {
-          await window.htmx.ajax("GET", window.location.pathname + window.location.search, {
-            target: "#content-region",
-            swap: "outerHTML",
-          });
-        } catch (_) {
-          if (feedback) {
-            feedback.textContent = "Saved, but this Smart Collection could not be refreshed. Refresh the page to update its matching images.";
-            feedback.classList.add("is-error");
-          }
+      try {
+        await refreshInspectorSmartCollection();
+      } catch (_) {
+        if (feedback) {
+          feedback.textContent = "Saved, but this Smart Collection could not be refreshed. Refresh the page to update its matching images.";
+          feedback.classList.add("is-error");
         }
       }
     } catch (error) {
