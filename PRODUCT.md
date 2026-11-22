@@ -44,6 +44,12 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Keep the project collection count and density control in the project header area. The collection remains manually ordered, so it does not expose the library's file-sorting selector.
 - Provide project creation from the sidebar and from the image inspector. Show each project in the sidebar with its pin state, icon, and More options actions.
 
+### Smart Collections
+
+- Save named, automatically updating views using filename or relative-path search, category, file format, connected folder, project membership, minimum and maximum pixel dimensions, modification age, and minimum and maximum file size.
+- Combine selected rules with AND logic and choose a saved result order. Matching images are evaluated from the current indexed catalog, so new scans can add or remove results without maintaining a manual image list.
+- Edit or delete a saved collection without changing source images, folders, projects, or project membership.
+
 ### Settings and notifications
 
 - Provide a dedicated Settings section with Libraries and Server options in a side navigation column and their controls in the content column.

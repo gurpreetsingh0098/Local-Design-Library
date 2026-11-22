@@ -125,6 +125,18 @@ async function initializeDatabase({ seedDefault = true } = {}) {
     );
   }
 
+  await pool.query(
+    'CREATE TABLE IF NOT EXISTS smart_collections (' +
+    'id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, ' +
+    'name VARCHAR(80) NOT NULL, ' +
+    "description VARCHAR(500) NOT NULL DEFAULT '', " +
+    'filters_json LONGTEXT NOT NULL, ' +
+    'created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, ' +
+    'updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, ' +
+    'UNIQUE KEY smart_collections_name (name), KEY smart_collections_updated (updated_at, id)' +
+    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+  );
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS scan_state (
       source_id INT UNSIGNED NOT NULL PRIMARY KEY,

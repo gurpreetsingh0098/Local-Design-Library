@@ -10,6 +10,7 @@ const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const { pool, initializeDatabase, pathHash } = require('./database');
 const { registerProjectRoutes, PROJECT_DISPLAY_ORDER } = require('./projects');
+const { registerSmartCollectionRoutes } = require('./smart-collections');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch } = require('./search');
@@ -36,6 +37,7 @@ const HOSTED_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_
 let localIndexer = null;
 let httpServer = null;
 let restartRequested = false;
+let smartCollectionImageIds = null;
 
 if (IS_PRODUCTION && !HOSTED_ROOT) {
   throw new Error('Set IMAGE_ROOT to a private folder containing the images on the server.');
@@ -453,6 +455,7 @@ function isHtmx(req) {
 
 async function renderAppShell(res, req, page, region, options = {}) {
   const projectsSidebar = options.projects_sidebar || await app.locals.projectSidebarData?.() || { active: [], archived: [] };
+  const smartCollectionsSidebar = options.smart_collections_sidebar || await app.locals.smartCollectionSidebarData?.() || [];
   return res.render('index.html', {
     page,
     region,
@@ -463,6 +466,8 @@ async function renderAppShell(res, req, page, region, options = {}) {
     settings_page: Boolean(options.settings_page),
 
     projects_sidebar: projectsSidebar,
+    smart_collections_sidebar: smartCollectionsSidebar,
+    active_smart_collection_id: options.active_smart_collection_id || null,
   });
 }
 
@@ -668,7 +673,7 @@ async function findImage(imageId) {
 }
 
 
-async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null) {
+async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null, smartCollectionId = null) {
   const q = cleanFilter(qValue);
   const category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
@@ -677,8 +682,21 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     category,
     sort: sort === 'name' ? '' : sort,
     project_id: projectId || '',
+    smart_collection_id: smartCollectionId || '',
   };
   const detailUrl = (id, offset = 0) => queryHref('/images/' + id, { ...params, offset: offset || '' });
+
+  if (smartCollectionId && smartCollectionImageIds) {
+    const collectionIds = await smartCollectionImageIds(smartCollectionId);
+    const collectionIndex = collectionIds.indexOf(imageId);
+    if (collectionIndex >= 0) {
+      return {
+        previous_url: collectionIndex > 0 ? detailUrl(collectionIds[collectionIndex - 1]) : '',
+        next_url: collectionIndex < collectionIds.length - 1 ? detailUrl(collectionIds[collectionIndex + 1]) : '',
+      };
+    }
+    return { previous_url: '', next_url: '' };
+  }
 
   if (projectId) {
     const [projectRows] = await pool.execute(
@@ -768,8 +786,11 @@ app.get('/images/:imageId', async (req, res, next) => {
     if (!row) return res.sendStatus(404);
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
+    const rawSmartCollectionId = Number(req.query.smart_collection_id);
+    const smartCollectionId = Number.isSafeInteger(rawSmartCollectionId) && rawSmartCollectionId > 0 ? rawSmartCollectionId : null;
     const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId);
-    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.offset, req.query.sort, projectId));
+    if (smartCollectionId) image.detail_url = queryHref('/images/' + image.id, { smart_collection_id: smartCollectionId });
+    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.offset, req.query.sort, projectId, smartCollectionId));
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
@@ -793,6 +814,8 @@ app.get('/images/:imageId', async (req, res, next) => {
 });
 
 registerProjectRoutes(app, { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell });
+const smartCollections = registerSmartCollectionRoutes(app, { pool, PAGE_SIZE, pageData, imageView, sourceRecords, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell });
+smartCollectionImageIds = smartCollections.smartCollectionImageIds;
 
 async function safeSourceImage(row) {
   if (typeof row.relative_path !== 'string' || !row.relative_path || row.relative_path.includes('\\')) throw new Error('Invalid image path');

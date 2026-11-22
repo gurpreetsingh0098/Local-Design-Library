@@ -1,0 +1,14 @@
+{% if sidebar_oob %}<div id="smart-collection-sidebar-list" hx-swap-oob="outerHTML">{% else %}<div id="smart-collection-sidebar-list">{% endif %}
+  <ul class="sidebar-project-list">
+    {% for collection in smart_collections_sidebar %}
+    <li class="sidebar-project-row">
+      <a class="sidebar-project-link{% if active_smart_collection_id == collection.id %} is-active{% endif %}" data-smart-collection-link data-smart-collection-id="{{ collection.id }}" href="/smart-collections/{{ collection.id }}" hx-get="/smart-collections/{{ collection.id }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/smart-collections/{{ collection.id }}" aria-label="{{ collection.name }}" title="{{ collection.name }}"{% if active_smart_collection_id == collection.id %} aria-current="page"{% endif %}>
+        <span class="material-symbols-outlined sidebar-project-icon" aria-hidden="true">filter_alt</span>
+        <span class="sidebar-project-name">{{ collection.name }}</span>
+      </a>
+    </li>
+    {% else %}
+    <li class="sidebar-project-empty">No saved collections</li>
+    {% endfor %}
+  </ul>
+</div>
