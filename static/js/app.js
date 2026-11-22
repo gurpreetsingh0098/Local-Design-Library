@@ -724,7 +724,7 @@
     if (zoomIn) zoomIn.disabled = !available || zoom >= 4;
     if (zoomOut) zoomOut.disabled = !available || zoom <= 1;
     if (fit) fit.disabled = !available || zoom <= 1;
-    if (level) level.textContent = zoom === 1 ? "Fit" : Math.round(zoom * 100) + "%";
+    if (level) level.textContent = Math.round(zoom * 100) + "%";
   }
 
   function enableInspectorZoom(root) {
