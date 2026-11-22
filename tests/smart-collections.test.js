@@ -38,6 +38,8 @@ test('rejects invalid numeric ranges and inverted dimensions or file sizes', () 
   assert.match(validateFilters({ min_height: '1200', max_height: '900' }).error, /minimum height/i);
   assert.match(validateFilters({ min_size_mb: '10', max_size_mb: '2' }).error, /minimum file size/i);
   assert.match(validateFilters({ modified_within_days: '4000' }).error, /modified within days/i);
+  assert.match(validateFilters({ min_rating: '6' }).error, /min rating/i);
+  assert.match(validateFilters({ color_label: 'pink' }).error, /colour label/i);
 });
 
 test('allows only supported extensions and predefined sort orders', () => {
@@ -60,6 +62,9 @@ test('builds parameterized SQL for all indexed metadata rules', () => {
     extension: 'PNG',
     source_id: 2,
     project_id: 4,
+    tag_id: 6,
+    min_rating: 4,
+    color_label: 'green',
     min_width: 1200,
     max_width: 2400,
     min_height: 800,
@@ -75,6 +80,9 @@ test('builds parameterized SQL for all indexed metadata rules', () => {
   assert.ok(query.whereSql.includes('i.category = ?'));
   assert.ok(query.whereSql.includes('i.extension = ?'));
   assert.ok(query.whereSql.includes('EXISTS (SELECT 1 FROM project_images'));
+  assert.ok(query.whereSql.includes('EXISTS (SELECT 1 FROM image_tags'));
+  assert.ok(query.whereSql.includes('EXISTS (SELECT 1 FROM image_metadata im WHERE im.image_id = i.id AND im.rating >= ?'));
+  assert.ok(query.whereSql.includes("COALESCE((SELECT im.color_label FROM image_metadata im WHERE im.image_id = i.id), 'none') = ?"));
   assert.ok(query.whereSql.includes('i.width >= ?'));
   assert.ok(query.whereSql.includes('i.width > 0 AND i.width <= ?'));
   assert.ok(query.whereSql.includes('i.height >= ?'));
@@ -86,6 +94,9 @@ test('builds parameterized SQL for all indexed metadata rules', () => {
   assert.ok(query.orderBy.endsWith('i.size_bytes DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC'));
   assert.deepEqual(query.whereValues.slice(0, 2), [1, 2]);
   assert.ok(query.whereValues.includes("Editorial' OR 1=1"));
+  assert.ok(query.whereValues.includes(6));
+  assert.ok(query.whereValues.includes(4));
+  assert.ok(query.whereValues.includes('green'));
   assert.ok(query.whereValues.includes('1500000'));
   assert.ok(query.whereValues.includes('12000000'));
   assert.ok(query.whereValues.includes(String(BigInt(now - 7 * 86400000) * 1000000n)));
