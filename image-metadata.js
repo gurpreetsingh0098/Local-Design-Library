@@ -44,6 +44,13 @@ function validateBulkMetadata(input = {}) {
     if (!COLOR_LABEL_SET.has(colorLabel)) return { error: 'Choose a valid colour label.' };
   }
 
+  let favorite = null;
+  if (input.favorite !== undefined && input.favorite !== null && input.favorite !== '') {
+    const rawFavorite = String(input.favorite).toLowerCase();
+    if (!['1', '0', 'true', 'false'].includes(rawFavorite)) return { error: 'Choose whether images should be favorites.' };
+    favorite = rawFavorite === '1' || rawFavorite === 'true';
+  }
+
   let tagAction = '';
   let tag = null;
   if (input.tag_action !== undefined && input.tag_action !== null && input.tag_action !== '') {
@@ -53,11 +60,11 @@ function validateBulkMetadata(input = {}) {
     if (!tag) return { error: 'Enter a tag between 1 and 40 characters without commas.' };
   }
 
-  if (rating === null && colorLabel === null && !tagAction) {
-    return { error: 'Choose a rating, colour label, or tag action to apply.' };
+  if (rating === null && colorLabel === null && favorite === null && !tagAction) {
+    return { error: 'Choose a rating, colour label, favorite action, or tag action to apply.' };
   }
 
-  return { value: { imageIds: parsedIds.value, rating, colorLabel, tagAction, tag } };
+  return { value: { imageIds: parsedIds.value, rating, colorLabel, favorite, tagAction, tag } };
 }
 
 async function attachImageMetadata(pool, images) {
@@ -66,7 +73,7 @@ async function attachImageMetadata(pool, images) {
   if (!ids.length) return images;
 
   const [rows] = await pool.execute(
-    "SELECT i.id AS image_id, COALESCE(m.rating, 0) AS rating, COALESCE(m.color_label, 'none') AS color_label, " +
+    "SELECT i.id AS image_id, COALESCE(m.rating, 0) AS rating, COALESCE(m.color_label, 'none') AS color_label, COALESCE(m.is_favorite, 0) AS is_favorite, " +
     't.id AS tag_id, t.name AS tag_name ' +
     'FROM images i LEFT JOIN image_metadata m ON m.image_id = i.id ' +
     'LEFT JOIN image_tags it ON it.image_id = i.id LEFT JOIN tags t ON t.id = it.tag_id ' +
@@ -80,6 +87,7 @@ async function attachImageMetadata(pool, images) {
       byId.set(id, {
         rating: Number(row.rating) || 0,
         color_label: COLOR_LABEL_SET.has(row.color_label) ? row.color_label : 'none',
+        is_favorite: Boolean(row.is_favorite),
         tags: [],
       });
     }
@@ -89,9 +97,10 @@ async function attachImageMetadata(pool, images) {
   }
 
   for (const image of images) {
-    const metadata = byId.get(Number(image.id)) || { rating: 0, color_label: 'none', tags: [] };
+    const metadata = byId.get(Number(image.id)) || { rating: 0, color_label: 'none', is_favorite: false, tags: [] };
     image.rating = metadata.rating;
     image.color_label = metadata.color_label;
+    image.is_favorite = metadata.is_favorite;
     image.tags = metadata.tags;
   }
   return images;
@@ -113,16 +122,18 @@ async function applyBulkMetadata(pool, changes) {
       return { error: 'One or more selected images are no longer available. Refresh the gallery and try again.', status: 409 };
     }
 
-    if (changes.rating !== null || changes.colorLabel !== null) {
+    if (changes.rating !== null || changes.colorLabel !== null || changes.favorite !== null) {
       const rating = changes.rating === null ? 0 : changes.rating;
       const label = changes.colorLabel === null ? 'none' : changes.colorLabel;
+      const favorite = changes.favorite === null ? 0 : Number(changes.favorite);
       const updates = [];
       if (changes.rating !== null) updates.push('rating = VALUES(rating)');
       if (changes.colorLabel !== null) updates.push('color_label = VALUES(color_label)');
+      if (changes.favorite !== null) updates.push('is_favorite = VALUES(is_favorite)');
       await connection.query(
-        'INSERT INTO image_metadata (image_id, rating, color_label) VALUES ? ' +
+        'INSERT INTO image_metadata (image_id, rating, color_label, is_favorite) VALUES ? ' +
         'ON DUPLICATE KEY UPDATE ' + updates.join(', '),
-        [changes.imageIds.map((imageId) => [imageId, rating, label])],
+        [changes.imageIds.map((imageId) => [imageId, rating, label, favorite])],
       );
     }
 
