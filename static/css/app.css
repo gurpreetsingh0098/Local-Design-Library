@@ -1366,7 +1366,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .inspector-review-metadata { display: grid; gap: 11px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-raised); }
 .inspector-review-summary { min-height: 18px; padding: 0; }
 .sidebar-favorites-link { margin: 4px 10px 2px; }
-.sidebar-favorites-link .sidebar-project-icon { color: #e11d48; }
+.sidebar-favorites-link .category-icon { color: #e11d48; }
 .inspector-review-favorite-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .inspector-favorite-toggle { display: inline-flex; min-height: 32px; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink-soft); font: inherit; font-size: 11px; font-weight: 550; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
 .inspector-favorite-toggle:hover { background: var(--accent-wash); border-color: var(--line-strong); }
