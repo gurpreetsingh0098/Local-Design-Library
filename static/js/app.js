@@ -1553,10 +1553,22 @@
     syncImageSelectionUI();
   }
 
+  function syncInspectorReviewControls(panel, image) {
+    const rating = Math.max(0, Math.min(5, Number(image.rating) || 0));
+    panel.querySelectorAll("[data-inspector-rating-value]").forEach((button) => {
+      const value = Number(button.dataset.inspectorRatingValue);
+      button.classList.toggle("is-active", value > 0 && value <= rating);
+      button.setAttribute("aria-pressed", String(value === rating));
+    });
+    const colorSelect = panel.querySelector("[data-inspector-color-label]");
+    if (colorSelect && image.color_label) colorSelect.value = image.color_label;
+  }
+
   function updateImageMetadataNode(image) {
+    const tags = Array.isArray(image.tags) ? image.tags : [];
     const nodes = document.querySelectorAll('[data-image-id="' + String(image.id) + '"]');
     for (const node of nodes) {
-      if (node.classList.contains("image-tile")) {
+      if (node.classList.contains("image-tile") || node.classList.contains("inspector-panel")) {
         node.dataset.rating = String(image.rating);
         node.dataset.colorLabel = image.color_label;
       }
@@ -1579,21 +1591,152 @@
       const tagList = node.querySelector("[data-image-tag-list]");
       if (tagList) {
         tagList.replaceChildren();
-        image.tags.slice(0, 3).forEach((tag) => {
-          const chip = document.createElement("span");
-          chip.className = "image-tag-chip";
-          chip.title = tag.name;
-          chip.textContent = tag.name;
-          tagList.append(chip);
-        });
-        if (image.tags.length > 3) {
-          const overflow = document.createElement("span");
-          overflow.className = "image-tag-overflow";
-          overflow.textContent = "+" + (image.tags.length - 3);
-          tagList.append(overflow);
+        if (tagList.classList.contains("inspector-image-tags")) {
+          tags.forEach((tag) => {
+            const item = document.createElement("span");
+            item.className = "inspector-tag-item";
+            const chip = document.createElement("span");
+            chip.className = "image-tag-chip";
+            chip.title = tag.name;
+            chip.textContent = tag.name;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "inspector-tag-remove";
+            remove.dataset.inspectorRemoveTag = "";
+            remove.dataset.tagName = tag.name;
+            remove.setAttribute("aria-label", "Remove " + tag.name + " tag");
+            remove.title = "Remove " + tag.name;
+            const icon = document.createElement("span");
+            icon.className = "material-symbols-outlined";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = "close";
+            remove.append(icon);
+            item.append(chip, remove);
+            tagList.append(item);
+          });
+        } else {
+          tags.slice(0, 3).forEach((tag) => {
+            const chip = document.createElement("span");
+            chip.className = "image-tag-chip";
+            chip.title = tag.name;
+            chip.textContent = tag.name;
+            tagList.append(chip);
+          });
+          if (tags.length > 3) {
+            const overflow = document.createElement("span");
+            overflow.className = "image-tag-overflow";
+            overflow.textContent = "+" + (tags.length - 3);
+            tagList.append(overflow);
+          }
         }
-        tagList.hidden = image.tags.length === 0;
+        tagList.hidden = tags.length === 0;
       }
+      if (node.classList.contains("inspector-panel")) syncInspectorReviewControls(node, image);
+    }
+  }
+
+  async function refreshInspectorSmartCollection() {
+    const viewerUrl = new URL(window.location.href);
+    if (!/^\/images\/\d+\/?$/.test(viewerUrl.pathname)) return false;
+    const collectionId = viewerUrl.searchParams.get("smart_collection_id") || "";
+    if (!/^\d+$/.test(collectionId)) return false;
+
+    const currentContent = document.getElementById("content-region");
+    if (!currentContent) throw new Error("The Smart Collection gallery could not be found.");
+    const response = await fetch("/smart-collections/" + collectionId, {
+      headers: { "HX-Request": "true", "Accept": "text/html" },
+      credentials: "same-origin",
+    });
+    if (!response.ok) throw new Error("The Smart Collection could not be refreshed.");
+    const responseTemplate = document.createElement("template");
+    responseTemplate.innerHTML = await response.text();
+    const incomingContent = responseTemplate.content.querySelector("#content-region");
+    if (!incomingContent) throw new Error("The updated Smart Collection gallery could not be loaded.");
+
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    disconnectGalleryMasonry(currentContent.querySelector("#gallery-grid"));
+    currentContent.replaceWith(incomingContent);
+    window.htmx?.process(incomingContent);
+    document.body.dispatchEvent(new CustomEvent("htmx:afterSwap", {
+      bubbles: true,
+      detail: { target: incomingContent },
+    }));
+    window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+    return true;
+  }
+
+  async function saveInspectorMetadata(control, changes) {
+    const editor = control.closest("[data-inspector-review-editor]");
+    const panel = editor?.closest(".inspector-panel");
+    const fieldset = editor?.querySelector("[data-inspector-review-controls]");
+    const feedback = editor?.querySelector("[data-inspector-review-feedback]");
+    const imageId = Number(panel?.dataset.imageId);
+    const csrf = shell?.dataset.csrf || "";
+    if (!editor || !panel || !fieldset || !Number.isSafeInteger(imageId) || imageId < 1 || !csrf) {
+      if (feedback) {
+        feedback.textContent = "This review control is unavailable. Close and reopen the image details, then try again.";
+        feedback.classList.add("is-error");
+      }
+      return;
+    }
+    if (fieldset.disabled) return;
+
+    fieldset.disabled = true;
+    if (feedback) {
+      feedback.textContent = "Saving…";
+      feedback.classList.remove("is-error");
+    }
+    try {
+      const body = new URLSearchParams({
+        _csrf: csrf,
+        image_ids: JSON.stringify([imageId]),
+        rating: changes.rating === undefined ? "" : String(changes.rating),
+        color_label: changes.colorLabel || "",
+        tag: changes.tag || "",
+        tag_action: changes.tagAction || "",
+      });
+      const response = await fetch("/images/metadata/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "Accept": "application/json" },
+        body,
+        credentials: "same-origin",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Image review metadata could not be saved.");
+      const updated = (Array.isArray(result.images) ? result.images : [])
+        .find((image) => Number(image.id) === imageId);
+      if (!updated) throw new Error("The saved image metadata could not be returned. Refresh the gallery and try again.");
+      updateImageMetadataNode(updated);
+      if (changes.tagAction === "add") {
+        const input = editor.querySelector("[data-inspector-tag-input]");
+        if (input) input.value = "";
+      }
+      if (feedback) feedback.textContent = "Saved";
+      notifyNotification("image-review:" + crypto.randomUUID(), "success", "Image review metadata updated.");
+      announceNotification("Image review metadata saved.");
+
+      try {
+        await refreshInspectorSmartCollection();
+      } catch (_) {
+        if (feedback) {
+          feedback.textContent = "Saved, but this Smart Collection could not be refreshed. Refresh the page to update its matching images.";
+          feedback.classList.add("is-error");
+        }
+      }
+    } catch (error) {
+      if (panel.isConnected) {
+        syncInspectorReviewControls(panel, {
+          rating: panel.dataset.rating,
+          color_label: panel.dataset.colorLabel,
+        });
+      }
+      if (feedback) {
+        feedback.textContent = error instanceof Error ? error.message : "Image review metadata could not be saved.";
+        feedback.classList.add("is-error");
+      }
+    } finally {
+      if (fieldset.isConnected) fieldset.disabled = false;
     }
   }
 
@@ -1671,6 +1814,19 @@
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+    const inspectorRating = target.closest("[data-inspector-rating-value]");
+    if (inspectorRating) {
+      void saveInspectorMetadata(inspectorRating, { rating: inspectorRating.dataset.inspectorRatingValue });
+      return;
+    }
+    const inspectorTagRemove = target.closest("[data-inspector-remove-tag]");
+    if (inspectorTagRemove) {
+      void saveInspectorMetadata(inspectorTagRemove, {
+        tagAction: "remove",
+        tag: inspectorTagRemove.dataset.tagName || "",
+      });
+      return;
+    }
     const selectButton = target.closest("[data-image-select]");
     if (selectButton) {
       const imageId = Number(selectButton.dataset.imageId);
@@ -1706,6 +1862,30 @@
     if (applyButton) {
       void applyImageBulkChanges(applyButton);
     }
+  });
+
+  document.addEventListener("change", (event) => {
+    const select = event.target instanceof HTMLSelectElement ? event.target : null;
+    if (!select || !select.matches("[data-inspector-color-label]")) return;
+    void saveInspectorMetadata(select, { colorLabel: select.value });
+  });
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target instanceof HTMLFormElement ? event.target.closest("[data-inspector-tag-form]") : null;
+    if (!form) return;
+    event.preventDefault();
+    const input = form.querySelector("[data-inspector-tag-input]");
+    const tag = input?.value.trim() || "";
+    const feedback = form.closest("[data-inspector-review-editor]")?.querySelector("[data-inspector-review-feedback]");
+    if (!tag) {
+      if (feedback) {
+        feedback.textContent = "Enter a tag name before adding it.";
+        feedback.classList.add("is-error");
+      }
+      input?.focus();
+      return;
+    }
+    void saveInspectorMetadata(form, { tagAction: "add", tag });
   });
 
   syncImageSelectionUI();
