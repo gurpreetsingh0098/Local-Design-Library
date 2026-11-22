@@ -42,3 +42,10 @@ test('inspector Smart Collection refresh keeps the image viewer URL and history 
   assert.match(helper, /htmx:afterSwap/);
   assert.doesNotMatch(helper, /htmx\.ajax/);
 });
+
+
+test('image inspector exposes the single-image favorite control', () => {
+  assert.match(inspectorTemplate, /data-inspector-favorite/);
+  assert.match(inspectorTemplate, /Saved to favorites/);
+  assert.match(inspectorTemplate, /Add to favorites/);
+});
