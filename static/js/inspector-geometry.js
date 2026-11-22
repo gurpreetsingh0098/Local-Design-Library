@@ -58,5 +58,20 @@
     );
   }
 
-  return { clampPan, panLimits, preserveZoomAnchor };
+  function containsPoint(bounds, point) {
+    return Boolean(bounds && point &&
+      finite(bounds.width) > 0 && finite(bounds.height) > 0 &&
+      finite(point.x) >= finite(bounds.left) && finite(point.x) <= finite(bounds.right) &&
+      finite(point.y) >= finite(bounds.top) && finite(point.y) <= finite(bounds.bottom));
+  }
+
+  function navigationSide(viewerBounds, point, blockedBounds = null) {
+    if (!containsPoint(viewerBounds, point) || containsPoint(blockedBounds, point)) return "";
+    const position = (finite(point.x) - finite(viewerBounds.left)) / finite(viewerBounds.width);
+    if (position <= 0.2) return "previous";
+    if (position >= 0.8) return "next";
+    return "";
+  }
+
+  return { clampPan, navigationSide, panLimits, preserveZoomAnchor };
 });

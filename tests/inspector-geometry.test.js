@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { clampPan, panLimits, preserveZoomAnchor } = require('../static/js/inspector-geometry');
+const { clampPan, navigationSide, panLimits, preserveZoomAnchor } = require('../static/js/inspector-geometry');
 
 test('calculates independent pan limits from the scaled image and viewport', () => {
   assert.deepEqual(panLimits(2000, 800, 500, 600), { x: 750, y: 100 });
@@ -46,6 +46,24 @@ test('keeps a pointer-anchored image point stationary while zoom changes', () =>
   const imageOffsetY = (350 - 300 - 5) / 2;
   assert.equal(400 + result.x + imageOffsetX * 3, 500);
   assert.equal(300 + result.y + imageOffsetY * 3, 350);
+});
+
+test('reveals navigation arrows only in the outer 20 percent of the viewer', () => {
+  const bounds = { left: 100, top: 50, right: 900, bottom: 650, width: 800, height: 600 };
+
+  assert.equal(navigationSide(bounds, { x: 120, y: 350 }), 'previous');
+  assert.equal(navigationSide(bounds, { x: 500, y: 350 }), '');
+  assert.equal(navigationSide(bounds, { x: 880, y: 350 }), 'next');
+  assert.equal(navigationSide(bounds, { x: 99, y: 350 }), '');
+});
+
+test('does not reveal the next arrow while the pointer is over floating zoom controls', () => {
+  const viewer = { left: 100, top: 50, right: 900, bottom: 650, width: 800, height: 600 };
+  const controls = { left: 820, top: 510, right: 890, bottom: 640, width: 70, height: 130 };
+
+  assert.equal(navigationSide(viewer, { x: 850, y: 570 }, controls), '');
+  assert.equal(navigationSide(viewer, { x: 810, y: 570 }, controls), 'next');
+  assert.equal(navigationSide(viewer, { x: 895, y: 570 }, controls), 'next');
 });
 
 test('resets pan completely when the image fits the viewport', () => {
