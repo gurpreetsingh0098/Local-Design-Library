@@ -59,6 +59,16 @@ test('returns a not-found result when any selected image has become unavailable'
   });
 });
 
+test('does not query for duplicate or invalid image IDs supplied to the loader', async () => {
+  let queried = false;
+  const pool = { execute: async () => { queried = true; return [[]]; } };
+
+  for (const ids of [[1, 1], [0, 2], [1, Number.MAX_SAFE_INTEGER + 1]]) {
+    assert.deepEqual(await loadComparisonRows(pool, ids), { error: INVALID_COMPARE_SELECTION });
+  }
+  assert.equal(queried, false);
+});
+
 test('does not query for selections outside the comparison limit', async () => {
   let queried = false;
   const pool = { execute: async () => { queried = true; return [[]]; } };
