@@ -1089,7 +1089,6 @@ a { color: inherit; text-underline-offset: 3px; }
   .inspector-nav-arrow { transition: none; }
 }
 .inspector-zoom-controls { position: absolute; z-index: 8; right: 18px; bottom: 18px; display: flex; width: 54px; flex-direction: column; align-items: stretch; padding: 4px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); box-shadow: 0 8px 26px rgb(0 0 0 / 18%); backdrop-filter: blur(10px); user-select: none; -webkit-user-select: none; }
-.inspector-zoom-controls > * + * { border-top: 1px solid var(--line); }
 .inspector-zoom-button { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); cursor: pointer; }
 .inspector-zoom-button:hover:not(:disabled), .inspector-zoom-fit:hover:not(:disabled) { background: var(--accent-wash); color: var(--ink); }
 .inspector-zoom-button:disabled, .inspector-zoom-fit:disabled { cursor: default; opacity: .42; }
@@ -1097,6 +1096,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .inspector-zoom-fit { display: flex; width: 44px; min-height: 46px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; margin: 0; padding: 4px 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: 10px; font-weight: 600; line-height: 1.15; cursor: pointer; }
 .inspector-zoom-fit .material-symbols-outlined { font-size: 18px; }
 .inspector-zoom-level { display: block; min-width: 44px; padding: 7px 0 3px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.inspector-zoom-controls > * + * { border-top: 1px solid var(--line); }
 .inspector-preview { display: flex; min-width: 0; min-height: 0; align-items: safe center; justify-content: safe center; padding: 26px; overflow: hidden; background-color: var(--preview); background-image: linear-gradient(to right, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px); background-size: 28px 28px; }
 .inspector-preview img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; flex: 0 0 auto; object-fit: contain; box-shadow: 0 10px 32px rgb(0 0 0 / 18%); }
 .inspector-details { display: flex; min-width: 0; flex-direction: column; gap: 16px; padding: 22px; overflow: visible; border-left: 1px solid var(--line); background: var(--surface); }
