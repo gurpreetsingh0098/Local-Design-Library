@@ -17,7 +17,7 @@
   <script type="module" src="/static/ui/app.js"></script>
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
+  <div class="app-shell" id="app-shell" data-csrf="{{ csrf_token }}">
     <aside class="sidebar" aria-label="Library navigation">
       <div class="brand-row">
         <a class="brand" href="/" aria-label="Folio home">
