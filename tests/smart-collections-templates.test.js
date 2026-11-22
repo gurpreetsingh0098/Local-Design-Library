@@ -30,6 +30,7 @@ test('renders the Smart Collection form with empty filter options', () => {
   assert.match(html, /Create collection/);
   assert.match(html, /Minimum rating/);
   assert.match(html, /Colour label/);
+  assert.match(html, /name="favorites_only"/);
 });
 
 test('renders unavailable saved source and project rules without clearing them', () => {
