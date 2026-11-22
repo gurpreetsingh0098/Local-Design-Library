@@ -1379,3 +1379,7 @@ a { color: inherit; text-underline-offset: 3px; }
   .image-bulk-apply { width: 100%; }
   .image-review-meta { flex-wrap: wrap; }
 }
+
+@media (hover: none) {
+  .image-selection-toggle { opacity: .92; }
+}
