@@ -118,6 +118,12 @@ Use the system UI sans-serif stack throughout. Body copy is 14px with a 1.55 lin
 
 ## Key surfaces
 
+### Image comparison dialog
+
+Provide a focused comparison dialog for two to four selected images. Use matching, contain-fitted preview frames with each image's dimensions, format, size, and review metadata directly below. Keep each original-file action separate from the generated preview. On narrower screens, present the comparison cards as a horizontally scrollable, snap-aligned row rather than squeezing the images into unreadable columns. Closing the dialog returns to the same gallery selection and scroll position.
+
+
+
 ### Sidebar and category navigation
 
 Use consistent font sizes, row heights, and icon sizes. Keep the category search directly above the categories list. Show project names with their chosen colors in the sidebar. The project list can be collapsed independently, and its add button opens the shared project form. In the expanded sidebar, reveal Projects header controls on hover or focus and keep them visible on touch devices. Project rows highlight across their full width; reveal pin and More options on hover or focus, with touch controls visible without hover. Keep project actions hidden in the collapsed desktop sidebar.
