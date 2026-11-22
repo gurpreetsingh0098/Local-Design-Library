@@ -117,7 +117,7 @@ test('falls back safely when stored filter JSON is malformed or invalid', () => 
 });
 
 
-test('normalizes favorites-only rule and includes it in collection summaries', () => {
+test('normalizes and validates the favorites-only collection rule', () => {
   const result = validateFilters({ favorites_only: '1' });
   assert.equal(result.error, undefined);
   assert.equal(result.value.favorites_only, true);
