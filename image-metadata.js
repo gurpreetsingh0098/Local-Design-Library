@@ -122,14 +122,15 @@ async function applyBulkMetadata(pool, changes) {
       return { error: 'One or more selected images are no longer available. Refresh the gallery and try again.', status: 409 };
     }
 
-    if (changes.rating !== null || changes.colorLabel !== null || changes.favorite !== null) {
+    const favoriteChanged = changes.favorite === true || changes.favorite === false;
+    if (changes.rating !== null || changes.colorLabel !== null || favoriteChanged) {
       const rating = changes.rating === null ? 0 : changes.rating;
       const label = changes.colorLabel === null ? 'none' : changes.colorLabel;
-      const favorite = changes.favorite === null ? 0 : Number(changes.favorite);
+      const favorite = favoriteChanged ? Number(changes.favorite) : 0;
       const updates = [];
       if (changes.rating !== null) updates.push('rating = VALUES(rating)');
       if (changes.colorLabel !== null) updates.push('color_label = VALUES(color_label)');
-      if (changes.favorite !== null) updates.push('is_favorite = VALUES(is_favorite)');
+      if (favoriteChanged) updates.push('is_favorite = VALUES(is_favorite)');
       await connection.query(
         'INSERT INTO image_metadata (image_id, rating, color_label, is_favorite) VALUES ? ' +
         'ON DUPLICATE KEY UPDATE ' + updates.join(', '),
