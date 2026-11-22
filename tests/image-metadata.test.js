@@ -9,6 +9,7 @@ const {
   normalizeTag,
   parseImageIds,
   validateBulkMetadata,
+  tagCatalogue,
 } = require('../image-metadata');
 
 test('normalizes tag whitespace and rejects ambiguous or oversized tags', () => {
@@ -91,6 +92,41 @@ test('attaches a rating, label and tag list to each gallery image', async () => 
     tags: [{ id: 6, name: 'Approved' }, { id: 7, name: 'Homepage' }],
   });
   assert.deepEqual(result[1], { id: 2, rating: 0, color_label: 'none', tags: [] });
+});
+
+
+test('tag catalogue is limited to tags used by visible active source folders', async () => {
+  let capturedSql = '';
+  let capturedValues = null;
+  const pool = {
+    execute: async (sql, values) => {
+      capturedSql = sql;
+      capturedValues = values;
+      return [[
+        { id: 2, name: 'Hero', image_count: 4 },
+        { id: 5, name: 'Wireframe', image_count: 1 },
+      ]];
+    },
+  };
+
+  const tags = await tagCatalogue(pool, [3, 7, 3]);
+
+  assert.match(capturedSql, /JOIN images i ON i.id = it.image_id/);
+  assert.match(capturedSql, /JOIN sources s ON s.id = i.source_id/);
+  assert.match(capturedSql, /s.visible = 1 AND i.source_id IN \(\?,\?\)/);
+  assert.deepEqual(capturedValues, [3, 7]);
+  assert.deepEqual(tags, [
+    { id: 2, name: 'Hero', image_count: 4 },
+    { id: 5, name: 'Wireframe', image_count: 1 },
+  ]);
+});
+
+test('tag catalogue avoids a database query when no active source folders exist', async () => {
+  let queried = false;
+  const pool = { execute: async () => { queried = true; return [[]]; } };
+
+  assert.deepEqual(await tagCatalogue(pool, []), []);
+  assert.equal(queried, false);
 });
 
 test('applies bulk changes in a transaction and returns refreshed metadata', async () => {
