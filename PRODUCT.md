@@ -63,6 +63,12 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Display ratings, colour labels, and tags on gallery cards and in the image inspector, where each image's review metadata can also be edited directly. Use tags, minimum rating, and colour label as additional Smart Collection rules.
 - Store all review metadata in the MariaDB catalog, separately from indexed file metadata. Scanning and reviewing never writes to original image files.
 
+### Compare images
+
+- Select two to four gallery images and open a side-by-side comparison without leaving the current view.
+- Fit generated previews into matching frames and compare resolution, format, file size, ratings, colour labels, Favorites state, tags, and relative folder paths.
+- Open any original image separately when full-resolution inspection is needed. Comparison uses read-only previews and never changes source files.
+
 ### Settings and notifications
 
 - Provide a dedicated Settings section with Libraries and Server options in a side navigation column and their controls in the content column.
