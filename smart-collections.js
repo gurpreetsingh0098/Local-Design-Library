@@ -288,7 +288,7 @@ function registerSmartCollectionRoutes(app, deps) {
     });
     if (isHtmx(req)) {
       return res.status(status).set('Vary', 'HX-Request').send(
-        region + renderSidebar(req, collection ? collection.id : null, true),
+        region + renderSidebar(req, collection ? collection.id : null, true, await sidebarData()),
       );
     }
     return renderAppShell(res, req, page, region, {
