@@ -169,6 +169,10 @@
               {% endfor %}
             </select>
           </label>
+          <label class="smart-collection-field smart-collection-field--wide smart-collection-checkbox-field">
+            <input type="checkbox" name="favorites_only" value="1"{% if filters.favorites_only %} checked{% endif %}>
+            <span>Favorites only</span>
+          </label>
         </div>
       </section>
 
