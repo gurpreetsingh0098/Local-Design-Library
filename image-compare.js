@@ -15,7 +15,7 @@ function parseComparisonImageIds(value) {
   const ids = [];
   for (const part of parts) {
     const token = part.trim();
-    if (!/^[1-9]\\d*$/.test(token)) return { error: INVALID_COMPARE_SELECTION };
+    if (!/^[1-9]\d*$/.test(token)) return { error: INVALID_COMPARE_SELECTION };
 
     const id = Number(token);
     if (!Number.isSafeInteger(id) || ids.includes(id)) {
