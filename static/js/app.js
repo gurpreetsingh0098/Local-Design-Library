@@ -841,6 +841,8 @@
 
     const canPan = zoom > 1 && clamped.canPan;
     viewport.dataset.panEnabled = String(canPan);
+    const panHint = viewport.closest(".inspector-preview-shell")?.querySelector("[data-inspector-pan-hint]");
+    if (panHint) panHint.hidden = !canPan;
     return { ...clamped, canPan };
   }
 
