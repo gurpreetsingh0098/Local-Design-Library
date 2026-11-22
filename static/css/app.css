@@ -1430,3 +1430,61 @@ a { color: inherit; text-underline-offset: 3px; }
 @media (hover: none) {
   .image-selection-toggle, .image-favorite-toggle { opacity: .92; }
 }
+
+
+/* Side-by-side image comparison */
+.image-bulk-compare { display: inline-flex; min-height: 29px; align-items: center; gap: 5px; padding-inline: 9px; border: 1px solid var(--line); background: var(--surface); }
+.image-bulk-compare:hover:not(:disabled) { border-color: var(--line-strong); background: var(--accent-wash); }
+.image-bulk-compare .material-symbols-outlined { font-size: 16px; }
+.image-bulk-compare:disabled { opacity: .45; cursor: not-allowed; }
+.image-compare-dialog { width: min(1480px, calc(100vw - 32px)); max-width: none; max-height: min(94dvh, 1080px); margin: auto; overflow: hidden; padding: 0; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 80px rgb(0 0 0 / 32%); }
+.image-compare-dialog::backdrop { background: rgb(9 9 11 / 58%); backdrop-filter: blur(3px); }
+.image-compare-view { display: grid; max-height: min(94dvh, 1080px); grid-template-rows: auto minmax(0, 1fr); }
+.image-compare-header { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 17px 20px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.image-compare-heading { min-width: 0; }
+.image-compare-heading .project-kicker { margin: 0 0 3px; }
+.image-compare-heading h2 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.025em; }
+.image-compare-heading > p:last-child { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.image-compare-close { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink-soft); cursor: pointer; transition: background-color 140ms ease-out, border-color 140ms ease-out; }
+.image-compare-close:hover { border-color: var(--line-strong); background: var(--accent-wash); }
+.image-compare-close .material-symbols-outlined { font-size: 19px; }
+.image-compare-grid { display: grid; min-height: 0; gap: 12px; padding: 14px; overflow: auto; overscroll-behavior: contain; align-items: stretch; }
+.image-compare-grid--2 { grid-template-columns: repeat(2, minmax(260px, 1fr)); }
+.image-compare-grid--3 { grid-template-columns: repeat(3, minmax(260px, 1fr)); }
+.image-compare-grid--4 { grid-template-columns: repeat(4, minmax(245px, 1fr)); }
+.image-compare-card { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.image-compare-card-heading { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.image-compare-index { display: grid; width: 24px; height: 24px; flex: 0 0 24px; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: var(--accent-wash); color: var(--muted); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.image-compare-card-title { min-width: 0; flex: 1; }
+.image-compare-card-title h3 { margin: 0; overflow: hidden; color: var(--ink); font-size: 12px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+.image-compare-card-title p { margin: 2px 0 0; color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.image-compare-original-link { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); text-decoration: none; }
+.image-compare-original-link:hover { border-color: var(--line-strong); background: var(--accent-wash); color: var(--ink); }
+.image-compare-original-link .material-symbols-outlined { font-size: 17px; }
+.image-compare-preview-link { display: block; min-width: 0; border-radius: 7px; outline-offset: 3px; }
+.image-compare-preview { display: grid; width: 100%; aspect-ratio: 4 / 3; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: var(--preview); }
+.image-compare-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.image-compare-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.image-compare-facts > div { display: grid; min-width: 0; gap: 2px; }
+.image-compare-facts dt { color: var(--muted); font-size: 10px; font-weight: 550; }
+.image-compare-facts dd { margin: 0; overflow: hidden; color: var(--ink-soft); font-size: 11px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.image-compare-review { display: flex; min-height: 20px; align-items: center; gap: 8px; }
+.image-compare-rating { display: inline-flex; gap: 1px; color: #d4a017; font-size: 12px; line-height: 1; }
+.image-compare-rating .is-empty { color: var(--line-strong); }
+.image-compare-favorite { display: inline-flex; align-items: center; gap: 3px; color: #e11d48; font-size: 10px; }
+.image-compare-favorite .material-symbols-outlined { font-size: 14px; }
+.image-compare-tags { display: flex; min-height: 18px; flex-wrap: wrap; gap: 4px; }
+.image-compare-no-tags { min-height: 18px; margin: 0; color: var(--muted); font-size: 10px; }
+.image-compare-path { margin: auto 0 0; padding-top: 5px; overflow: hidden; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.image-compare-loading { display: flex; min-height: 180px; align-items: center; justify-content: center; gap: 9px; color: var(--muted); font-size: 13px; }
+.image-compare-loading .material-symbols-outlined { font-size: 20px; animation: image-compare-spin 1s linear infinite; }
+@keyframes image-compare-spin { to { transform: rotate(360deg); } }
+.image-compare-dialog :focus-visible { outline-offset: 2px; }
+@media (max-width: 760px) {
+  .image-compare-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 11px; }
+  .image-compare-view { max-height: calc(100dvh - 16px); }
+  .image-compare-grid { grid-auto-flow: column; grid-auto-columns: minmax(270px, 82vw); grid-template-columns: none; grid-template-rows: 1fr; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .image-compare-card { scroll-snap-align: start; }
+  .image-compare-header { padding: 14px 14px 12px; }
+  .image-compare-grid { padding: 10px; }
+}
