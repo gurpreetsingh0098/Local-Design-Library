@@ -1535,6 +1535,16 @@
   });
 
   const selectedImageIds = new Set();
+  const MAX_COMPARISON_IMAGES = 4;
+  const imageCompareDialog = document.getElementById("image-compare-dialog");
+  const imageCompareContent = imageCompareDialog?.querySelector("[data-image-compare-content]");
+
+  imageCompareDialog?.addEventListener("click", (event) => {
+    if (event.target === imageCompareDialog) imageCompareDialog.close();
+  });
+  imageCompareDialog?.addEventListener("close", () => {
+    imageCompareContent?.replaceChildren();
+  });
 
   function imageBulkFeedback(message, isError = false) {
     document.querySelectorAll("[data-image-bulk-feedback]").forEach((element) => {
@@ -1558,6 +1568,17 @@
       toolbar.hidden = selectedImageIds.size === 0;
       const apply = toolbar.querySelector("[data-apply-image-bulk]");
       if (apply) apply.disabled = selectedImageIds.size === 0;
+      const compare = toolbar.querySelector("[data-open-image-compare]");
+      if (compare) {
+        const canCompare = selectedImageIds.size >= 2 && selectedImageIds.size <= MAX_COMPARISON_IMAGES;
+        compare.disabled = !canCompare;
+        compare.title = canCompare
+          ? "Compare " + selectedImageIds.size + " selected images"
+          : "Select between 2 and 4 images to compare";
+        compare.setAttribute("aria-label", canCompare
+          ? "Compare " + selectedImageIds.size + " selected images"
+          : "Select between 2 and 4 images to compare");
+      }
     });
   }
 
@@ -1860,6 +1881,43 @@
     }
   }
 
+  async function openImageComparison(button) {
+    const ids = [...selectedImageIds];
+    if (ids.length < 2 || ids.length > MAX_COMPARISON_IMAGES) {
+      imageBulkFeedback("Select between 2 and 4 images to compare.", true);
+      return;
+    }
+    if (!imageCompareDialog || !imageCompareContent) {
+      imageBulkFeedback("The comparison view is unavailable. Refresh the page and try again.", true);
+      return;
+    }
+
+    button.disabled = true;
+    imageCompareContent.innerHTML = '<div class="image-compare-loading" role="status"><span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span><span>Preparing comparison…</span></div>';
+    if (!imageCompareDialog.open) {
+      imageCompareDialog.showModal();
+      pauseNotificationsForDialog();
+    }
+
+    try {
+      const query = new URLSearchParams({ ids: ids.join(",") });
+      const response = await fetch("/images/compare?" + query.toString(), {
+        credentials: "same-origin",
+        headers: { Accept: "text/html" },
+      });
+      const html = await response.text();
+      if (!response.ok) throw new Error(html || "The selected images could not be compared.");
+      imageCompareContent.innerHTML = html;
+      imageCompareContent.querySelector("[data-close-image-compare]")?.focus();
+    } catch (error) {
+      if (imageCompareDialog.open) imageCompareDialog.close();
+      imageBulkFeedback(error instanceof Error ? error.message : "The selected images could not be compared.", true);
+      notifyNotification("image-compare:" + crypto.randomUUID(), "error", "The selected images could not be compared.");
+    } finally {
+      syncImageSelectionUI();
+    }
+  }
+
   async function applyImageBulkChanges(button) {
     const toolbar = button.closest("[data-image-bulk-toolbar]");
     const ids = [...selectedImageIds];
@@ -1962,6 +2020,15 @@
         tagAction: "remove",
         tag: inspectorTagRemove.dataset.tagName || "",
       });
+      return;
+    }
+    const compareButton = target.closest("[data-open-image-compare]");
+    if (compareButton) {
+      void openImageComparison(compareButton);
+      return;
+    }
+    if (target.closest("[data-close-image-compare]")) {
+      imageCompareDialog?.close();
       return;
     }
     const selectButton = target.closest("[data-image-select]");
