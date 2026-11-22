@@ -65,6 +65,7 @@ test('builds parameterized SQL for all indexed metadata rules', () => {
     tag_id: 6,
     min_rating: 4,
     color_label: 'green',
+    favorites_only: true,
     min_width: 1200,
     max_width: 2400,
     min_height: 800,
@@ -83,6 +84,7 @@ test('builds parameterized SQL for all indexed metadata rules', () => {
   assert.ok(query.whereSql.includes('EXISTS (SELECT 1 FROM image_tags'));
   assert.ok(query.whereSql.includes('EXISTS (SELECT 1 FROM image_metadata im WHERE im.image_id = i.id AND im.rating >= ?'));
   assert.ok(query.whereSql.includes("COALESCE((SELECT im.color_label FROM image_metadata im WHERE im.image_id = i.id), 'none') = ?"));
+  assert.ok(query.whereSql.includes('EXISTS (SELECT 1 FROM image_metadata im WHERE im.image_id = i.id AND im.is_favorite = 1)'));
   assert.ok(query.whereSql.includes('i.width >= ?'));
   assert.ok(query.whereSql.includes('i.width > 0 AND i.width <= ?'));
   assert.ok(query.whereSql.includes('i.height >= ?'));
@@ -112,4 +114,13 @@ test('returns a no-match predicate when no connected source is available', () =>
 test('falls back safely when stored filter JSON is malformed or invalid', () => {
   assert.deepEqual(parseStoredFilters('{bad json'), emptyFilters());
   assert.deepEqual(parseStoredFilters({ extension: 'EXE', sort: 'unsafe' }), emptyFilters());
+});
+
+
+test('normalizes favorites-only rule and includes it in collection summaries', () => {
+  const result = validateFilters({ favorites_only: '1' });
+  assert.equal(result.error, undefined);
+  assert.equal(result.value.favorites_only, true);
+  assert.equal(validateFilters({ favorites_only: 'invalid' }).error !== undefined, true);
+  assert.equal(emptyFilters().favorites_only, false);
 });
