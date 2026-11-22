@@ -76,9 +76,9 @@ test('builds parameterized SQL for all indexed metadata rules', () => {
   assert.ok(query.whereSql.includes('i.extension = ?'));
   assert.ok(query.whereSql.includes('EXISTS (SELECT 1 FROM project_images'));
   assert.ok(query.whereSql.includes('i.width >= ?'));
-  assert.ok(query.whereSql.includes('i.width <= ?'));
+  assert.ok(query.whereSql.includes('i.width > 0 AND i.width <= ?'));
   assert.ok(query.whereSql.includes('i.height >= ?'));
-  assert.ok(query.whereSql.includes('i.height <= ?'));
+  assert.ok(query.whereSql.includes('i.height > 0 AND i.height <= ?'));
   assert.ok(query.whereSql.includes('i.modified_ns >= ?'));
   assert.ok(query.whereSql.includes('i.size_bytes >= ?'));
   assert.ok(query.whereSql.includes('i.size_bytes <= ?'));
