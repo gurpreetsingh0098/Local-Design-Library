@@ -50,6 +50,13 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Combine selected rules with AND logic and choose a saved result order. Matching images are evaluated from the current indexed catalog, so new scans can add or remove results without maintaining a manual image list.
 - Edit or delete a saved collection without changing source images, folders, projects, or project membership.
 
+### Image review metadata and batch actions
+
+- Assign each image a 0–5 star rating, one of seven colour labels (including no label), and multiple reusable tags.
+- Select one or more images in the library or a Smart Collection and apply rating, colour-label, and tag-add/tag-remove changes in one batch.
+- Display ratings, colour labels, and tags on gallery cards and in the image inspector. Use tags, minimum rating, and colour label as additional Smart Collection rules.
+- Store all review metadata in the MariaDB catalog, separately from indexed file metadata. Scanning and reviewing never writes to original image files.
+
 ### Settings and notifications
 
 - Provide a dedicated Settings section with Libraries and Server options in a side navigation column and their controls in the content column.
