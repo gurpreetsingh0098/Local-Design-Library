@@ -92,6 +92,7 @@ test('renders image gallery selection and review metadata', () => {
     }] },
   });
   assert.match(html, /data-image-select/);
+  assert.match(html, /data-image-favorite/);
   assert.match(html, /3 out of 5 stars/);
   assert.match(html, /Hero/);
   assert.match(html, /image-label-dot--blue/);
