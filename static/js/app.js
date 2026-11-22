@@ -1803,6 +1803,7 @@
   document.body.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
     if (target?.id === "content-region") {
+      clearImageSelection();
       // A different page is replacing the background. The previous viewer
       // history shortcut must no longer intercept navigation for that page.
       inspectorOpenedViaHtmx = false;
@@ -1844,7 +1845,9 @@
     }
     if (target?.id === "content-region") {
       setupGalleryMasonry(target.querySelector("#gallery-grid"));
+      syncImageSelectionUI();
     }
+    if (target?.id === "gallery-grid") syncImageSelectionUI();
     if (target?.id === "settings-panel-content" || target?.id === "content-region") {
       window.setTimeout(() => {
         syncSettingsNavigation();
@@ -1883,6 +1886,7 @@
     processNotificationSources(document);
     updateNotificationAges();
     syncNotificationControls();
+    syncImageSelectionUI();
     scheduleGalleryRefresh();
   });
   mobileQuery.addEventListener("change", updateSidebarLabel);
