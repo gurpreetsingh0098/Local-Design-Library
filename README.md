@@ -8,7 +8,8 @@ Before making changes, read [AGENTS.md](AGENTS.md) for verification and project 
 - A responsive masonry image library with global search, category filtering, sorting, and saved Roomy, Balanced, and Compact density choices.
 - An image inspector that preserves gallery position and includes zoom, panning, file details, open-original, and add-to-project actions.
 - Projects in the sidebar, with descriptions, preset and custom hue-wheel colors, immediate title/sidebar color updates, pin/archive/remove actions, image suggestions, and drag-to-reorder moodboards.
-- Smart Collections with saved rules for search text, category, format, source folder, project membership, pixel dimensions, modification age, and file size. Results update from the indexed catalog instead of storing a fixed image list.
+- Smart Collections with saved rules for search text, category, format, source folder, project membership, pixel dimensions, modification age, file size, tags, minimum rating, and colour label. Results update from the indexed catalog instead of storing a fixed image list.
+- Image review metadata with 0–5 star ratings, colour labels, reusable tags, gallery selection, and batch rating/label/tag actions.
 - A Settings section for managing read-only image folders and local server restart, plus one notification system with separate countdown toasts and persistent history.
 
 The product is named **Local Design Library**; **Folio** is its logo and visual brand. Original images stay in their configured folders and are never modified by the app.
@@ -69,7 +70,7 @@ To update the tray manager executable itself, exit the current tray instance, do
 
 ## Image source and catalog
 
-The app reads the source images in place. It does not rename, move, delete, or write to them. The MySQL catalog stores paths and metadata. Smart Collections store validated rule definitions in the database and evaluate them against indexed metadata each time they are opened; they do not maintain duplicate image files or alter manual Projects. WebP previews are cached under `data/thumbnails`; set `APP_DATA_DIR` to a persistent private folder when deploying.
+The app reads the source images in place. It does not rename, move, delete, or write to them. The MySQL catalog stores paths, indexed file metadata, and user-authored review metadata (ratings, colour labels, and tags) in separate tables. Scans do not overwrite review metadata. Smart Collections store validated rule definitions in the database and evaluate them against indexed and review metadata each time they are opened; they do not maintain duplicate image files or alter manual Projects. WebP previews are cached under `data/thumbnails`; set `APP_DATA_DIR` to a persistent private folder when deploying.
 
 The local app scans visible folders in bounded batches when it starts and when a folder is added, edited, or shown. It ignores symbolic links and keeps existing index rows if a scan encounters unreadable files. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
 

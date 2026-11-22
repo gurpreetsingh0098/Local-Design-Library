@@ -84,6 +84,18 @@
               {% endif %}
             </select>
           </label>
+          <label class="smart-collection-field smart-collection-field--wide">
+            <span>Tag</span>
+            <select name="tag_id">
+              <option value="">Any tag</option>
+              {% for tag in options.tags %}
+              <option value="{{ tag.id }}"{% if filters.tag_id == tag.id %} selected{% endif %}>{{ tag.name }} ({{ tag.image_count }})</option>
+              {% endfor %}
+              {% if missing_tag_id %}
+              <option value="{{ filters.tag_id }}" selected>Unavailable tag ({{ filters.tag_id }})</option>
+              {% endif %}
+            </select>
+          </label>
         </div>
       </section>
 
@@ -128,6 +140,33 @@
               <option value="name_desc"{% if filters.sort == "name_desc" %} selected{% endif %}>Name Z–A</option>
               <option value="changed"{% if filters.sort == "changed" %} selected{% endif %}>Recently changed</option>
               <option value="size"{% if filters.sort == "size" %} selected{% endif %}>Largest files</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="smart-collection-form-section" aria-labelledby="smart-collection-review-heading">
+        <div class="smart-collection-section-heading">
+          <h2 id="smart-collection-review-heading">Review metadata</h2>
+          <p>Filter by your own ratings and colour labels. These values are stored separately from the original files.</p>
+        </div>
+        <div class="smart-collection-fields">
+          <label class="smart-collection-field">
+            <span>Minimum rating</span>
+            <select name="min_rating">
+              <option value="">Any rating</option>
+              {% for rating in range(1, 6) %}
+              <option value="{{ rating }}"{% if filters.min_rating == rating %} selected{% endif %}>{{ rating }}+ stars</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="smart-collection-field">
+            <span>Colour label</span>
+            <select name="color_label">
+              <option value="">Any label</option>
+              {% for label in ["none", "red", "orange", "yellow", "green", "blue", "purple"] %}
+              <option value="{{ label }}"{% if filters.color_label == label %} selected{% endif %}>{{ "No label" if label == "none" else label|capitalize }}</option>
+              {% endfor %}
             </select>
           </label>
         </div>

@@ -11,6 +11,7 @@ const { rateLimit } = require('express-rate-limit');
 const { pool, initializeDatabase, pathHash } = require('./database');
 const { registerProjectRoutes, PROJECT_DISPLAY_ORDER } = require('./projects');
 const { registerSmartCollectionRoutes } = require('./smart-collections');
+const { attachImageMetadata, registerImageMetadataRoutes } = require('./image-metadata');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch } = require('./search');
@@ -393,7 +394,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
       [...values, ...(imageSearch?.orderValues || []), PAGE_SIZE + 1, offset],
     );
     hasMore = rows.length > PAGE_SIZE;
-    images = await Promise.all(rows.slice(0, PAGE_SIZE).map((row) => imageView(row, q, category, offset, sort)));
+    images = await attachImageMetadata(pool, await Promise.all(rows.slice(0, PAGE_SIZE).map((row) => imageView(row, q, category, offset, sort))));
   }
 
   const categories = [{ value: "", label: "All images", count: allCount }, ...Object.entries(categoryCounts).map(([label, count]) => ({ value: label, label, count }))];
@@ -789,6 +790,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const rawSmartCollectionId = Number(req.query.smart_collection_id);
     const smartCollectionId = Number.isSafeInteger(rawSmartCollectionId) && rawSmartCollectionId > 0 ? rawSmartCollectionId : null;
     const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId);
+    await attachImageMetadata(pool, [image]);
     if (smartCollectionId) image.detail_url = queryHref('/images/' + image.id, { smart_collection_id: smartCollectionId });
     Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.offset, req.query.sort, projectId, smartCollectionId));
     const [projectChoices] = await pool.execute(
@@ -814,6 +816,7 @@ app.get('/images/:imageId', async (req, res, next) => {
 });
 
 registerProjectRoutes(app, { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell });
+registerImageMetadataRoutes(app, { pool, requireCsrf });
 const smartCollections = registerSmartCollectionRoutes(app, { pool, PAGE_SIZE, pageData, imageView, sourceRecords, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell });
 smartCollectionImageIds = smartCollections.smartCollectionImageIds;
 

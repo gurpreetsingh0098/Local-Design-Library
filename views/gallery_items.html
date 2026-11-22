@@ -1,8 +1,21 @@
 {% for image in page.images %}
-<article class="image-tile" data-slot="card" data-image-id="{{ image.id }}">
+<article class="image-tile" data-slot="card" data-image-id="{{ image.id }}" data-rating="{{ image.rating }}" data-color-label="{{ image.color_label }}">
+  <button class="image-selection-toggle" type="button" data-image-select data-image-id="{{ image.id }}" aria-pressed="false" aria-label="Select {{ image.file_name }}" title="Select image">
+    <span class="material-symbols-outlined" aria-hidden="true">check_box_outline_blank</span>
+  </button>
   <a class="image-link" href="{{ image.detail_url }}" hx-get="{{ image.detail_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="{{ image.detail_url }}" aria-label="Inspect {{ image.file_name }}">
     <div class="image-frame"><img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}"{% if image.width > 0 and image.height > 0 %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if loop.first %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"><span class="image-type" data-slot="badge">{{ image.extension }}</span><span class="inspect-hint" aria-hidden="true">View image</span></div>
   </a>
   <div class="image-caption"><span class="image-name" title="{{ image.file_name }}">{{ image.file_name }}</span><span class="image-category" data-slot="badge">{{ image.category }}</span></div>
+  <div class="image-review-meta">
+    <span class="image-rating" data-image-rating role="img" aria-label="{{ image.rating }} out of 5 stars" title="{{ image.rating }} out of 5 stars"><span class="image-rating-filled" data-image-rating-filled>{% for star in range(1, 6) %}{% if star <= image.rating %}★{% endif %}{% endfor %}</span><span class="image-rating-empty" data-image-rating-empty>{% for star in range(1, 6) %}{% if star > image.rating %}☆{% endif %}{% endfor %}</span></span>
+    <span class="image-label-dot image-label-dot--{{ image.color_label }}" data-image-label-indicator{% if image.color_label == "none" %} hidden{% endif %} aria-label="{{ image.color_label }} colour label" title="{{ image.color_label }} label"></span>
+    <span class="image-tag-list" data-image-tag-list{% if not image.tags.length %} hidden{% endif %}>
+      {% for tag in image.tags %}
+      {% if loop.index <= 3 %}<span class="image-tag-chip" title="{{ tag.name }}">{{ tag.name }}</span>{% endif %}
+      {% endfor %}
+      {% if image.tags.length > 3 %}<span class="image-tag-overflow">+{{ image.tags.length - 3 }}</span>{% endif %}
+    </span>
+  </div>
 </article>
 {% endfor %}

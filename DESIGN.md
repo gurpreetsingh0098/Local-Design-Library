@@ -124,7 +124,7 @@ Use consistent font sizes, row heights, and icon sizes. Keep the category search
 
 ### Gallery and category views
 
-The gallery defaults to a responsive masonry wall with concise image captions and category markers. Sort controls appear at the left of the gallery toolbar and density controls at the right. Active filters are removable chips. Category pages use the same page width, heading/count alignment, and density controls.
+The gallery defaults to a responsive masonry wall with concise image captions and category markers. Sort controls appear at the left of the gallery toolbar and density controls at the right. Active filters are removable chips. Gallery cards show review ratings, colour labels, and tag chips; selection controls enable batch metadata actions for the loaded gallery images. Keep selection controls reachable on touch screens and visibly focusable by keyboard. Category pages use the same page width, heading/count alignment, and density controls.
 
 ### Projects
 
@@ -134,7 +134,11 @@ Project images use the same saved Roomy, Balanced, and Compact density choices. 
 
 ### Smart Collections
 
-Use a saved-rules editor for Smart Collections, separate from manually curated Projects. Keep rules explicit and combine them with AND logic. Show a concise rule summary above the matching image gallery, an Edit rules action, and a confirmation-protected Delete action. The view must update from indexed metadata and must not copy or modify original files. Preserve collection context when opening an image so previous/next navigation stays within the current Smart Collection.
+Use a saved-rules editor for Smart Collections, separate from manually curated Projects. Keep rules explicit and combine them with AND logic. Rules include tags, minimum star rating, and colour labels in addition to indexed file metadata. Show a concise rule summary above the matching image gallery, an Edit rules action, and a confirmation-protected Delete action. The view must update from indexed metadata and must not copy or modify original files. Preserve collection context when opening an image so previous/next navigation stays within the current Smart Collection.
+
+### Image review metadata
+
+Use a compact review row beneath each gallery caption for the 0–5 star rating, colour-label dot, and up to three tag chips. The selected image set exposes one shared bulk toolbar with rating, colour label, tag text, and add/remove action. Keep tag text editable as plain text and display validation or save errors in the toolbar. The same review metadata is visible in the inspector. Metadata belongs to the catalog, never the original files.
 
 ### Image inspector
 
