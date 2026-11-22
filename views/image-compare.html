@@ -1,0 +1,70 @@
+<section class="image-compare-view">
+  <header class="image-compare-header">
+    <div class="image-compare-heading">
+      <p class="project-kicker">Visual review</p>
+      <h2 id="image-compare-dialog-title">Compare images</h2>
+      <p>Previews are fitted to the same frame. Open an original for full-resolution inspection.</p>
+    </div>
+    <button class="image-compare-close" type="button" data-close-image-compare aria-label="Close comparison" title="Close comparison">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  <div class="image-compare-grid image-compare-grid--{{ images.length }}" role="list" aria-label="Selected image comparisons">
+    {% for image in images %}
+    <article class="image-compare-card" role="listitem" data-compare-image-id="{{ image.id }}">
+      <header class="image-compare-card-heading">
+        <span class="image-compare-index" aria-hidden="true">{{ loop.index }}</span>
+        <div class="image-compare-card-title">
+          <h3 title="{{ image.file_name }}">{{ image.file_name }}</h3>
+          <p>{{ image.category }} <span aria-hidden="true">·</span> {{ image.extension | upper }}</p>
+        </div>
+        <a class="image-compare-original-link" href="{{ image.file_url }}" target="_blank" rel="noreferrer" aria-label="Open original {{ image.file_name }} in a new tab" title="Open original">
+          <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+        </a>
+      </header>
+
+      <a class="image-compare-preview-link" href="{{ image.file_url }}" target="_blank" rel="noreferrer" aria-label="Open original image {{ image.file_name }} in a new tab">
+        <div class="image-compare-preview">
+          <img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}" loading="eager" decoding="async">
+        </div>
+      </a>
+
+      <dl class="image-compare-facts">
+        <div>
+          <dt>Resolution</dt>
+          <dd>{% if image.width > 0 and image.height > 0 %}{{ image.width }} × {{ image.height }} px{% else %}Unavailable{% endif %}</dd>
+        </div>
+        <div>
+          <dt>File size</dt>
+          <dd>{{ image.size_label }}</dd>
+        </div>
+        <div>
+          <dt>Format</dt>
+          <dd>{{ image.extension | upper }}</dd>
+        </div>
+      </dl>
+
+      <div class="image-compare-review" aria-label="Review metadata">
+        <span class="image-compare-rating" role="img" aria-label="{{ image.rating }} out of 5 stars">
+          {% for star in range(1, 6) %}<span{% if star > image.rating %} class="is-empty"{% endif %}>★</span>{% endfor %}
+        </span>
+        <span class="image-label-dot image-label-dot--{{ image.color_label }}"{% if image.color_label == "none" %} hidden{% endif %} aria-label="{{ image.color_label }} colour label" title="{{ image.color_label }} label"></span>
+        {% if image.is_favorite %}
+        <span class="image-compare-favorite" title="Saved to Favorites"><span class="material-symbols-outlined" aria-hidden="true">favorite</span><span>Favorite</span></span>
+        {% endif %}
+      </div>
+
+      {% if image.tags.length %}
+      <div class="image-compare-tags" aria-label="Tags">
+        {% for tag in image.tags %}<span class="image-tag-chip" title="{{ tag.name }}">{{ tag.name }}</span>{% endfor %}
+      </div>
+      {% else %}
+      <p class="image-compare-no-tags">No tags</p>
+      {% endif %}
+
+      <p class="image-compare-path" title="{{ image.relative_path }}">{{ image.relative_path }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
