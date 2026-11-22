@@ -1519,6 +1519,185 @@
       button.disabled = false;
     }
   });
+
+  const selectedImageIds = new Set();
+
+  function imageBulkFeedback(message, isError = false) {
+    document.querySelectorAll("[data-image-bulk-feedback]").forEach((element) => {
+      element.textContent = message;
+      element.classList.toggle("is-error", isError);
+    });
+  }
+
+  function syncImageSelectionUI() {
+    document.querySelectorAll("[data-image-select]").forEach((button) => {
+      const selected = selectedImageIds.has(Number(button.dataset.imageId));
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("is-selected", selected);
+      const icon = button.querySelector(".material-symbols-outlined");
+      if (icon) icon.textContent = selected ? "check_box" : "check_box_outline_blank";
+      button.closest(".image-tile")?.classList.toggle("is-image-selected", selected);
+    });
+    document.querySelectorAll("[data-image-bulk-toolbar]").forEach((toolbar) => {
+      const count = toolbar.querySelector("[data-image-selected-count]");
+      if (count) count.textContent = String(selectedImageIds.size);
+      toolbar.hidden = selectedImageIds.size === 0;
+      const apply = toolbar.querySelector("[data-apply-image-bulk]");
+      if (apply) apply.disabled = selectedImageIds.size === 0;
+    });
+  }
+
+  function clearImageSelection() {
+    selectedImageIds.clear();
+    imageBulkFeedback("");
+    syncImageSelectionUI();
+  }
+
+  function updateImageMetadataNode(image) {
+    const nodes = document.querySelectorAll('[data-image-id="' + String(image.id) + '"]');
+    for (const node of nodes) {
+      if (node.classList.contains("image-tile")) {
+        node.dataset.rating = String(image.rating);
+        node.dataset.colorLabel = image.color_label;
+      }
+      const rating = node.querySelector("[data-image-rating]");
+      if (rating) {
+        rating.setAttribute("aria-label", image.rating + " out of 5 stars");
+        rating.title = image.rating + " out of 5 stars";
+        const filled = rating.querySelector("[data-image-rating-filled]");
+        const empty = rating.querySelector("[data-image-rating-empty]");
+        if (filled) filled.textContent = "★".repeat(image.rating);
+        if (empty) empty.textContent = "☆".repeat(5 - image.rating);
+      }
+      const indicator = node.querySelector("[data-image-label-indicator]");
+      if (indicator) {
+        indicator.className = "image-label-dot image-label-dot--" + image.color_label;
+        indicator.hidden = image.color_label === "none";
+        indicator.setAttribute("aria-label", image.color_label + " colour label");
+        indicator.title = image.color_label === "none" ? "" : image.color_label + " label";
+      }
+      const tagList = node.querySelector("[data-image-tag-list]");
+      if (tagList) {
+        tagList.replaceChildren();
+        image.tags.slice(0, 3).forEach((tag) => {
+          const chip = document.createElement("span");
+          chip.className = "image-tag-chip";
+          chip.title = tag.name;
+          chip.textContent = tag.name;
+          tagList.append(chip);
+        });
+        if (image.tags.length > 3) {
+          const overflow = document.createElement("span");
+          overflow.className = "image-tag-overflow";
+          overflow.textContent = "+" + (image.tags.length - 3);
+          tagList.append(overflow);
+        }
+        tagList.hidden = image.tags.length === 0;
+      }
+    }
+  }
+
+  async function applyImageBulkChanges(button) {
+    const toolbar = button.closest("[data-image-bulk-toolbar]");
+    const ids = [...selectedImageIds];
+    if (!toolbar || !ids.length) return;
+    const rating = toolbar.querySelector("[data-bulk-rating]")?.value || "";
+    const colorLabel = toolbar.querySelector("[data-bulk-label]")?.value || "";
+    const tag = toolbar.querySelector("[data-bulk-tag]")?.value.trim() || "";
+    const tagAction = toolbar.querySelector("[data-bulk-tag-action]")?.value || "";
+    const csrf = shell?.dataset.csrf || "";
+    if (!rating && !colorLabel && !tagAction) {
+      imageBulkFeedback("Choose a rating, colour label, or tag action first.", true);
+      return;
+    }
+    if (tagAction && !tag) {
+      imageBulkFeedback("Enter a tag name before choosing the tag action.", true);
+      toolbar.querySelector("[data-bulk-tag]")?.focus();
+      return;
+    }
+
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.classList.add("is-loading");
+    imageBulkFeedback("Updating " + ids.length + " image" + (ids.length === 1 ? "" : "s") + "…");
+    try {
+      const body = new URLSearchParams({
+        _csrf: csrf,
+        image_ids: JSON.stringify(ids),
+        rating,
+        color_label: colorLabel,
+        tag,
+        tag_action: tagAction,
+      });
+      const response = await fetch("/images/metadata/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "Accept": "application/json" },
+        body,
+        credentials: "same-origin",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Image metadata could not be saved.");
+      result.images.forEach(updateImageMetadataNode);
+      toolbar.querySelector("[data-bulk-rating]").value = "";
+      toolbar.querySelector("[data-bulk-label]").value = "";
+      toolbar.querySelector("[data-bulk-tag]").value = "";
+      toolbar.querySelector("[data-bulk-tag-action]").value = "";
+      imageBulkFeedback("Updated metadata for " + result.images.length + " image" + (result.images.length === 1 ? "" : "s") + ".");
+      notifyNotification("image-metadata:" + crypto.randomUUID(), "success", "Image metadata updated.");
+      announceNotification("Image metadata updated for " + result.images.length + " images.");
+    } catch (error) {
+      imageBulkFeedback(error instanceof Error ? error.message : "Image metadata could not be saved.", true);
+      notifyNotification("image-metadata:" + crypto.randomUUID(), "error", "Image metadata could not be saved.");
+    } finally {
+      button.disabled = selectedImageIds.size === 0;
+      button.classList.remove("is-loading");
+      syncImageSelectionUI();
+      if (originalLabel) button.setAttribute("aria-label", "Apply metadata changes");
+    }
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const selectButton = target.closest("[data-image-select]");
+    if (selectButton) {
+      const imageId = Number(selectButton.dataset.imageId);
+      if (!Number.isSafeInteger(imageId) || imageId < 1) return;
+      if (selectedImageIds.has(imageId)) selectedImageIds.delete(imageId);
+      else if (selectedImageIds.size >= 200) {
+        imageBulkFeedback("Select no more than 200 images per batch.", true);
+        return;
+      } else selectedImageIds.add(imageId);
+      imageBulkFeedback("");
+      syncImageSelectionUI();
+      return;
+    }
+    if (target.closest("[data-select-visible]")) {
+      const visibleIds = [...document.querySelectorAll("#gallery-grid .image-tile[data-image-id]")]
+        .map((tile) => Number(tile.dataset.imageId))
+        .filter((id) => Number.isSafeInteger(id) && id > 0);
+      const next = new Set([...selectedImageIds, ...visibleIds]);
+      if (next.size > 200) {
+        imageBulkFeedback("There are more than 200 loaded images. Select a smaller group.", true);
+        return;
+      }
+      next.forEach((id) => selectedImageIds.add(id));
+      imageBulkFeedback("");
+      syncImageSelectionUI();
+      return;
+    }
+    if (target.closest("[data-clear-image-selection]")) {
+      clearImageSelection();
+      return;
+    }
+    const applyButton = target.closest("[data-apply-image-bulk]");
+    if (applyButton) {
+      void applyImageBulkChanges(applyButton);
+    }
+  });
+
+  syncImageSelectionUI();
+
   bindCurrentPage();
   restoreProjectEditor();
   document.addEventListener("click", async (event) => {
