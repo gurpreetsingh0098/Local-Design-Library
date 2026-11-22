@@ -162,11 +162,21 @@ async function applyBulkMetadata(pool, changes) {
   return { images: updated };
 }
 
-async function tagCatalogue(pool) {
-  const [rows] = await pool.query(
+async function tagCatalogue(pool, activeSourceIds = []) {
+  const sourceIds = [...new Set((Array.isArray(activeSourceIds) ? activeSourceIds : [])
+    .map(Number)
+    .filter((id) => Number.isSafeInteger(id) && id > 0))];
+  if (!sourceIds.length) return [];
+
+  const [rows] = await pool.execute(
     'SELECT t.id, t.name, COUNT(it.image_id) AS image_count ' +
-    'FROM tags t LEFT JOIN image_tags it ON it.tag_id = t.id ' +
+    'FROM tags t ' +
+    'JOIN image_tags it ON it.tag_id = t.id ' +
+    'JOIN images i ON i.id = it.image_id ' +
+    'JOIN sources s ON s.id = i.source_id ' +
+    'WHERE s.visible = 1 AND i.source_id IN (' + sourceIds.map(() => '?').join(',') + ') ' +
     'GROUP BY t.id, t.name ORDER BY t.name COLLATE utf8mb4_unicode_ci',
+    sourceIds,
   );
   return rows.map((row) => ({ id: Number(row.id), name: row.name, image_count: Number(row.image_count) }));
 }
