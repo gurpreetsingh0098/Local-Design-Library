@@ -1,6 +1,7 @@
 'use strict';
 
 const { buildImageSearch } = require('./search');
+const { COLOR_LABELS, attachImageMetadata, tagCatalogue } = require('./image-metadata');
 
 const NAME_LIMIT = 80;
 const DESCRIPTION_LIMIT = 500;
@@ -21,6 +22,9 @@ function emptyFilters() {
     extension: '',
     source_id: null,
     project_id: null,
+    tag_id: null,
+    min_rating: null,
+    color_label: '',
     min_width: null,
     max_width: null,
     min_height: null,
@@ -56,15 +60,19 @@ function validateFilters(input = {}) {
   const category = input.category === undefined || input.category === null ? '' : String(input.category).trim();
   const extension = input.extension === undefined || input.extension === null ? '' : String(input.extension).trim().toUpperCase();
   const sort = input.sort === undefined || input.sort === null || input.sort === '' ? 'name' : String(input.sort);
+  const colorLabel = input.color_label === undefined || input.color_label === null ? '' : String(input.color_label);
 
   if (query.length > QUERY_LIMIT) return { error: 'Search text can be up to 160 characters.' };
   if (category.length > CATEGORY_LIMIT) return { error: 'Category names can be up to 255 characters.' };
   if (extension && !EXTENSIONS.has(extension)) return { error: 'Choose a supported image format.' };
+  if (colorLabel && !COLOR_LABELS.includes(colorLabel)) return { error: 'Choose a valid colour label.' };
   if (!Object.hasOwn(SORT_ORDERS, sort)) return { error: 'Choose a valid sort order.' };
 
   const numericFields = {
     source_id: { min: 1, max: Number.MAX_SAFE_INTEGER, integer: true },
     project_id: { min: 1, max: Number.MAX_SAFE_INTEGER, integer: true },
+    tag_id: { min: 1, max: Number.MAX_SAFE_INTEGER, integer: true },
+    min_rating: { min: 1, max: 5, integer: true },
     min_width: { min: 1, max: 100000, integer: true },
     max_width: { min: 1, max: 100000, integer: true },
     min_height: { min: 1, max: 100000, integer: true },
@@ -75,7 +83,7 @@ function validateFilters(input = {}) {
   };
   const values = {};
   for (const [key, options] of Object.entries(numericFields)) {
-    const parsed = key === 'source_id' || key === 'project_id'
+    const parsed = key === 'source_id' || key === 'project_id' || key === 'tag_id'
       ? optionalId(input, key)
       : optionalNumber(input, key, options);
     if (parsed.error) return parsed;
@@ -98,6 +106,7 @@ function validateFilters(input = {}) {
       category,
       extension,
       ...values,
+      color_label: colorLabel,
       sort,
     },
   };
@@ -153,6 +162,18 @@ function buildSmartCollectionQuery(filtersValue, activeSourceIds, now = Date.now
   if (filters.project_id !== null) {
     conditions.push('EXISTS (SELECT 1 FROM project_images pi WHERE pi.image_id = i.id AND pi.project_id = ?)');
     values.push(filters.project_id);
+  }
+  if (filters.tag_id !== null) {
+    conditions.push('EXISTS (SELECT 1 FROM image_tags it WHERE it.image_id = i.id AND it.tag_id = ?)');
+    values.push(filters.tag_id);
+  }
+  if (filters.min_rating !== null) {
+    conditions.push('EXISTS (SELECT 1 FROM image_metadata im WHERE im.image_id = i.id AND im.rating >= ?)');
+    values.push(filters.min_rating);
+  }
+  if (filters.color_label) {
+    conditions.push("COALESCE((SELECT im.color_label FROM image_metadata im WHERE im.image_id = i.id), 'none') = ?");
+    values.push(filters.color_label);
   }
   if (filters.min_width !== null) {
     conditions.push('i.width >= ?');
@@ -220,6 +241,12 @@ function filterSummary(filters, options) {
     const project = options.projects.find((item) => item.id === filters.project_id);
     summary.push({ label: 'Project', value: project ? project.name : 'Unavailable project' });
   }
+  if (filters.tag_id !== null) {
+    const tag = options.tags.find((item) => item.id === filters.tag_id);
+    summary.push({ label: 'Tag', value: tag ? tag.name : 'Unavailable tag' });
+  }
+  if (filters.min_rating !== null) summary.push({ label: 'Rating', value: filters.min_rating + '+ stars' });
+  if (filters.color_label) summary.push({ label: 'Colour label', value: filters.color_label === 'none' ? 'No label' : filters.color_label });
   const dimensions = [];
   if (filters.min_width !== null) dimensions.push('width ≥ ' + filters.min_width + ' px');
   if (filters.max_width !== null) dimensions.push('width ≤ ' + filters.max_width + ' px');
@@ -258,7 +285,8 @@ function registerSmartCollectionRoutes(app, deps) {
     }
     const [projectRows] = await pool.query('SELECT id, name FROM projects ORDER BY name COLLATE utf8mb4_unicode_ci, id');
     const projects = projectRows.map((row) => ({ id: Number(row.id), name: row.name }));
-    return { sources, categories, projects };
+    const tags = await tagCatalogue(pool);
+    return { sources, categories, projects, tags };
   }
 
   function renderSidebar(req, activeId = null, outOfBand = false, collections = null) {
@@ -279,6 +307,7 @@ function registerSmartCollectionRoutes(app, deps) {
     const page = await pageShellData();
     const selectedSourceId = Number(filters?.source_id) || null;
     const selectedProjectId = Number(filters?.project_id) || null;
+    const selectedTagId = Number(filters?.tag_id) || null;
     const region = nunjucks.render('smart-collection-form.html', {
       collection,
       filters,
@@ -288,6 +317,7 @@ function registerSmartCollectionRoutes(app, deps) {
       form_description: req.body?.description ?? (collection ? collection.description : ''),
       missing_source_id: selectedSourceId !== null && !options.sources.some((source) => source.id === selectedSourceId),
       missing_project_id: selectedProjectId !== null && !options.projects.some((project) => project.id === selectedProjectId),
+      missing_tag_id: selectedTagId !== null && !options.tags.some((tag) => tag.id === selectedTagId),
       csrf_token: csrfToken(req),
     });
     if (isHtmx(req)) {
@@ -326,11 +356,11 @@ function registerSmartCollectionRoutes(app, deps) {
       )
       : [[]];
     const hasMore = rows.length > PAGE_SIZE;
-    const images = await Promise.all(rows.slice(0, PAGE_SIZE).map(async (row) => {
+    const images = await attachImageMetadata(pool, await Promise.all(rows.slice(0, PAGE_SIZE).map(async (row) => {
       const image = await imageView(row, filters.query, filters.category, offset, filters.sort);
       image.detail_url = '/images/' + image.id + '?smart_collection_id=' + collection.id;
       return image;
-    }));
+    })));
     const nextOffset = offset + images.length;
     const nextHref = hasMore ? '/smart-collections/' + collection.id + '/more?offset=' + nextOffset : '';
     return {
