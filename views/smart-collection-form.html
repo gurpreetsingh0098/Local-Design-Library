@@ -1,0 +1,136 @@
+<main id="content-region" class="content-region smart-collection-content">
+  <section class="library-view">
+    <header class="library-header smart-collection-form-header">
+      <div class="heading-copy">
+        <p class="smart-collection-kicker">Smart Collections</p>
+        <h1>{% if collection %}Edit smart collection{% else %}Create smart collection{% endif %}</h1>
+        <p class="library-subheading">Save rules that keep this view up to date as your library changes.</p>
+      </div>
+    </header>
+
+    <form class="smart-collection-form" action="{% if collection %}/smart-collections/{{ collection.id }}{% else %}/smart-collections{% endif %}" method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      {% if form_error %}<p class="smart-collection-form-error" role="alert">{{ form_error }}</p>{% endif %}
+
+      <section class="smart-collection-form-section" aria-labelledby="smart-collection-details-heading">
+        <div class="smart-collection-section-heading">
+          <h2 id="smart-collection-details-heading">Collection details</h2>
+          <p>Name this saved view and, optionally, explain what it is for.</p>
+        </div>
+        <div class="smart-collection-fields">
+          <label class="smart-collection-field smart-collection-field--wide">
+            <span>Name</span>
+            <input type="text" name="name" maxlength="80" required value="{{ collection.name if collection else (name or '') }}" placeholder="e.g. Minimal packaging references">
+          </label>
+          <label class="smart-collection-field smart-collection-field--wide">
+            <span>Description <small>Optional</small></span>
+            <textarea name="description" maxlength="500" rows="2" placeholder="What should this collection help you find?">{{ collection.description if collection else (description or '') }}</textarea>
+          </label>
+        </div>
+      </section>
+
+      <section class="smart-collection-form-section" aria-labelledby="smart-collection-content-heading">
+        <div class="smart-collection-section-heading">
+          <h2 id="smart-collection-content-heading">What should match?</h2>
+          <p>Leave a rule blank to include all values for that field. Rules combine with AND, so an image must satisfy every selected condition.</p>
+        </div>
+        <div class="smart-collection-fields">
+          <label class="smart-collection-field smart-collection-field--wide">
+            <span>Filename or folder contains</span>
+            <input type="search" name="query" maxlength="160" value="{{ filters.query or '' }}" placeholder="Search names and relative paths">
+          </label>
+          <label class="smart-collection-field">
+            <span>Category</span>
+            <select name="category">
+              <option value="">Any category</option>
+              {% for category in options.categories %}
+              <option value="{{ category }}"{% if filters.category == category %} selected{% endif %}>{{ category }}</option>
+              {% endfor %}
+              {% if filters.category and filters.category not in options.categories %}
+              <option value="{{ filters.category }}" selected>{{ filters.category }}</option>
+              {% endif %}
+            </select>
+          </label>
+          <label class="smart-collection-field">
+            <span>File format</span>
+            <select name="extension">
+              <option value="">Any format</option>
+              {% for extension in ["JPG", "JPEG", "PNG", "WEBP", "GIF", "BMP", "AVIF"] %}
+              <option value="{{ extension }}"{% if filters.extension == extension %} selected{% endif %}>{{ extension }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="smart-collection-field smart-collection-field--wide">
+            <span>Connected folder</span>
+            <select name="source_id">
+              <option value="">All available folders</option>
+              {% for source in options.sources %}
+              <option value="{{ source.id }}"{% if filters.source_id == source.id %} selected{% endif %}>{{ source.path }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="smart-collection-field smart-collection-field--wide">
+            <span>Project membership</span>
+            <select name="project_id">
+              <option value="">Any project</option>
+              {% for project in options.projects %}
+              <option value="{{ project.id }}"{% if filters.project_id == project.id %} selected{% endif %}>{{ project.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="smart-collection-form-section" aria-labelledby="smart-collection-size-heading">
+        <div class="smart-collection-section-heading">
+          <h2 id="smart-collection-size-heading">Dimensions and file details</h2>
+          <p>Use pixel dimensions and indexed file metadata to narrow the results.</p>
+        </div>
+        <div class="smart-collection-fields smart-collection-fields--four">
+          <label class="smart-collection-field">
+            <span>Minimum width <small>px</small></span>
+            <input type="number" name="min_width" min="1" max="100000" step="1" value="{{ filters.min_width if filters.min_width else '' }}" placeholder="Any">
+          </label>
+          <label class="smart-collection-field">
+            <span>Maximum width <small>px</small></span>
+            <input type="number" name="max_width" min="1" max="100000" step="1" value="{{ filters.max_width if filters.max_width else '' }}" placeholder="Any">
+          </label>
+          <label class="smart-collection-field">
+            <span>Minimum height <small>px</small></span>
+            <input type="number" name="min_height" min="1" max="100000" step="1" value="{{ filters.min_height if filters.min_height else '' }}" placeholder="Any">
+          </label>
+          <label class="smart-collection-field">
+            <span>Maximum height <small>px</small></span>
+            <input type="number" name="max_height" min="1" max="100000" step="1" value="{{ filters.max_height if filters.max_height else '' }}" placeholder="Any">
+          </label>
+          <label class="smart-collection-field">
+            <span>Changed within <small>days</small></span>
+            <input type="number" name="modified_within_days" min="1" max="3650" step="1" value="{{ filters.modified_within_days if filters.modified_within_days else '' }}" placeholder="Any time">
+          </label>
+          <label class="smart-collection-field">
+            <span>Minimum file size <small>MB</small></span>
+            <input type="number" name="min_size_mb" min="0.01" max="100000" step="0.1" value="{{ filters.min_size_mb if filters.min_size_mb else '' }}" placeholder="Any">
+          </label>
+          <label class="smart-collection-field">
+            <span>Maximum file size <small>MB</small></span>
+            <input type="number" name="max_size_mb" min="0.01" max="100000" step="0.1" value="{{ filters.max_size_mb if filters.max_size_mb else '' }}" placeholder="Any">
+          </label>
+          <label class="smart-collection-field">
+            <span>Sort results</span>
+            <select name="sort">
+              <option value="name"{% if filters.sort == "name" %} selected{% endif %}>Name A–Z</option>
+              <option value="name_desc"{% if filters.sort == "name_desc" %} selected{% endif %}>Name Z–A</option>
+              <option value="changed"{% if filters.sort == "changed" %} selected{% endif %}>Recently changed</option>
+              <option value="size"{% if filters.sort == "size" %} selected{% endif %}>Largest files</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <footer class="smart-collection-form-actions">
+        <a class="source-button" href="{% if collection %}/smart-collections/{{ collection.id }}{% else %}/{% endif %}">Cancel</a>
+        <button class="source-button source-button--primary" type="submit">{% if collection %}Save changes{% else %}Create collection{% endif %}</button>
+      </footer>
+    </form>
+  </section>
+</main>
