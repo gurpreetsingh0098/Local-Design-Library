@@ -159,7 +159,7 @@ function buildSmartCollectionQuery(filtersValue, activeSourceIds, now = Date.now
     values.push(filters.min_width);
   }
   if (filters.max_width !== null) {
-    conditions.push('i.width <= ?');
+    conditions.push('i.width > 0 AND i.width <= ?');
     values.push(filters.max_width);
   }
   if (filters.min_height !== null) {
@@ -167,7 +167,7 @@ function buildSmartCollectionQuery(filtersValue, activeSourceIds, now = Date.now
     values.push(filters.min_height);
   }
   if (filters.max_height !== null) {
-    conditions.push('i.height <= ?');
+    conditions.push('i.height > 0 AND i.height <= ?');
     values.push(filters.max_height);
   }
   if (filters.min_size_mb !== null) {
