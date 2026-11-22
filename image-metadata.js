@@ -66,7 +66,7 @@ async function attachImageMetadata(pool, images) {
   if (!ids.length) return images;
 
   const [rows] = await pool.execute(
-    'SELECT i.id AS image_id, COALESCE(m.rating, 0) AS rating, COALESCE(m.color_label, \\'none\\') AS color_label, ' +
+    "SELECT i.id AS image_id, COALESCE(m.rating, 0) AS rating, COALESCE(m.color_label, 'none') AS color_label, " +
     't.id AS tag_id, t.name AS tag_name ' +
     'FROM images i LEFT JOIN image_metadata m ON m.image_id = i.id ' +
     'LEFT JOIN image_tags it ON it.image_id = i.id LEFT JOIN tags t ON t.id = it.tag_id ' +
