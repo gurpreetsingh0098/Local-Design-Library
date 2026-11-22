@@ -1281,3 +1281,50 @@ a { color: inherit; text-underline-offset: 3px; }
   font-size: 13px;
   line-height: 1.55;
 }
+
+
+/* Smart Collections */
+.smart-collection-kicker { margin: 0 0 7px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.smart-collection-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.smart-collection-actions form { margin: 0; }
+.smart-collection-actions .source-button { min-height: 36px; }
+.smart-collection-actions .source-button .material-symbols-outlined { font-size: 17px; }
+.smart-collection-actions .source-button--remove { color: var(--warning); }
+.smart-collection-rules { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: -5px 0 20px; }
+.smart-collection-rules-label { display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.smart-collection-rules-label .material-symbols-outlined { font-size: 16px; }
+.smart-collection-rules .filter-token { max-width: 100%; }
+.smart-collection-unfiltered { color: var(--muted); font-size: 12px; }
+.smart-collection-toolbar { align-items: center; }
+.smart-collection-toolbar > p { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.smart-collection-form { display: grid; max-width: 940px; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.smart-collection-form-section { display: grid; gap: 18px; padding: 22px 24px; border-bottom: 1px solid var(--line); }
+.smart-collection-section-heading h2 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: -.015em; }
+.smart-collection-section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.smart-collection-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 18px; }
+.smart-collection-fields--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.smart-collection-field { display: grid; min-width: 0; gap: 6px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.smart-collection-field--wide { grid-column: 1 / -1; }
+.smart-collection-field small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.smart-collection-field input, .smart-collection-field select, .smart-collection-field textarea { width: 100%; min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; }
+.smart-collection-field textarea { min-height: 74px; resize: vertical; }
+.smart-collection-field input:focus, .smart-collection-field select:focus, .smart-collection-field textarea:focus { border-color: var(--focus); outline: 2px solid color-mix(in srgb, var(--focus) 22%, transparent); }
+.smart-collection-field input::placeholder { color: var(--muted); opacity: .8; }
+.smart-collection-form-error { margin: 18px 22px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line)); border-radius: 7px; color: var(--warning); font-size: 12px; line-height: 1.5; }
+.smart-collection-form-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; background: var(--surface-raised); }
+.smart-collection-form-actions a, .smart-collection-form-actions button { min-height: 37px; }
+.smart-collection-content .empty-state { margin-top: 48px; }
+@media (max-width: 760px) {
+  .smart-collection-detail-header { flex-wrap: wrap; }
+  .smart-collection-actions { width: 100%; }
+  .smart-collection-detail-header .result-count { margin-left: auto; }
+  .smart-collection-fields--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .smart-collection-form-section { padding: 18px 15px; }
+  .smart-collection-fields { grid-template-columns: minmax(0, 1fr); }
+  .smart-collection-field--wide { grid-column: auto; }
+  .smart-collection-fields--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .smart-collection-form-actions { padding-inline: 15px; }
+  .smart-collection-rules { align-items: flex-start; }
+}
