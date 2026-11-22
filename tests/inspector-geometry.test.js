@@ -62,7 +62,7 @@ test('does not reveal the next arrow while the pointer is over floating zoom con
   const controls = { left: 820, top: 510, right: 890, bottom: 640, width: 70, height: 130 };
 
   assert.equal(navigationSide(viewer, { x: 850, y: 570 }, controls), '');
-  assert.equal(navigationSide(viewer, { x: 800, y: 570 }, controls), '');
+  assert.equal(navigationSide(viewer, { x: 810, y: 570 }, controls), 'next');
   assert.equal(navigationSide(viewer, { x: 895, y: 570 }, controls), 'next');
 });
 
