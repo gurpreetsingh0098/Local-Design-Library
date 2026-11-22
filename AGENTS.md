@@ -4,7 +4,7 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 
 ## Keep
 
-- Original image folders are read-only. Never move, rename, delete, or write to original images.
+- Original image folders are read-only. Never move, rename, delete, or write to original images. Smart Collections store filter definitions only; they never copy or rewrite image files or manual project memberships.
 - Keep authored UI styling in CSS. Do not use HTML `style` attributes, React `style` props, `element.style`, or `style.setProperty()`.
 - Send activity, status, toast, and notification messages through the shared notification system. Extend it when a new notification type is needed. Keep form-submission errors beside their form and blocking confirmations in the shared dialog.
 - Preserve current routes, template data contracts, and HTMX behavior unless the requested feature requires a change.
