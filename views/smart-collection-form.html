@@ -20,11 +20,11 @@
         <div class="smart-collection-fields">
           <label class="smart-collection-field smart-collection-field--wide">
             <span>Name</span>
-            <input type="text" name="name" maxlength="80" required value="{{ collection.name if collection else (name or '') }}" placeholder="e.g. Minimal packaging references">
+            <input type="text" name="name" maxlength="80" required value="{{ form_name or '' }}" placeholder="e.g. Minimal packaging references">
           </label>
           <label class="smart-collection-field smart-collection-field--wide">
             <span>Description <small>Optional</small></span>
-            <textarea name="description" maxlength="500" rows="2" placeholder="What should this collection help you find?">{{ collection.description if collection else (description or '') }}</textarea>
+            <textarea name="description" maxlength="500" rows="2" placeholder="What should this collection help you find?">{{ form_description or '' }}</textarea>
           </label>
         </div>
       </section>
