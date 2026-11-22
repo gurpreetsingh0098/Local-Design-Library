@@ -83,7 +83,7 @@ test('builds parameterized SQL for all indexed metadata rules', () => {
   assert.ok(query.whereSql.includes('i.size_bytes >= ?'));
   assert.ok(query.whereSql.includes('i.size_bytes <= ?'));
   assert.ok(!query.whereSql.includes("Editorial' OR 1=1"));
-  assert.equal(query.orderBy, 'i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC');
+  assert.ok(query.orderBy.endsWith('i.size_bytes DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC'));
   assert.deepEqual(query.whereValues.slice(0, 2), [1, 2]);
   assert.ok(query.whereValues.includes("Editorial' OR 1=1"));
   assert.ok(query.whereValues.includes('1500000'));
