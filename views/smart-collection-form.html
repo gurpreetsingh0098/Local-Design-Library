@@ -67,7 +67,7 @@
               {% for source in options.sources %}
               <option value="{{ source.id }}"{% if filters.source_id == source.id %} selected{% endif %}>{{ source.path }}</option>
               {% endfor %}
-              {% if filters.source_id and not (filters.source_id in options.sources | map(attribute='id') | list) %}
+              {% if missing_source_id %}
               <option value="{{ filters.source_id }}" selected>Unavailable folder ({{ filters.source_id }})</option>
               {% endif %}
             </select>
@@ -79,7 +79,7 @@
               {% for project in options.projects %}
               <option value="{{ project.id }}"{% if filters.project_id == project.id %} selected{% endif %}>{{ project.name }}</option>
               {% endfor %}
-              {% if filters.project_id and not (filters.project_id in options.projects | map(attribute='id') | list) %}
+              {% if missing_project_id %}
               <option value="{{ filters.project_id }}" selected>Unavailable project ({{ filters.project_id }})</option>
               {% endif %}
             </select>
