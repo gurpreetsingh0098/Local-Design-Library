@@ -1,0 +1,46 @@
+<section class="image-bulk-toolbar" data-image-bulk-toolbar hidden aria-label="Bulk image actions">
+  <div class="image-bulk-selection">
+    <span class="image-bulk-count"><strong data-image-selected-count>0</strong> selected</span>
+    <button class="image-bulk-link" type="button" data-select-visible>Select loaded</button>
+    <button class="image-bulk-link" type="button" data-clear-image-selection>Clear</button>
+  </div>
+  <div class="image-bulk-actions">
+    <label class="image-bulk-control">
+      <span>Rating</span>
+      <select data-bulk-rating aria-label="Set rating">
+        <option value="">No change</option>
+        <option value="0">Unrated</option>
+        {% for rating in range(1, 6) %}<option value="{{ rating }}">{{ rating }} stars</option>{% endfor %}
+      </select>
+    </label>
+    <label class="image-bulk-control">
+      <span>Colour</span>
+      <select data-bulk-label aria-label="Set colour label">
+        <option value="">No change</option>
+        <option value="none">No label</option>
+        <option value="red">Red</option>
+        <option value="orange">Orange</option>
+        <option value="yellow">Yellow</option>
+        <option value="green">Green</option>
+        <option value="blue">Blue</option>
+        <option value="purple">Purple</option>
+      </select>
+    </label>
+    <label class="image-bulk-control image-bulk-control--tag">
+      <span>Tag</span>
+      <input type="text" maxlength="40" data-bulk-tag placeholder="Tag name" aria-label="Tag name">
+    </label>
+    <label class="image-bulk-control">
+      <span>Tag action</span>
+      <select data-bulk-tag-action aria-label="Tag action">
+        <option value="">No change</option>
+        <option value="add">Add tag</option>
+        <option value="remove">Remove tag</option>
+      </select>
+    </label>
+    <button class="source-button source-button--primary image-bulk-apply" type="button" data-apply-image-bulk disabled>
+      <span class="material-symbols-outlined" aria-hidden="true">check</span><span>Apply</span>
+    </button>
+  </div>
+  <p class="image-bulk-feedback" data-image-bulk-feedback role="status" aria-live="polite"></p>
+</section>
