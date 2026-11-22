@@ -74,6 +74,8 @@ The app reads the source images in place. It does not rename, move, delete, or w
 
 The local app scans visible folders in bounded batches when it starts and when a folder is added, edited, or shown. It ignores symbolic links and keeps existing index rows if a scan encounters unreadable files. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
 
+Selecting two to four images in the gallery opens a side-by-side comparison. Folio uses its generated previews and shows indexed dimensions, format, file size, rating, colour label, Favorites state, tags, and relative paths. Each original can be opened separately in a new tab; comparison never writes to the source image.
+
 ## Deploy to Hostinger shared hosting
 
 Hostinger Unlimited currently supports Node.js web apps and Express. Choose Node.js 24 in the app settings, create a MySQL database in hPanel, deploy the project, then set these environment variables in the app settings:
