@@ -1676,7 +1676,7 @@
 
   async function refreshInspectorNavigation() {
     const viewerUrl = new URL(window.location.href);
-    if (!/^\\/images\\/\\d+\\/?$/.test(viewerUrl.pathname)) return false;
+    if (!/^\/images\/\d+\/?$/.test(viewerUrl.pathname)) return false;
     const inspectorContent = document.getElementById("inspector-content");
     const previewShell = inspectorContent?.querySelector(".inspector-preview-shell");
     if (!previewShell) return false;
