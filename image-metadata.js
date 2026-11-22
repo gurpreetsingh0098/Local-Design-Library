@@ -116,32 +116,36 @@ async function applyBulkMetadata(pool, changes) {
     if (changes.rating !== null || changes.colorLabel !== null) {
       const rating = changes.rating === null ? 0 : changes.rating;
       const label = changes.colorLabel === null ? 'none' : changes.colorLabel;
-      const setRating = changes.rating !== null;
-      const setLabel = changes.colorLabel !== null;
-      for (const imageId of changes.imageIds) {
-        await connection.execute(
-          'INSERT INTO image_metadata (image_id, rating, color_label) VALUES (?, ?, ?) ' +
-          'ON DUPLICATE KEY UPDATE rating = IF(?, VALUES(rating), rating), ' +
-          'color_label = IF(?, VALUES(color_label), color_label)',
-          [imageId, rating, label, setRating, setLabel],
-        );
-      }
+      const updates = [];
+      if (changes.rating !== null) updates.push('rating = VALUES(rating)');
+      if (changes.colorLabel !== null) updates.push('color_label = VALUES(color_label)');
+      await connection.query(
+        'INSERT INTO image_metadata (image_id, rating, color_label) VALUES ? ' +
+        'ON DUPLICATE KEY UPDATE ' + updates.join(', '),
+        [changes.imageIds.map((imageId) => [imageId, rating, label])],
+      );
     }
 
-    if (changes.tagAction) {
+    if (changes.tagAction === 'add') {
       await connection.execute('INSERT IGNORE INTO tags (name) VALUES (?)', [changes.tag]);
       const [tagRows] = await connection.execute('SELECT id FROM tags WHERE name = ?', [changes.tag]);
       if (!tagRows.length) throw new Error('The tag could not be created.');
       const tagId = Number(tagRows[0].id);
-      if (changes.tagAction === 'add') {
-        await connection.query(
-          'INSERT IGNORE INTO image_tags (image_id, tag_id) VALUES ?',
-          [changes.imageIds.map((imageId) => [imageId, tagId])],
-        );
-      } else {
+      await connection.query(
+        'INSERT IGNORE INTO image_tags (image_id, tag_id) VALUES ?',
+        [changes.imageIds.map((imageId) => [imageId, tagId])],
+      );
+    } else if (changes.tagAction === 'remove') {
+      const [tagRows] = await connection.execute('SELECT id FROM tags WHERE name = ?', [changes.tag]);
+      if (tagRows.length) {
+        const tagId = Number(tagRows[0].id);
         await connection.execute(
           'DELETE FROM image_tags WHERE tag_id = ? AND image_id IN (' + marks + ')',
           [tagId, ...changes.imageIds],
+        );
+        await connection.execute(
+          'DELETE FROM tags WHERE id = ? AND NOT EXISTS (SELECT 1 FROM image_tags WHERE tag_id = ?)',
+          [tagId, tagId],
         );
       }
     }
