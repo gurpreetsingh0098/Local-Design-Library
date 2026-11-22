@@ -15,10 +15,15 @@
   <div class="inspector-content">
     <section class="inspector-preview-shell" aria-label="Image preview">
       <div class="inspector-zoom-controls" role="group" aria-label="Image zoom controls">
-        <button class="inspector-zoom-button" type="button" data-inspector-zoom="in" aria-label="Zoom in" title="Zoom in" disabled><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
-        <button class="inspector-zoom-button" type="button" data-inspector-zoom="out" aria-label="Zoom out" title="Zoom out" disabled><span class="material-symbols-outlined" aria-hidden="true">remove</span></button>
-        <button class="inspector-zoom-fit" type="button" data-inspector-zoom="reset" aria-label="Fit image to viewer" title="Fit image to viewer" disabled><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span></button>
-        <output class="inspector-zoom-level" data-inspector-zoom-level aria-label="Current zoom" aria-live="polite">Fit</output>
+        <div class="inspector-zoom-group inspector-zoom-group--step" role="group" aria-label="Change magnification">
+          <button class="inspector-zoom-button" type="button" data-inspector-zoom="in" aria-label="Zoom in" title="Zoom in" disabled><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
+          <button class="inspector-zoom-button" type="button" data-inspector-zoom="out" aria-label="Zoom out" title="Zoom out" disabled><span class="material-symbols-outlined" aria-hidden="true">remove</span></button>
+        </div>
+        <span class="inspector-zoom-divider" role="separator" aria-orientation="horizontal"></span>
+        <div class="inspector-zoom-group inspector-zoom-group--view" role="group" aria-label="Fit and zoom level">
+          <button class="inspector-zoom-fit" type="button" data-inspector-zoom="reset" aria-label="Fit image to viewer" title="Fit image to viewer" disabled><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span></button>
+          <output class="inspector-zoom-level" data-inspector-zoom-level aria-label="Current zoom" aria-live="polite">Fit</output>
+        </div>
       </div>
       <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Scroll to zoom at the pointer; drag to pan when zoomed." tabindex="0">
         {% if image.preview_status == 'unsupported' or image.preview_status == 'failed' %}
