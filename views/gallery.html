@@ -6,7 +6,7 @@
     </header>
 
     <div class="gallery-toolbar">
-      <form class="gallery-sort-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true">
+      <form class="gallery-sort-form" action="{{ '/favorites' if page.favorite_view else '/gallery' }}" method="get" hx-get="{{ '/favorites' if page.favorite_view else '/gallery' }}" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true">
         <input type="hidden" name="q" value="{{ page.q }}">
         <input type="hidden" name="category" value="{{ page.category }}">
         <label for="gallery-sort"><span class="material-symbols-outlined" aria-hidden="true">sort</span><span class="sort-label-text">Sort by</span></label>
@@ -67,7 +67,13 @@
       {% endif %}
     </div>
     {% else %}
-      {% if page.index_error %}
+      {% if page.favorite_view %}
+      <div class="empty-state" data-slot="card">
+        <span class="empty-mark" aria-hidden="true"><span class="material-symbols-outlined">favorite_border</span></span>
+        <h2>No favorites yet</h2><p>Tap the heart on any image to save it here. Favorites are a quick way to keep references close without adding them to a project.</p>
+        <a class="empty-action" data-slot="button" data-variant="default" href="/"><span class="material-symbols-outlined" aria-hidden="true">image</span><span>Browse the library</span></a>
+      </div>
+      {% elif page.index_error %}
       <div class="empty-state" data-slot="card" role="alert">
         <span class="empty-mark empty-mark--warning" aria-hidden="true"><span class="material-symbols-outlined">warning</span></span>
         <h2>We couldn’t finish the scan</h2><p>Check that the connected folder is available, then close and restart Local Design Library.</p>

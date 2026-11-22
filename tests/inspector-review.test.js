@@ -30,15 +30,33 @@ test('inspector review controls include an explicit way to clear rating and colo
   assert.match(inspectorTemplate, /<option value="none"/);
 });
 
-test('inspector Smart Collection refresh keeps the image viewer URL and history context', () => {
-  const start = appClient.indexOf('async function refreshInspectorSmartCollection()');
+test('inspector context refresh handles Smart Collections and Favorites without changing viewer history', () => {
+  const start = appClient.indexOf('async function refreshInspectorContextGallery()');
   const end = appClient.indexOf('async function saveInspectorMetadata', start);
-  assert.ok(start >= 0 && end > start, 'Smart Collection refresh helper should exist');
+  assert.ok(start >= 0 && end > start, 'Inspector context refresh helper should exist');
   const helper = appClient.slice(start, end);
 
   assert.match(helper, /searchParams\.get\("smart_collection_id"\)/);
-  assert.match(helper, /fetch\("\/smart-collections\/" \+ collectionId/);
+  assert.match(helper, /searchParams\.get\("favorites_only"\)/);
+  assert.match(helper, /fetch\(galleryUrl/);
   assert.match(helper, /currentContent\.replaceWith\(incomingContent\)/);
   assert.match(helper, /htmx:afterSwap/);
   assert.doesNotMatch(helper, /htmx\.ajax/);
+});
+
+test('favorite changes refresh previous and next image links in the inspector', () => {
+  const start = appClient.indexOf('async function refreshInspectorNavigation()');
+  const end = appClient.indexOf('async function refreshInspectorContextGallery', start);
+  assert.ok(start >= 0 && end > start, 'Inspector navigation refresh helper should exist');
+  const helper = appClient.slice(start, end);
+  assert.match(helper, /data-inspector-nav/);
+  assert.match(helper, /cloneNode\(true\)/);
+  assert.match(helper, /viewerUrl\.pathname \+ viewerUrl\.search/);
+});
+
+
+test('image inspector exposes the single-image favorite control', () => {
+  assert.match(inspectorTemplate, /data-inspector-favorite/);
+  assert.match(inspectorTemplate, /Saved to favorites/);
+  assert.match(inspectorTemplate, /Add to favorites/);
 });
