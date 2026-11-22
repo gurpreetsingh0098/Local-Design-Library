@@ -29,6 +29,8 @@ FIRST VIEWPORT: The sidebar holds Folio, Favorites, category filter and categori
 
 PROJECTS: Show projects in the sidebar, with add, collapse, pin, color, archive, edit, and remove actions. Full project rows highlight on hover/focus and reveal pin and More options controls; keep them visible on touch and hidden in the collapsed desktop sidebar. Project detail keeps More options next to its title, uses the shared density control below the heading, and presents image cards with drag-anywhere left/right reordering plus category-based suggestions. Color submenu popovers stay attached to their trigger and adapt to viewport edges. Use the same circular hue-wheel swatch for Custom in Edit Details and Change color. Successful Edit Details saves update the project title and sidebar colors immediately.
 
+COMPARE: The gallery selection toolbar can compare two to four selected images in a focused dialog. Each comparison card uses a matching contain-fitted preview and shows resolution, format, file size, rating, colour label, Favorites state, tags, and relative path. Original images open separately; source files remain read-only.
+
 NOTIFICATIONS: Separate top-right toasts show a countdown; the header bell opens the full history. Progress stays visible with a spinner and elapsed time, and its completion or failure updates the same process entry. Do not add a separate notification surface.
 
 FORM: User-pinned shadcn/ui New York neutral default, with shadcn/ui documentation, GitHub Primer, and Linear as quality references. This explicit direction overrides earlier editorial concepts. Build path: code-first; saved as the project default in `.impeccable/config.json`.
