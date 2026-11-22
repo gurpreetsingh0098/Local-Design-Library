@@ -96,3 +96,15 @@ test('gallery bulk toolbar enables comparison only through an explicit action', 
   assert.match(template, /File size/);
   assert.match(template, /Open original/);
 });
+
+test('comparison endpoint is ordered before the dynamic inspector route and is non-cacheable', () => {
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const routeStart = server.indexOf("app.get('/images/compare'");
+  const routeEnd = server.indexOf("app.get('/images/:imageId'", routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart, 'Specific comparison route should precede the image ID route');
+  const route = server.slice(routeStart, routeEnd);
+  assert.match(route, /parseComparisonImageIds/);
+  assert.match(route, /loadComparisonRows/);
+  assert.match(route, /attachImageMetadata/);
+  assert.match(route, /Cache-Control', 'private, no-store/);
+});
