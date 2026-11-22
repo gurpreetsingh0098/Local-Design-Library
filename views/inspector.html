@@ -59,7 +59,7 @@
       <section class="inspector-review-metadata" aria-label="Review metadata">
         <h3 class="inspector-section-title"><span class="material-symbols-outlined" aria-hidden="true">grade</span>Review metadata</h3>
         <div class="image-review-meta">
-          <span class="image-rating" data-image-rating role="img" aria-label="{{ image.rating }} out of 5 stars" title="{{ image.rating }} out of 5 stars"><span class="image-rating-filled" data-image-rating-filled>{{ "★" * image.rating }}</span><span class="image-rating-empty" data-image-rating-empty>{{ "☆" * (5 - image.rating) }}</span></span>
+          <span class="image-rating" data-image-rating role="img" aria-label="{{ image.rating }} out of 5 stars" title="{{ image.rating }} out of 5 stars"><span class="image-rating-filled" data-image-rating-filled>{% for star in range(1, 6) %}{% if star <= image.rating %}★{% endif %}{% endfor %}</span><span class="image-rating-empty" data-image-rating-empty>{% for star in range(1, 6) %}{% if star > image.rating %}☆{% endif %}{% endfor %}</span></span>
           <span class="image-label-dot image-label-dot--{{ image.color_label }}" data-image-label-indicator{% if image.color_label == "none" %} hidden{% endif %} aria-label="{{ image.color_label }} colour label" title="{{ image.color_label }} label"></span>
         </div>
         <div class="image-tag-list inspector-image-tags" data-image-tag-list{% if not image.tags.length %} hidden{% endif %}>
