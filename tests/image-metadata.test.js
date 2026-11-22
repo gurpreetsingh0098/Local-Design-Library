@@ -125,7 +125,7 @@ test('applies bulk changes in a transaction and returns refreshed metadata', asy
   });
 
   assert.deepEqual(events.filter((event) => typeof event === 'string'), ['begin', 'commit', 'release']);
-  assert.equal(events.filter((event) => typeof event === 'object' && event.sql.startsWith('INSERT INTO image_metadata')).length, 2);
+  assert.equal(events.filter((event) => typeof event === 'object' && event.sql.startsWith('INSERT INTO image_metadata')).length, 1);
   assert.ok(events.some((event) => typeof event === 'object' && event.sql.startsWith('INSERT IGNORE INTO image_tags')));
   assert.equal(result.images[0].rating, 3);
   assert.equal(result.images[0].tags[0].name, 'Moodboard');
