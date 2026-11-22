@@ -1674,6 +1674,30 @@
     }
   }
 
+  async function refreshInspectorNavigation() {
+    const viewerUrl = new URL(window.location.href);
+    if (!/^\\/images\\/\\d+\\/?$/.test(viewerUrl.pathname)) return false;
+    const inspectorContent = document.getElementById("inspector-content");
+    const previewShell = inspectorContent?.querySelector(".inspector-preview-shell");
+    if (!previewShell) return false;
+
+    const response = await fetch(viewerUrl.pathname + viewerUrl.search, {
+      headers: { "HX-Request": "true", "Accept": "text/html" },
+      credentials: "same-origin",
+    });
+    if (!response.ok) throw new Error("Image navigation could not be refreshed.");
+    const responseTemplate = document.createElement("template");
+    responseTemplate.innerHTML = await response.text();
+    const incomingPanel = responseTemplate.content.querySelector(".inspector-panel");
+    if (!incomingPanel) throw new Error("Updated image navigation could not be loaded.");
+
+    previewShell.querySelectorAll("[data-inspector-nav]").forEach((link) => link.remove());
+    incomingPanel.querySelectorAll("[data-inspector-nav]").forEach((link) => {
+      previewShell.append(link.cloneNode(true));
+    });
+    return true;
+  }
+
   async function refreshInspectorContextGallery() {
     const viewerUrl = new URL(window.location.href);
     if (!/^\/images\/\d+\/?$/.test(viewerUrl.pathname)) return false;
@@ -1690,11 +1714,11 @@
       headers: { "HX-Request": "true", "Accept": "text/html" },
       credentials: "same-origin",
     });
-    if (!response.ok) throw new Error("The Smart Collection could not be refreshed.");
+    if (!response.ok) throw new Error("The current view could not be refreshed.");
     const responseTemplate = document.createElement("template");
     responseTemplate.innerHTML = await response.text();
     const incomingContent = responseTemplate.content.querySelector("#content-region");
-    if (!incomingContent) throw new Error("The updated Smart Collection gallery could not be loaded.");
+    if (!incomingContent) throw new Error("The updated gallery could not be loaded.");
 
     const scrollX = window.scrollX;
     const scrollY = window.scrollY;
@@ -1758,13 +1782,20 @@
       }
       if (feedback) feedback.textContent = "Saved";
       notifyNotification("image-review:" + crypto.randomUUID(), "success", changes.favorite === undefined ? "Image review metadata updated." : "Favorite status updated.");
-      announceNotification("Image review metadata saved.");
+      announceNotification(changes.favorite === undefined ? "Image review metadata saved." : "Favorite status updated.");
 
+      if (changes.favorite !== undefined) {
+        try {
+          await refreshInspectorNavigation();
+        } catch (_) {
+          if (feedback) feedback.textContent = "Saved, but previous and next image links could not be refreshed.";
+        }
+      }
       try {
         await refreshInspectorContextGallery();
       } catch (_) {
         if (feedback) {
-          feedback.textContent = "Saved, but this Smart Collection could not be refreshed. Refresh the page to update its matching images.";
+          feedback.textContent = "Saved, but this view could not be refreshed. Refresh the page to update its matching images.";
           feedback.classList.add("is-error");
         }
       }
