@@ -43,3 +43,8 @@ GALLERY FILTERS: Keep a compact Filters disclosure beside sorting and density co
 ## Grayscale preview
 
 Place a compact grayscale toggle in the sticky top bar beside the light/dark appearance control. The toggle persists its on/off preference in browser storage and exposes its state with `aria-pressed`. Holding **G** temporarily enables grayscale; releasing the key restores the persistent toggle state. Ignore the shortcut while the user is typing in editable controls or using a modified/repeated key event. Keep the feature independent of the colour theme and avoid additional dependencies.
+
+
+## Image inspector control refinement
+
+Keep the existing centered inspector, preview/details split, project actions, navigation, zoom, Fit, and panning behavior. Refine the zoom controls into a compact horizontal toolbar floating at the bottom center of the preview. Keep zoom in/out together, separate Fit and the zoom percentage with a vertical divider, use smaller balanced icons and consistent hover/pressed/focus/disabled states, and keep touch targets at least 44px. Use compact circular previous/next controls and a close button aligned to the same icon scale. Respect reduced-motion preferences. Include the indexed filesystem modification date in File information, formatted in the browser's local timezone.
