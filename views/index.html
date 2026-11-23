@@ -14,9 +14,9 @@
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
   <script src="/static/js/inspector-geometry.js?v=20261122" defer></script>
-  <script src="/static/js/gallery-controls.js?v=20261124-8" defer></script>
+  <script src="/static/js/gallery-controls.js?v=20261124-9" defer></script>
   <script src="/static/js/grayscale-preview.js?v=20261124-1" defer></script>
-  <script src="/static/js/app.js?v=20261124-9" defer></script>
+  <script src="/static/js/app.js?v=20261124-10" defer></script>
   <script type="module" src="/static/ui/app.js"></script>
 </head>
 <body>
@@ -81,7 +81,7 @@
         <button data-slot="button" data-variant="ghost" class="icon-button sidebar-toggle" type="button" data-sidebar-toggle aria-label="Toggle navigation" title="Toggle navigation">
           <span class="material-symbols-outlined" aria-hidden="true">menu</span>
         </button>
-        <form class="search-form" action="/" method="get" hx-get="/gallery" hx-trigger="input changed delay:220ms from:#global-search, search from:#global-search" hx-sync="this:replace" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" role="search">
+        <form class="search-form" action="/" method="get" hx-get="/gallery" hx-trigger="input changed delay:220ms from:#global-search, search from:#global-search" hx-sync="this:replace" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" role="search">
           <label class="visually-hidden" for="global-search">Search all images</label>
           <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
           <input id="global-search" type="search" name="q" value="{{ page.q }}" placeholder="Find an image or filename" autocomplete="off" aria-keyshortcuts="/ Control+k Meta+k" title="Press / or Ctrl+K to focus search">
