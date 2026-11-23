@@ -448,9 +448,9 @@ a { color: inherit; text-underline-offset: 3px; }
   .app-shell[data-sidebar-collapsed="true"] .sidebar-archived-label,
   .app-shell[data-sidebar-collapsed="true"] .sidebar-archived-count { display: revert; }
   .app-shell[data-sidebar-collapsed="true"] .source-manage-label { display: revert; }
-  .app-shell[data-sidebar-collapsed="true"] .sidebar-bottom { justify-content: space-between; gap: 6px; padding-inline: 8px; }
-  .app-shell[data-sidebar-collapsed="true"] .source-status { flex: 1 1 0; }
-  .app-shell[data-sidebar-collapsed="true"] .source-manage { padding-inline: 6px; }
+  .app-shell[data-sidebar-collapsed="true"] .sidebar-bottom { justify-content: flex-start; gap: 4px; padding-inline: 4px; }
+  .app-shell[data-sidebar-collapsed="true"] .source-status { flex: 0 0 auto; }
+  .app-shell[data-sidebar-collapsed="true"] .source-manage { padding-inline: 8px; }
   .app-shell[data-sidebar-collapsed="true"] .sidebar-projects-title-group { justify-content: flex-start; }
   .app-shell[data-sidebar-collapsed="true"] .sidebar-label-text { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
   .app-shell[data-sidebar-collapsed="true"] .brand-row,
