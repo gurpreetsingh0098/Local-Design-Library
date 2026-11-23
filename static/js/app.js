@@ -529,8 +529,21 @@
   }
 
 
+  function currentGalleryFilterParams() {
+    const form = document.querySelector("#content-region [data-gallery-state-form]");
+    const params = new URLSearchParams();
+    if (!form) return params;
+
+    new FormData(form).forEach((value, name) => {
+      const text = String(value);
+      if (galleryFilterParameterNames.includes(name) && text !== "") params.append(name, text);
+    });
+    return params;
+  }
+
   function updateCategoryLinks() {
     const current = new URL(location.href);
+    const filterParams = currentGalleryFilterParams();
     const activeCategory = current.searchParams.get("category") || categoryInput?.value || "";
     const query = searchInput ? searchInput.value.trim() : current.searchParams.get("q") || "";
     const requestedSort = current.searchParams.get("sort") || sortInput?.value || "name";
@@ -554,10 +567,7 @@
         partial.searchParams.set("sort", sort);
       }
       for (const name of galleryFilterParameterNames) {
-        current.searchParams.getAll(name).forEach((value) => {
-          full.searchParams.append(name, value);
-          partial.searchParams.append(name, value);
-        });
+        filterParams.getAll(name).forEach((value) => partial.searchParams.append(name, value));
       }
       link.href = full.pathname + full.search;
       link.setAttribute("hx-get", partial.pathname + partial.search);
@@ -571,20 +581,20 @@
 
   function syncFiltersFromLocation({ preserveSearchInput = false } = {}) {
     const current = new URL(location.href);
-    // Live-search responses only replace the gallery. While the search box is
-    // focused, keep its newer draft instead of rewinding it to a URL that may
-    // belong to an earlier in-flight request.
     const keepSearchDraft = preserveSearchInput && searchInput && document.activeElement === searchInput;
     if (searchInput && !keepSearchDraft) searchInput.value = current.searchParams.get("q") || "";
     if (categoryInput) categoryInput.value = current.searchParams.get("category") || "";
     const requestedSort = current.searchParams.get("sort") || "name";
     const sort = ["name", "name_desc", "changed", "size"].includes(requestedSort) ? requestedSort : "name";
     if (sortInput) sortInput.value = sort;
+
+    // Copy applied filter values from the current gallery into global search.
+    const filterParams = currentGalleryFilterParams();
     const searchForm = searchInput?.form;
     if (searchForm) {
       searchForm.querySelectorAll("[data-gallery-filter-state]").forEach((input) => input.remove());
       for (const name of galleryFilterParameterNames) {
-        current.searchParams.getAll(name).forEach((value) => {
+        filterParams.getAll(name).forEach((value) => {
           const input = document.createElement("input");
           input.type = "hidden";
           input.name = name;
@@ -597,6 +607,17 @@
     const sortSelect = document.querySelector("[data-gallery-sort]");
     if (sortSelect) sortSelect.value = sort;
     updateCategoryLinks();
+  }
+
+  function pushCleanGalleryUrl() {
+    const cleanUrl = document.getElementById("content-region")?.dataset.cleanUrl;
+    if (!cleanUrl) return;
+    const target = new URL(cleanUrl, location.origin);
+    const currentPath = location.pathname + location.search;
+    const targetPath = target.pathname + target.search;
+    if (currentPath === targetPath) return;
+    if (typeof window.htmx?.pushUrl === "function") window.htmx.pushUrl(targetPath);
+    else history.pushState(history.state, "", targetPath);
   }
 
   function syncSettingsNavigation() {
@@ -1742,6 +1763,7 @@
       window.setTimeout(() => {
         syncSettingsNavigation();
         if (target.id === "content-region") {
+          pushCleanGalleryUrl();
           syncFiltersFromLocation({ preserveSearchInput: true });
           shell.dataset.sidebarOpen = "false";
           updateSidebarLabel();
