@@ -1134,7 +1134,9 @@
     const search = picker?.querySelector("[data-inspector-project-search]");
     if (!picker || !trigger) return;
 
-    picker.hidden = !open;
+    const isOpen = picker.matches(":popover-open");
+    if (open && !isOpen) picker.showPopover();
+    else if (!open && isOpen) picker.hidePopover();
     trigger.setAttribute("aria-expanded", String(open));
     if (!open) return;
 
@@ -1142,7 +1144,7 @@
     filterInspectorProjectPicker();
     if (options.focusSearch && search) {
       window.requestAnimationFrame(() => {
-        if (!picker.hidden) search.focus();
+        if (picker.matches(":popover-open")) search.focus();
       });
     }
   }
@@ -1215,7 +1217,7 @@
   document.addEventListener("click", (event) => {
     const picker = document.querySelector("[data-inspector-project-picker]");
     const target = event.target instanceof Element ? event.target : null;
-    if (!picker || picker.hidden || !target) return;
+    if (!picker || !picker.matches(":popover-open") || !target) return;
     if (picker.contains(target) || target.closest("[data-inspector-project-picker-toggle]")) return;
     setInspectorProjectPickerOpen(false);
   }, true);
@@ -1231,7 +1233,7 @@
     if (event.key !== "Escape") return;
     const picker = document.querySelector("[data-inspector-project-picker]");
     const target = event.target instanceof Element ? event.target : null;
-    if (!picker || picker.hidden || !target || !picker.contains(target)) return;
+    if (!picker || !picker.matches(":popover-open") || !target || !picker.contains(target)) return;
     event.preventDefault();
     event.stopPropagation();
     setInspectorProjectPickerOpen(false);
@@ -1442,13 +1444,31 @@
   }, true);
 
   document.addEventListener("click", (event) => {
+    const picker = document.querySelector("[data-inspector-project-picker]");
+    const target = event.target instanceof Element ? event.target : null;
+    if (!picker?.matches(":popover-open") || picker.contains(target) ||
+        target?.closest("[data-inspector-project-picker-toggle]")) return;
+    setInspectorProjectPickerOpen(false);
+  }, true);
+
+  document.addEventListener("toggle", (event) => {
+    const picker = event.target;
+    if (!(picker instanceof HTMLElement) || !picker.matches("[data-inspector-project-picker]")) return;
+    document.querySelector("[data-inspector-project-picker-toggle]")?.setAttribute(
+      "aria-expanded",
+      String(picker.matches(":popover-open")),
+    );
+  }, true);
+
+  document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const pickerToggle = target?.closest("[data-inspector-project-picker-toggle]");
     if (pickerToggle) {
       const picker = document.querySelector("[data-inspector-project-picker]");
-      setInspectorProjectPickerOpen(Boolean(picker?.hidden), {
-        focusSearch: Boolean(picker?.hidden),
-        resetSearch: Boolean(picker?.hidden),
+      const isOpen = Boolean(picker?.matches(":popover-open"));
+      setInspectorProjectPickerOpen(!isOpen, {
+        focusSearch: !isOpen,
+        resetSearch: !isOpen,
       });
       return;
     }
