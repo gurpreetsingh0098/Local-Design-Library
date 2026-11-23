@@ -69,9 +69,11 @@ export function DensityControl() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.galleryDensity = density;
     const grid = document.querySelector("#gallery-grid, [data-project-image-grid]");
     if (grid) grid.dataset.density = density;
+    try {
+      localStorage.setItem(STORAGE_KEY, density);
+    } catch {}
   }, [density]);
 
   return (
@@ -82,11 +84,7 @@ export function DensityControl() {
           aria-pressed={density === value}
           className="density-button"
           key={value}
-          onClick={() => {
-            document.documentElement.dataset.galleryDensity = value;
-            try { localStorage.setItem(STORAGE_KEY, value); } catch {}
-            setDensity(value);
-          }}
+          onClick={() => setDensity(value)}
           size="sm"
           title={description}
           variant="ghost"
