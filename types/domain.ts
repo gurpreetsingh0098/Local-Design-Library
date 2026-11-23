@@ -4,7 +4,7 @@ export type GalleryColorMatch = "any" | "all";
 export type SortOrder = "name" | "name_desc" | "changed" | "size";
 
 export interface Oklab {
-  L: number;
+  l: number;
   a: number;
   b: number;
 }

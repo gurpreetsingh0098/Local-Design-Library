@@ -2,6 +2,9 @@
 
 const { hexToOklab, normalizeHexColor } = require('./color-space.ts');
 
+type GalleryFilters = import('./types/domain.ts').GalleryFilters;
+type SqlWhere = import('./types/domain.ts').SqlWhere;
+
 const ORIENTATIONS = new Set(['landscape', 'portrait', 'square', 'panorama']);
 const FILE_TYPES = Object.freeze({
   raster: ['JPG', 'JPEG', 'JPE', 'JFIF', 'PNG', 'WEBP', 'GIF', 'AVIF', 'TIF', 'TIFF', 'BMP', 'DIB', 'RLE'],
@@ -29,7 +32,7 @@ function valuesFor(query: Record<string, unknown>, key: string): string[] {
     .map(String);
 }
 function firstValue(query: Record<string, unknown>, key: string): string { return valuesFor(query, key)[0] || ''; }
-function unique(values: string[]): string[] { return [...new Set(values)]; }
+function unique<T>(values: T[]): T[] { return [...new Set(values)]; }
 
 function parseInteger(value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): number | null {
   if (!/^\d+$/.test(String(value))) return null;
@@ -48,24 +51,24 @@ function parseDate(value: unknown): string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? String(value) : '';
 }
 
-function normalizeGalleryFilters(query: Record<string, unknown> = {}, availableSourceIds: unknown[] = []) {
-  if (query?.__normalizedGalleryFilters === true) return query;
-  const errors = [];
+function normalizeGalleryFilters(query: Record<string, unknown> = {}, availableSourceIds: unknown[] = []): GalleryFilters {
+  if (query?.__normalizedGalleryFilters === true) return query as unknown as GalleryFilters;
+  const errors: string[] = [];
   const orientationValue = firstValue(query, 'orientation');
   const ratioValue = firstValue(query, 'ratio_preset');
-  const orientation = ORIENTATIONS.has(orientationValue) ? orientationValue : '';
+  const orientation = ORIENTATIONS.has(orientationValue) ? orientationValue as GalleryFilters['orientation'] : '';
   const ratioPreset = Object.hasOwn(RATIO_PRESETS, ratioValue) ? ratioValue : '';
   if (orientationValue && !orientation) errors.push('The orientation filter was invalid and has been cleared.');
   if (ratioValue && !ratioPreset) errors.push('The aspect-ratio preset was invalid and has been cleared.');
 
-  const readInteger = (key, label) => {
+  const readInteger = (key: string, label: string): number | null => {
     const raw = firstValue(query, key);
     if (!raw) return null;
     const value = parseInteger(raw, 1, 1000000);
     if (value === null) errors.push(label + ' must be a whole number between 1 and 1,000,000.');
     return value;
   };
-  const readDecimal = (key, label, min = 0) => {
+  const readDecimal = (key: string, label: string, min = 0): string => {
     const raw = firstValue(query, key);
     if (!raw) return '';
     const value = parseDecimal(raw, min);
@@ -104,7 +107,7 @@ function normalizeGalleryFilters(query: Record<string, unknown> = {}, availableS
   const rawSources = valuesFor(query, 'source_id');
   const available = new Set(availableSourceIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0));
   const sourceIds = unique(rawSources.map((value) => parseInteger(value, 1, 2147483647))
-    .filter((id) => id !== null && available.has(id)));
+    .filter((id): id is number => id !== null && available.has(id)));
   if (rawSources.length && !sourceIds.length) errors.push('The selected source folders are no longer available; the source filter has been cleared.');
 
   const fromRaw = firstValue(query, 'modified_from');
@@ -130,7 +133,7 @@ function normalizeGalleryFilters(query: Record<string, unknown> = {}, availableS
     colors.length = MAX_FILTER_COLORS;
   }
   const colorMatchRaw = firstValue(query, 'color_match');
-  const colorMatch = ['any', 'all'].includes(colorMatchRaw) ? colorMatchRaw : 'any';
+  const colorMatch = (['any', 'all'].includes(colorMatchRaw) ? colorMatchRaw : 'any') as GalleryFilters['colorMatch'];
   if (colors.length && colorMatchRaw && !['any', 'all'].includes(colorMatchRaw)) {
     errors.push('The colour matching mode was invalid and has been reset to Any.');
   }
@@ -162,17 +165,17 @@ function dateToNanoseconds(value: string, nextDay = false): string {
   return (BigInt(Date.UTC(year, month - 1, day + (nextDay ? 1 : 0))) * 1000000n).toString();
 }
 
-function buildGalleryFilterWhere(filters: any): { conditions: string[]; values: any[] } {
-  const conditions = [];
-  const values = [];
+function buildGalleryFilterWhere(filters: GalleryFilters): SqlWhere {
+  const conditions: string[] = [];
+  const values: SqlWhere['values'] = [];
   if (filters.orientation === 'portrait') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height < 0.95');
   if (filters.orientation === 'square') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height BETWEEN 0.95 AND 1.05');
   if (filters.orientation === 'landscape') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height > 1.05 AND i.width / i.height < 2');
   if (filters.orientation === 'panorama') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height >= 2');
 
   const preset = filters.ratioPreset ? RATIO_PRESETS[filters.ratioPreset] : null;
-  const lows = [preset ? preset * 0.98 : null, filters.ratioMin ? Number(filters.ratioMin) : null].filter((value) => value !== null);
-  const highs = [preset ? preset * 1.02 : null, filters.ratioMax ? Number(filters.ratioMax) : null].filter((value) => value !== null);
+  const lows = [preset ? preset * 0.98 : null, filters.ratioMin ? Number(filters.ratioMin) : null].filter((value): value is number => value !== null);
+  const highs = [preset ? preset * 1.02 : null, filters.ratioMax ? Number(filters.ratioMax) : null].filter((value): value is number => value !== null);
   if (lows.length || highs.length) {
     conditions.push('i.width > 0 AND i.height > 0');
     if (lows.length) { conditions.push('(i.width / i.height) >= ?'); values.push(Math.max(...lows)); }
@@ -182,7 +185,7 @@ function buildGalleryFilterWhere(filters: any): { conditions: string[]; values: 
   for (const [column, value, operator] of [
     ['i.width', filters.minWidth, '>='], ['i.width', filters.maxWidth, '<='],
     ['i.height', filters.minHeight, '>='], ['i.height', filters.maxHeight, '<='],
-  ]) {
+  ] as Array<[string, number | null, string]>) {
     if (value !== null) { conditions.push(column + ' ' + operator + ' ?'); values.push(value); }
   }
   if (filters.fileTypes.length) {
@@ -219,7 +222,7 @@ function buildGalleryFilterWhere(filters: any): { conditions: string[]; values: 
   return { conditions, values };
 }
 
-function serializeGalleryFilters(filters: any): Record<string, string | number | string[] | number[]> {
+function serializeGalleryFilters(filters: GalleryFilters): Record<string, string | number | string[] | number[]> {
   return {
     orientation: filters.orientation || '', ratio_preset: filters.ratioPreset || '',
     ratio_min: filters.ratioMin || '', ratio_max: filters.ratioMax || '',
@@ -235,7 +238,7 @@ function serializeGalleryFilters(filters: any): Record<string, string | number |
   };
 }
 // Keep the quick controls intact when clearing only the advanced filter panel.
-function serializeQuickGalleryFilters(filters: any): Record<string, string | string[]> {
+function serializeQuickGalleryFilters(filters: GalleryFilters): Record<string, string | number | string[] | number[]> {
   const state = serializeGalleryFilters(filters);
   return {
     orientation: state.orientation,
@@ -246,7 +249,7 @@ function serializeQuickGalleryFilters(filters: any): Record<string, string | str
   };
 }
 
-function countActiveGalleryFilters(filters: any): number {
+function countActiveGalleryFilters(filters: GalleryFilters): number {
   return [
     filters.orientation, filters.ratioPreset || filters.ratioMin || filters.ratioMax,
     filters.minWidth !== null || filters.maxWidth !== null || filters.minHeight !== null || filters.maxHeight !== null,

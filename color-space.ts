@@ -15,7 +15,7 @@ function linearToSrgb(value: number): number {
     : 1.055 * (bounded ** (1 / 2.4)) - 0.055;
 }
 
-function srgbToOklab(red: number, green: number, blue: number): { L: number; a: number; b: number } {
+function srgbToOklab(red: number, green: number, blue: number): { l: number; a: number; b: number } {
   const r = srgbToLinear(clamp(red, 0, 255) / 255);
   const g = srgbToLinear(clamp(green, 0, 255) / 255);
   const b = srgbToLinear(clamp(blue, 0, 255) / 255);
@@ -37,7 +37,7 @@ function normalizeHexColor(value: unknown): string {
   return match ? '#' + match[1].toUpperCase() : '';
 }
 
-function hexToOklab(value: string): { L: number; a: number; b: number } | null {
+function hexToOklab(value: string): { l: number; a: number; b: number } | null {
   const hex = normalizeHexColor(value);
   if (!hex) throw new TypeError('A six-digit HEX colour is required.');
   return srgbToOklab(
@@ -47,7 +47,7 @@ function hexToOklab(value: string): { L: number; a: number; b: number } | null {
   );
 }
 
-function oklabToHex(lab: { L: number; a: number; b: number }): string {
+function oklabToHex(lab: { l: number; a: number; b: number }): string {
   const lRoot = lab.l + (0.3963377774 * lab.a) + (0.2158037573 * lab.b);
   const mRoot = lab.l - (0.1055613458 * lab.a) - (0.0638541728 * lab.b);
   const sRoot = lab.l - (0.0894841775 * lab.a) - (1.2914855480 * lab.b);
@@ -63,7 +63,7 @@ function oklabToHex(lab: { L: number; a: number; b: number }): string {
     .toUpperCase();
 }
 
-function bucketForOklab(lab: { L: number; a: number; b: number }): number {
+function bucketForOklab(lab: { l: number; a: number; b: number }): number {
   const lBin = Math.min(15, Math.floor(clamp(lab.l, 0, 1 - Number.EPSILON) * 16));
   const aBin = Math.min(15, Math.floor(clamp((lab.a + 0.4) / 0.8, 0, 1 - Number.EPSILON) * 16));
   const bBin = Math.min(15, Math.floor(clamp((lab.b + 0.4) / 0.8, 0, 1 - Number.EPSILON) * 16));
