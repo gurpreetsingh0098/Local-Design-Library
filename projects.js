@@ -57,7 +57,7 @@ function projectColorStylesheetRules(rows) {
     rules.push('.sidebar-project-link[data-project-id="' + id + '"], .project-title-name[data-project-id="' + id + '"], .inspector-project-picker-name[data-project-id="' + id + '"] { color: ' + color + '; }');
     rules.push('.inspector-project-picker-color[data-project-id="' + id + '"] { background-color: ' + color + '; }');
   }
-  return rules.join('\\n');
+  return rules.join('\n');
 }
 
 function registerProjectRoutes(app, deps) {
