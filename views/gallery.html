@@ -26,13 +26,18 @@
             <div class="gallery-filter-scroll gallery-filter-scroll--compact">
               <fieldset class="gallery-filter-section">
                 <legend>Orientation</legend>
-                <label for="gallery-filter-orientation">Image shape</label>
-                <select id="gallery-filter-orientation" name="orientation">
-                  <option value="">Any orientation</option>
+                <div class="gallery-orientation-options" role="radiogroup" aria-label="Image orientation">
+                  <label class="gallery-orientation-option">
+                    <input type="radio" name="orientation" value=""{% if not page.filter_state.orientation %} checked{% endif %}>
+                    <span>Any</span>
+                  </label>
                   {% for option in page.orientation_options %}
-                  <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value | title }}</option>
+                  <label class="gallery-orientation-option">
+                    <input type="radio" name="orientation" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+                    <span>{{ option.value | title }}</span>
+                  </label>
                   {% endfor %}
-                </select>
+                </div>
               </fieldset>
             </div>
             <footer class="gallery-filter-actions gallery-filter-actions--compact">
@@ -99,27 +104,40 @@
               <fieldset class="gallery-filter-section gallery-filter-section--colour">
                 <legend>Palette colours</legend>
                 <div class="gallery-color-picker" data-gallery-color-picker>
-                  <div class="gallery-color-fields" data-gallery-color-fields>
-                    {% for option in page.color_options %}
-                    <div class="gallery-color-field" data-gallery-color-field>
-                      <input class="gallery-color-native" type="color" value="{{ option.picker_value }}" data-gallery-color-native aria-label="Choose colour">
-                      <label>HEX
-                        <input type="text" name="color" value="{{ option.value }}" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
-                      </label>
-                      <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
-                    </div>
+                  <div class="gallery-color-presets" role="group" aria-label="Common colour swatches">
+                    {% for swatch in ["#111827", "#6B7280", "#D1D5DB", "#FFFFFF", "#DC2626", "#F97316", "#EAB308", "#16A34A", "#0D9488", "#2563EB", "#7C3AED", "#DB2777"] %}
+                    <button class="gallery-color-preset" type="button" data-gallery-color-preset="{{ swatch }}" title="Add {{ swatch }}" aria-label="Add colour {{ swatch }}">
+                      <span style="background-color: {{ swatch }};" aria-hidden="true"></span>
+                    </button>
                     {% endfor %}
                   </div>
-                  <template data-gallery-color-template>
-                    <div class="gallery-color-field" data-gallery-color-field>
-                      <input class="gallery-color-native" type="color" value="#808080" data-gallery-color-native aria-label="Choose colour">
-                      <label>HEX
-                        <input type="text" name="color" value="" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
-                      </label>
-                      <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                  <div class="gallery-color-entry-row">
+                    <div class="gallery-color-fields" data-gallery-color-fields>
+                      {% for option in page.color_options %}
+                      <div class="gallery-color-field" data-gallery-color-field>
+                        <input class="gallery-color-native" type="color" value="{{ option.picker_value }}" data-gallery-color-native aria-label="Choose colour">
+                        <div class="gallery-color-editor">
+                          <label>HEX
+                            <input type="text" name="color" value="{{ option.value }}" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
+                          </label>
+                          <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                        </div>
+                      </div>
+                      {% endfor %}
                     </div>
-                  </template>
-                  <button class="gallery-color-add" type="button" data-gallery-color-add><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add colour</span></button>
+                    <template data-gallery-color-template>
+                      <div class="gallery-color-field" data-gallery-color-field>
+                        <input class="gallery-color-native" type="color" value="#808080" data-gallery-color-native aria-label="Choose colour">
+                        <div class="gallery-color-editor">
+                          <label>HEX
+                            <input type="text" name="color" value="" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
+                          </label>
+                          <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                        </div>
+                      </div>
+                    </template>
+                    <button class="gallery-color-add" type="button" data-gallery-color-add><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add colour</span></button>
+                  </div>
                 </div>
                 <div class="gallery-color-settings">
                   <label>Match
@@ -234,7 +252,7 @@
               {% endif %}
             </div>
             <footer class="gallery-filter-actions">
-              <a href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear filters</a>
+              <a href="{{ page.clear_advanced_filters_href }}" hx-get="{{ page.clear_advanced_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_advanced_filters_href }}">Clear filters</a>
               <button class="source-button source-button--primary" type="submit">Apply filters</button>
             </footer>
           </form>
@@ -270,7 +288,13 @@
       {% endif %}
       {% for chip in page.filter_chips %}
       <a class="filter-token" data-slot="badge" href="{{ chip.href }}" hx-get="{{ chip.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ chip.href }}" aria-label="Remove {{ chip.label }} filter: {{ chip.value }}">
-        <span>{{ chip.label }}</span><strong>{{ chip.value }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span>
+        <span>{{ chip.label }}</span>
+        {% if chip.colors %}
+        <span class="filter-token-colors" aria-hidden="true">
+          {% for color in chip.colors %}<span class="filter-token-color" style="background-color: {{ color }};"></span>{% endfor %}
+        </span>
+        {% endif %}
+        <strong>{{ chip.value }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span>
       </a>
       {% endfor %}
       <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear all</a>
