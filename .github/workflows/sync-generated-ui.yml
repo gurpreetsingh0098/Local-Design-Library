@@ -1,12 +1,16 @@
-name: Sync generated UI
+name: Sync generated assets
 
 on:
   push:
     branches:
       - "**"
     paths:
+      - "static/ts/**"
+      - "scripts/build-browser.mjs"
       - "ui/src/**"
       - "ui/vite.config.mjs"
+      - "tsconfig.json"
+      - "ui/tsconfig.json"
       - "package.json"
       - "package-lock.json"
   workflow_dispatch:
@@ -15,15 +19,15 @@ permissions:
   contents: write
 
 concurrency:
-  group: sync-generated-ui-${{ github.ref }}
+  group: sync-generated-assets-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build and commit static/ui
+    name: Build and commit generated assets
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out branch
@@ -35,23 +39,26 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Install locked dependencies
-        run: npm ci
+      - name: Install and refresh the lockfile
+        run: npm install --include=dev
 
-      - name: Build generated UI
+      - name: Build generated browser scripts
+        run: npm run build:browser
+
+      - name: Build generated React UI
         run: npm run build:ui
 
-      - name: Commit generated UI when it changed
+      - name: Commit generated assets and lockfile when changed
         shell: bash
         run: |
-          git add -- static/ui/
+          git add -- package-lock.json static/js/ static/ui/
 
           if git diff --cached --quiet; then
-            echo "Generated UI is already up to date."
+            echo "Generated assets and lockfile are already up to date."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync generated UI build"
+          git commit -m "chore: sync generated assets and dependency lockfile"
           git push origin "HEAD:${GITHUB_REF_NAME}"

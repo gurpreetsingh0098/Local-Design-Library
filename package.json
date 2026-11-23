@@ -12,7 +12,7 @@
     "typecheck:ui": "tsc --project ui/tsconfig.json",
     "typecheck": "npm run typecheck:server && npm run typecheck:ui",
     "build:browser": "node scripts/build-browser.mjs",
-    "check": "npm run typecheck && node --test && npm run build:browser && npm run build:ui",
+    "check": "npm run typecheck && node --test \"tests/*.test.ts\" && node --check scripts/build-browser.mjs && npm run build:browser && npm run build:ui",
     "build:ui": "vite build --config ui/vite.config.mjs"
   },
   "engines": {
