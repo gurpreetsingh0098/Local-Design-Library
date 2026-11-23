@@ -29,7 +29,7 @@ The migration must preserve the current user experience, server routes, Nunjucks
 
 ## Approaches considered
 
-1. **Native Node type stripping + Vite browser builds + TSX UI (chosen).** Node 24.15+ can execute erasable TypeScript syntax directly, so the Express server and CLI keep their existing project-root path behavior and CommonJS architecture. Vite compiles TypeScript browser controllers into classic IIFE JavaScript files at the existing `static/js/` paths, preserving parser-blocking first-paint scripts and deferred controllers. The current Vite UI build handles TSX. TypeScript's compiler separately validates all source and tests.
+1. **Native Node type stripping + Vite browser builds + TSX UI (chosen).** Node 24.15+ can execute erasable TypeScript syntax directly, so the Express server and CLI keep their existing project-root path behavior and CommonJS architecture. Vite compiles TypeScript browser controllers into classic IIFE JavaScript files at the existing `static/js/` paths, preserving parser-blocking first-paint scripts and deferred controllers. The current Vite UI build handles TSX. TypeScript's compiler separately validates server modules, typed browser controllers, tests and the React UI. The large legacy imperative HTMX controller is the one exception: its file is TypeScript and is built, but its selector/event-heavy body uses a documented `@ts-nocheck` directive while its observable contracts are covered by regression tests.
 2. **Compile the server into a `dist/` tree.** Rejected because existing `__dirname`-relative views, assets, data and shared-hosting paths would need a broad runtime-path rewrite. That adds migration risk without improving the product.
 3. **Run the server through `tsx`.** Rejected because Node 24.15+ is already the supported floor and has stable native type stripping. A production loader would add runtime dependency and startup complexity without a necessary capability.
 
@@ -67,7 +67,7 @@ Types describe trusted internal contracts; existing runtime validation remains r
 ### Tests and CI
 
 - Rename Node tests to `.test.ts`, keep using Node's built-in test runner and convert local requires to explicit `.ts` source paths.
-- Add separate no-emit checks for Node/browser sources and React TSX, then run all tests and both generated asset builds.
+- Add separate no-emit checks for Node/browser sources and React TSX, then run all tests and both generated asset builds. Keep strict mode enabled for React TSX; retain a less strict root configuration while legacy server/template code is annotated. Do not add more `@ts-nocheck` exceptions.
 - Update the generated-assets workflow to regenerate browser and React output and refresh the lockfile when package manifests change. CI continues to install with `npm ci`.
 
 ## Constraints and compatibility
@@ -84,7 +84,7 @@ Types describe trusted internal contracts; existing runtime validation remains r
 1. All first-party runtime source and tests in the audited scope use `.ts`/`.tsx`; only configs, automation scripts where TypeScript adds no value, platform shell scripts, third-party code and generated assets remain JavaScript or native formats.
 2. `npm start`, `npm run index:batch`, `npm run import:sqlite`, Start.bat, Folio Manager supervised restart, and the documented Hostinger scheduled command point to the TypeScript entry files and work on Node 24.15+.
 3. Existing tests pass after conversion.
-4. Root and UI TypeScript checks pass with strict null checking and meaningful domain types.
+4. Root and UI no-emit TypeScript checks pass; React TSX is strict-checked and shared domain contracts are explicit. The legacy HTMX application controller is the sole `@ts-nocheck` exception, with regression coverage and Vite compilation.
 5. Browser scripts are emitted as classic JS to the exact existing asset URLs; parser-blocking first-paint scripts remain parser-blocking.
 6. CI installs from the committed lockfile and runs type checks, tests and builds.
 7. Documentation, generated-asset workflow and project instructions describe the new source/runtime model.

@@ -46,7 +46,7 @@
 - `Density = "roomy" | "comfortable" | "compact"`
 - `SortOrder = "name" | "modified" | "size"` (align literal values with the current server before finalizing)
 - `GalleryFilters`, `ImageRecord`, `ProjectRecord`, `SourceRecord`, `ScanBatchResult`, `VisualAnalysisBatchResult` and the inspector geometry global are the shared domain contracts.
-- Root TypeScript uses NodeNext/CommonJS semantics, `noEmit`, `allowImportingTsExtensions`, `erasableSyntaxOnly` and strict checks. UI TypeScript uses bundler module resolution and `react-jsx`.
+- Root TypeScript uses NodeNext/CommonJS semantics, `noEmit`, `allowImportingTsExtensions` and `erasableSyntaxOnly`; it keeps nullability/implicit-any checks relaxed for compatibility with existing dynamic Express/Nunjucks modules. UI TypeScript uses bundler module resolution, `react-jsx` and strict checking. The large legacy `static/ts/app.ts` controller is the sole `@ts-nocheck` exception; all browser entries still pass through the Vite build and its behavior is guarded by regression tests.
 
 - [ ] Add configuration regression assertions for NodeNext/no-emit/erasable syntax, TSX JSX settings, Node runtime minimum and check scripts.
 - [ ] Verify the new configuration assertions fail before the configuration is added.
