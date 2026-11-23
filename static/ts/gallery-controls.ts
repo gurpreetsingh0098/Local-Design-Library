@@ -52,8 +52,8 @@
     }
   }
 
-  function getSelectedColors(selection) {
-    return Array.from(selection.querySelectorAll("[data-gallery-selected-color]"))
+  function getSelectedColors(selection: ParentNode): string[] {
+    return Array.from(selection.querySelectorAll<HTMLInputElement>("[data-gallery-selected-color]"))
       .map((input) => normalizeColor(input.value))
       .filter(Boolean);
   }
@@ -236,10 +236,10 @@
     }
 
     picker.addEventListener("click", (event) => {
-      const target = event.target instanceof Element ? event.target : null;
+      const target = event.target instanceof Element ? event.target as FolioDomElement : null;
       if (!target) return;
 
-      const removeSelected = target.closest("[data-gallery-remove-selected-color]");
+      const removeSelected = target.closest("[data-gallery-remove-selected-color]") as FolioDomElement | null;
       if (removeSelected && picker.contains(removeSelected)) {
         const color = normalizeColor(removeSelected.dataset.galleryRemoveSelectedColor);
         selectedInputs().filter((input) => normalizeColor(input.value) === color).forEach((input) => input.remove());
@@ -248,7 +248,7 @@
         return;
       }
 
-      const removeCustom = target.closest("[data-gallery-remove-custom-swatch]");
+      const removeCustom = target.closest("[data-gallery-remove-custom-swatch]") as FolioDomElement | null;
       if (removeCustom && picker.contains(removeCustom)) {
         const color = normalizeColor(removeCustom.dataset.galleryRemoveCustomSwatch);
         const remaining = loadCustomColors().filter((value) => value !== color);
@@ -258,13 +258,13 @@
         return;
       }
 
-      const swatch = target.closest("[data-gallery-color-swatch]");
+      const swatch = target.closest("[data-gallery-color-swatch]") as FolioDomElement | null;
       if (swatch && picker.contains(swatch)) {
         toggleSelectedColor(swatch.dataset.galleryColorSwatch);
         return;
       }
 
-      const clear = target.closest("[data-gallery-color-clear]");
+      const clear = target.closest("[data-gallery-color-clear]") as FolioDomElement | null;
       if (clear && picker.contains(clear)) {
         resetEditor(true);
         announce("");
@@ -312,9 +312,9 @@
     if (!hexInput.value.trim()) updatePreview("#808080");
   }
 
-  function initColorPickers(root = document) {
-    if (root.matches?.("[data-gallery-color-picker]")) initColorPicker(root);
-    root.querySelectorAll?.("[data-gallery-color-picker]").forEach(initColorPicker);
+  function initColorPickers(root: Document | HTMLElement = document): void {
+    if (root instanceof Element && root.matches("[data-gallery-color-picker]")) initColorPicker(root as HTMLElement);
+    root.querySelectorAll<HTMLElement>("[data-gallery-color-picker]").forEach(initColorPicker);
   }
 
   function init() {

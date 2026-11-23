@@ -192,8 +192,7 @@ async function inspectForIndex(filePath, extension) {
   }
 
   let input = filePath;
-  /** @type {import('sharp').SharpOptions} */
-  let options = { failOn: 'none', limitInputPixels: MAX_IMAGE_PIXELS };
+  let options: any = { failOn: 'none', limitInputPixels: MAX_IMAGE_PIXELS };
   if (info.renderer === 'svg' || info.renderer === 'svgz') {
     input = await readSvgBuffer(filePath, info.renderer === 'svgz');
     options = { ...options, density: 96 };

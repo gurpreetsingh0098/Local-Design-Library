@@ -124,7 +124,7 @@ function normalizeGalleryFilters(query: Record<string, unknown> = {}, availableS
   }
 
   const rawColors = valuesFor(query, 'color');
-  const colors = unique(rawColors.map(normalizeHexColor).filter((color): color is string => color.length > 0));
+  const colors: string[] = unique(rawColors.map((value): string => String(normalizeHexColor(value))).filter((color) => color.length > 0));
   if (rawColors.some((value) => !normalizeHexColor(value))) {
     errors.push('Colours must use a six-digit HEX value, such as #A1B2C3.');
   }

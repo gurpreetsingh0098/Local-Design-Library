@@ -19,7 +19,7 @@ function buildExplorerSelectArgument(filePath) {
 
 function revealFileInExplorer(filePath) {
   const argument = buildExplorerSelectArgument(filePath);
-  return new Promise((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
     const explorer = spawn('explorer.exe', [argument], {
       detached: true,
       stdio: 'ignore',
