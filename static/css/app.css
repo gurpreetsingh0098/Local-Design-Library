@@ -1960,13 +1960,35 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 
-/* Keep the desktop inspector inside the viewport; only its information rail scrolls. */
+/* Keep the desktop inspector inside the viewport; its preview and details fill the content row. */
 @media (min-width: 761px) {
-  .inspector-dialog { height: min(90dvh, 900px); max-height: min(90dvh, 900px); overflow: hidden; }
-  .inspector-panel { display: flex; height: 100%; flex-direction: column; }
+  .inspector-dialog {
+    display: flex;
+    height: min(90dvh, 900px);
+    max-height: min(90dvh, 900px);
+    overflow: hidden;
+    flex-direction: column;
+  }
+
+  .inspector-panel {
+    display: flex;
+    min-height: 0;
+    height: 100%;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
   .inspector-header { position: relative; flex: 0 0 auto; }
-  .inspector-content { min-height: 0; flex: 1 1 auto; overflow: hidden; }
-  .inspector-preview-shell { height: auto; min-height: 0; }
+
+  .inspector-content {
+    min-height: 0;
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .inspector-preview-shell { height: 100%; min-height: 0; }
+
   .inspector-details {
     min-height: 0;
     overflow-x: hidden;
@@ -1976,11 +1998,12 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
 }
 
-/* The project picker lives in the top layer so the details rail cannot clip it. */
+/* Keep the picker attached to Add; use anchor positioning when supported. */
 .inspector-project-picker-toggle { anchor-name: --inspector-project-picker-anchor; }
+
 .inspector-project-picker[popover] {
-  position: fixed;
-  inset: auto 16px 16px auto;
+  position: absolute;
+  inset: auto 0 calc(100% + 8px) auto;
   display: grid;
   width: min(340px, calc(100vw - 32px));
   max-height: min(460px, calc(100dvh - 32px));
@@ -1995,20 +2018,26 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   color: var(--ink);
   box-shadow: 0 16px 42px rgb(9 9 11 / 22%);
 }
+
 .inspector-project-picker[popover]:not(:popover-open) { display: none; }
+
 @supports (position-anchor: --inspector-project-picker-anchor) {
   .inspector-project-picker[popover] {
+    position: fixed;
     inset: auto;
     position-anchor: --inspector-project-picker-anchor;
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-block;
-    margin: 8px 0 0;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+    position-try-order: most-height;
+    margin: 0 0 8px;
   }
 }
+
 .inspector-project-picker-results {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
+
 .inspector-project-picker-list { max-height: none; overflow: visible; }
