@@ -52,9 +52,7 @@ function mimeTypeForExtension(extension) {
 }
 
 function formatError(code, message) {
-  const error = new Error(message);
-  error.code = code;
-  return error;
+  return Object.assign(new Error(message), { code });
 }
 
 function checkDimensions(width, height) {
@@ -194,6 +192,7 @@ async function inspectForIndex(filePath, extension) {
   }
 
   let input = filePath;
+  /** @type {import('sharp').SharpOptions} */
   let options = { failOn: 'none', limitInputPixels: MAX_IMAGE_PIXELS };
   if (info.renderer === 'svg' || info.renderer === 'svgz') {
     input = await readSvgBuffer(filePath, info.renderer === 'svgz');
@@ -329,13 +328,8 @@ async function createColorSample(sourceFile) {
 }
 
 function escapeXml(value) {
-  return String(value || '').replace(/[<>&"']/g, (character) => ({
-    '<': '&lt;',
-    '>': '&gt;',
-    '&': '&amp;',
-    '"': '&quot;',
-    "'": '&apos;',
-  })[character]);
+  const entities = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' };
+  return String(value || '').replace(/[<>&"']/g, (character) => entities[character] || character);
 }
 
 function renderUnavailablePreview(extension, message) {

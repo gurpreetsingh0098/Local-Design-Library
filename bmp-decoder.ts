@@ -2,10 +2,8 @@
 
 const MAX_PIXELS = 50_000_000;
 
-function invalidBmp(message) {
-  const error = new Error(message || 'Invalid or unsupported BMP image.');
-  error.code = 'INVALID_BMP';
-  return error;
+function invalidBmp(message = '') {
+  return Object.assign(new Error(message || 'Invalid or unsupported BMP image.'), { code: 'INVALID_BMP' });
 }
 
 function parseBmpHeader(buffer) {
@@ -149,7 +147,7 @@ function decodeBmp(input) {
     throw invalidBmp('BMP color masks are invalid.');
   }
 
-  const palette = [];
+  const palette: Array<[number, number, number, number]> = [];
   if (bpp <= 8) {
     const paletteCount = header.colorsUsed || (1 << bpp);
     const entryBytes = header.dibSize === 12 ? 3 : 4;

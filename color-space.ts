@@ -37,7 +37,7 @@ function normalizeHexColor(value: unknown): string {
   return match ? '#' + match[1].toUpperCase() : '';
 }
 
-function hexToOklab(value: string): { l: number; a: number; b: number } | null {
+function hexToOklab(value: string): { l: number; a: number; b: number } {
   const hex = normalizeHexColor(value);
   if (!hex) throw new TypeError('A six-digit HEX colour is required.');
   return srgbToOklab(
