@@ -975,11 +975,6 @@ a { color: inherit; text-underline-offset: 3px; }
     justify-content: center;
     padding-inline: 0;
   }
-  :root[data-sidebar-collapsed="true"] .app-shell .settings-nav-link {
-    justify-content: initial;
-    gap: 11px;
-    padding-inline: 8px;
-  }
 }
 .project-actions-menu { position: relative; display: flex; flex: 0 0 auto; align-items: center; }
 .project-action-trigger { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
