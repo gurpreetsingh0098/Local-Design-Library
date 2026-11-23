@@ -1,0 +1,200 @@
+'use strict';
+
+const ORIENTATIONS = new Set(['landscape', 'portrait', 'square', 'panorama']);
+const FILE_TYPES = Object.freeze({
+  raster: ['JPG', 'JPEG', 'JPE', 'JFIF', 'PNG', 'WEBP', 'GIF', 'AVIF', 'TIF', 'TIFF', 'BMP', 'DIB', 'RLE'],
+  vector: ['SVG', 'SVGZ'],
+  illustrator: ['AI', 'AIT'],
+});
+const FORMATS = Object.freeze(Object.values(FILE_TYPES).flat().sort());
+const RATIO_PRESETS = Object.freeze({
+  '1:1': 1, '4:3': 4 / 3, '3:2': 3 / 2, '16:9': 16 / 9,
+  '3:4': 3 / 4, '2:3': 2 / 3, '9:16': 9 / 16,
+});
+
+function valuesFor(query, key) {
+  const value = query?.[key];
+  if (value === undefined || value === null || value === '') return [];
+  return (Array.isArray(value) ? value : [value])
+    .filter((item) => typeof item === 'string' || typeof item === 'number')
+    .map(String);
+}
+function firstValue(query, key) { return valuesFor(query, key)[0] || ''; }
+function unique(values) { return [...new Set(values)]; }
+
+function parseInteger(value, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  if (!/^\d+$/.test(String(value))) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= min && number <= max ? number : null;
+}
+function parseDecimal(value, min = 0, max = 1000000000) {
+  const text = String(value);
+  if (!/^\d+(?:\.\d{1,3})?$/.test(text)) return null;
+  const number = Number(text);
+  return Number.isFinite(number) && number >= min && number <= max ? Number(number.toFixed(3)) : null;
+}
+function parseDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return '';
+  const date = new Date(String(value) + 'T00:00:00.000Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? String(value) : '';
+}
+
+function normalizeGalleryFilters(query = {}, availableSourceIds = []) {
+  if (query?.__normalizedGalleryFilters === true) return query;
+  const errors = [];
+  const orientationValue = firstValue(query, 'orientation');
+  const ratioValue = firstValue(query, 'ratio_preset');
+  const orientation = ORIENTATIONS.has(orientationValue) ? orientationValue : '';
+  const ratioPreset = Object.hasOwn(RATIO_PRESETS, ratioValue) ? ratioValue : '';
+  if (orientationValue && !orientation) errors.push('The orientation filter was invalid and has been cleared.');
+  if (ratioValue && !ratioPreset) errors.push('The aspect-ratio preset was invalid and has been cleared.');
+
+  const readInteger = (key, label) => {
+    const raw = firstValue(query, key);
+    if (!raw) return null;
+    const value = parseInteger(raw, 1, 1000000);
+    if (value === null) errors.push(label + ' must be a whole number between 1 and 1,000,000.');
+    return value;
+  };
+  const readDecimal = (key, label, min = 0) => {
+    const raw = firstValue(query, key);
+    if (!raw) return '';
+    const value = parseDecimal(raw, min);
+    if (value === null) errors.push(label + ' is not a valid number.');
+    return value === null ? '' : String(value);
+  };
+
+  let minWidth = readInteger('min_width', 'Minimum width');
+  let maxWidth = readInteger('max_width', 'Maximum width');
+  let minHeight = readInteger('min_height', 'Minimum height');
+  let maxHeight = readInteger('max_height', 'Maximum height');
+  let minSizeMb = readDecimal('min_size_mb', 'Minimum file size');
+  let maxSizeMb = readDecimal('max_size_mb', 'Maximum file size');
+  let ratioMin = readDecimal('ratio_min', 'Minimum aspect ratio', 0.001);
+  let ratioMax = readDecimal('ratio_max', 'Maximum aspect ratio', 0.001);
+
+  if (minWidth !== null && maxWidth !== null && minWidth > maxWidth) {
+    errors.push('Minimum width cannot be greater than maximum width.');
+    minWidth = null; maxWidth = null;
+  }
+  if (minHeight !== null && maxHeight !== null && minHeight > maxHeight) {
+    errors.push('Minimum height cannot be greater than maximum height.');
+    minHeight = null; maxHeight = null;
+  }
+  if (ratioMin && ratioMax && Number(ratioMin) > Number(ratioMax)) {
+    errors.push('Minimum aspect ratio cannot be greater than maximum aspect ratio.');
+    ratioMin = ''; ratioMax = '';
+  }
+  if (minSizeMb !== '' && maxSizeMb !== '' && Number(minSizeMb) > Number(maxSizeMb)) {
+    errors.push('Minimum file size cannot be greater than maximum file size.');
+    minSizeMb = ''; maxSizeMb = '';
+  }
+
+  const fileTypes = unique(valuesFor(query, 'file_type').filter((value) => Object.hasOwn(FILE_TYPES, value)));
+  const formats = unique(valuesFor(query, 'format').map((value) => value.toUpperCase()).filter((value) => FORMATS.includes(value)));
+  const rawSources = valuesFor(query, 'source_id');
+  const available = new Set(availableSourceIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0));
+  const sourceIds = unique(rawSources.map((value) => parseInteger(value, 1, 2147483647))
+    .filter((id) => id !== null && available.has(id)));
+  if (rawSources.length && !sourceIds.length) errors.push('The selected source folders are no longer available; the source filter has been cleared.');
+
+  const fromRaw = firstValue(query, 'modified_from');
+  const toRaw = firstValue(query, 'modified_to');
+  const modifiedFrom = parseDate(fromRaw);
+  const modifiedTo = parseDate(toRaw);
+  if (fromRaw && !modifiedFrom) errors.push('The start date is invalid.');
+  if (toRaw && !modifiedTo) errors.push('The end date is invalid.');
+  let safeFrom = modifiedFrom;
+  let safeTo = modifiedTo;
+  if (safeFrom && safeTo && safeFrom > safeTo) {
+    errors.push('The start date cannot be after the end date.');
+    safeFrom = ''; safeTo = '';
+  }
+
+  return {
+    __normalizedGalleryFilters: true, orientation, ratioPreset, ratioMin, ratioMax,
+    minWidth, maxWidth, minHeight, maxHeight, fileTypes, formats,
+    minSizeMb, maxSizeMb, modifiedFrom: safeFrom, modifiedTo: safeTo,
+    sourceIds, sourceFilterActive: rawSources.length > 0 && sourceIds.length > 0,
+    errors: unique(errors),
+  };
+}
+
+function megabytesToBytes(value) {
+  if (value === '' || value === null || value === undefined) return null;
+  const [wholeText, fractionText = ''] = String(value).split('.');
+  return (BigInt(wholeText || '0') * 1048576n
+    + (BigInt((fractionText + '000').slice(0, 3)) * 1048576n) / 1000n).toString();
+}
+function dateToNanoseconds(value, nextDay = false) {
+  const [year, month, day] = value.split('-').map(Number);
+  return (BigInt(Date.UTC(year, month - 1, day + (nextDay ? 1 : 0))) * 1000000n).toString();
+}
+
+function buildGalleryFilterWhere(filters) {
+  const conditions = [];
+  const values = [];
+  if (filters.orientation === 'portrait') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height < 0.95');
+  if (filters.orientation === 'square') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height BETWEEN 0.95 AND 1.05');
+  if (filters.orientation === 'landscape') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height > 1.05 AND i.width / i.height < 2');
+  if (filters.orientation === 'panorama') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height >= 2');
+
+  const preset = filters.ratioPreset ? RATIO_PRESETS[filters.ratioPreset] : null;
+  const lows = [preset ? preset * 0.98 : null, filters.ratioMin ? Number(filters.ratioMin) : null].filter((value) => value !== null);
+  const highs = [preset ? preset * 1.02 : null, filters.ratioMax ? Number(filters.ratioMax) : null].filter((value) => value !== null);
+  if (lows.length || highs.length) {
+    conditions.push('i.width > 0 AND i.height > 0');
+    if (lows.length) { conditions.push('(i.width / i.height) >= ?'); values.push(Math.max(...lows)); }
+    if (highs.length) { conditions.push('(i.width / i.height) <= ?'); values.push(Math.min(...highs)); }
+  }
+
+  for (const [column, value, operator] of [
+    ['i.width', filters.minWidth, '>='], ['i.width', filters.maxWidth, '<='],
+    ['i.height', filters.minHeight, '>='], ['i.height', filters.maxHeight, '<='],
+  ]) {
+    if (value !== null) { conditions.push(column + ' ' + operator + ' ?'); values.push(value); }
+  }
+  if (filters.fileTypes.length) {
+    const extensions = unique(filters.fileTypes.flatMap((type) => FILE_TYPES[type]));
+    conditions.push('i.extension IN (' + extensions.map(() => '?').join(',') + ')');
+    values.push(...extensions);
+  }
+  if (filters.formats.length) {
+    conditions.push('i.extension IN (' + filters.formats.map(() => '?').join(',') + ')');
+    values.push(...filters.formats);
+  }
+
+  const minBytes = megabytesToBytes(filters.minSizeMb);
+  const maxBytes = megabytesToBytes(filters.maxSizeMb);
+  if (minBytes !== null) { conditions.push('i.size_bytes >= ?'); values.push(minBytes); }
+  if (maxBytes !== null) { conditions.push('i.size_bytes <= ?'); values.push(maxBytes); }
+  if (filters.modifiedFrom) { conditions.push('i.modified_ns >= ?'); values.push(dateToNanoseconds(filters.modifiedFrom)); }
+  if (filters.modifiedTo) { conditions.push('i.modified_ns < ?'); values.push(dateToNanoseconds(filters.modifiedTo, true)); }
+  return { conditions, values };
+}
+
+function serializeGalleryFilters(filters) {
+  return {
+    orientation: filters.orientation || '', ratio_preset: filters.ratioPreset || '',
+    ratio_min: filters.ratioMin || '', ratio_max: filters.ratioMax || '',
+    min_width: filters.minWidth ?? '', max_width: filters.maxWidth ?? '',
+    min_height: filters.minHeight ?? '', max_height: filters.maxHeight ?? '',
+    file_type: filters.fileTypes || [], format: filters.formats || [],
+    min_size_mb: filters.minSizeMb || '', max_size_mb: filters.maxSizeMb || '',
+    modified_from: filters.modifiedFrom || '', modified_to: filters.modifiedTo || '',
+    source_id: filters.sourceFilterActive ? filters.sourceIds : [],
+  };
+}
+function countActiveGalleryFilters(filters) {
+  return [
+    filters.orientation, filters.ratioPreset || filters.ratioMin || filters.ratioMax,
+    filters.minWidth !== null || filters.maxWidth !== null || filters.minHeight !== null || filters.maxHeight !== null,
+    filters.fileTypes.length, filters.formats.length, filters.minSizeMb || filters.maxSizeMb,
+    filters.modifiedFrom || filters.modifiedTo, filters.sourceFilterActive,
+  ].filter(Boolean).length;
+}
+
+module.exports = {
+  FILE_TYPES, FORMATS, ORIENTATIONS, RATIO_PRESETS,
+  buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters,
+};

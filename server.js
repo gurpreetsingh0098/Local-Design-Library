@@ -12,7 +12,8 @@ const { pool, initializeDatabase, pathHash } = require('./database');
 const { registerProjectRoutes, PROJECT_DISPLAY_ORDER } = require('./projects');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
-const { buildImageSearch } = require('./search');
+const { buildImageSearch, escapeLike } = require('./search');
+const { buildGalleryFilterWhere, normalizeGalleryFilters, serializeGalleryFilters } = require('./gallery-filters');
 const { revealFileInExplorer } = require('./windows-explorer');
 
 const BASE_DIR = __dirname;
