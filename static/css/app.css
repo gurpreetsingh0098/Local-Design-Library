@@ -2028,7 +2028,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     position-anchor: --inspector-project-picker-anchor;
     position-area: block-start span-inline-start;
     position-try-fallbacks: flip-block, flip-inline;
-    position-try-order: most-height;
     margin: 0 0 8px;
   }
 }
