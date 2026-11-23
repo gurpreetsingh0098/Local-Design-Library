@@ -70,7 +70,7 @@ export function DensityControl(): JSX.Element {
   }, []);
 
   useEffect(() => {
-    const grid = document.querySelector("#gallery-grid, [data-project-image-grid]");
+    const grid = document.querySelector<HTMLElement>("#gallery-grid, [data-project-image-grid]");
     if (grid) grid.dataset.density = density;
     try {
       localStorage.setItem(STORAGE_KEY, density);
