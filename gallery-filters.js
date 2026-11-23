@@ -1,5 +1,7 @@
 'use strict';
 
+const { hexToOklab, normalizeHexColor } = require('./color-space');
+
 const ORIENTATIONS = new Set(['landscape', 'portrait', 'square', 'panorama']);
 const FILE_TYPES = Object.freeze({
   raster: ['JPG', 'JPEG', 'JPE', 'JFIF', 'PNG', 'WEBP', 'GIF', 'AVIF', 'TIF', 'TIFF', 'BMP', 'DIB', 'RLE'],
@@ -7,6 +9,8 @@ const FILE_TYPES = Object.freeze({
   illustrator: ['AI', 'AIT'],
 });
 const FORMATS = Object.freeze(Object.values(FILE_TYPES).flat().sort());
+const MAX_FILTER_COLORS = 5;
+const DEFAULT_COLOR_TOLERANCE = '8';
 const RATIO_PRESETS = Object.freeze({
   '1:1': 1, '4:3': 4 / 3, '3:2': 3 / 2, '16:9': 16 / 9,
   '3:4': 3 / 4, '2:3': 2 / 3, '9:16': 9 / 16,
@@ -111,11 +115,33 @@ function normalizeGalleryFilters(query = {}, availableSourceIds = []) {
     safeFrom = ''; safeTo = '';
   }
 
+  const rawColors = valuesFor(query, 'color');
+  const colors = unique(rawColors.map(normalizeHexColor).filter(Boolean));
+  if (rawColors.some((value) => !normalizeHexColor(value))) {
+    errors.push('Colours must use a six-digit HEX value, such as #A1B2C3.');
+  }
+  if (colors.length > MAX_FILTER_COLORS) {
+    errors.push('Choose no more than five colours.');
+    colors.length = MAX_FILTER_COLORS;
+  }
+  const colorMatchRaw = firstValue(query, 'color_match');
+  const colorMatch = ['any', 'all'].includes(colorMatchRaw) ? colorMatchRaw : 'any';
+  if (colors.length && colorMatchRaw && !['any', 'all'].includes(colorMatchRaw)) {
+    errors.push('The colour matching mode was invalid and has been reset to Any.');
+  }
+  const toleranceRaw = firstValue(query, 'color_tolerance');
+  const parsedTolerance = toleranceRaw ? parseDecimal(toleranceRaw, 0, 30) : Number(DEFAULT_COLOR_TOLERANCE);
+  if (colors.length && toleranceRaw && parsedTolerance === null) {
+    errors.push('Colour similarity tolerance must be between 0 and 30.');
+  }
+  const colorTolerance = String(parsedTolerance === null ? Number(DEFAULT_COLOR_TOLERANCE) : parsedTolerance);
+
   return {
     __normalizedGalleryFilters: true, orientation, ratioPreset, ratioMin, ratioMax,
     minWidth, maxWidth, minHeight, maxHeight, fileTypes, formats,
     minSizeMb, maxSizeMb, modifiedFrom: safeFrom, modifiedTo: safeTo,
     sourceIds, sourceFilterActive: rawSources.length > 0 && sourceIds.length > 0,
+    colors, colorMatch, colorTolerance,
     errors: unique(errors),
   };
 }
@@ -168,6 +194,21 @@ function buildGalleryFilterWhere(filters) {
   const maxBytes = megabytesToBytes(filters.maxSizeMb);
   if (minBytes !== null) { conditions.push('i.size_bytes >= ?'); values.push(minBytes); }
   if (maxBytes !== null) { conditions.push('i.size_bytes <= ?'); values.push(maxBytes); }
+  if (filters.colors.length) {
+    const tolerance = (Number(filters.colorTolerance) / 100) ** 2;
+    const expressions = filters.colors.map((hex) => {
+      const lab = hexToOklab(hex);
+      values.push(lab.l, lab.a, lab.b, tolerance);
+      return '(POW(pc.ok_l - ?, 2) + POW(pc.ok_a - ?, 2) + POW(pc.ok_b - ?, 2) <= ?)';
+    });
+    if (filters.colorMatch === 'all') {
+      for (const expression of expressions) {
+        conditions.push('EXISTS (SELECT 1 FROM image_palette_colors pc WHERE pc.image_id = i.id AND ' + expression + ')');
+      }
+    } else {
+      conditions.push('EXISTS (SELECT 1 FROM image_palette_colors pc WHERE pc.image_id = i.id AND (' + expressions.join(' OR ') + '))');
+    }
+  }
   if (filters.modifiedFrom) { conditions.push('i.modified_ns >= ?'); values.push(dateToNanoseconds(filters.modifiedFrom)); }
   if (filters.modifiedTo) { conditions.push('i.modified_ns < ?'); values.push(dateToNanoseconds(filters.modifiedTo, true)); }
   return { conditions, values };
@@ -183,6 +224,9 @@ function serializeGalleryFilters(filters) {
     min_size_mb: filters.minSizeMb || '', max_size_mb: filters.maxSizeMb || '',
     modified_from: filters.modifiedFrom || '', modified_to: filters.modifiedTo || '',
     source_id: filters.sourceFilterActive ? filters.sourceIds : [],
+    color: filters.colors || [],
+    color_match: filters.colors?.length ? filters.colorMatch : '',
+    color_tolerance: filters.colors?.length ? filters.colorTolerance : '',
   };
 }
 function countActiveGalleryFilters(filters) {
@@ -190,11 +234,11 @@ function countActiveGalleryFilters(filters) {
     filters.orientation, filters.ratioPreset || filters.ratioMin || filters.ratioMax,
     filters.minWidth !== null || filters.maxWidth !== null || filters.minHeight !== null || filters.maxHeight !== null,
     filters.fileTypes.length, filters.formats.length, filters.minSizeMb || filters.maxSizeMb,
-    filters.modifiedFrom || filters.modifiedTo, filters.sourceFilterActive,
+    filters.modifiedFrom || filters.modifiedTo, filters.sourceFilterActive, filters.colors.length,
   ].filter(Boolean).length;
 }
 
 module.exports = {
-  FILE_TYPES, FORMATS, ORIENTATIONS, RATIO_PRESETS,
+  FILE_TYPES, FORMATS, ORIENTATIONS, RATIO_PRESETS, MAX_FILTER_COLORS, DEFAULT_COLOR_TOLERANCE,
   buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters,
 };
