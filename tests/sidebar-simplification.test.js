@@ -44,3 +44,11 @@ test('sidebar retains project, category search, and settings navigation contract
   assert.match(projects, /sidebar-archived-projects/);
   assert.match(projects, /data-project-pin-toggle/);
 });
+
+test('sidebar footer keeps its stacked layout in the mobile drawer and touch controls remain visible', () => {
+  const css = read('static/css/app.css');
+
+  assert.match(css, /@media \\(max-width: 760px\\)[\\s\\S]*?\\.sidebar-bottom \\{[^}]*justify-content: flex-start;[^}]*flex-direction: column/s);
+  assert.match(css, /@media \\(hover: none\\) \\{\\s*\\.sidebar-project-toggle, \\.sidebar-projects-controls \\{\\s*opacity: 1;\\s*pointer-events: auto;/);
+  assert.match(css, /\\.app-shell\\[data-sidebar-collapsed="true"\\] \\.category-link,[\\s\\S]*?min-block-size: 44px;/);
+});
