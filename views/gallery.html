@@ -1,4 +1,9 @@
 <main id="content-region" class="content-region" data-clean-url="{{ page.clean_url }}" data-indexing="{{ 'true' if page.indexing else 'false' }}" data-refresh-href="{{ page.refresh_href }}" data-project-error="{% if create_error %}true{% else %}false{% endif %}" data-project-editor-open="{% if create_error %}true{% else %}false{% endif %}" data-project-editor-name="{% if create_error %}{{ create_name }}{% endif %}" data-project-editor-description="{% if create_error %}{{ create_description }}{% endif %}" data-project-editor-color="{% if create_error %}{{ create_color }}{% endif %}">
+  <form hidden data-gallery-state-form>
+    {% for input in page.filter_hidden_inputs %}
+    <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
+    {% endfor %}
+  </form>
   <section class="library-view">
     <header class="library-header">
       <div class="heading-copy"><h1>{{ page.heading }}</h1><p class="library-subheading">{{ page.subheading }}</p></div>
@@ -14,7 +19,7 @@
             {% if page.filter_state.orientation %}<span class="gallery-filter-count">1</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--compact" data-gallery-state-form action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
+          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
             <input type="hidden" name="q" value="{{ page.q }}">
             <input type="hidden" name="category" value="{{ page.category }}">
             <input type="hidden" name="sort" value="{{ page.sort }}">
