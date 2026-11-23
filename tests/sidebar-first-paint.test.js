@@ -79,6 +79,6 @@ test('expanded footer text aligns with the standard sidebar link inset', () => {
   const css = read('static/css/app.css');
 
   assert.match(css, /\.sidebar-bottom\s*\{[^}]*padding:\s*10px 4px 0;/s);
-  assert.match(css, /\.source-status\s*\{[^}]*padding:\s*4px 6px 8px;/s);
-  assert.match(css, /\.source-manage\s*\{[^}]*padding:\s*0 6px;/s);
+  assert.match(css, /\.source-status\s*\{[^}]*padding:\s*4px 6px 8px 18px;/s);
+  assert.match(css, /\.source-manage\s*\{[^}]*padding:\s*0 8px;/s);
 });
