@@ -28,10 +28,14 @@ test('project colour rules ignore invalid IDs and non-preset colour values', () 
   );
 });
 
-test('inspector picker uses an above-left anchor with viewport-aware fallbacks', () => {
+test('inspector picker opens below Add and flips horizontally when needed', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  assert.match(css, /position-area:\s*block-start span-inline-start;/);
-  assert.match(css, /position-try-fallbacks:\s*flip-block,\s*flip-inline;/);
+  const pickerStart = css.indexOf('.inspector-project-picker[popover]');
+  const pickerEnd = css.indexOf('.inspector-project-picker-results', pickerStart);
+  const pickerPositioning = css.slice(pickerStart, pickerEnd);
+  assert.match(pickerPositioning, /position-area:\s*block-end span-inline-end;/);
+  assert.match(pickerPositioning, /position-try-fallbacks:\s*flip-inline;/);
+  assert.doesNotMatch(pickerPositioning, /position-try-fallbacks:\s*flip-block/);
 });
 
 test('inspector picker exposes project IDs without inline colour styles', () => {
