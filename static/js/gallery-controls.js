@@ -386,8 +386,16 @@
 
     const searchForm = document.querySelector(".search-form");
     if (searchForm) {
+      const categoryControl = searchForm.querySelector("#search-category");
+      const sortControl = searchForm.querySelector("#search-sort");
+      if (categoryControl && savedParams.has("category")) {
+        categoryControl.value = savedParams.get("category");
+      }
+      if (sortControl && savedParams.has("sort")) {
+        sortControl.value = savedParams.get("sort");
+      }
       searchForm.querySelectorAll("[data-persisted-gallery-state]").forEach((input) => input.remove());
-      for (const key of filterAndSortKeys) {
+      for (const key of FILTER_KEYS) {
         savedParams.getAll(key).forEach((value) => {
           const input = document.createElement("input");
           input.type = "hidden";
