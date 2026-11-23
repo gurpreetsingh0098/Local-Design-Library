@@ -30,147 +30,244 @@
     for (const picker of pickers) {
       if (picker.dataset.initialized === "true") continue;
       picker.dataset.initialized = "true";
-      const fields = picker.querySelector("[data-gallery-color-fields]");
-      const template = picker.querySelector("[data-gallery-color-template]");
+
+      const selection = picker.querySelector("[data-gallery-color-selection]");
+      const selectedCount = picker.querySelector("[data-gallery-color-count]");
+      const customGroup = picker.querySelector("[data-gallery-custom-swatch-group]");
+      const customSwatches = picker.querySelector("[data-gallery-custom-swatches]");
+      const nativeInput = picker.querySelector("[data-gallery-color-native]");
+      const hexInput = picker.querySelector("[data-gallery-color-hex]");
+      const clearButton = picker.querySelector("[data-gallery-color-clear]");
       const addButton = picker.querySelector("[data-gallery-color-add]");
-      if (!fields || !template || !addButton) continue;
+      const status = picker.querySelector("[data-gallery-color-status]");
+      const toleranceInput = picker.querySelector("[data-gallery-color-tolerance]");
+      const toleranceOutput = picker.querySelector("[data-gallery-color-tolerance-value]");
+      if (!selection || !customGroup || !customSwatches || !nativeInput || !hexInput || !clearButton || !addButton) continue;
 
       const colorPattern = /^#?([0-9a-f]{6})$/i;
-      const rows = () => Array.from(fields.querySelectorAll("[data-gallery-color-field]"));
-      const inputsFor = (row) => ({
-        native: row?.querySelector("[data-gallery-color-native]"),
-        hex: row?.querySelector("[data-gallery-color-hex]"),
-      });
-
-      const refresh = () => {
-        const currentRows = rows();
-        const hasEmptySlot = currentRows.some((row) => !inputsFor(row).hex?.value.trim());
-        addButton.disabled = currentRows.length >= 5;
-        fields.querySelectorAll("[data-gallery-color-remove]").forEach((button) => {
-          button.hidden = currentRows.length <= 1;
-        });
-        picker.querySelectorAll("[data-gallery-color-preset]").forEach((button) => {
-          button.disabled = currentRows.length >= 5 && !hasEmptySlot;
-        });
+      const storageKey = "folio.gallery.custom-colour-swatches.v1";
+      const normalizeHex = (value) => {
+        const match = String(value || "").trim().match(colorPattern);
+        return match ? "#" + match[1].toUpperCase() : "";
       };
-
-      const appendColorRow = () => {
-        if (rows().length >= 5) return null;
-        const fragment = template.content.cloneNode(true);
-        const row = fragment.querySelector("[data-gallery-color-field]");
-        if (!row) return null;
-        fields.append(fragment);
-        return row;
+      const selectedInputs = () => Array.from(selection.querySelectorAll("[data-gallery-selected-color]"));
+      const selectedValues = () => selectedInputs().map((input) => normalizeHex(input.value)).filter(Boolean);
+      const announce = (message) => {
+        if (status) status.textContent = message;
       };
-
-      const syncHexToNative = (hex) => {
-        const row = hex.closest("[data-gallery-color-field]");
-        const native = inputsFor(row).native;
-        const raw = hex.value.trim();
-        if (!raw) {
-          hex.removeAttribute("aria-invalid");
-          return false;
+      const loadCustomSwatches = () => {
+        try {
+          const saved = JSON.parse(window.localStorage.getItem(storageKey) || "[]");
+          return Array.isArray(saved)
+            ? Array.from(new Set(saved.map(normalizeHex).filter(Boolean))).slice(0, 24)
+            : [];
+        } catch {
+          return [];
         }
-        const match = raw.match(colorPattern);
-        if (!match) {
-          hex.setAttribute("aria-invalid", "true");
-          return false;
+      };
+      const saveCustomSwatches = (values) => {
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(values));
+        } catch {
+          announce("Custom swatches could not be saved in this browser.");
         }
-        native.value = "#" + match[1].toUpperCase();
-        hex.removeAttribute("aria-invalid");
-        return true;
       };
 
-      const syncNativeToHex = (native) => {
-        const hex = inputsFor(native.closest("[data-gallery-color-field]")).hex;
-        if (!hex) return;
-        hex.value = native.value.toUpperCase();
-        hex.removeAttribute("aria-invalid");
+      const refreshSelection = () => {
+        const values = selectedValues();
+        const selected = new Set(values);
+        picker.querySelectorAll("[data-gallery-color-swatch]").forEach((button) => {
+          const value = normalizeHex(button.dataset.galleryColorSwatch);
+          button.setAttribute("aria-pressed", String(selected.has(value)));
+        });
+        if (selectedCount) selectedCount.textContent = String(values.length);
       };
 
-      const applyPreset = (value) => {
-        const match = String(value || "").match(colorPattern);
-        if (!match) return;
-        const normalized = "#" + match[1].toUpperCase();
-        const currentRows = rows();
-        const existing = currentRows.find((row) => inputsFor(row).hex?.value.trim().toUpperCase() === normalized);
+      const toggleSelection = (value) => {
+        const normalized = normalizeHex(value);
+        if (!normalized) return;
+        const existing = selectedInputs().find((input) => normalizeHex(input.value) === normalized);
         if (existing) {
-          inputsFor(existing).hex?.focus();
+          existing.remove();
+          refreshSelection();
+          announce("");
           return;
         }
-        let row = currentRows.find((item) => !inputsFor(item).hex?.value.trim());
-        if (!row) row = appendColorRow();
-        if (!row) return;
-        const inputs = inputsFor(row);
-        if (inputs.native) inputs.native.value = normalized;
-        if (inputs.hex) {
-          inputs.hex.value = normalized;
-          inputs.hex.removeAttribute("aria-invalid");
+        if (selectedInputs().length >= 5) {
+          announce("You can select up to five colours.");
+          return;
         }
-        refresh();
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "color";
+        input.value = normalized;
+        input.dataset.gallerySelectedColor = "";
+        selection.append(input);
+        refreshSelection();
+        announce("");
       };
 
-      const handleInput = (target) => {
-        if (!(target instanceof Element)) return;
+      const renderCustomSwatches = (values) => {
+        customSwatches.replaceChildren();
+        customGroup.hidden = values.length === 0;
+        values.forEach((value) => {
+          const item = document.createElement("span");
+          item.className = "gallery-color-custom-item";
+
+          const swatch = document.createElement("button");
+          swatch.className = "gallery-color-swatch";
+          swatch.type = "button";
+          swatch.dataset.galleryColorSwatch = value;
+          swatch.title = "Select " + value;
+          swatch.setAttribute("aria-label", "Select custom colour " + value);
+          swatch.setAttribute("aria-pressed", "false");
+          const dot = document.createElement("span");
+          dot.style.backgroundColor = value;
+          dot.setAttribute("aria-hidden", "true");
+          swatch.append(dot);
+
+          const remove = document.createElement("button");
+          remove.className = "gallery-color-custom-remove";
+          remove.type = "button";
+          remove.dataset.galleryRemoveCustomSwatch = value;
+          remove.setAttribute("aria-label", "Remove custom swatch " + value);
+          remove.title = "Remove swatch";
+          remove.textContent = "×";
+
+          item.append(swatch, remove);
+          customSwatches.append(item);
+        });
+        refreshSelection();
+      };
+
+      const updateEditor = () => {
+        const value = normalizeHex(hexInput.value);
+        const raw = hexInput.value.trim();
+        if (!raw) {
+          hexInput.removeAttribute("aria-invalid");
+          addButton.disabled = true;
+          return;
+        }
+        if (!value) {
+          hexInput.setAttribute("aria-invalid", "true");
+          addButton.disabled = true;
+          return;
+        }
+        hexInput.removeAttribute("aria-invalid");
+        nativeInput.value = value;
+        addButton.disabled = false;
+      };
+
+      const resetEditor = (focus = false) => {
+        hexInput.value = "";
+        hexInput.removeAttribute("aria-invalid");
+        nativeInput.value = "#808080";
+        addButton.disabled = true;
+        if (focus) hexInput.focus();
+      };
+
+      picker.addEventListener("input", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        if (target.matches("[data-gallery-color-hex]")) updateEditor();
+        if (target.matches("[data-gallery-color-native]")) {
+          hexInput.value = nativeInput.value.toUpperCase();
+          hexInput.removeAttribute("aria-invalid");
+          addButton.disabled = false;
+        }
+        if (target.matches("[data-gallery-color-tolerance]") && toleranceOutput) {
+          toleranceOutput.value = target.value;
+          toleranceOutput.textContent = target.value;
+        }
+      });
+
+      picker.addEventListener("change", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
         if (target.matches("[data-gallery-color-hex]")) {
-          syncHexToNative(target);
-          refresh();
+          const value = normalizeHex(target.value);
+          if (value) target.value = value;
+          updateEditor();
         }
         if (target.matches("[data-gallery-color-native]")) {
-          syncNativeToHex(target);
-          refresh();
+          hexInput.value = nativeInput.value.toUpperCase();
+          hexInput.removeAttribute("aria-invalid");
+          addButton.disabled = false;
         }
-        if (target.matches("[data-gallery-color-tolerance]")) {
-          const output = picker.querySelector("[data-gallery-color-tolerance-value]");
-          if (output) {
-            output.value = target.value;
-            output.textContent = target.value;
-          }
+        if (target.matches("[data-gallery-color-tolerance]") && toleranceOutput) {
+          toleranceOutput.value = target.value;
+          toleranceOutput.textContent = target.value;
         }
-      };
-
-      picker.addEventListener("input", (event) => handleInput(event.target));
-      picker.addEventListener("change", (event) => handleInput(event.target));
+      });
 
       picker.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
 
-        const preset = target.closest("[data-gallery-color-preset]");
-        if (preset && picker.contains(preset)) {
-          applyPreset(preset.dataset.galleryColorPreset);
+        const removeCustom = target.closest("[data-gallery-remove-custom-swatch]");
+        if (removeCustom && picker.contains(removeCustom)) {
+          const value = normalizeHex(removeCustom.dataset.galleryRemoveCustomSwatch);
+          const remaining = loadCustomSwatches().filter((item) => item !== value);
+          saveCustomSwatches(remaining);
+          selectedInputs().filter((input) => normalizeHex(input.value) === value).forEach((input) => input.remove());
+          renderCustomSwatches(remaining);
+          announce("Removed " + value + " from your swatches.");
+          return;
+        }
+
+        const swatch = target.closest("[data-gallery-color-swatch]");
+        if (swatch && picker.contains(swatch)) {
+          toggleSelection(swatch.dataset.galleryColorSwatch);
+          return;
+        }
+
+        const clear = target.closest("[data-gallery-color-clear]");
+        if (clear && picker.contains(clear)) {
+          resetEditor(true);
+          announce("");
           return;
         }
 
         const add = target.closest("[data-gallery-color-add]");
         if (add && picker.contains(add)) {
-          const row = appendColorRow();
-          refresh();
-          row?.querySelector("[data-gallery-color-hex]")?.focus();
-          return;
-        }
-
-        const remove = target.closest("[data-gallery-color-remove]");
-        if (!remove || !picker.contains(remove)) return;
-        const row = remove.closest("[data-gallery-color-field]");
-        if (!row) return;
-        const currentRows = rows();
-        if (currentRows.length === 1) {
-          const inputs = inputsFor(row);
-          if (inputs.hex) {
-            inputs.hex.value = "";
-            inputs.hex.removeAttribute("aria-invalid");
+          const value = normalizeHex(hexInput.value);
+          if (!value) {
+            hexInput.setAttribute("aria-invalid", "true");
+            hexInput.focus();
+            announce("Enter a valid six-digit HEX colour.");
+            return;
           }
-          if (inputs.native) inputs.native.value = "#808080";
-        } else {
-          const nextRow = row.nextElementSibling || row.previousElementSibling;
-          row.remove();
-          nextRow?.querySelector("[data-gallery-color-hex]")?.focus();
+          const values = loadCustomSwatches();
+          if (values.includes(value)) {
+            announce(value + " is already in your swatches.");
+            const existing = customSwatches.querySelector('[data-gallery-color-swatch="' + value + '"]');
+            existing?.focus();
+            return;
+          }
+          values.push(value);
+          saveCustomSwatches(values);
+          renderCustomSwatches(values);
+          resetEditor(true);
+          announce("Added " + value + " to your swatches.");
         }
-        refresh();
       });
 
-      refresh();
+      const disclosure = picker.closest("details");
+      if (disclosure && disclosure.dataset.galleryColorFocusBound !== "true") {
+        disclosure.dataset.galleryColorFocusBound = "true";
+        disclosure.addEventListener("toggle", () => {
+          if (!disclosure.open) return;
+          window.requestAnimationFrame(() => hexInput.focus({ preventScroll: true }));
+        });
+      }
+
+      renderCustomSwatches(loadCustomSwatches());
+      refreshSelection();
+      updateEditor();
+      if (toleranceInput && toleranceOutput) {
+        toleranceOutput.value = toleranceInput.value;
+        toleranceOutput.textContent = toleranceInput.value;
+      }
     }
   }
 
