@@ -33,7 +33,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 ### Inspect an image
 
 - Open image details in an inspector while preserving the gallery's scroll position and navigation history.
-- Show a large preview, file type and size, source and relative folder paths, zoom controls, Fit, and panning while zoomed.
+- Show a large preview, file type, resolution, size, filesystem modification date, source and relative folder paths, and a compact zoom toolbar with zoom in/out and Fit. Preserve panning while zoomed.
 - Let the user open the original file in a new tab. The original is still served from its source folder and remains unchanged.
 - Add the image to an existing project or create a project and add it in the same workflow.
 
