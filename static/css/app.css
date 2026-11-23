@@ -108,6 +108,42 @@ a { color: inherit; text-underline-offset: 3px; }
 
 .app-shell[data-sidebar-collapsed="true"] { --sidebar-width: 86px; }
 
+@media (min-width: 761px) {
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .sidebar {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .sidebar-nav {
+    overscroll-behavior-y: contain;
+  }
+
+  .main-column {
+    display: flex;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    flex: 0 0 auto;
+  }
+
+  .content-region {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+
 .sidebar {
   position: sticky;
   top: 0;
