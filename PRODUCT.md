@@ -31,7 +31,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 ### Inspect an image
 
 - Open image details in an inspector while preserving the gallery's scroll position and navigation history.
-- Show a large preview, file type and size, source and relative folder paths, zoom controls, Fit, and panning while zoomed. Edit one image's rating, colour label, and tags directly in the inspector.
+- Show a large preview, file type and size, source and relative folder paths, zoom controls, Fit, and panning while zoomed.
 - Let the user open the original file in a new tab. The original is still served from its source folder and remains unchanged.
 - Add the image to an existing project or create a project and add it in the same workflow.
 
@@ -43,19 +43,6 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Show project names and their selected colors in the sidebar and project heading. Offer no color, preset swatches, and a custom hue-wheel swatch. A successful color save from Edit Details updates both locations immediately.
 - Keep the project collection count and density control in the project header area. The collection remains manually ordered, so it does not expose the library's file-sorting selector.
 - Provide project creation from the sidebar and from the image inspector. Show each project in the sidebar with its pin state, icon, and More options actions.
-
-### Smart Collections
-
-- Save named, automatically updating views using filename or relative-path search, category, file format, connected folder, project membership, minimum and maximum pixel dimensions, modification age, and minimum and maximum file size.
-- Combine selected rules with AND logic and choose a saved result order. Matching images are evaluated from the current indexed catalog, so new scans can add or remove results without maintaining a manual image list.
-- Edit or delete a saved collection without changing source images, folders, projects, or project membership.
-
-### Image review metadata and batch actions
-
-- Assign each image a 0–5 star rating, one of seven colour labels (including no label), and multiple reusable tags.
-- Select one or more images in the library or a Smart Collection and apply rating, colour-label, and tag-add/tag-remove changes in one batch.
-- Display ratings, colour labels, and tags on gallery cards and in the image inspector, where each image's review metadata can also be edited directly. Use tags, minimum rating, and colour label as additional Smart Collection rules.
-- Store all review metadata in the MariaDB catalog, separately from indexed file metadata. Scanning and reviewing never writes to original image files.
 
 ### Settings and notifications
 

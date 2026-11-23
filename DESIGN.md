@@ -109,7 +109,7 @@ Use the system UI sans-serif stack throughout. Body copy is 14px with a 1.55 lin
 
 ## Layout and navigation
 
-- The collapsible sidebar groups the category filter with category navigation and has separate Projects and Smart Collections sections. Saved Smart Collections link to live rule-based views and include a create action. Projects and Browse by category use matching rectangular bordered sections in expanded and collapsed states. Keep icons visible when the sidebar is minimized. The library status and Settings entry share the lower sidebar area.
+- The collapsible sidebar groups the category filter with category navigation and has a separate Projects section. Projects and Browse by category use matching rectangular bordered sections in expanded and collapsed states. Keep icons visible when the sidebar is minimized. The library status and Settings entry share the lower sidebar area.
 - The sticky top bar contains global search, the one-icon light/dark pill, and the notification bell. Toast cards appear at the upper right below the bar; the bell opens notification history.
 - Use a consistent centered, adaptive page width across library, category, project, and settings views. Let the content fill the available width on smaller screens.
 - Library and category headings place the image count at the right. The gallery toolbar below the heading holds library sorting and the saved density control. Keep the default gallery masonry layout comfortable and image-focused.
@@ -124,7 +124,7 @@ Use consistent font sizes, row heights, and icon sizes. Keep the category search
 
 ### Gallery and category views
 
-The gallery defaults to a responsive masonry wall with concise image captions and category markers. Sort controls appear at the left of the gallery toolbar and density controls at the right. Active filters are removable chips. Gallery cards show review ratings, colour labels, and tag chips; selection controls enable batch metadata actions for the loaded gallery images. Keep selection controls reachable on touch screens and visibly focusable by keyboard. Category pages use the same page width, heading/count alignment, and density controls.
+The gallery defaults to a responsive masonry wall with concise image captions and category markers. Sort controls appear at the left of the gallery toolbar and density controls at the right. Active filters are removable chips. Category pages use the same page width, heading/count alignment, and density controls.
 
 ### Projects
 
@@ -132,17 +132,9 @@ Show all projects in the sidebar instead of a separate projects index page. Use 
 
 Project images use the same saved Roomy, Balanced, and Compact density choices. Users can drag from anywhere on a card; show only one nearest, equidistant left/right insertion target. Do not add a drag handle or move-up/move-down buttons. Suggestions use existing project categories and provide a clear Add action. Removing a project or project image affects project links only.
 
-### Smart Collections
-
-Use a saved-rules editor for Smart Collections, separate from manually curated Projects. Keep rules explicit and combine them with AND logic. Rules include tags, minimum star rating, and colour labels in addition to indexed file metadata. Show a concise rule summary above the matching image gallery, an Edit rules action, and a confirmation-protected Delete action. The view must update from indexed metadata and must not copy or modify original files. Preserve collection context when opening an image so previous/next navigation stays within the current Smart Collection.
-
-### Image review metadata
-
-Use a compact review row beneath each gallery caption for the 0–5 star rating, colour-label dot, and up to three tag chips. The selected image set exposes one shared bulk toolbar with rating, colour label, tag text, and add/remove action. Keep tag text editable as plain text and display validation or save errors in the toolbar. In the inspector, edit one image at a time: set or clear its rating, choose its colour label, add tags, and remove individual tags. Save each change through the shared metadata endpoint and update the matching gallery card immediately. Metadata belongs to the catalog, never the original files.
-
 ### Image inspector
 
-The inspector is a centered dialog with a preview and a file-information rail on wide screens, stacked on narrow screens. It shows category, filename, type, size, source folder, and relative path, plus single-image review controls for rating, colour label, and tags. Zoom controls include zoom in/out and Fit; dragging pans only while zoomed. Keep open-original and add/create-project actions available. Opening and closing the inspector must preserve gallery scroll position.
+The inspector is a centered dialog with a preview and a file-information rail on wide screens, stacked on narrow screens. It shows category, filename, type, size, source folder, and relative path. Zoom controls include zoom in/out and Fit; dragging pans only while zoomed. Keep open-original and add/create-project actions available. Opening and closing the inspector must preserve gallery scroll position.
 
 ### Settings
 

@@ -125,47 +125,6 @@ async function initializeDatabase({ seedDefault = true } = {}) {
     );
   }
 
-  await pool.query(
-    'CREATE TABLE IF NOT EXISTS smart_collections (' +
-    'id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, ' +
-    'name VARCHAR(80) NOT NULL, ' +
-    "description VARCHAR(500) NOT NULL DEFAULT '', " +
-    'filters_json LONGTEXT NOT NULL, ' +
-    'created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, ' +
-    'updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, ' +
-    'UNIQUE KEY smart_collections_name (name), KEY smart_collections_updated (updated_at, id)' +
-    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-  );
-
-  await pool.query(
-    'CREATE TABLE IF NOT EXISTS image_metadata (' +
-    'image_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, ' +
-    'rating TINYINT UNSIGNED NOT NULL DEFAULT 0, ' +
-    "color_label VARCHAR(16) NOT NULL DEFAULT 'none', " +
-    'updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, ' +
-    'KEY image_metadata_rating (rating), KEY image_metadata_label (color_label), ' +
-    'CONSTRAINT image_metadata_image_fk FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE' +
-    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-  );
-  await pool.query(
-    'CREATE TABLE IF NOT EXISTS tags (' +
-    'id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, ' +
-    'name VARCHAR(40) NOT NULL, ' +
-    'created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, ' +
-    'UNIQUE KEY tags_name (name)' +
-    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-  );
-  await pool.query(
-    'CREATE TABLE IF NOT EXISTS image_tags (' +
-    'image_id BIGINT UNSIGNED NOT NULL, ' +
-    'tag_id INT UNSIGNED NOT NULL, ' +
-    'created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, ' +
-    'PRIMARY KEY (image_id, tag_id), KEY image_tags_tag (tag_id, image_id), ' +
-    'CONSTRAINT image_tags_image_fk FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE, ' +
-    'CONSTRAINT image_tags_tag_fk FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE' +
-    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-  );
-
   await pool.query(`
     CREATE TABLE IF NOT EXISTS scan_state (
       source_id INT UNSIGNED NOT NULL PRIMARY KEY,

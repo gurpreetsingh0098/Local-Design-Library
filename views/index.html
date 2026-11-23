@@ -9,15 +9,15 @@
   <link rel="icon" type="image/svg+xml" href="/static/img/folio-symbol.svg">
   <link rel="stylesheet" href="/static/css/material-symbols.css">
   <link rel="stylesheet" href="/static/ui/app.css">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261123-review">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261122">
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
   <script src="/static/js/inspector-geometry.js?v=20261122" defer></script>
-  <script src="/static/js/app.js?v=20261123-review" defer></script>
+  <script src="/static/js/app.js?v=20261122" defer></script>
   <script type="module" src="/static/ui/app.js"></script>
 </head>
 <body>
-  <div class="app-shell" id="app-shell" data-csrf="{{ csrf_token }}">
+  <div class="app-shell" id="app-shell">
     <aside class="sidebar" aria-label="Library navigation">
       <div class="brand-row">
         <a class="brand" href="/" aria-label="Folio home">
@@ -42,17 +42,6 @@
             </div>
           </div>
           {% include "project-sidebar-list.html" %}
-        </section>
-        <section class="sidebar-projects sidebar-smart-collections" aria-labelledby="sidebar-smart-collections-heading">
-          <div class="sidebar-projects-heading">
-            <div class="sidebar-projects-title-group">
-              <p id="sidebar-smart-collections-heading" class="sidebar-label sidebar-projects-title"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">filter_alt</span><span class="sidebar-label-text">Smart Collections</span></p>
-            </div>
-            <div class="sidebar-projects-controls">
-              <a class="sidebar-project-add" href="/smart-collections/new" data-smart-collection-create aria-label="Create smart collection" title="Create smart collection"><span class="material-symbols-outlined" aria-hidden="true">add</span></a>
-            </div>
-          </div>
-          {% include "smart-collection-sidebar-list.html" %}
         </section>
         <section class="sidebar-categories" aria-labelledby="sidebar-categories-heading">
           <p class="sidebar-label sidebar-categories-title" id="sidebar-categories-heading"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">category</span><span class="sidebar-label-text">Browse by category</span></p>
