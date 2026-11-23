@@ -1,4 +1,4 @@
-import { useEffect, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type JSX } from "react";
 import type { Density } from "../../../types/domain.ts";
 import { Button } from "./ui/button.tsx";
 
@@ -45,12 +45,12 @@ export function DensityControl(): JSX.Element {
       activeIndex = index;
       controls.forEach((control, itemIndex) => { control.tabIndex = itemIndex === activeIndex ? 0 : -1; });
     };
-    const onFocusIn = (event: FocusEvent<HTMLElement>): void => {
+    const onFocusIn = (event: FocusEvent): void => {
       const index = controls.indexOf(event.target as HTMLButtonElement);
       if (index !== -1) setActive(index);
     };
-    const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-      let nextIndex;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      let nextIndex: number;
       if (event.key === "Home") nextIndex = 0;
       else if (event.key === "End") nextIndex = controls.length - 1;
       else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
