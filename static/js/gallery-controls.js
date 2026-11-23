@@ -2,19 +2,9 @@
   "use strict";
 
   const COLOR_STORAGE_KEY = "folio.gallery.custom-colour-swatches.v1";
-  const GALLERY_STATE_KEY = "folio.gallery.last-gallery-state.v1";
-  const CLEARED_STATE = "__cleared__";
   const MAX_SELECTED_COLORS = 5;
   const MAX_CUSTOM_SWATCHES = 24;
   const COLOR_PATTERN = /^#?([0-9a-f]{6})$/i;
-  const FILTER_KEYS = [
-    "orientation", "ratio_preset", "ratio_min", "ratio_max",
-    "min_width", "max_width", "min_height", "max_height",
-    "file_type", "format", "min_size_mb", "max_size_mb",
-    "modified_from", "modified_to", "source_id", "color",
-    "color_match", "color_tolerance",
-  ];
-  const PERSISTED_KEYS = ["q", "category", "sort", ...FILTER_KEYS];
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   function normalizeColor(value) {
@@ -327,143 +317,15 @@
     root.querySelectorAll?.("[data-gallery-color-picker]").forEach(initColorPicker);
   }
 
-  function readStoredGalleryState() {
-    try {
-      const value = window.localStorage.getItem(GALLERY_STATE_KEY);
-      return value && value !== CLEARED_STATE ? value : "";
-    } catch {
-      return "";
-    }
-  }
-
-  function writeStoredGalleryState(value) {
-    try {
-      window.localStorage.setItem(GALLERY_STATE_KEY, value || CLEARED_STATE);
-    } catch {}
-  }
-
-  function isGalleryPath(pathname = window.location.pathname) {
-    return pathname === "/" || pathname === "/gallery";
-  }
-
-  function serializeGalleryLocation(url = new URL(window.location.href)) {
-    const params = new URLSearchParams();
-    for (const key of PERSISTED_KEYS) {
-      url.searchParams.getAll(key).forEach((value) => {
-        if (value !== "") params.append(key, value);
-      });
-    }
-    return params.toString();
-  }
-
-  function rememberGalleryLocation() {
-    if (!isGalleryPath()) return;
-    const url = new URL(window.location.href);
-    if (url.search) writeStoredGalleryState(serializeGalleryLocation(url));
-  }
-
-  function restoreGalleryLocation() {
-    if (!isGalleryPath() || window.location.search) return;
-    const saved = readStoredGalleryState();
-    if (saved) {
-      window.location.replace(window.location.pathname + "?" + saved + window.location.hash);
-      return true;
-    }
-    return false;
-  }
-
-  function clearRememberedGalleryState(event) {
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest("[data-clear-gallery-state]")) writeStoredGalleryState(CLEARED_STATE);
-  }
-
-  function applyStoredFiltersToOtherPageNavigation() {
-    if (isGalleryPath()) return;
-    const saved = readStoredGalleryState();
-    if (!saved) return;
-    const savedParams = new URLSearchParams(saved);
-    const filterAndSortKeys = ["category", "sort", ...FILTER_KEYS];
-
-    const searchForm = document.querySelector(".search-form");
-    if (searchForm) {
-      const categoryControl = searchForm.querySelector("#search-category");
-      const sortControl = searchForm.querySelector("#search-sort");
-      if (categoryControl && savedParams.has("category")) {
-        categoryControl.value = savedParams.get("category");
-      }
-      if (sortControl && savedParams.has("sort")) {
-        sortControl.value = savedParams.get("sort");
-      }
-      searchForm.querySelectorAll("[data-persisted-gallery-state]").forEach((input) => input.remove());
-      for (const key of FILTER_KEYS) {
-        savedParams.getAll(key).forEach((value) => {
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = key;
-          input.value = value;
-          input.dataset.persistedGalleryState = "true";
-          searchForm.append(input);
-        });
-      }
-    }
-
-    document.querySelectorAll(".category-link").forEach((link) => {
-      const full = new URL(link.href, window.location.origin);
-      const partial = new URL("/gallery", window.location.origin);
-      const nextCategory = full.searchParams.get("category") || "";
-      for (const key of filterAndSortKeys) {
-        full.searchParams.delete(key);
-        partial.searchParams.delete(key);
-        savedParams.getAll(key).forEach((value) => {
-          if (key !== "category" || !nextCategory) {
-            full.searchParams.append(key, value);
-            partial.searchParams.append(key, value);
-          }
-        });
-      }
-      if (nextCategory) {
-        full.searchParams.set("category", nextCategory);
-        partial.searchParams.set("category", nextCategory);
-      }
-      link.href = full.pathname + full.search;
-      link.setAttribute("hx-get", partial.pathname + partial.search);
-      link.setAttribute("hx-push-url", full.pathname + full.search);
-    });
-  }
-
   function init() {
-    if (restoreGalleryLocation()) return;
+    // Remove the legacy saved-filter value once; filters now live only in the
+    // current gallery markup and are never restored after a full page load.
+    try { window.localStorage.removeItem("folio.gallery.last-gallery-state.v1"); } catch {}
     initColorPickers(document);
-    applyStoredFiltersToOtherPageNavigation();
-
-    document.addEventListener("click", clearRememberedGalleryState, true);
-    // Category links replace #content-region with outerHTML. HTMX may expose
-    // the removed target in event.detail.target, so initialize against the live
-    // document to bind the newly inserted colour controls every time.
     document.addEventListener("htmx:afterSwap", () => {
       initColorPickers(document);
-      window.requestAnimationFrame(() => {
-        initColorPickers(document);
-        rememberGalleryLocation();
-        applyStoredFiltersToOtherPageNavigation();
-      });
+      window.requestAnimationFrame(() => initColorPickers(document));
     });
-    document.body?.addEventListener("htmx:pushedIntoHistory", () => {
-      window.requestAnimationFrame(rememberGalleryLocation);
-    });
-    document.body?.addEventListener("htmx:historyRestore", () => {
-      initColorPickers(document);
-      rememberGalleryLocation();
-      applyStoredFiltersToOtherPageNavigation();
-    });
-    window.addEventListener("popstate", () => {
-      window.requestAnimationFrame(() => {
-        rememberGalleryLocation();
-        applyStoredFiltersToOtherPageNavigation();
-      });
-    });
-    window.addEventListener("pagehide", rememberGalleryLocation);
-    rememberGalleryLocation();
   }
 
   if (document.readyState === "loading") {
