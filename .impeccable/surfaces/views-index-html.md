@@ -38,3 +38,8 @@ LOCAL COMPANION: The temporary Windows installation may use a Folio Manager syst
 FINISH: Keep this brief, `PRODUCT.md`, `DESIGN.md`, and `README.md` synchronized with the shipped behavior and project rules.
 
 GALLERY FILTERS: Keep a compact Filters disclosure beside sorting and density controls. The desktop panel is anchored to the trigger; mobile uses a full-height drawer. Group Shape and dimensions, Colour, File type and format, File size and modified date, and Source folders with clear dividers. Colour offers up to five native-picker/HEX inputs, Any/All matching, and a similarity-tolerance slider. Apply filters explicitly. Show removable active chips and one Clear all action below the toolbar. Preserve repeated colour query parameters through search, categories, sorting, pagination, and inspector navigation. Values use OR within each group unless colour mode is All; groups combine with AND.
+
+
+## Grayscale preview
+
+Place a compact grayscale toggle in the sticky top bar beside the light/dark appearance control. The toggle persists its on/off preference in browser storage and exposes its state with `aria-pressed`. Holding **G** temporarily enables grayscale; releasing the key restores the persistent toggle state. Ignore the shortcut while the user is typing in editable controls or using a modified/repeated key event. Keep the feature independent of the colour theme and avoid additional dependencies.

@@ -9,11 +9,12 @@
   <link rel="icon" type="image/svg+xml" href="/static/img/folio-symbol.svg">
   <link rel="stylesheet" href="/static/css/material-symbols.css">
   <link rel="stylesheet" href="/static/ui/app.css">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261124-8">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261124-9">
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
   <script src="/static/js/inspector-geometry.js?v=20261122" defer></script>
   <script src="/static/js/gallery-controls.js?v=20261124-8" defer></script>
+  <script src="/static/js/grayscale-preview.js?v=20261124-1" defer></script>
   <script src="/static/js/app.js?v=20261124-8" defer></script>
   <script type="module" src="/static/ui/app.js"></script>
 </head>
@@ -91,6 +92,9 @@
           {% endfor %}
           <div class="search-submit-root" data-shadcn-widget="search-submit"></div>
         </form>
+        <button data-slot="button" data-variant="ghost" class="icon-button grayscale-toggle" type="button" data-grayscale-toggle aria-label="Toggle grayscale preview" aria-pressed="false" title="Toggle grayscale · Hold G for quick preview">
+          <span class="material-symbols-outlined" aria-hidden="true">filter_b_and_w</span>
+        </button>
         <button data-slot="button" data-variant="ghost" class="icon-button theme-toggle" type="button" data-theme-toggle aria-label="Switch appearance">
           <span class="material-symbols-outlined icon-sun" aria-hidden="true">light_mode</span>
           <span class="material-symbols-outlined icon-moon" aria-hidden="true">dark_mode</span>

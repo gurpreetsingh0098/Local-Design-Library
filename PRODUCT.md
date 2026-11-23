@@ -28,6 +28,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Offer Roomy, Balanced, and Compact gallery density controls. Save the choice in this browser and use it in both the library and project galleries.
 - Keep the sidebar collapsible, with navigation icons available when its labels are collapsed. Support light and dark themes with a single-icon pill toggle.
 - Show useful recovery states for empty libraries, hidden folders, scanning, and unreadable folders or images.
+- Offer a page-wide grayscale preview toggle, with its selected state remembered in this browser, plus a temporary quick preview while the user holds G. Keep grayscale independent of the light/dark theme.
 
 ### Inspect an image
 

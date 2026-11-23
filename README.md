@@ -6,6 +6,7 @@ Before making changes, read [AGENTS.md](AGENTS.md) for verification and project 
 ## What Folio includes
 
 - A responsive masonry image library with global search, category filtering, structured orientation, aspect-ratio, dimension, file-type, format, size, date, source and palette-based colour filters, sorting, and saved Roomy, Balanced, and Compact density choices.
+- A grayscale preview toggle that remembers its state in the current browser, with a temporary quick preview while holding **G**.
 - An image inspector that preserves gallery position and includes zoom, panning, file details, open-original, and add-to-project actions.
 - Projects in the sidebar, with descriptions, preset and custom hue-wheel colors, immediate title/sidebar color updates, pin/archive/remove actions, image suggestions, and drag-to-reorder moodboards.
 - A Settings section for managing read-only image folders and local server restart, plus one notification system with separate countdown toasts and persistent history.
