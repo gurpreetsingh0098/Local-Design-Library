@@ -54,13 +54,19 @@ test('every multiselect filter form excludes its own fields from preserved hidde
     ['gallery-filter-form--colour', 'color_tolerance', 'color_tolerance'],
   ];
 
+  expected.unshift(['gallery-filter-form--compact', 'orientation', 'orientation']);
   for (const [className, field, ownField] of expected) {
     const markup = formMarkup(gallery, className, ownField);
     assert.ok(hiddenFieldExclusions(markup).includes(field), className + ' must not duplicate ' + field);
   }
 
   const advanced = formMarkup(gallery, 'gallery-filter-form--advanced', 'format');
-  for (const field of ['orientation', 'file_type', 'format', 'color', 'color_match', 'color_tolerance', 'source_id']) {
+  const advancedFields = [
+    'orientation', 'file_type', 'format', 'ratio_preset', 'ratio_min', 'ratio_max',
+    'min_width', 'max_width', 'min_height', 'max_height', 'min_size_mb', 'max_size_mb',
+    'modified_from', 'modified_to', 'color', 'color_match', 'color_tolerance', 'source_id',
+  ];
+  for (const field of advancedFields) {
     assert.ok(hiddenFieldExclusions(advanced).includes(field), 'advanced form must not duplicate ' + field);
   }
 });
