@@ -113,10 +113,11 @@
                     <input type="hidden" name="color" value="{{ color }}" data-gallery-selected-color>
                     {% endfor %}
                   </div>
+                  <div class="gallery-color-selected-list" data-gallery-selected-swatches role="group" aria-label="Selected colours"></div>
                   <div class="gallery-color-swatch-group">
                     <div class="gallery-color-group-heading">Palette</div>
                     <div class="gallery-color-presets" role="group" aria-label="Palette colours">
-                      {% for swatch in ["#111827", "#6B7280", "#D1D5DB", "#FFFFFF", "#DC2626", "#F97316", "#EAB308", "#16A34A", "#0D9488", "#2563EB", "#7C3AED", "#DB2777"] %}
+                      {% for swatch in page.color_palette_options %}
                       <button class="gallery-color-swatch" type="button" data-gallery-color-swatch="{{ swatch }}" title="Select {{ swatch }}" aria-label="Select colour {{ swatch }}" aria-pressed="false">
                         <span style="background-color: {{ swatch }};" aria-hidden="true"></span>
                       </button>
@@ -128,7 +129,10 @@
                     <div class="gallery-color-presets" role="group" aria-label="Your custom colour swatches" data-gallery-custom-swatches></div>
                   </div>
                   <div class="gallery-color-custom-entry">
-                    <input class="gallery-color-native" type="color" value="#808080" data-gallery-color-native aria-label="Choose a custom colour">
+                    <label class="gallery-color-preview" title="Choose a custom colour">
+                      <input type="color" value="#808080" data-gallery-color-native aria-label="Choose a custom colour">
+                      <span data-gallery-color-preview aria-hidden="true"></span>
+                    </label>
                     <div class="gallery-color-editor">
                       <label>HEX
                         <input type="text" value="" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex aria-label="Custom colour HEX value">
