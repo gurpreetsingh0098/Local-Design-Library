@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { projectColorStylesheetRules } = require('../projects');
+const { projectColorStylesheetRules } = require('../projects.ts');
 
 test('project colours are served for the sidebar and inspector picker', () => {
   assert.equal(
