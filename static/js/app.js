@@ -1232,8 +1232,7 @@
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const picker = document.querySelector("[data-inspector-project-picker]");
-    const target = event.target instanceof Element ? event.target : null;
-    if (!picker || !picker.matches(":popover-open") || !target || !picker.contains(target)) return;
+    if (!picker || !picker.matches(":popover-open")) return;
     event.preventDefault();
     event.stopPropagation();
     setInspectorProjectPickerOpen(false);
