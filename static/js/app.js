@@ -99,6 +99,28 @@
     }
   }
 
+  // Native dropdown convention: add data-auto-dismiss to <details> menus so all
+  // of them close on an outside pointer press and restore focus on Escape.
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    document.querySelectorAll("details[data-auto-dismiss][open]").forEach((dropdown) => {
+      if (!dropdown.contains(target)) dropdown.open = false;
+    });
+  }, true);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const openDropdowns = Array.from(document.querySelectorAll("details[data-auto-dismiss][open]"));
+    if (!openDropdowns.length) return;
+    const focusedDropdown = openDropdowns.find((dropdown) => dropdown.contains(document.activeElement));
+    const dropdown = focusedDropdown || openDropdowns[openDropdowns.length - 1];
+    dropdown.open = false;
+    dropdown.querySelector(":scope > summary")?.focus();
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
   let savedTheme = null;
   let savedCollapse = null;
   let savedProjectsExpanded = null;
