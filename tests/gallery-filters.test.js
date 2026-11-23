@@ -145,3 +145,20 @@ test('provides a fixed set of valid predefined gallery colour swatches', () => {
   assert.ok(DEFAULT_GALLERY_COLOR_PALETTE.every((value) => /^#[0-9A-F]{6}$/.test(value)));
   assert.equal(new Set(DEFAULT_GALLERY_COLOR_PALETTE).size, DEFAULT_GALLERY_COLOR_PALETTE.length);
 });
+
+
+test('renders gallery colour swatches through CSP-safe data attributes', () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const galleryTemplate = readFileSync(join(__dirname, '../views/gallery.html'), 'utf8');
+  const appScript = readFileSync(join(__dirname, '../static/js/app.js'), 'utf8');
+
+  assert.match(galleryTemplate, /data-gallery-color-paint="{{ swatch }}"/);
+  assert.match(galleryTemplate, /data-gallery-color-paint="{{ color }}"/);
+  assert.doesNotMatch(
+    galleryTemplate,
+    /style=["']background-color:\s*\{\{\s*(?:swatch|color)\s*\}\};?["']/,
+  );
+  assert.match(appScript, /function paintGalleryColorElements\(root = document\)/);
+  assert.match(appScript, /paintGalleryColorElements\(root\);/);
+});

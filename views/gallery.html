@@ -119,7 +119,7 @@
                     <div class="gallery-color-presets" role="group" aria-label="Palette colours">
                       {% for swatch in page.color_palette_options %}
                       <button class="gallery-color-swatch" type="button" data-gallery-color-swatch="{{ swatch }}" title="Select {{ swatch }}" aria-label="Select colour {{ swatch }}" aria-pressed="false">
-                        <span style="background-color: {{ swatch }};" aria-hidden="true"></span>
+                        <span data-gallery-color-paint="{{ swatch }}" aria-hidden="true"></span>
                       </button>
                       {% endfor %}
                     </div>
@@ -296,7 +296,7 @@
         <span>{{ chip.label }}</span>
         {% if chip.colors %}
         <span class="filter-token-colors" aria-hidden="true">
-          {% for color in chip.colors %}<span class="filter-token-color" style="background-color: {{ color }};"></span>{% endfor %}
+          {% for color in chip.colors %}<span class="filter-token-color" data-gallery-color-paint="{{ color }}"></span>{% endfor %}
         </span>
         {% endif %}
         <strong>{{ chip.value }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span>
