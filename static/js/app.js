@@ -79,6 +79,20 @@
     }
   }
   const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  const inspectorDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+  function formatInspectorDates(root) {
+    if (!root) return;
+    const elements = [];
+    if (root instanceof Element && root.matches("[data-local-date]")) elements.push(root);
+    if (typeof root.querySelectorAll === "function") elements.push(...root.querySelectorAll("[data-local-date]"));
+    elements.forEach((element) => {
+      const date = new Date(element.getAttribute("datetime") || "");
+      if (Number.isFinite(date.getTime())) element.textContent = inspectorDateFormatter.format(date);
+    });
+  }
+
+  formatInspectorDates(document);
   if (notificationRegion && !hasPopover) notificationRegion.removeAttribute("popover");
 
   // CSS columns fill each vertical column before moving to the next one.
@@ -1693,6 +1707,7 @@
         pendingInspectorNavigationUrl = null;
       }
       inspectorOpenedViaHtmx = true;
+      formatInspectorDates(target);
       enableInspectorZoom(target);
       if (dialog && !dialog.open) { dialog.showModal(); pauseNotificationsForDialog(); }
       if (dialog) dialog.scrollTop = 0;
