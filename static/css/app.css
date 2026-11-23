@@ -1962,13 +1962,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 /* Keep the desktop inspector inside the viewport; its preview and details fill the content row. */
 @media (min-width: 761px) {
-  .inspector-dialog[open] > #inspector-content {
-    display: flex;
-    min-height: 0;
-    flex: 1 1 auto;
-    overflow: hidden;
-  }
-
   .inspector-dialog[open] {
     display: flex;
     height: min(90dvh, 900px);
