@@ -15,7 +15,7 @@ function formMarkup(template, className) {
 }
 
 function hiddenFieldExclusions(markup) {
-  return Array.from(markup.matchAll(/\\{% if input\\.name != "([^"]+)" %\\}/g), (match) => match[1]);
+  return Array.from(markup.matchAll(/{% if input\.name != "([^"]+)" %}/g), (match) => match[1]);
 }
 
 function initialDensity(savedValue, shouldThrow = false) {
@@ -67,8 +67,8 @@ test('every multiselect filter form excludes its own fields from preserved hidde
 
 test('the file-type badge reports how many file types are selected', () => {
   const gallery = read('views/gallery.html');
-  assert.match(gallery, /page\\.filter_state\\.fileTypes\\.length \\}\}/);
-  assert.doesNotMatch(gallery, /page\\.filter_state\\.fileTypes\\.length %\\}<[\\s\\S]{0,100}gallery-filter-count">1</);
+  assert.match(gallery, /page\.filter_state\.fileTypes\.length \}\}/);
+  assert.doesNotMatch(gallery, /page\.filter_state\.fileTypes\.length %\}<[\\s\\S]{0,100}gallery-filter-count">1</);
 });
 
 test('saved density is initialized before stylesheets are parsed', () => {
@@ -78,7 +78,7 @@ test('saved density is initialized before stylesheets are parsed', () => {
 
   assert.ok(stateScript >= 0, 'include the early density-state script');
   assert.ok(stateScript < firstStylesheet, 'read density before CSS determines the first layout');
-  assert.doesNotMatch(html.slice(stateScript, html.indexOf('>', stateScript)), /\\bdefer\\b/);
+  assert.doesNotMatch(html.slice(stateScript, html.indexOf('>', stateScript)), /\bdefer\b/);
 });
 
 test('early density state restores valid choices and defaults safely', () => {
@@ -92,28 +92,28 @@ test('early density state restores valid choices and defaults safely', () => {
 
 test('first-paint density rules cover library and project grids at responsive breakpoints', () => {
   const css = read('static/css/app.css');
-  assert.match(css, /:root\\[data-gallery-density="roomy"\\] \\.gallery-grid/);
-  assert.match(css, /:root\\[data-gallery-density="compact"\\] \\.gallery-grid/);
-  assert.match(css, /:root\\[data-gallery-density="roomy"\\] \\.project-image-grid/);
-  assert.match(css, /:root\\[data-gallery-density="compact"\\] \\.project-image-grid/);
-  assert.match(css, /@media \\(min-width: 1680px\\)[\\s\\S]*?:root\\[data-gallery-density="roomy"\\] \\.gallery-grid/);
-  assert.match(css, /@media \\(max-width: 1260px\\)[\\s\\S]*?:root\\[data-gallery-density="compact"\\] \\.gallery-grid/);
-  assert.match(css, /@media \\(max-width: 760px\\)[\\s\\S]*?:root\\[data-gallery-density="roomy"\\] \\.gallery-grid/);
-  assert.match(css, /@media \\(max-width: 520px\\)[\\s\\S]*?:root\\[data-gallery-density="comfortable"\\] \\.gallery-grid/);
+  assert.match(css, /:root\[data-gallery-density="roomy"\] \.gallery-grid/);
+  assert.match(css, /:root\[data-gallery-density="compact"\] \.gallery-grid/);
+  assert.match(css, /:root\[data-gallery-density="roomy"\] \.project-image-grid/);
+  assert.match(css, /:root\[data-gallery-density="compact"\] \.project-image-grid/);
+  assert.match(css, /@media \(min-width: 1680px\)[\s\S]*?:root\[data-gallery-density="roomy"\] \.gallery-grid/);
+  assert.match(css, /@media \(max-width: 1260px\)[\s\S]*?:root\[data-gallery-density="compact"\] \.gallery-grid/);
+  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?:root\[data-gallery-density="roomy"\] \.gallery-grid/);
+  assert.match(css, /@media \(max-width: 520px\)[\s\S]*?:root\[data-gallery-density="comfortable"\] \.gallery-grid/);
 });
 
 test('density selection synchronizes the page-wide first-paint state', () => {
   const component = read('ui/src/components/density-control.jsx');
-  assert.match(component, /useState\\(readDensity\\)/);
-  assert.match(component, /document\\.documentElement\\.dataset\\.galleryDensity = density/);
-  assert.match(component, /document\\.documentElement\\.dataset\\.galleryDensity = value/);
+  assert.match(component, /useState\(readDensity\)/);
+  assert.match(component, /document\.documentElement\.dataset\.galleryDensity = density/);
+  assert.match(component, /document\.documentElement\.dataset\.galleryDensity = value/);
 });
 
 test('filter and toolbar controls share polished interactive states', () => {
   const css = read('static/css/app.css');
-  assert.match(css, /\\.gallery-filter-trigger:focus-visible/);
-  assert.match(css, /\\.gallery-filter-check:has\\(input:checked\\)/);
-  assert.match(css, /\\.gallery-filter-check:focus-within/);
-  assert.match(css, /\\.density-button\\[aria-pressed="true"\\]/);
-  assert.match(css, /\\.gallery-sort-form select:hover/);
+  assert.match(css, /\.gallery-filter-trigger:focus-visible/);
+  assert.match(css, /\.gallery-filter-check:has\(input:checked\)/);
+  assert.match(css, /\.gallery-filter-check:focus-within/);
+  assert.match(css, /\.density-button\[aria-pressed="true"\]/);
+  assert.match(css, /\.gallery-sort-form select:hover/);
 });
