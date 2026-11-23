@@ -1,0 +1,46 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = (relativePath) => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
+
+test('sidebar navigation sections share an unboxed surface with one section divider', () => {
+  const css = read('static/css/app.css');
+
+  assert.match(
+    css,
+    /\.sidebar-projects,\s*\.sidebar-categories\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent;/s,
+  );
+  assert.match(
+    css,
+    /\.sidebar-projects\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s,
+  );
+});
+
+test('sidebar footer stacks library status and Settings without a card container', () => {
+  const css = read('static/css/app.css');
+
+  assert.match(
+    css,
+    /\.sidebar-bottom\s*\{[^}]*flex-direction:\s*column;[^}]*border-top:\s*1px solid var\(--line\);[^}]*border-radius:\s*0;[^}]*background:\s*transparent;/s,
+  );
+});
+
+test('sidebar retains project, category search, and settings navigation contracts', () => {
+  const index = read('views/index.html');
+  const projects = read('views/project-sidebar-list.html');
+  const projectSection = index.indexOf('class="sidebar-projects"');
+  const categorySection = index.indexOf('class="sidebar-categories"');
+  const footer = index.indexOf('class="sidebar-bottom"');
+
+  assert.ok(projectSection >= 0 && categorySection > projectSection && footer > categorySection);
+  assert.match(index, /data-projects-toggle/);
+  assert.match(index, /data-open-project-create/);
+  assert.match(index, /data-shadcn-widget="category-filter"/);
+  assert.match(index, /href="\/settings"/);
+  assert.match(projects, /sidebar-archived-projects/);
+  assert.match(projects, /data-project-pin-toggle/);
+});
