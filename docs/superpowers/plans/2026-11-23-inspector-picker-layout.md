@@ -36,10 +36,10 @@
 
 - [x] **Step 1: Add regression tests** for valid color rules, invalid IDs/colors, picker data attributes, and layout declarations.
 - [x] **Step 2: Run CI** and confirm the missing color-rule helper causes the new tests to fail.
-- [ ] **Step 3: Add `projectColorStylesheetRules(rows)`** in `projects.js`; generate sidebar/title/picker-name text rules and picker-dot background rules only for positive safe IDs and valid six-digit hex colors.
-- [ ] **Step 4: Use the helper in `GET /project-colors.css`** and export it for the test seam.
-- [ ] **Step 5: Replace inline picker color styles** with `data-project-id` attributes on the dot and name.
-- [ ] **Step 6: Run the targeted tests** and verify they pass.
+- [x] **Step 3: Add `projectColorStylesheetRules(rows)`** in `projects.js`; generate sidebar/title/picker-name text rules and picker-dot background rules only for positive safe IDs and valid six-digit hex colors.
+- [x] **Step 4: Use the helper in `GET /project-colors.css`** and export it for the test seam.
+- [x] **Step 5: Replace inline picker color styles** with `data-project-id` attributes on the dot and name.
+- [x] **Step 6: Run the targeted tests** and verify they pass.
 
 ### Task 2: Correct inspector layout and picker placement
 
@@ -47,12 +47,12 @@
 - Modify: `static/css/app.css`
 - Test: `tests/inspector-project-picker.test.js`
 
-- [ ] **Step 1: Make the desktop dialog a bounded flex column** and let the panel/content/grid row consume the available height.
-- [ ] **Step 2: Set the preview shell to fill the content row** and keep the details rail independently scrollable.
-- [ ] **Step 3: Restore the mobile dialog to auto height and the existing stacked layout.**
-- [ ] **Step 4: Anchor the picker above-left of Add**, with block/inline flip fallbacks and a most-height placement preference.
-- [ ] **Step 5: Keep picker results as the scrollable region** while search and Create remain fixed.
-- [ ] **Step 6: Run the targeted tests** and the full repository check/build command.
+- [x] **Step 1: Make the desktop dialog a bounded flex column** and let the panel/content/grid row consume the available height.
+- [x] **Step 2: Set the preview shell to fill the content row** and keep the details rail independently scrollable.
+- [x] **Step 3: Restore the mobile dialog to auto height and the existing stacked layout.**
+- [x] **Step 4: Anchor the picker above-left of Add**, with block/inline flip fallbacks and a most-height placement preference.
+- [x] **Step 5: Keep picker results as the scrollable region** while search and Create remain fixed.
+- [x] **Step 6: Run the targeted tests** and the full repository check/build command.
 
 ### Task 3: Document and review
 
@@ -61,6 +61,6 @@
 - Modify: `DESIGN.md`
 - Modify: `.impeccable/surfaces/views-index-html.md`
 
-- [ ] **Step 1: Document the corrected picker, color, and responsive layout behavior.**
-- [ ] **Step 2: Review the full diff** for CSP compliance, scope creep, mobile regressions, and preserved workflows.
-- [ ] **Step 3: Report CI results and explicitly note that browser visual verification is outstanding if no browser session is available.**
+- [x] **Step 1: Document the corrected picker, color, and responsive layout behavior.**
+- [x] **Step 2: Review the full diff** for CSP compliance, scope creep, mobile regressions, and preserved workflows.
+- [x] **Step 3: Report CI results and explicitly note that browser visual verification is outstanding if no browser session is available.**
