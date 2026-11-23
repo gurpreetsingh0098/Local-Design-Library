@@ -192,7 +192,24 @@
             <input type="hidden" name="category" value="{{ page.category }}">
             <input type="hidden" name="sort" value="{{ page.sort }}">
             {% for input in page.filter_hidden_inputs %}
-            {% if input.name not in ["orientation", "file_type", "format", "ratio_preset", "ratio_min", "ratio_max", "min_width", "max_width", "min_height", "max_height", "min_size_mb", "max_size_mb", "modified_from", "modified_to", "color", "color_match", "color_tolerance", "source_id"] %}
+            {% if input.name != "orientation"
+              and input.name != "file_type"
+              and input.name != "format"
+              and input.name != "ratio_preset"
+              and input.name != "ratio_min"
+              and input.name != "ratio_max"
+              and input.name != "min_width"
+              and input.name != "max_width"
+              and input.name != "min_height"
+              and input.name != "max_height"
+              and input.name != "min_size_mb"
+              and input.name != "max_size_mb"
+              and input.name != "modified_from"
+              and input.name != "modified_to"
+              and input.name != "color"
+              and input.name != "color_match"
+              and input.name != "color_tolerance"
+              and input.name != "source_id" %}
             <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
             {% endif %}
             {% endfor %}
