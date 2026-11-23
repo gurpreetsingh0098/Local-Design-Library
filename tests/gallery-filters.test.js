@@ -183,6 +183,6 @@ test('reinitializes colour picker controls from the live document after HTMX out
     controlsScript,
     /htmx:afterSwap[\s\S]{0,180}initColorPickers\(event\.detail\?\.target/,
   );
-  assert.match(controlsScript, /function renderCustomSwatches\(\)/);
+  assert.match(controlsScript, /const renderCustomSwatches = \(\) =>/);
   assert.match(controlsScript, /customGroup\.hidden = colors\.length === 0/);
 });
