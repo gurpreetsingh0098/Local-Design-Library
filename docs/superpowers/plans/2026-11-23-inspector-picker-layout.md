@@ -50,7 +50,7 @@
 - [x] **Step 1: Make the desktop dialog a bounded flex column** and let the panel/content/grid row consume the available height.
 - [x] **Step 2: Set the preview shell to fill the content row** and keep the details rail independently scrollable.
 - [x] **Step 3: Restore the mobile dialog to auto height and the existing stacked layout.**
-- [x] **Step 4: Anchor the picker above-left of Add**, with block/inline flip fallbacks and a most-height placement preference.
+- [x] **Step 4: Anchor the picker above-left of Add**, with block/inline flip fallbacks.
 - [x] **Step 5: Keep picker results as the scrollable region** while search and Create remain fixed.
 - [x] **Step 6: Run the targeted tests** and the full repository check/build command.
 
