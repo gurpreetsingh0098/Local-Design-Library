@@ -170,6 +170,25 @@ async function initializeDatabase({ seedDefault = true } = {}) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
+  await pool.query('CREATE TABLE IF NOT EXISTS image_visual_analysis (' +
+    'image_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, ' +
+    'source_modified_ns BIGINT UNSIGNED NOT NULL, ' +
+    'source_size_bytes BIGINT UNSIGNED NOT NULL, ' +
+    'analysis_version SMALLINT UNSIGNED NOT NULL, ' +
+    'status ENUM(\'pending\',\'running\',\'complete\',\'failed\') NOT NULL DEFAULT \'pending\', ' +
+    'analyzed_at DATETIME NULL, last_error VARCHAR(500) NOT NULL DEFAULT \'\', ' +
+    'updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, ' +
+    'KEY visual_analysis_status (status, updated_at), ' +
+    'CONSTRAINT visual_analysis_image_fk FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE' +
+    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+  await pool.query('CREATE TABLE IF NOT EXISTS image_palette_colors (' +
+    'image_id BIGINT UNSIGNED NOT NULL, color_rank TINYINT UNSIGNED NOT NULL, ' +
+    'color_hex CHAR(7) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, ' +
+    'ok_l DECIMAL(8,6) NOT NULL, ok_a DECIMAL(8,6) NOT NULL, ok_b DECIMAL(8,6) NOT NULL, ' +
+    'coverage_bp SMALLINT UNSIGNED NOT NULL, bucket_id SMALLINT UNSIGNED NOT NULL, ' +
+    'PRIMARY KEY (image_id, color_rank), KEY palette_bucket_image (bucket_id, image_id), ' +
+    'CONSTRAINT palette_color_image_fk FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE' +
+    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
   const [rows] = await pool.query('SELECT COUNT(*) AS count FROM sources');
   if (seedDefault && Number(rows[0].count) === 0) {
     const configuredRoot = process.env.IMAGE_ROOT || process.env.LIBRARY_ROOT || (process.env.NODE_ENV === 'production' ? '' : String.raw`D:\D Drive`);

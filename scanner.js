@@ -296,7 +296,7 @@ async function requestInitialScans({ forceVisible = false } = {}) {
   for (const source of sources) await requestScan(source.id);
 }
 
-module.exports = { runOneBatch, requestScan, requestInitialScans, BATCH_SIZE };
+module.exports = { runOneBatch, requestScan, requestInitialScans, imagePathFor, BATCH_SIZE };
 
 
 

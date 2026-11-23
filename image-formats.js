@@ -260,6 +260,74 @@ async function createThumbnail(sourceFile, targetFile) {
     .toFile(targetFile);
 }
 
+
+async function createColorSample(sourceFile) {
+  const ext = normalizeExtension(path.extname(sourceFile));
+  const info = getFormatInfo(ext);
+  if (!info || !info.preview) {
+    throw formatError('PREVIEW_UNSUPPORTED', 'No safe renderer is registered for this format.');
+  }
+
+  let image;
+  if (info.renderer === 'bmp') {
+    const stat = await fs.stat(sourceFile);
+    if (stat.size < 26 || stat.size > MAX_BMP_SOURCE_BYTES) {
+      throw formatError('PREVIEW_LIMIT', 'The BMP file exceeds the analysis input limit.');
+    }
+    const decoded = decodeBmp(await fs.readFile(sourceFile));
+    checkDimensions(decoded.width, decoded.height);
+    image = sharp(decoded.data, {
+      raw: { width: decoded.width, height: decoded.height, channels: decoded.channels },
+      limitInputPixels: MAX_IMAGE_PIXELS,
+    });
+  } else if (info.renderer === 'svg' || info.renderer === 'svgz') {
+    const svg = await readSvgBuffer(sourceFile, info.renderer === 'svgz');
+    image = sharp(svg, {
+      failOn: 'none',
+      density: 96,
+      limitInputPixels: MAX_IMAGE_PIXELS,
+    });
+  } else if (info.renderer === 'illustrator-pdf') {
+    const pdf = await readIllustratorPdf(sourceFile);
+    image = sharp(pdf, {
+      failOn: 'none',
+      page: 0,
+      pages: 1,
+      limitInputPixels: MAX_IMAGE_PIXELS,
+    });
+  } else if (ext === 'tif' || ext === 'tiff') {
+    image = sharp(sourceFile, {
+      failOn: 'none',
+      page: 0,
+      pages: 1,
+      limitInputPixels: MAX_IMAGE_PIXELS,
+    });
+  } else {
+    image = sharp(sourceFile, {
+      failOn: 'none',
+      limitInputPixels: MAX_IMAGE_PIXELS,
+    });
+  }
+
+  const result = await image
+    .rotate()
+    .resize({ width: 96, height: 96, fit: 'inside', withoutEnlargement: true })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  if (!result.info.width || !result.info.height || result.info.channels !== 4) {
+    throw formatError('ANALYSIS_EMPTY', 'The image did not produce a usable colour sample.');
+  }
+
+  return {
+    data: result.data,
+    width: result.info.width,
+    height: result.info.height,
+    channels: result.info.channels,
+  };
+}
+
 function escapeXml(value) {
   return String(value || '').replace(/[<>&"']/g, (character) => ({
     '<': '&lt;',
@@ -294,6 +362,7 @@ module.exports = {
   mimeTypeForExtension,
   inspectForIndex,
   createThumbnail,
+  createColorSample,
   previewFailureState,
   renderUnavailablePreview,
   assertSafeSvg,
