@@ -23,6 +23,13 @@ if errorlevel 1 goto setup_failed
 if defined FOLIO_MANAGER (
   if exist "static\ui\app.js" if exist "static\ui\app.css" goto ui_ready
 )
+if defined FOLIO_MANAGER (
+  if exist "static\\js\\app.js" if exist "static\\js\\inspector-geometry.js" goto browser_ready
+)
+echo Building Folio browser scripts...
+call npm run build:browser
+if errorlevel 1 goto browser_build_failed
+:browser_ready
 echo Building the Folio interface...
 call npm run build:ui
 if errorlevel 1 goto ui_build_failed
@@ -33,7 +40,7 @@ if errorlevel 1 goto database_failed
 
 :run_server
 set "FOLIO_SUPERVISED=1"
-node server.js
+node server.ts
 if %errorlevel%==75 goto run_server
 if errorlevel 1 (
   echo Local Design Library stopped. Check the database settings and server log above.
@@ -41,6 +48,11 @@ if errorlevel 1 (
   exit /b 1
 )
 exit /b 0
+
+:browser_build_failed
+echo Folio could not build its browser scripts. Check that the Node packages installed correctly.
+if not defined FOLIO_MANAGER pause
+exit /b 1
 
 :ui_build_failed
 echo Folio could not build its interface. Check that the Node packages installed correctly.
