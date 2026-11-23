@@ -21,19 +21,15 @@ if errorlevel 1 goto setup_failed
 :packages_ready
 
 if defined FOLIO_MANAGER (
-  if exist "static\ui\app.js" if exist "static\ui\app.css" goto ui_ready
-)
-if defined FOLIO_MANAGER (
-  if exist "static\\js\\app.js" if exist "static\\js\\inspector-geometry.js" goto browser_ready
+  if exist "static\ui\app.js" if exist "static\ui\app.css" if exist "static\js\app.js" if exist "static\js\inspector-geometry.js" goto assets_ready
 )
 echo Building Folio browser scripts...
 call npm run build:browser
 if errorlevel 1 goto browser_build_failed
-:browser_ready
 echo Building the Folio interface...
 call npm run build:ui
 if errorlevel 1 goto ui_build_failed
-:ui_ready
+:assets_ready
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Start-MariaDB.ps1"
 if errorlevel 1 goto database_failed

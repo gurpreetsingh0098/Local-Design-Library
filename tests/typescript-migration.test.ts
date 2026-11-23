@@ -21,6 +21,19 @@ test('Node entry points use native TypeScript on the supported runtime', () => {
   }
 });
 
+
+test('local startup validates and builds both generated asset sets before launching the TypeScript server', () => {
+  const start = read('Start.bat');
+  assert.match(start, /node server\.ts/);
+  assert.match(start, /npm run build:browser/);
+  assert.match(start, /npm run build:ui/);
+  const managerSkip = start.match(/if defined FOLIO_MANAGER \([\s\S]*?goto assets_ready/);
+  assert.ok(managerSkip, 'Folio Manager may skip builds only after checking the complete asset set');
+  assert.match(managerSkip[0], /static\\ui\\app\.js/);
+  assert.match(managerSkip[0], /static\\js\\app\.js/);
+  assert.match(managerSkip[0], /static\\js\\inspector-geometry\.js/);
+});
+
 test('TypeScript compiler checks server and React UI without emitting files', () => {
   const server = JSON.parse(read('tsconfig.json'));
   const ui = JSON.parse(read('ui/tsconfig.json'));
