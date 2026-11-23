@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('../gallery-filters');
+const { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('../gallery-filters.ts');
 
 test('normalizes repeated values and removes duplicates', () => {
   const f = normalizeGalleryFilters({ orientation:'landscape', ratio_preset:'16:9', file_type:['raster','vector','raster'], format:['png','webp','exe'], source_id:['2','1','2'] }, [1,2,3]);
@@ -140,7 +140,7 @@ test('quick-filter serialization preserves only controls outside the advanced fi
 
 
 test('provides a fixed set of valid predefined gallery colour swatches', () => {
-  const { DEFAULT_GALLERY_COLOR_PALETTE } = require('../gallery-filters');
+  const { DEFAULT_GALLERY_COLOR_PALETTE } = require('../gallery-filters.ts');
   assert.equal(DEFAULT_GALLERY_COLOR_PALETTE.length, 12);
   assert.ok(DEFAULT_GALLERY_COLOR_PALETTE.every((value) => /^#[0-9A-F]{6}$/.test(value)));
   assert.equal(new Set(DEFAULT_GALLERY_COLOR_PALETTE).size, DEFAULT_GALLERY_COLOR_PALETTE.length);
@@ -151,7 +151,7 @@ test('renders gallery colour swatches with CSP-safe SVG fill attributes', () => 
   const { readFileSync } = require('node:fs');
   const { join } = require('node:path');
   const galleryTemplate = readFileSync(join(__dirname, '../views/gallery.html'), 'utf8');
-  const controlsScript = readFileSync(join(__dirname, '../static/js/gallery-controls.js'), 'utf8');
+  const controlsScript = readFileSync(join(__dirname, '../static/ts/gallery-controls.ts'), 'utf8');
 
   assert.match(galleryTemplate, /<rect[^>]+fill="{{ swatch }}"/);
   assert.match(galleryTemplate, /<rect[^>]+fill="{{ color }}"/);
@@ -176,7 +176,7 @@ test('gallery select controls define consistent chevron spacing', () => {
 test('reinitializes colour picker controls from the live document after HTMX outerHTML swaps', () => {
   const { readFileSync } = require('node:fs');
   const { join } = require('node:path');
-  const controlsScript = readFileSync(join(__dirname, '../static/js/gallery-controls.js'), 'utf8');
+  const controlsScript = readFileSync(join(__dirname, '../static/ts/gallery-controls.ts'), 'utf8');
 
   assert.match(controlsScript, /document\.addEventListener\(["']htmx:afterSwap["'],\s*\(\)\s*=>/);
   assert.match(controlsScript, /document\.addEventListener\(["']htmx:afterSwap["'][\s\S]*?initColorPickers\(document\)/);

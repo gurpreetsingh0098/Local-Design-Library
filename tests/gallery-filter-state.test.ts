@@ -8,8 +8,8 @@ const path = require('node:path');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 test('gallery filters are not restored from browser storage after a reload', () => {
-  const controls = read('static/js/gallery-controls.js');
-  const app = read('static/js/app.js');
+  const controls = read('static/ts/gallery-controls.ts');
+  const app = read('static/ts/app.ts');
 
   assert.match(controls, /removeItem\("folio\.gallery\.last-gallery-state\.v1"\)/);
   assert.doesNotMatch(controls, /GALLERY_STATE_KEY|readStoredGalleryState|writeStoredGalleryState|restoreGalleryLocation|rememberGalleryLocation/);
@@ -18,8 +18,8 @@ test('gallery filters are not restored from browser storage after a reload', () 
 });
 
 test('category links use clean browser hrefs and current in-page filter values for HTMX', () => {
-  const server = read('server.js');
-  const app = read('static/js/app.js');
+  const server = read('server.ts');
+  const app = read('static/ts/app.ts');
   const view = read('views/index.html');
 
   assert.match(server, /href: queryHref\("\/", cleanParams\),\s*partial_href: queryHref\("\/gallery", params\)/);
@@ -29,8 +29,8 @@ test('category links use clean browser hrefs and current in-page filter values f
 });
 
 test('filter and sort responses update the address bar with a filter-free canonical URL', () => {
-  const server = read('server.js');
-  const app = read('static/js/app.js');
+  const server = read('server.ts');
+  const app = read('static/ts/app.ts');
   const gallery = read('views/gallery.html');
   const index = read('views/index.html');
 
@@ -49,14 +49,14 @@ test('filter and sort responses update the address bar with a filter-free canoni
 });
 
 test('full page requests ignore legacy filter query parameters', () => {
-  const server = read('server.js');
+  const server = read('server.ts');
 
   assert.match(server, /pageData\(req\.query\.q, req\.query\.category, 0, req\.query\.sort, isHtmx\(req\) \? req\.query : \{\}\)/);
   assert.match(server, /pageData\(req\.query\.q, req\.query\.category, req\.query\.offset, req\.query\.sort, isHtmx\(req\) \? req\.query : \{\}\)/);
 });
 
 test('image inspection keeps filter values in its request only, not its browser URL', () => {
-  const server = read('server.js');
+  const server = read('server.ts');
   const galleryItems = read('views/gallery_items.html');
   const inspector = read('views/inspector.html');
 
@@ -68,7 +68,7 @@ test('image inspection keeps filter values in its request only, not its browser 
 
 test('category navigation preserves applied filter values from the hidden gallery state', () => {
   const gallery = read('views/gallery.html');
-  const app = read('static/js/app.js');
+  const app = read('static/ts/app.ts');
 
   assert.match(gallery, /<form hidden data-gallery-state-form>/);
   assert.doesNotMatch(gallery, /gallery-filter-form--compact" data-gallery-state-form/);

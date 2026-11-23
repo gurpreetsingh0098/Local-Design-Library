@@ -31,7 +31,7 @@ function initialDensity(savedValue, shouldThrow = false) {
       },
     },
   };
-  vm.runInNewContext(read('static/js/gallery-density-state.js'), sandbox);
+  vm.runInNewContext(read('static/ts/gallery-density-state.ts'), sandbox);
   return documentElement.dataset.galleryDensity;
 }
 
@@ -108,7 +108,7 @@ test('first-paint density rules cover library and project grids at responsive br
 });
 
 test('density selection synchronizes the page-wide first-paint state without changing the generated React bundle', () => {
-  const app = read('static/js/app.js');
+  const app = read('static/ts/app.ts');
   const component = read('ui/src/components/density-control.jsx');
 
   assert.match(component, /useState\(readDensity\)/);

@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decodeBmp, parseBmpHeader } = require('../bmp-decoder');
+const { decodeBmp, parseBmpHeader } = require('../bmp-decoder.ts');
 
 function makeHeader({ width, height, bitsPerPixel, compression = 0, colorsUsed = 0, pixelOffset = 54, dibSize = 40 }) {
   const headerSize = 14 + dibSize;

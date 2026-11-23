@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isEditableTarget, shouldStartQuickView } = require("../static/js/grayscale-preview.js");
+const { isEditableTarget, shouldStartQuickView } = require("../static/ts/grayscale-preview.ts");
 
 test("grayscale shortcut accepts G without modifiers", () => {
   assert.equal(shouldStartQuickView({

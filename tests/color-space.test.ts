@@ -8,7 +8,7 @@ const {
   normalizeHexColor,
   oklabToHex,
   srgbToOklab,
-} = require('../color-space');
+} = require('../color-space.ts');
 
 test('normalizes six-digit HEX values and rejects other formats', () => {
   assert.equal(normalizeHexColor('ff00aA'), '#FF00AA');
