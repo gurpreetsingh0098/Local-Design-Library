@@ -437,11 +437,16 @@
     applyStoredFiltersToOtherPageNavigation();
 
     document.addEventListener("click", clearRememberedGalleryState, true);
-    document.body?.addEventListener("htmx:afterSwap", (event) => {
-      initColorPickers(event.detail?.target || document);
-      if (event.detail?.target?.id === "content-region") {
-        window.requestAnimationFrame(rememberGalleryLocation);
-      }
+    // Category links replace #content-region with outerHTML. HTMX may expose
+    // the removed target in event.detail.target, so initialize against the live
+    // document to bind the newly inserted colour controls every time.
+    document.addEventListener("htmx:afterSwap", () => {
+      initColorPickers(document);
+      window.requestAnimationFrame(() => {
+        initColorPickers(document);
+        rememberGalleryLocation();
+        applyStoredFiltersToOtherPageNavigation();
+      });
     });
     document.body?.addEventListener("htmx:pushedIntoHistory", () => {
       window.requestAnimationFrame(rememberGalleryLocation);
