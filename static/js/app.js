@@ -1139,6 +1139,18 @@
   }
 
   document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest(".gallery-density .density-button")
+      : null;
+    if (!button) return;
+
+    const toolbar = button.closest(".gallery-density");
+    const index = Array.from(toolbar.querySelectorAll(".density-button")).indexOf(button);
+    const density = ["roomy", "comfortable", "compact"][index];
+    if (density) document.documentElement.dataset.galleryDensity = density;
+  }, true);
+
+  document.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest("[data-project-pin-toggle]") : null;
     if (!button) return;
     pendingProjectPinId = button.dataset.projectId;
