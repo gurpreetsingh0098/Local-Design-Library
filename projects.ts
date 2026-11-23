@@ -5,12 +5,12 @@ const DESCRIPTION_LIMIT = 1000;
 const DEFAULT_COLOR = 'none';
 const PROJECT_DISPLAY_ORDER = 'p.is_archived, p.is_pinned DESC, CASE WHEN p.is_pinned = 1 THEN p.sort_order END, p.id DESC';
 
-function parseId(value) {
+function parseId(value: unknown): number | null {
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-function validateName(value) {
+function validateName(value: unknown): { value?: string; error?: string } {
   if (typeof value !== 'string') return { error: 'Enter a project name.' };
   const name = value.trim().replace(/\s+/g, ' ');
   if (!name) return { error: 'Enter a project name.' };
@@ -18,7 +18,7 @@ function validateName(value) {
   return { value: name };
 }
 
-function validateDescription(value) {
+function validateDescription(value: unknown): { value?: string; error?: string } {
   if (value === undefined || value === null) return { value: '' };
   if (typeof value !== 'string') return { error: 'Enter a valid project description.' };
   const description = value.trim();
@@ -26,7 +26,7 @@ function validateDescription(value) {
   return { value: description };
 }
 
-function validateColor(value) {
+function validateColor(value: unknown): string | null {
   const color = String(value ?? DEFAULT_COLOR).trim();
   if (color === 'none') return 'none';
   return /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
@@ -48,7 +48,7 @@ function sidebarGroups(projects) {
   };
 }
 
-function projectColorStylesheetRules(rows) {
+function projectColorStylesheetRules(rows: Array<{ id: unknown; color: unknown }>): string {
   const rules = [];
   for (const row of rows) {
     const id = Number(row.id);
