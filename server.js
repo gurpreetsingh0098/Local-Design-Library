@@ -14,7 +14,7 @@ const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { runOneVisualAnalysisBatch } = require('./visual-analysis');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch, escapeLike } = require('./search');
-const { FILE_TYPES, FORMATS, RATIO_PRESETS, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('./gallery-filters');
+const { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('./gallery-filters');
 const { revealFileInExplorer } = require('./windows-explorer');
 
 const BASE_DIR = __dirname;
@@ -536,6 +536,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     orientation_options: orientationOptions,
     ratio_options: ratioOptions,
     color_options: colorOptions,
+    color_palette_options: DEFAULT_GALLERY_COLOR_PALETTE,
     source_filter_options: sourceFilterOptions,
     filters_active: Boolean(q || category || filterCount),
     clear_query_href: queryHref("/", { category, sort: sortParam, ...filterParams }),
