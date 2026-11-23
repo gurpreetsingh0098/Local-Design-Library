@@ -9,7 +9,7 @@ const cookieSession = require('cookie-session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const { pool, initializeDatabase, pathHash } = require('./database');
-const { registerProjectRoutes, PROJECT_DISPLAY_ORDER } = require('./projects');
+const { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } = require('./projects');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { runOneVisualAnalysisBatch } = require('./visual-analysis');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
@@ -253,14 +253,7 @@ app.use((req, res, next) => {
 app.get('/project-colors.css', async (_req, res, next) => {
   try {
     const [rows] = await pool.query('SELECT id, color FROM projects');
-    const rules = [];
-    for (const row of rows) {
-      const id = Number(row.id);
-      const color = typeof row.color === 'string' && /^#[0-9a-f]{6}$/i.test(row.color) ? row.color.toLowerCase() : null;
-      if (!Number.isSafeInteger(id) || id < 1 || !color) continue;
-      rules.push('.sidebar-project-link[data-project-id="' + id + '"], .project-title-name[data-project-id="' + id + '"] { color: ' + color + '; }');
-    }
-    res.type('text/css').set('Cache-Control', 'no-store').send(rules.join('\n'));
+    res.type('text/css').set('Cache-Control', 'no-store').send(projectColorStylesheetRules(rows));
   } catch (error) {
     next(error);
   }

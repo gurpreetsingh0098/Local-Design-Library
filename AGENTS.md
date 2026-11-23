@@ -8,6 +8,7 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 
 - Original image folders are read-only. Never move, rename, delete, or write to original images.
 - Keep authored UI styling in CSS. Do not use HTML `style` attributes, React `style` props, `element.style`, or `style.setProperty()`.
+- Generate saved project colors for the sidebar, project headings, and inspector picker through `/project-colors.css`; do not add inline project-color styles.
 - Send activity, status, toast, and notification messages through the shared notification system. Extend it when a new notification type is needed. Keep form-submission errors beside their form and blocking confirmations in the shared dialog.
 - Preserve current routes, template data contracts, and HTMX behavior unless the requested feature requires a change.
 - The image inspector's date is derived from the indexed filesystem modification timestamp (`modified_ns`); keep it formatted in the viewer's local timezone and preserve all existing zoom, Fit, pan, navigation, and project actions when refining its UI.
