@@ -18,7 +18,7 @@
     {% endfor %}
   </ul>
   {% if projects_sidebar.archived.length %}
-  <details class="sidebar-archived-projects">
+  <details class="sidebar-archived-projects" data-auto-dismiss>
     <summary aria-label="Archived projects" title="Archived projects"><span class="material-symbols-outlined sidebar-archived-icon" aria-hidden="true">inventory_2</span><span class="sidebar-archived-label">Archived</span><span class="sidebar-archived-count">{{ projects_sidebar.archived.length }}</span><span class="material-symbols-outlined sidebar-archived-chevron" aria-hidden="true">chevron_right</span></summary>
     <ul class="sidebar-project-list sidebar-project-list--archived">
       {% for project in projects_sidebar.archived %}

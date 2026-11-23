@@ -528,6 +528,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     filter_chips: filterChips,
     filter_errors: filters.errors,
     filter_count: filterCount,
+    advanced_filter_count: Math.max(0, filterCount - Number(Boolean(filters.orientation)) - Number(filters.fileTypes.length > 0) - Number(filters.colors.length > 0)),
     filter_type_options: filterTypeOptions,
     format_options: formatOptions,
     orientation_options: orientationOptions,

@@ -1355,3 +1355,115 @@ a { color: inherit; text-underline-offset: 3px; }
   .gallery-sort-form { width: auto; }
   .gallery-sort-form select { min-width: 0; }
 }
+
+
+/* Gallery filter popovers: shared dropdown layout and persistent action footer. */
+.gallery-filter-controls {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gallery-filter-form {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, calc(100vw - var(--sidebar-width) - 90px));
+  max-height: min(76vh, 760px);
+  padding: 0;
+  overflow: hidden;
+}
+.gallery-filter-form--advanced {
+  width: min(900px, calc(100vw - var(--sidebar-width) - 90px));
+}
+.gallery-filter-form--compact {
+  width: min(268px, calc(100vw - 28px));
+  max-height: min(72vh, 620px);
+}
+.gallery-filter-form--colour {
+  width: min(350px, calc(100vw - 28px));
+}
+.gallery-filter-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 17px;
+}
+.gallery-filter-scroll--compact {
+  padding: 12px;
+}
+.gallery-filter-form .gallery-filter-grid {
+  margin: 0;
+}
+.gallery-filter-actions {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 12px 17px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.gallery-filter-actions--compact {
+  gap: 8px;
+  padding: 10px 12px;
+}
+.gallery-filter-action-note {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+.gallery-filter-form--compact .gallery-filter-section {
+  padding: 12px;
+}
+.gallery-filter-form--compact .gallery-filter-section legend {
+  font-size: 12px;
+}
+.gallery-filter-form--compact .gallery-filter-check {
+  min-height: 28px;
+}
+.gallery-filter-form--compact .gallery-filter-section select {
+  min-height: 36px;
+}
+.gallery-filter-trigger:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .gallery-filter-controls {
+    flex: 1 1 100%;
+  }
+  .gallery-filter-form--advanced {
+    position: fixed;
+    top: 72px;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    width: auto;
+    max-height: none;
+  }
+  .gallery-filter-form--compact,
+  .gallery-filter-form--colour {
+    position: fixed;
+    top: 72px;
+    right: 10px;
+    bottom: auto;
+    left: 10px;
+    width: auto;
+    max-height: calc(100vh - 88px);
+  }
+}
+@media (max-width: 520px) {
+  .gallery-filter-controls {
+    gap: 7px;
+  }
+  .gallery-filter-trigger {
+    min-height: 34px;
+    padding-inline: 9px;
+  }
+  .gallery-filter-actions {
+    padding: 11px 13px;
+  }
+}
