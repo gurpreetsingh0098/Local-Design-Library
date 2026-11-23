@@ -50,7 +50,7 @@ test('sidebar footer keeps its stacked layout in the mobile drawer and touch con
 
   assert.match(css, /\.sidebar-bottom\s*\{[^}]*flex-direction:\s*column;/s);
   const mobileBlocks = Array.from(css.matchAll(/@media \(max-width: 760px\) \{/g), (match) => {
-    const start = match.index;
+    const start = match.index ?? 0;
     const opening = css.indexOf("{", start);
     let depth = 0;
     let end = opening;

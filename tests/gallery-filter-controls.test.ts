@@ -20,7 +20,7 @@ function hiddenFieldExclusions(markup) {
 }
 
 function initialDensity(savedValue, shouldThrow = false) {
-  const documentElement = { dataset: {} };
+  const documentElement: { dataset: { galleryDensity?: string } } = { dataset: {} };
   const sandbox = {
     document: { documentElement },
     localStorage: {

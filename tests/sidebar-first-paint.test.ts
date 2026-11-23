@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const read = (relativePath) => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
 
 function initialSidebarState(storedValue, shouldThrow = false) {
-  const documentElement = { dataset: {} };
+  const documentElement: { dataset: { sidebarCollapsed?: string } } = { dataset: {} };
   const sandbox = {
     document: { documentElement },
     localStorage: {
@@ -54,7 +54,7 @@ test('collapsed styles use one root state and are scoped to desktop', () => {
     /@media \(min-width: 761px\)\s*\{[\s\S]*?:root\[data-sidebar-collapsed="true"\]\s+\.app-shell\s*\{\s*--sidebar-width:\s*86px;/,
   );
   const mobileBlocks = Array.from(css.matchAll(/@media \(max-width: 760px\) \{/g), (match) => {
-    const start = match.index;
+    const start = match.index ?? 0;
     const opening = css.indexOf("{", start);
     let depth = 0;
     let end = opening;
