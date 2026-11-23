@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters } = require('../gallery-filters');
+const { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('../gallery-filters');
 
 test('normalizes repeated values and removes duplicates', () => {
   const f = normalizeGalleryFilters({ orientation:'landscape', ratio_preset:'16:9', file_type:['raster','vector','raster'], format:['png','webp','exe'], source_id:['2','1','2'] }, [1,2,3]);
@@ -129,7 +129,6 @@ test('quick-filter serialization preserves only controls outside the advanced fi
     color_match: 'all',
     color_tolerance: '12',
   }, [7]);
-  const { serializeQuickGalleryFilters } = require('../gallery-filters');
   assert.deepEqual(serializeQuickGalleryFilters(filters), {
     orientation: 'portrait',
     file_type: ['raster'],
