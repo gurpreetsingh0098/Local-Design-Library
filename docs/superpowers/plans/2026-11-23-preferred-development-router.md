@@ -32,23 +32,23 @@
 ## Tasks
 
 ### Task 1 — Registry and router
-- [ ] Add the ten-entry registry.
-- [ ] Add the mandatory routing protocol.
-- [ ] Confirm the existing Impeccable path is referenced, not duplicated.
+- [x] Add the ten-entry registry.
+- [x] Add the mandatory routing protocol.
+- [x] Confirm the existing Impeccable path is referenced, not duplicated.
 
 ### Task 2 — ChatGPT Web adapter
-- [ ] Add the copy-ready Project instruction file.
-- [ ] State its scope and the limitation on global interception.
+- [x] Add the copy-ready Project instruction file.
+- [x] State its scope and the limitation on global interception.
 
 ### Task 3 — Repository integration and tests
-- [ ] Link the router from `AGENTS.md` and `README.md`.
-- [ ] Add tests for ten unique preferred skill IDs, all references, and the ChatGPT scope disclaimer.
-- [ ] Run the focused test and `npm run check`.
+- [x] Link the router from `AGENTS.md` and `README.md`.
+- [x] Add tests for ten unique preferred skill IDs, all references, and the ChatGPT scope disclaimer.
+- [x] Run the focused test and `npm run check`.
 
 ### Task 4 — Review
-- [ ] Inspect the complete diff.
-- [ ] Confirm no application runtime files or dependencies changed.
-- [ ] Open a pull request against `main`; do not merge without the user's approval.
+- [x] Inspect the complete diff.
+- [x] Confirm no application runtime files or dependencies changed.
+- [x] Open a pull request against `main`; do not merge without the user's approval.
 
 ## Review Focus
 
@@ -57,3 +57,10 @@
 - Impeccable local path exists and is not duplicated.
 - The ChatGPT adapter does not overpromise global prompt interception.
 - No unrelated app behavior or generated UI output changes.
+
+
+## Execution result
+
+- [x] Implementation completed in one cohesive feature branch and pull request.
+- [x] GitHub Actions CI completed successfully: `npm ci` and `npm run check` (including the new Node test file and Vite UI build).
+- [x] Pull request opened for review; intentionally not merged.
