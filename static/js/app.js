@@ -19,8 +19,85 @@
     "orientation", "ratio_preset", "ratio_min", "ratio_max",
     "min_width", "max_width", "min_height", "max_height",
     "file_type", "format", "min_size_mb", "max_size_mb",
-    "modified_from", "modified_to", "source_id",
+    "modified_from", "modified_to", "source_id", "color", "color_match", "color_tolerance",
   ];
+
+  function setupGalleryColorPicker(root = document) {
+    const pickers = [];
+    if (root.matches?.("[data-gallery-color-picker]")) pickers.push(root);
+    root.querySelectorAll?.("[data-gallery-color-picker]").forEach((picker) => pickers.push(picker));
+
+    for (const picker of pickers) {
+      if (picker.dataset.initialized === "true") continue;
+      picker.dataset.initialized = "true";
+      const fields = picker.querySelector("[data-gallery-color-fields]");
+      const template = picker.querySelector("[data-gallery-color-template]");
+      const addButton = picker.querySelector("[data-gallery-color-add]");
+      if (!fields || !template || !addButton) continue;
+
+      const refresh = () => {
+        const rows = fields.querySelectorAll("[data-gallery-color-field]");
+        addButton.disabled = rows.length >= 5;
+        fields.querySelectorAll("[data-gallery-color-remove]").forEach((button) => {
+          button.hidden = rows.length <= 1;
+        });
+      };
+
+      picker.addEventListener("input", (event) => {
+        const target = event.target;
+        if (target.matches("[data-gallery-color-hex]")) {
+          const match = target.value.trim().match(/^#?([0-9a-f]{6})$/i);
+          if (match) {
+            const native = target.closest("[data-gallery-color-field]")?.querySelector("[data-gallery-color-native]");
+            if (native) native.value = "#" + match[1].toLowerCase();
+          }
+        }
+        if (target.matches("[data-gallery-color-tolerance]")) {
+          const output = picker.querySelector("[data-gallery-color-tolerance-value]");
+          if (output) {
+            output.value = target.value;
+            output.textContent = target.value;
+          }
+        }
+      });
+
+      picker.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!target.matches("[data-gallery-color-native]")) return;
+        const hex = target.closest("[data-gallery-color-field]")?.querySelector("[data-gallery-color-hex]");
+        if (hex) hex.value = target.value.toUpperCase();
+      });
+
+      picker.addEventListener("click", (event) => {
+        const add = event.target.closest("[data-gallery-color-add]");
+        if (add && picker.contains(add)) {
+          if (fields.querySelectorAll("[data-gallery-color-field]").length >= 5) return;
+          const fragment = template.content.cloneNode(true);
+          const row = fragment.querySelector("[data-gallery-color-field]");
+          fields.append(fragment);
+          refresh();
+          row?.querySelector("[data-gallery-color-hex]")?.focus();
+          return;
+        }
+
+        const remove = event.target.closest("[data-gallery-color-remove]");
+        if (!remove || !picker.contains(remove)) return;
+        const row = remove.closest("[data-gallery-color-field]");
+        if (!row) return;
+        if (fields.querySelectorAll("[data-gallery-color-field]").length === 1) {
+          const hex = row.querySelector("[data-gallery-color-hex]");
+          const native = row.querySelector("[data-gallery-color-native]");
+          if (hex) hex.value = "";
+          if (native) native.value = "#808080";
+        } else {
+          row.remove();
+        }
+        refresh();
+      });
+
+      refresh();
+    }
+  }
 
   let savedTheme = null;
   let savedCollapse = null;
@@ -1207,6 +1284,10 @@
     }
   });
 
+  document.body.addEventListener("htmx:afterSwap", (event) => {
+    setupGalleryColorPicker(event.detail.target || document);
+  });
+
   function showInspectorProjectPickerMessage(picker, text) {
     const results = picker?.querySelector("#inspector-project-picker-results");
     if (!results) return;
@@ -1721,7 +1802,8 @@
     bindCurrentPage();
     // History restoration creates fresh gallery nodes; reconnect the observer
     // so image loads and responsive resizes recalculate their masonry spans.
-    setupGalleryMasonry(document.querySelector("#gallery-grid"));
+    setupGalleryColorPicker(document);
+  setupGalleryMasonry(document.querySelector("#gallery-grid"));
     restoreProjectEditor();
     syncFiltersFromLocation();
     syncSettingsNavigation();

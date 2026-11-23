@@ -488,6 +488,10 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
   addFilterChip("Format", filters.formats.join(", "), ["format"]);
   addFilterChip("File size", sizes.join(" · "), ["min_size_mb", "max_size_mb"]);
   addFilterChip("Modified", dates.join(" · "), ["modified_from", "modified_to"]);
+  addFilterChip("Colour", filters.colors.length
+    ? filters.colors.join(" · ") + " · " + (filters.colorMatch === "all" ? "All" : "Any") + " · ±" + filters.colorTolerance
+    : "", ["color", "color_match", "color_tolerance"]);
+
   if (filters.sourceFilterActive) {
     const sourceNames = selectedSources.map((source) => String(source.path).split(/[\\/]/).pop());
     addFilterChip("Source", sourceNames.join(", "), ["source_id"]);
@@ -503,6 +507,9 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     .map((value) => ({ value, selected: filters.orientation === value }));
   const ratioOptions = Object.keys(RATIO_PRESETS)
     .map((value) => ({ value, selected: filters.ratioPreset === value }));
+  const colorOptions = filters.colors.length
+    ? filters.colors.map((value) => ({ value, picker_value: value }))
+    : [{ value: "", picker_value: "#808080" }];
   const sourceFilterOptions = availableSources.map((source) => ({
     id: source.id,
     path: source.path,
@@ -525,6 +532,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     format_options: formatOptions,
     orientation_options: orientationOptions,
     ratio_options: ratioOptions,
+    color_options: colorOptions,
     source_filter_options: sourceFilterOptions,
     filters_active: Boolean(q || category || filterCount),
     clear_query_href: queryHref("/", { category, sort: sortParam, ...filterParams }),
