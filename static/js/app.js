@@ -1803,7 +1803,7 @@
     // History restoration creates fresh gallery nodes; reconnect the observer
     // so image loads and responsive resizes recalculate their masonry spans.
     setupGalleryColorPicker(document);
-  setupGalleryMasonry(document.querySelector("#gallery-grid"));
+    setupGalleryMasonry(document.querySelector("#gallery-grid"));
     restoreProjectEditor();
     syncFiltersFromLocation();
     syncSettingsNavigation();
@@ -2175,6 +2175,7 @@
     }
   }
 
+  setupGalleryColorPicker(document);
   setupGalleryMasonry(document.querySelector("#gallery-grid"));
   scheduleGalleryRefresh();
 })();
