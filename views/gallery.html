@@ -269,7 +269,7 @@
               {% endif %}
             </div>
             <footer class="gallery-filter-actions">
-              <a href="{{ page.clear_advanced_filters_href }}" hx-get="{{ page.clear_advanced_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_advanced_filters_href }}">Clear filters</a>
+              <a href="{{ page.clear_advanced_filters_href }}" hx-get="{{ page.clear_advanced_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false">Clear filters</a>
               <button class="source-button source-button--primary" type="submit">Apply filters</button>
             </footer>
           </form>
@@ -297,14 +297,14 @@
 
     {% if page.filters_active %}
     <div class="active-filters" role="group" aria-label="Active filters">
-      {% if page.q != "" %}<a class="filter-token" data-slot="badge" href="{{ page.clear_query_href }}" hx-get="{{ page.clear_query_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_query_href }}" aria-label="Remove search filter: {{ page.q }}"><span>Search</span><strong>{{ page.q }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span></a>{% endif %}
+      {% if page.q != "" %}<a class="filter-token" data-slot="badge" href="{{ page.clear_query_href }}" hx-get="{{ page.clear_query_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" aria-label="Remove search filter: {{ page.q }}"><span>Search</span><strong>{{ page.q }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span></a>{% endif %}
       {% if page.category != "" %}
         {% for category in page.categories %}
-          {% if category.selected %}<a class="filter-token" data-slot="badge" href="{{ page.clear_category_href }}" hx-get="{{ page.clear_category_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_category_href }}" aria-label="Remove category filter: {{ category.label }}"><span>Category</span><strong>{{ category.label }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span></a>{% endif %}
+          {% if category.selected %}<a class="filter-token" data-slot="badge" href="{{ page.clear_category_href }}" hx-get="{{ page.clear_category_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" aria-label="Remove category filter: {{ category.label }}"><span>Category</span><strong>{{ category.label }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span></a>{% endif %}
         {% endfor %}
       {% endif %}
       {% for chip in page.filter_chips %}
-      <a class="filter-token" data-slot="badge" href="{{ chip.href }}" hx-get="{{ chip.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ chip.href }}" aria-label="Remove {{ chip.label }} filter: {{ chip.value }}">
+      <a class="filter-token" data-slot="badge" href="{{ chip.href }}" hx-get="{{ chip.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" aria-label="Remove {{ chip.label }} filter: {{ chip.value }}">
         <span>{{ chip.label }}</span>
         {% if chip.colors %}
         <span class="filter-token-colors" aria-hidden="true">
@@ -314,7 +314,7 @@
         <strong>{{ chip.value }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span>
       </a>
       {% endfor %}
-      <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear all</a>
+      <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false">Clear all</a>
     </div>
     {% endif %}
 
@@ -378,7 +378,7 @@
         <div class="empty-state" data-slot="card">
           <span class="empty-mark" aria-hidden="true"><span class="material-symbols-outlined">search</span></span>
           <h2>No references match this view</h2><p>Try another phrase or category, or clear the filters to see the full library.</p>
-          <a class="empty-action" data-slot="button" data-variant="default" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}"><span class="material-symbols-outlined" aria-hidden="true">close</span><span>Clear filters</span></a>
+          <a class="empty-action" data-slot="button" data-variant="default" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false"><span class="material-symbols-outlined" aria-hidden="true">close</span><span>Clear filters</span></a>
         </div>
         {% else %}
         <div class="empty-state" data-slot="card">
