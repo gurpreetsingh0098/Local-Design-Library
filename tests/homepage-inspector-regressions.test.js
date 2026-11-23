@@ -24,9 +24,12 @@ test('closed image inspector does not receive the desktop flex display override'
 
 test('project picker opens below Add and only flips horizontally', () => {
   const css = read('static/css/app.css');
-  assert.match(css, /position-area:\s*block-end span-inline-end;/);
-  assert.match(css, /position-try-fallbacks:\s*flip-inline;/);
-  assert.doesNotMatch(css, /position-try-fallbacks:\s*flip-block/);
+  const pickerStart = css.indexOf(".inspector-project-picker[popover]");
+  const pickerEnd = css.indexOf(".inspector-project-picker-results", pickerStart);
+  const pickerPositioning = css.slice(pickerStart, pickerEnd);
+  assert.match(pickerPositioning, /position-area:\s*block-end span-inline-end;/);
+  assert.match(pickerPositioning, /position-try-fallbacks:\s*flip-inline;/);
+  assert.doesNotMatch(pickerPositioning, /position-try-fallbacks:\s*flip-block/);
 });
 
 test('project picker suppresses success copy but retains actionable errors', () => {
@@ -35,10 +38,10 @@ test('project picker suppresses success copy but retains actionable errors', () 
   assert.match(template, /\{% if error and message %\}/);
   assert.match(
     routes,
-    /if \(fromProjectPicker\) return renderInspectorPickerSwap\(res, req, imageId, '', false, true, '', result\.affectedRows \? projectId : null\);/,
+    /if \(fromProjectPicker\) return renderInspectorPickerSwap\(res, req, imageId, '', false, true, result\.affectedRows \? projectId : null\);/,
   );
   assert.match(
     routes,
-    /return renderInspectorPickerSwap\(\s*res, req, imageId, '', false, Boolean\(result\.affectedRows\),\s*'', result\.affectedRows \? projectId : null,\s*\);/,
+    /return renderInspectorPickerSwap\(\s*res, req, imageId, '', false, Boolean\(result\.affectedRows\),\s*result\.affectedRows \? projectId : null,\s*\);/,
   );
 });
