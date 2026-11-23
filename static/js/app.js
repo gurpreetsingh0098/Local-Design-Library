@@ -46,13 +46,11 @@
   }, true);
 
   let savedTheme = null;
-  let savedCollapse = null;
   let savedProjectsExpanded = null;
   let pendingProjectPinId = null;
   let projectColorCloseTimer = null;
   try {
     savedTheme = localStorage.getItem("local-design-library-theme");
-    savedCollapse = localStorage.getItem("local-design-library-sidebar");
     savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
   } catch (_) {}
 
@@ -511,7 +509,6 @@
   }
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
-  shell.dataset.sidebarCollapsed = savedCollapse || "false";
   shell.dataset.sidebarOpen = "false";
 
   function updateThemeLabel() {
@@ -523,7 +520,7 @@
   function updateSidebarLabel() {
     if (!sidebarButton) return;
     const open = shell.dataset.sidebarOpen === "true";
-    const collapsed = shell.dataset.sidebarCollapsed === "true";
+    const collapsed = document.documentElement.dataset.sidebarCollapsed === "true";
     const label = mobileQuery.matches
       ? (open ? "Close navigation" : "Open navigation")
       : (collapsed ? "Expand navigation" : "Collapse navigation");
@@ -669,8 +666,8 @@
       if (mobileQuery.matches) {
         shell.dataset.sidebarOpen = shell.dataset.sidebarOpen !== "true" ? "true" : "false";
       } else {
-        const next = shell.dataset.sidebarCollapsed !== "true";
-        shell.dataset.sidebarCollapsed = String(next);
+        const next = document.documentElement.dataset.sidebarCollapsed !== "true";
+        document.documentElement.dataset.sidebarCollapsed = String(next);
         try { localStorage.setItem("local-design-library-sidebar", String(next)); } catch (_) {}
       }
       updateSidebarLabel();
