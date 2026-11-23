@@ -109,7 +109,7 @@ test('first-paint density rules cover library and project grids at responsive br
 
 test('density selection synchronizes the page-wide first-paint state without changing the generated React bundle', () => {
   const app = read('static/ts/app.ts');
-  const component = read('ui/src/components/density-control.jsx');
+  const component = read('ui/src/components/density-control.tsx');
 
   assert.match(component, /useState\(readDensity\)/);
   assert.match(component, /localStorage\.setItem\(STORAGE_KEY, density\)/);
