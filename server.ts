@@ -322,7 +322,7 @@ function imageModifiedAtIso(modifiedNs) {
   }
 }
 
-async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null, filterState = null) {
+async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId: number | null = null, filterState = null): Promise<Record<string, any>> {
   const filterParams = filterState ? serializeGalleryFilters(filterState) : {};
   return {
     id: Number(row.id),
@@ -398,7 +398,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
       allIds,
     );
     for (const row of categoryRows) categoryCounts[row.category] = Number(row.count);
-    allCount = Object.values(categoryCounts).reduce((sum, value) => sum + value, 0);
+    allCount = Object.values(categoryCounts).reduce<number>((sum, value) => sum + Number(value), 0);
     if (!Object.hasOwn(categoryCounts, category)) category = "";
 
     if (selectedSources.length) {
@@ -469,8 +469,8 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     return values.map((item) => ({ name, value: String(item) }));
   });
 
-  const filterChips = [];
-  const addFilterChip = (label, value, keys, colors = []) => {
+  const filterChips: Array<{ label: string; value: string; href: string; partial_href: string; colors?: string[] }> = [];
+  const addFilterChip = (label: string, value: string | string[], keys: string[], colors: string[] = []): void => {
     if (!value) return;
     const params = { ...baseQuery };
     for (const key of keys) delete params[key];
@@ -588,7 +588,7 @@ function isHtmx(req) {
   return String(req.get('HX-Request') || '').toLowerCase() === 'true';
 }
 
-async function renderAppShell(res, req, page, region, options = {}) {
+async function renderAppShell(res, req, page, region, options: Record<string, any> = {}) {
   const projectsSidebar = options.projects_sidebar || await app.locals.projectSidebarData?.() || { active: [], archived: [] };
   return res.render('index.html', {
     page,
@@ -603,7 +603,7 @@ async function renderAppShell(res, req, page, region, options = {}) {
   });
 }
 
-async function renderFullPage(res, page, inspector = '', openInspector = false, req, options = {}) {
+async function renderFullPage(res, page, inspector = '', openInspector = false, req, options: Record<string, any> = {}) {
   const region = nunjucks.render('gallery.html', { page });
   return renderAppShell(res, req, page, region, {
     ...options,

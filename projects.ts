@@ -49,7 +49,7 @@ function sidebarGroups(projects) {
 }
 
 function projectColorStylesheetRules(rows: Array<{ id: unknown; color: unknown }>): string {
-  const rules = [];
+  const rules: string[] = [];
   for (const row of rows) {
     const id = Number(row.id);
     const color = validateColor(row.color);
@@ -133,10 +133,10 @@ function registerProjectRoutes(app, deps) {
     });
   }
 
-  async function projectPageContext(req, projectId, extra = {}) {
+  async function projectPageContext(req, projectId: number | null, extra: Record<string, any> = {}) {
     const page = await pageData();
     const allProjects = await projectCards();
-    const context = {
+    const context: Record<string, any> = {
       page,
       projects_sidebar: sidebarGroups(allProjects),
       csrf_token: csrfToken(req),
@@ -171,7 +171,7 @@ function registerProjectRoutes(app, deps) {
     return context;
   }
 
-  async function renderProjectPage(req, res, next, projectId = null, extra = {}) {
+  async function renderProjectPage(req, res, next, projectId: number | null = null, extra: Record<string, any> = {}) {
     try {
       let context = await projectPageContext(req, projectId, extra);
       if (!context && extra.createError && projectId !== null) context = await projectPageContext(req, null, extra);
@@ -240,7 +240,7 @@ function registerProjectRoutes(app, deps) {
     return res.set('Vary', 'HX-Request').send(result);
   }
 
-  async function inspectorProjectPickerMarkup(req, imageId, options = {}) {
+  async function inspectorProjectPickerMarkup(req, imageId, options: Record<string, any> = {}) {
     const [rows] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
@@ -262,7 +262,7 @@ function registerProjectRoutes(app, deps) {
     });
   }
 
-  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, affectedProjectId = null) {
+  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, affectedProjectId: number | null = null) {
     let result = await inspectorProjectPickerMarkup(req, imageId, { message, error });
     if (refreshSidebar) result += renderSidebarList(await projectCards(), req, true);
     if (affectedProjectId) result += await renderActiveProjectPageOob(req, affectedProjectId);
