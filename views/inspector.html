@@ -37,12 +37,12 @@
         {% endif %}
       </div>
       {% if image.previous_url %}
-      <a class="inspector-nav-arrow inspector-nav-arrow--previous" href="{{ image.previous_url }}" hx-get="{{ image.previous_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="previous" aria-label="Previous image" title="Previous image">
+      <a class="inspector-nav-arrow inspector-nav-arrow--previous" href="{{ image.previous_url }}" hx-get="{{ image.previous_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="previous" aria-label="Previous image" title="Previous image">
         <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
       </a>
       {% endif %}
       {% if image.next_url %}
-      <a class="inspector-nav-arrow inspector-nav-arrow--next" href="{{ image.next_url }}" hx-get="{{ image.next_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="next" aria-label="Next image" title="Next image">
+      <a class="inspector-nav-arrow inspector-nav-arrow--next" href="{{ image.next_url }}" hx-get="{{ image.next_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="next" aria-label="Next image" title="Next image">
         <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
       </a>
       {% endif %}
