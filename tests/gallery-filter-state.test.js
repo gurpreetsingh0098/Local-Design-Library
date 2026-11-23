@@ -64,7 +64,8 @@ test('category navigation preserves filter values from the rendered orientation 
   const gallery = read('views/gallery.html');
   const app = read('static/js/app.js');
 
-  assert.match(gallery, /class="gallery-filter-form gallery-filter-form--compact" data-gallery-state-form/);
+  assert.match(gallery, /<form hidden data-gallery-state-form>/);
+  assert.doesNotMatch(gallery, /gallery-filter-form--compact" data-gallery-state-form/);
   assert.match(app, /new FormData\(form\)/);
   assert.match(app, /for \(const name of galleryFilterParameterNames\)/);
 });
