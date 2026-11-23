@@ -23,7 +23,7 @@ THESIS: A focused image workspace should make references easy to scan while fami
 
 OWN-WORLD: Apply the same shadcn-style neutral component grammar across the sidebar, search, gallery, project workspace, settings, inspector, and dialogs. Use the local Folio SVG assets and Material Symbols consistently. Keep all authored styling in CSS; all notifications go through the shared notification system.
 
-STORY: Search or choose a category, scan the masonry wall, inspect an image and return to the same place, then collect it in a project. Manage image folders and local server controls in Settings. The original image files stay untouched.
+STORY: Search or choose a category, scan the masonry wall, inspect an image and return to the same place, then collect it in a project. The desktop inspector keeps its header and preview fixed while the file-information rail scrolls independently; its project picker opens in the top layer and stays within the viewport. Manage image folders and local server controls in Settings. The original image files stay untouched.
 
 FIRST VIEWPORT: The sidebar holds Folio, category filter and categories, a collapsible Projects list, and the library status/settings area. Projects and Browse by category use matching rectangular bordered sections. In expanded layouts, project header controls appear on hover or focus; touch layouts show them without hover. The sticky top bar holds global search, the appearance pill, and notification history. On desktop, the sidebar navigation and main content/gallery region scroll independently within the viewport. The main area places the collection title and right-aligned count above sorting and density controls, then a responsive masonry gallery.
 
