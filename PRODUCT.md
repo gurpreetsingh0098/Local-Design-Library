@@ -40,7 +40,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 ### Collect images in projects
 
 - Create projects and edit their names, descriptions, and colors. Projects can be pinned, archived, restored, or removed through the custom confirmation dialog.
-- Add images from the inspector, project suggestions, and the project action flows. Suggestions use image categories already present in the project.
+- Add images from the inspector, project suggestions, and the project action flows. The inspector's project picker uses the same saved project colors as the sidebar and keeps its search and Create action visible while project results scroll. Suggestions use image categories already present in the project.
 - Reorder images in a project by dragging a card; the drop indicator marks one left-or-right insertion point. Removing a project or an image removes project links only and never changes source files.
 - Show project names and their selected colors in the sidebar and project heading. Offer no color, preset swatches, and a custom hue-wheel swatch. A successful color save from Edit Details updates both locations immediately.
 - Keep the project collection count and density control in the project header area. The collection remains manually ordered, so it does not expose the library's file-sorting selector.
