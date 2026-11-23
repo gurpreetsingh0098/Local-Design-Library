@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { gunzipSync } = require('node:zlib');
 const sharp = require('sharp');
-const { decodeBmp, parseBmpHeader } = require('./bmp-decoder');
+const { decodeBmp, parseBmpHeader } = require('./bmp-decoder.ts');
 
 const MAX_IMAGE_PIXELS = 50_000_000;
 const MAX_VECTOR_SOURCE_BYTES = 16 * 1024 * 1024;

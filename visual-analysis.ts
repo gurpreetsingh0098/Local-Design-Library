@@ -1,10 +1,10 @@
 'use strict';
 
 const fs = require('node:fs/promises');
-const { pool } = require('./database');
-const { imagePathFor } = require('./scanner');
-const { createColorSample } = require('./image-formats');
-const { bucketForOklab, oklabToHex, srgbToOklab } = require('./color-space');
+const { pool } = require('./database.ts');
+const { imagePathFor } = require('./scanner.ts');
+const { createColorSample } = require('./image-formats.ts');
+const { bucketForOklab, oklabToHex, srgbToOklab } = require('./color-space.ts');
 
 const ANALYSIS_VERSION = 1;
 const MAX_PALETTE_COLORS = 5;
@@ -16,14 +16,14 @@ const ANALYSIS_LOCK = 'local-design-library-visual-analysis';
 const STALE_RUNNING_MINUTES = 15;
 const FAILED_RETRY_HOURS = 24;
 
-function labDistanceSquared(left, right) {
+function labDistanceSquared(left: { L: number; a: number; b: number }, right: { L: number; a: number; b: number }): number {
   const dl = left.l - right.l;
   const da = left.a - right.a;
   const db = left.b - right.b;
   return (dl * dl) + (da * da) + (db * db);
 }
 
-function colorBinsFromPixels(sample) {
+function colorBinsFromPixels(sample: { data: Uint8Array; width: number; height: number; channels: number }): Map<number, number> {
   if (!sample || !sample.data || !Number.isInteger(sample.channels)
       || sample.channels < 3 || !Number.isInteger(sample.width) || !Number.isInteger(sample.height)
       || sample.width < 1 || sample.height < 1) {
@@ -73,7 +73,7 @@ function colorBinsFromPixels(sample) {
   return { points, totalWeight };
 }
 
-function extractPaletteFromPixels(sample, maxColors = MAX_PALETTE_COLORS) {
+function extractPaletteFromPixels(sample: { data: Uint8Array; width: number; height: number; channels: number }, maxColors = MAX_PALETTE_COLORS): Array<{ hex: string; count: number; percentage: number }> {
   const { points, totalWeight } = colorBinsFromPixels(sample);
   if (!points.length || totalWeight <= 0) return [];
 
@@ -159,7 +159,7 @@ function extractPaletteFromPixels(sample, maxColors = MAX_PALETTE_COLORS) {
     .map(({ weight, ...color }, index) => ({ colorRank: index + 1, ...color }));
 }
 
-function safeAnalysisError(error) {
+function safeAnalysisError(error: unknown): string {
   if (error?.code === 'UNSAFE_VECTOR') return 'This vector file contains active or external content.';
   if (error?.code === 'INVALID_VECTOR') return 'This vector file is invalid.';
   if (error?.code === 'PREVIEW_LIMIT') return 'The file exceeds the visual-analysis safety limit.';

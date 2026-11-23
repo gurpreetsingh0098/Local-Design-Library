@@ -1,8 +1,8 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { pool, relativePathHash } = require('./database');
-const { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } = require('./image-formats');
+const { pool, relativePathHash } = require('./database.ts');
+const { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } = require('./image-formats.ts');
 
 const IMAGE_EXTENSIONS = new Set([...DISCOVERABLE_EXTENSIONS].map((extension) => '.' + extension));
 const BATCH_SIZE = Math.min(500, Math.max(25, Number(process.env.SCAN_BATCH_SIZE || 250)));
