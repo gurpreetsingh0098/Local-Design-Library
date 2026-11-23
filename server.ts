@@ -474,7 +474,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     if (!value) return;
     const params = { ...baseQuery };
     for (const key of keys) delete params[key];
-    const chip = {
+    const chip: (typeof filterChips)[number] = {
       label,
       value: String(value),
       href: queryHref("/", cleanQuery),
