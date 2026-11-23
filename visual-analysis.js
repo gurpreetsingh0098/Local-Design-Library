@@ -7,7 +7,10 @@ const { createColorSample } = require('./image-formats');
 
 const ANALYSIS_VERSION = 1;
 const MAX_PALETTE_COLORS = 5;
-const ANALYSIS_BATCH_SIZE = Math.min(12, Math.max(1, Number(process.env.VISUAL_ANALYSIS_BATCH_SIZE || 5)));
+const configuredBatchSize = Number(process.env.VISUAL_ANALYSIS_BATCH_SIZE || 5);
+const ANALYSIS_BATCH_SIZE = Number.isFinite(configuredBatchSize)
+  ? Math.min(12, Math.max(1, Math.trunc(configuredBatchSize)))
+  : 5;
 const ANALYSIS_LOCK = 'local-design-library-visual-analysis';
 const STALE_RUNNING_MINUTES = 15;
 const FAILED_RETRY_HOURS = 24;
@@ -232,9 +235,9 @@ async function hasPendingVisualAnalysis(connection) {
     'WHERE a.image_id IS NULL OR a.source_modified_ns <> i.modified_ns ' +
     'OR a.source_size_bytes <> i.size_bytes OR a.analysis_version <> ? ' +
     "OR a.status = 'pending' " +
-    "OR (a.status = 'running' AND a.updated_at < UTC_TIMESTAMP() - INTERVAL ? MINUTE) " +
-    "OR (a.status = 'failed' AND a.updated_at < UTC_TIMESTAMP() - INTERVAL ? HOUR) LIMIT 1",
-    [ANALYSIS_VERSION, STALE_RUNNING_MINUTES, FAILED_RETRY_HOURS],
+    "OR (a.status = 'running' AND a.updated_at < CURRENT_TIMESTAMP() - INTERVAL " + STALE_RUNNING_MINUTES + " MINUTE) " +
+    "OR (a.status = 'failed' AND a.updated_at < CURRENT_TIMESTAMP() - INTERVAL " + FAILED_RETRY_HOURS + " HOUR) LIMIT 1",
+    [ANALYSIS_VERSION],
   );
   return rows.length > 0;
 }
@@ -308,10 +311,10 @@ async function runOneVisualAnalysisBatch({ batchSize = ANALYSIS_BATCH_SIZE } = {
       'WHERE a.image_id IS NULL OR a.source_modified_ns <> i.modified_ns ' +
       'OR a.source_size_bytes <> i.size_bytes OR a.analysis_version <> ? ' +
       "OR a.status = 'pending' " +
-      "OR (a.status = 'running' AND a.updated_at < UTC_TIMESTAMP() - INTERVAL ? MINUTE) " +
-      "OR (a.status = 'failed' AND a.updated_at < UTC_TIMESTAMP() - INTERVAL ? HOUR) " +
+      "OR (a.status = 'running' AND a.updated_at < CURRENT_TIMESTAMP() - INTERVAL " + STALE_RUNNING_MINUTES + " MINUTE) " +
+      "OR (a.status = 'failed' AND a.updated_at < CURRENT_TIMESTAMP() - INTERVAL " + FAILED_RETRY_HOURS + " HOUR) " +
       "ORDER BY CASE WHEN a.image_id IS NULL THEN 0 WHEN a.status = 'pending' THEN 1 ELSE 2 END, i.id LIMIT ?",
-      [ANALYSIS_VERSION, STALE_RUNNING_MINUTES, FAILED_RETRY_HOURS, limit],
+      [ANALYSIS_VERSION, limit],
     );
 
     for (const image of images) {
