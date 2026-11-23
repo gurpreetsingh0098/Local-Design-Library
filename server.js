@@ -318,6 +318,17 @@ async function sourceRecords() {
   }));
 }
 
+function imageModifiedAtIso(modifiedNs) {
+  if (modifiedNs == null || modifiedNs === '') return '';
+  try {
+    const milliseconds = Number(BigInt(modifiedNs) / 1_000_000n);
+    const date = new Date(milliseconds);
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  } catch {
+    return '';
+  }
+}
+
 async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null, filterState = null) {
   const filterParams = filterState ? serializeGalleryFilters(filterState) : {};
   return {
@@ -329,6 +340,7 @@ async function imageView(row, q = '', category = '', offset = 0, sort = 'name', 
     category: row.category,
     extension: row.extension,
     size_label: formatSize(row.size_bytes),
+    modified_at_iso: imageModifiedAtIso(row.modified_ns),
     width: Number(row.width || 0),
     height: Number(row.height || 0),
     mime_type: row.mime_type || mimeTypeForExtension(row.extension),
