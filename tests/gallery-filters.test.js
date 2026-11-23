@@ -170,3 +170,19 @@ test('gallery select controls define consistent chevron spacing', () => {
   assert.match(css, /\.gallery-filter-section select,[\s\S]*?padding-right:\s*36px/);
   assert.match(css, /background-position:\s*right 12px center/);
 });
+
+
+test('reinitializes colour picker controls from the live document after HTMX outerHTML swaps', () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const controlsScript = readFileSync(join(__dirname, '../static/js/gallery-controls.js'), 'utf8');
+
+  assert.match(controlsScript, /document\.addEventListener\(["']htmx:afterSwap["'],\s*\(\)\s*=>/);
+  assert.match(controlsScript, /document\.addEventListener\(["']htmx:afterSwap["'][\s\S]*?initColorPickers\(document\)/);
+  assert.doesNotMatch(
+    controlsScript,
+    /htmx:afterSwap[\s\S]{0,180}initColorPickers\(event\.detail\?\.target/,
+  );
+  assert.match(controlsScript, /function renderCustomSwatches\(\)/);
+  assert.match(controlsScript, /customGroup\.hidden = colors\.length === 0/);
+});
