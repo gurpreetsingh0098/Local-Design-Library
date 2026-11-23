@@ -39,7 +39,8 @@ test('filter and sort responses update the address bar with a filter-free canoni
   assert.match(app, /function pushCleanGalleryUrl\(\)/);
   assert.match(app, /function replaceLegacyGalleryUrl\(\)/);
   assert.match(app, /history\.replaceState\(history\.state, "", targetPath\)/);
-  assert.match(view, /hx-trigger="[^"]*, submit"/);
+  assert.match(index, /hx-trigger="[^"]*, submit"/);
+  assert.match(app, /if \(location\.pathname !== "\/" && location\.pathname !== "\/gallery"\) return;/);
   assert.match(app, /window\.htmx\.pushUrl\(targetPath\)/);
   assert.match(index, /hx-push-url="false"/);
   assert.doesNotMatch(gallery, /hx-push-url="{{/);
@@ -63,7 +64,7 @@ test('image inspection keeps filter values in its request only, not its browser 
   assert.match(inspector, /href="{{ image\.next_url }}" hx-get="{{ image\.next_request_url }}"/);
 });
 
-test('category navigation preserves filter values from the rendered orientation form', () => {
+test('category navigation preserves applied filter values from the hidden gallery state', () => {
   const gallery = read('views/gallery.html');
   const app = read('static/js/app.js');
 
