@@ -113,3 +113,28 @@ test('serializes repeated colour values and counts one active group', () => {
   assert.equal(state.color_tolerance, '10');
   assert.equal(countActiveGalleryFilters(f), 1);
 });
+
+
+test('quick-filter serialization preserves only controls outside the advanced filter panel', () => {
+  const filters = normalizeGalleryFilters({
+    orientation: 'portrait',
+    ratio_preset: '16:9',
+    min_width: '1200',
+    file_type: ['raster'],
+    format: ['PNG'],
+    min_size_mb: '2',
+    modified_from: '2026-01-01',
+    source_id: ['7'],
+    color: ['#123456', '#ABCDEF'],
+    color_match: 'all',
+    color_tolerance: '12',
+  }, [7]);
+  const { serializeQuickGalleryFilters } = require('../gallery-filters');
+  assert.deepEqual(serializeQuickGalleryFilters(filters), {
+    orientation: 'portrait',
+    file_type: ['raster'],
+    color: ['#123456', '#ABCDEF'],
+    color_match: 'all',
+    color_tolerance: '12',
+  });
+});
