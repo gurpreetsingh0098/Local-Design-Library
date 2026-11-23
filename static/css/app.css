@@ -1909,3 +1909,12 @@ a { color: inherit; text-underline-offset: 3px; }
   width: 13px;
   height: 13px;
 }
+
+
+/* Grayscale preview: a page-wide visual mode independent of the colour theme. */
+html[data-grayscale-preview="true"] { filter: grayscale(1); }
+.grayscale-toggle[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--accent-wash);
+  color: var(--ink);
+}
