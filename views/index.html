@@ -85,6 +85,9 @@
           <kbd class="search-shortcut" aria-hidden="true">/</kbd>
           <input id="search-category" type="hidden" name="category" value="{{ page.category }}">
           <input id="search-sort" type="hidden" name="sort" value="{{ page.sort }}">
+          {% for input in page.filter_hidden_inputs %}
+          <input type="hidden" name="{{ input.name }}" value="{{ input.value }}" data-gallery-filter-state>
+          {% endfor %}
           <div class="search-submit-root" data-shadcn-widget="search-submit"></div>
         </form>
         <button data-slot="button" data-variant="ghost" class="icon-button theme-toggle" type="button" data-theme-toggle aria-label="Switch appearance">
