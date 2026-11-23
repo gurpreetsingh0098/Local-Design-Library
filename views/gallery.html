@@ -1,4 +1,4 @@
-<main id="content-region" class="content-region" data-indexing="{{ 'true' if page.indexing else 'false' }}" data-refresh-href="{{ page.refresh_href }}" data-project-error="{% if create_error %}true{% else %}false{% endif %}" data-project-editor-open="{% if create_error %}true{% else %}false{% endif %}" data-project-editor-name="{% if create_error %}{{ create_name }}{% endif %}" data-project-editor-description="{% if create_error %}{{ create_description }}{% endif %}" data-project-editor-color="{% if create_error %}{{ create_color }}{% endif %}">
+<main id="content-region" class="content-region" data-clean-url="{{ page.clean_url }}" data-indexing="{{ 'true' if page.indexing else 'false' }}" data-refresh-href="{{ page.refresh_href }}" data-project-error="{% if create_error %}true{% else %}false{% endif %}" data-project-editor-open="{% if create_error %}true{% else %}false{% endif %}" data-project-editor-name="{% if create_error %}{{ create_name }}{% endif %}" data-project-editor-description="{% if create_error %}{{ create_description }}{% endif %}" data-project-editor-color="{% if create_error %}{{ create_color }}{% endif %}">
   <section class="library-view">
     <header class="library-header">
       <div class="heading-copy"><h1>{{ page.heading }}</h1><p class="library-subheading">{{ page.subheading }}</p></div>
@@ -14,7 +14,7 @@
             {% if page.filter_state.orientation %}<span class="gallery-filter-count">1</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+          <form class="gallery-filter-form gallery-filter-form--compact" data-gallery-state-form action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
             <input type="hidden" name="q" value="{{ page.q }}">
             <input type="hidden" name="category" value="{{ page.category }}">
             <input type="hidden" name="sort" value="{{ page.sort }}">
@@ -54,7 +54,7 @@
             {% if page.filter_state.fileTypes.length %}<span class="gallery-filter-count">1</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
             <input type="hidden" name="q" value="{{ page.q }}">
             <input type="hidden" name="category" value="{{ page.category }}">
             <input type="hidden" name="sort" value="{{ page.sort }}">
@@ -91,7 +91,7 @@
             {% if page.filter_state.colors.length %}<span class="gallery-filter-count">{{ page.filter_state.colors.length }}</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--colour" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+          <form class="gallery-filter-form gallery-filter-form--colour" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
             <input type="hidden" name="q" value="{{ page.q }}">
             <input type="hidden" name="category" value="{{ page.category }}">
             <input type="hidden" name="sort" value="{{ page.sort }}">
@@ -182,7 +182,7 @@
             {% if page.advanced_filter_count %}<span class="gallery-filter-count">{{ page.advanced_filter_count }}</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--advanced" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+          <form class="gallery-filter-form gallery-filter-form--advanced" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
             <input type="hidden" name="q" value="{{ page.q }}">
             <input type="hidden" name="category" value="{{ page.category }}">
             <input type="hidden" name="sort" value="{{ page.sort }}">
@@ -272,7 +272,7 @@
       </div>
 
       <div class="gallery-toolbar-actions">
-        <form class="gallery-sort-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true">
+        <form class="gallery-sort-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false">
           <input type="hidden" name="q" value="{{ page.q }}">
           <input type="hidden" name="category" value="{{ page.category }}">
           {% for input in page.filter_hidden_inputs %}
@@ -309,7 +309,7 @@
         <strong>{{ chip.value }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span>
       </a>
       {% endfor %}
-      <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" data-clear-gallery-state hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear all</a>
+      <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear all</a>
     </div>
     {% endif %}
 
@@ -342,7 +342,7 @@
     </div>
     <div id="load-more-container" class="load-more-container">
       {% if page.has_more %}
-      <a id="load-more" class="load-more" data-slot="button" data-variant="outline" href="{{ page.next_href }}" hx-get="{{ page.next_href }}" hx-target="#gallery-grid" hx-swap="beforeend" hx-push-url="false"><span>Load more images</span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></a>
+      <a id="load-more" class="load-more" data-slot="button" data-variant="outline" href="{{ page.next_href }}" hx-get="{{ page.next_request_href }}" hx-target="#gallery-grid" hx-swap="beforeend" hx-push-url="false"><span>Load more images</span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></a>
       {% endif %}
     </div>
     {% else %}
@@ -373,7 +373,7 @@
         <div class="empty-state" data-slot="card">
           <span class="empty-mark" aria-hidden="true"><span class="material-symbols-outlined">search</span></span>
           <h2>No references match this view</h2><p>Try another phrase or category, or clear the filters to see the full library.</p>
-          <a class="empty-action" data-slot="button" data-variant="default" href="{{ page.clear_filters_href }}" data-clear-gallery-state hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}"><span class="material-symbols-outlined" aria-hidden="true">close</span><span>Clear filters</span></a>
+          <a class="empty-action" data-slot="button" data-variant="default" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}"><span class="material-symbols-outlined" aria-hidden="true">close</span><span>Clear filters</span></a>
         </div>
         {% else %}
         <div class="empty-state" data-slot="card">
