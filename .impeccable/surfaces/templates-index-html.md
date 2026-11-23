@@ -36,3 +36,5 @@ FORM: User-pinned shadcn/ui New York neutral default, with shadcn/ui documentati
 LOCAL COMPANION: The temporary Windows installation may use a Folio Manager system-tray executable. It starts the existing local Node.js app through `Start.bat`, shows a right-click menu for Open, Start, Stop, Restart, Update from GitHub, logs, and startup preferences. The tray companion does not host the site or change the web UI. Updates are restricted to a clean local `main` checkout and must be validated before the site restarts.
 
 FINISH: Keep this brief, `PRODUCT.md`, `DESIGN.md`, and `README.md` synchronized with the shipped behavior and project rules.
+
+GALLERY FILTERS: The filter panel and active chips are server-rendered from normalized URL parameters. Keep repeated values for file types, exact formats, and source folders. Filter form, sort form, global search, category links, load-more links, and inspector detail URLs must preserve the same query state. Use server-side validated filters only; never accept raw SQL fragments from query parameters.

@@ -15,6 +15,12 @@
   let sidebarButton = document.querySelector("[data-sidebar-toggle]");
   const mobileQuery = window.matchMedia("(max-width: 760px)");
   const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const galleryFilterParameterNames = [
+    "orientation", "ratio_preset", "ratio_min", "ratio_max",
+    "min_width", "max_width", "min_height", "max_height",
+    "file_type", "format", "min_size_mb", "max_size_mb",
+    "modified_from", "modified_to", "source_id",
+  ];
 
   let savedTheme = null;
   let savedCollapse = null;
@@ -513,6 +519,12 @@
         full.searchParams.set("sort", sort);
         partial.searchParams.set("sort", sort);
       }
+      for (const name of galleryFilterParameterNames) {
+        current.searchParams.getAll(name).forEach((value) => {
+          full.searchParams.append(name, value);
+          partial.searchParams.append(name, value);
+        });
+      }
       link.href = full.pathname + full.search;
       link.setAttribute("hx-get", partial.pathname + partial.search);
       link.setAttribute("hx-push-url", full.pathname + full.search);
@@ -534,6 +546,20 @@
     const requestedSort = current.searchParams.get("sort") || "name";
     const sort = ["name", "name_desc", "changed", "size"].includes(requestedSort) ? requestedSort : "name";
     if (sortInput) sortInput.value = sort;
+    const searchForm = searchInput?.form;
+    if (searchForm) {
+      searchForm.querySelectorAll("[data-gallery-filter-state]").forEach((input) => input.remove());
+      for (const name of galleryFilterParameterNames) {
+        current.searchParams.getAll(name).forEach((value) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = name;
+          input.value = value;
+          input.dataset.galleryFilterState = "true";
+          searchForm.append(input);
+        });
+      }
+    }
     const sortSelect = document.querySelector("[data-gallery-sort]");
     if (sortSelect) sortSelect.value = sort;
     updateCategoryLinks();

@@ -6,18 +6,124 @@
     </header>
 
     <div class="gallery-toolbar">
-      <form class="gallery-sort-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true">
-        <input type="hidden" name="q" value="{{ page.q }}">
-        <input type="hidden" name="category" value="{{ page.category }}">
-        <label for="gallery-sort"><span class="material-symbols-outlined" aria-hidden="true">sort</span><span class="sort-label-text">Sort by</span></label>
-        <select id="gallery-sort" name="sort" data-gallery-sort data-slot="select-trigger">
-          <option value="name"{% if page.sort == "name" %} selected{% endif %}>Name A–Z</option>
-          <option value="name_desc"{% if page.sort == "name_desc" %} selected{% endif %}>Name Z–A</option>
-          <option value="changed"{% if page.sort == "changed" %} selected{% endif %}>Recently changed</option>
-          <option value="size"{% if page.sort == "size" %} selected{% endif %}>Largest files</option>
-        </select>
-      </form>
-      <div class="density-control-root" data-shadcn-widget="density-control"></div>
+      <details class="gallery-filter-disclosure"{% if page.filter_count or page.filter_errors.length %} open{% endif %}>
+        <summary class="gallery-filter-trigger" aria-label="Open gallery filters">
+          <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+          <span>Filters</span>
+          {% if page.filter_count %}<span class="gallery-filter-count">{{ page.filter_count }}</span>{% endif %}
+          <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
+        </summary>
+        <form class="gallery-filter-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+          <input type="hidden" name="q" value="{{ page.q }}">
+          <input type="hidden" name="category" value="{{ page.category }}">
+          <input type="hidden" name="sort" value="{{ page.sort }}">
+
+          <div class="gallery-filter-grid">
+            <fieldset class="gallery-filter-section">
+              <legend>Shape and dimensions</legend>
+              <label for="gallery-filter-orientation">Orientation</label>
+              <select id="gallery-filter-orientation" name="orientation">
+                <option value="">Any orientation</option>
+                {% for option in page.orientation_options %}
+                <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value | title }}</option>
+                {% endfor %}
+              </select>
+              <label for="gallery-filter-ratio">Aspect ratio preset</label>
+              <select id="gallery-filter-ratio" name="ratio_preset">
+                <option value="">Any aspect ratio</option>
+                {% for option in page.ratio_options %}
+                <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value }}</option>
+                {% endfor %}
+              </select>
+              <div class="gallery-filter-pair">
+                <label>Custom ratio minimum<input type="number" name="ratio_min" min="0.001" step="0.001" value="{{ page.filter_state.ratioMin }}" placeholder="e.g. 1.2"></label>
+                <label>Maximum<input type="number" name="ratio_max" min="0.001" step="0.001" value="{{ page.filter_state.ratioMax }}" placeholder="e.g. 1.8"></label>
+              </div>
+              <div class="gallery-filter-pair">
+                <label>Minimum width (px)<input type="number" name="min_width" min="1" max="1000000" step="1" value="{{ page.filter_state.minWidth or '' }}"></label>
+                <label>Maximum width (px)<input type="number" name="max_width" min="1" max="1000000" step="1" value="{{ page.filter_state.maxWidth or '' }}"></label>
+              </div>
+              <div class="gallery-filter-pair">
+                <label>Minimum height (px)<input type="number" name="min_height" min="1" max="1000000" step="1" value="{{ page.filter_state.minHeight or '' }}"></label>
+                <label>Maximum height (px)<input type="number" name="max_height" min="1" max="1000000" step="1" value="{{ page.filter_state.maxHeight or '' }}"></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="gallery-filter-section">
+              <legend>File type and format</legend>
+              <span class="gallery-filter-field-label">File type</span>
+              <div class="gallery-filter-options">
+                {% for option in page.filter_type_options %}
+                <label class="gallery-filter-check"><input type="checkbox" name="file_type" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.label }}</label>
+                {% endfor %}
+              </div>
+              <span class="gallery-filter-field-label">Exact format</span>
+              <div class="gallery-filter-options gallery-filter-options--formats">
+                {% for option in page.format_options %}
+                <label class="gallery-filter-check"><input type="checkbox" name="format" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.value }}</label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <fieldset class="gallery-filter-section">
+              <legend>File size and modified date</legend>
+              <div class="gallery-filter-pair">
+                <label>Minimum size (MB)<input type="number" name="min_size_mb" min="0" step="0.001" value="{{ page.filter_state.minSizeMb }}"></label>
+                <label>Maximum size (MB)<input type="number" name="max_size_mb" min="0" step="0.001" value="{{ page.filter_state.maxSizeMb }}"></label>
+              </div>
+              <div class="gallery-filter-pair">
+                <label>Modified from<input type="date" name="modified_from" value="{{ page.filter_state.modifiedFrom }}"></label>
+                <label>Modified through<input type="date" name="modified_to" value="{{ page.filter_state.modifiedTo }}"></label>
+              </div>
+              <p class="gallery-filter-help">Dates use UTC calendar days; the end date is included.</p>
+            </fieldset>
+
+            <fieldset class="gallery-filter-section">
+              <legend>Source folders</legend>
+              {% if page.source_filter_options.length %}
+              <div class="gallery-filter-options gallery-filter-options--sources">
+                {% for source in page.source_filter_options %}
+                <label class="gallery-filter-check" title="{{ source.path }}">
+                  <input type="checkbox" name="source_id" value="{{ source.id }}"{% if source.selected %} checked{% endif %}>
+                  <span>{{ source.label }}</span><small>{{ source.count }}</small>
+                </label>
+                {% endfor %}
+              </div>
+              {% else %}
+              <p class="gallery-filter-help">No visible and available source folders.</p>
+              {% endif %}
+            </fieldset>
+          </div>
+
+          {% if page.filter_errors.length %}
+          <div class="gallery-filter-errors" role="status">
+            {% for error in page.filter_errors %}<p>{{ error }}</p>{% endfor %}
+          </div>
+          {% endif %}
+          <footer class="gallery-filter-actions">
+            <a href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear filters</a>
+            <button class="source-button source-button--primary" type="submit">Apply filters</button>
+          </footer>
+        </form>
+      </details>
+
+      <div class="gallery-toolbar-actions">
+        <form class="gallery-sort-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true">
+          <input type="hidden" name="q" value="{{ page.q }}">
+          <input type="hidden" name="category" value="{{ page.category }}">
+          {% for input in page.filter_hidden_inputs %}
+          <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
+          {% endfor %}
+          <label for="gallery-sort"><span class="material-symbols-outlined" aria-hidden="true">sort</span><span class="sort-label-text">Sort by</span></label>
+          <select id="gallery-sort" name="sort" data-gallery-sort data-slot="select-trigger">
+            <option value="name"{% if page.sort == "name" %} selected{% endif %}>Name A–Z</option>
+            <option value="name_desc"{% if page.sort == "name_desc" %} selected{% endif %}>Name Z–A</option>
+            <option value="changed"{% if page.sort == "changed" %} selected{% endif %}>Recently changed</option>
+            <option value="size"{% if page.sort == "size" %} selected{% endif %}>Largest files</option>
+          </select>
+        </form>
+        <div class="density-control-root" data-shadcn-widget="density-control"></div>
+      </div>
     </div>
 
     {% if page.filters_active %}
@@ -28,6 +134,11 @@
           {% if category.selected %}<a class="filter-token" data-slot="badge" href="{{ page.clear_category_href }}" hx-get="{{ page.clear_category_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_category_href }}" aria-label="Remove category filter: {{ category.label }}"><span>Category</span><strong>{{ category.label }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span></a>{% endif %}
         {% endfor %}
       {% endif %}
+      {% for chip in page.filter_chips %}
+      <a class="filter-token" data-slot="badge" href="{{ chip.href }}" hx-get="{{ chip.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ chip.href }}" aria-label="Remove {{ chip.label }} filter: {{ chip.value }}">
+        <span>{{ chip.label }}</span><strong>{{ chip.value }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span>
+      </a>
+      {% endfor %}
       <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear all</a>
     </div>
     {% endif %}

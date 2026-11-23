@@ -22,7 +22,8 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 
 ### Browse the library
 
-- Show images in a responsive masonry gallery, with global search, category filters, category pages, active-filter controls, and sorting by name, modification time, or file size.
+- Show images in a responsive masonry gallery, with global search, category filters, structured filters for orientation, aspect ratio, dimensions, file type, format, file size, modified date, and source folder, active-filter controls, and sorting by name, modification time, or file size.
+- Combine values within a filter group using OR and combine different filter groups using AND. Keep filter state in the URL so search, sorting, pagination, category navigation, and inspector previous/next navigation preserve the same result set.
 - Search categories from the sidebar filter above the category list. Project navigation remains a separate, collapsible sidebar section.
 - Offer Roomy, Balanced, and Compact gallery density controls. Save the choice in this browser and use it in both the library and project galleries.
 - Keep the sidebar collapsible, with navigation icons available when its labels are collapsed. Support light and dark themes with a single-icon pill toggle.

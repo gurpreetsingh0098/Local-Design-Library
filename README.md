@@ -5,7 +5,7 @@ A personal image browser for design references. The web server uses Node.js 24.1
 Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
 ## What Folio includes
 
-- A responsive masonry image library with global search, category filtering, sorting, and saved Roomy, Balanced, and Compact density choices.
+- A responsive masonry image library with global search, category filtering, structured orientation, aspect-ratio, dimension, file-type, format, size, date and source filters, sorting, and saved Roomy, Balanced, and Compact density choices.
 - An image inspector that preserves gallery position and includes zoom, panning, file details, open-original, and add-to-project actions.
 - Projects in the sidebar, with descriptions, preset and custom hue-wheel colors, immediate title/sidebar color updates, pin/archive/remove actions, image suggestions, and drag-to-reorder moodboards.
 - A Settings section for managing read-only image folders and local server restart, plus one notification system with separate countdown toasts and persistent history.
