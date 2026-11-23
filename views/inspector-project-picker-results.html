@@ -5,8 +5,8 @@
   <ul class="inspector-project-picker-list">
     {% for project in project_choices %}
     <li class="inspector-project-picker-row" data-inspector-project-option data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
-      <span class="inspector-project-picker-color"{% if project.color != "none" %} style="background-color: {{ project.color }}"{% endif %} aria-hidden="true"></span>
-      <span class="inspector-project-picker-name" title="{{ project.name }}">{{ project.name }}</span>
+      <span class="inspector-project-picker-color" data-project-id="{{ project.id }}" aria-hidden="true"></span>
+      <span class="inspector-project-picker-name" data-project-id="{{ project.id }}" title="{{ project.name }}">{{ project.name }}</span>
       {% if project.already_added %}
       {% set action_url = '/projects/' ~ project.id ~ '/images/' ~ image_id ~ '/remove' %}
       {% else %}
