@@ -112,8 +112,14 @@
 
       const handleInput = (target) => {
         if (!(target instanceof Element)) return;
-        if (target.matches("[data-gallery-color-hex]")) syncHexToNative(target);
-        if (target.matches("[data-gallery-color-native]")) syncNativeToHex(target);
+        if (target.matches("[data-gallery-color-hex]")) {
+          syncHexToNative(target);
+          refresh();
+        }
+        if (target.matches("[data-gallery-color-native]")) {
+          syncNativeToHex(target);
+          refresh();
+        }
         if (target.matches("[data-gallery-color-tolerance]")) {
           const output = picker.querySelector("[data-gallery-color-tolerance-value]");
           if (output) {
