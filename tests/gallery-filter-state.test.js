@@ -37,7 +37,7 @@ test('filter and sort responses update the address bar with a filter-free canoni
   assert.match(server, /clean_url: queryHref\("\/", cleanQuery\)/);
   assert.match(gallery, /data-clean-url="{{ page\.clean_url }}"/);
   assert.match(app, /function pushCleanGalleryUrl\(\)/);
-  assert.match(app, /window\.htmx\?\.pushUrl\(targetPath\)/);
+  assert.match(app, /window\.htmx\.pushUrl\(targetPath\)/);
   assert.match(index, /hx-push-url="false"/);
   assert.doesNotMatch(gallery, /hx-push-url="{{/);
 });
