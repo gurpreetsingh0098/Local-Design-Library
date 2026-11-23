@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "Preferred Development Skills",
+  "version": 1,
+  "purpose": "Prioritized specialist skill registry for programming, coding, website/app development, UI/UX, architecture, security and code review.",
+  "routing_entrypoint": ".agents/skills/preferred-development-router/SKILL.md",
+  "priority_policy": "Evaluate this registry before generic or non-preferred skills. Select only task-relevant skills; do not load all ten indiscriminately.",
+  "skills": [
+    {
+      "id": "matt-pocock",
+      "name": "Matt Pocock Skills",
+      "role": "Software engineering planning, specification, domain modelling, implementation, TDD, debugging, code review and handoff.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/matt-pocock-engineering/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "engineering",
+        "implementation",
+        "debugging",
+        "review",
+        "planning"
+      ]
+    },
+    {
+      "id": "ponytail",
+      "name": "Ponytail",
+      "role": "Least code that works; root-cause repair, YAGNI and complexity reduction.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/ponytail-simplicity/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "implementation",
+        "refactoring",
+        "debugging",
+        "architecture"
+      ]
+    },
+    {
+      "id": "cloudflare-security-audit",
+      "name": "Cloudflare Security Audit",
+      "role": "Source-grounded security reviews, vulnerability investigations and security audits.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/cloudflare-security-audit/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "security",
+        "authentication",
+        "authorization",
+        "input-validation",
+        "dependency-review"
+      ]
+    },
+    {
+      "id": "impeccable",
+      "name": "Impeccable",
+      "role": "Frontend UX/UI design, critique, audit, responsive behavior, accessibility and design-system quality.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/impeccable-design/skill.md",
+      "local_skill_path": ".agents/skills/impeccable/SKILL.md",
+      "priority": "preferred",
+      "activation": [
+        "frontend",
+        "ui",
+        "ux",
+        "visual-review",
+        "accessibility",
+        "responsive-design"
+      ]
+    },
+    {
+      "id": "anatomy",
+      "name": "Anatomy",
+      "role": "Explain technical ideas through coherent working physical objects, isometric figures or interactive visual models when that medium is requested.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/anatomy-explanations/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "visual-explanation",
+        "interactive-technical-illustration"
+      ]
+    },
+    {
+      "id": "diagram-design",
+      "name": "Diagram Design",
+      "role": "Branded architecture, system, process, sequence, data-flow and explanatory diagrams.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/diagram-design/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "architecture-diagram",
+        "sequence-diagram",
+        "data-flow",
+        "process-visualization"
+      ]
+    },
+    {
+      "id": "graphify",
+      "name": "Graphify",
+      "role": "Explore and document relationships across a large codebase, source files, documentation, schemas and configuration.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/graphify-codebase/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "codebase-exploration",
+        "dependency-mapping",
+        "impact-analysis"
+      ]
+    },
+    {
+      "id": "superpowers",
+      "name": "Superpowers",
+      "role": "Structured software development: brainstorming, planning, TDD, systematic debugging, verification and code review.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/superpowers-development/skill.md",
+      "upstream": "https://github.com/obra/superpowers",
+      "priority": "preferred",
+      "activation": [
+        "substantial-feature",
+        "architecture-change",
+        "multi-file-implementation",
+        "debugging",
+        "verification"
+      ]
+    },
+    {
+      "id": "taste-skill",
+      "name": "Taste Skill",
+      "role": "Distinctive, intentional frontend design that avoids generic or templated results.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/taste-frontend/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "new-page",
+        "visual-redesign",
+        "frontend-polish",
+        "art-direction"
+      ]
+    },
+    {
+      "id": "hallmark",
+      "name": "Hallmark",
+      "role": "Full-page website creation, substantial redesigns and anti-AI-design audits with coherent art direction.",
+      "chatgpt_skill_uri": "skills://plugins/preferred-ai-skills/hallmark-themes/skill.md",
+      "priority": "preferred",
+      "activation": [
+        "full-page-design",
+        "major-redesign",
+        "design-audit"
+      ]
+    }
+  ],
+  "notes": [
+    "ChatGPT skill URIs identify skills available in the current ChatGPT skill environment; they are not public Git URLs.",
+    "Only Impeccable currently has a full local skill directory in .agents/skills. Do not imply the other nine full upstream skill sources are vendored in this repository.",
+    "Preserve each upstream skill's own license, attribution and supporting references if local vendoring is added later.",
+    "The Superpowers source repository is https://github.com/obra/superpowers; follow its workflow where appropriate, but do not copy its entire framework into this project."
+  ]
+}
