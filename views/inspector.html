@@ -1,4 +1,4 @@
-<section class="inspector-panel" data-slot="dialog-content" data-image-id="{{ image.id }}" data-rating="{{ image.rating }}" data-color-label="{{ image.color_label }}">
+<section class="inspector-panel" data-slot="dialog-content" data-image-id="{{ image.id }}">
   <header class="inspector-header">
     <div class="inspector-heading">
       <div class="inspector-heading-row">
@@ -58,52 +58,12 @@
       </dl>
       <section class="inspector-review-metadata" aria-label="Review metadata">
         <h3 class="inspector-section-title"><span class="material-symbols-outlined" aria-hidden="true">grade</span>Review metadata</h3>
-        <div class="image-review-meta inspector-review-summary">
+        <div class="image-review-meta">
           <span class="image-rating" data-image-rating role="img" aria-label="{{ image.rating }} out of 5 stars" title="{{ image.rating }} out of 5 stars"><span class="image-rating-filled" data-image-rating-filled>{% for star in range(1, 6) %}{% if star <= image.rating %}★{% endif %}{% endfor %}</span><span class="image-rating-empty" data-image-rating-empty>{% for star in range(1, 6) %}{% if star > image.rating %}☆{% endif %}{% endfor %}</span></span>
           <span class="image-label-dot image-label-dot--{{ image.color_label }}" data-image-label-indicator{% if image.color_label == "none" %} hidden{% endif %} aria-label="{{ image.color_label }} colour label" title="{{ image.color_label }} label"></span>
         </div>
-        <div class="inspector-review-editor" data-inspector-review-editor>
-          <fieldset class="inspector-review-controls" data-inspector-review-controls>
-            <div class="inspector-review-field">
-              <span class="inspector-review-field-label">Rating</span>
-              <div class="inspector-rating-picker" role="group" aria-label="Set image rating">
-                {% for star in range(1, 6) %}
-                <button class="inspector-rating-choice{% if star <= image.rating %} is-active{% endif %}" type="button" data-inspector-rating-value="{{ star }}" aria-label="Rate {{ star }} {% if star == 1 %}star{% else %}stars{% endif %}" aria-pressed="{{ 'true' if image.rating == star else 'false' }}">★</button>
-                {% endfor %}
-                <button class="inspector-rating-clear" type="button" data-inspector-rating-value="0" aria-label="Clear rating" aria-pressed="{{ 'true' if image.rating == 0 else 'false' }}">Clear</button>
-              </div>
-            </div>
-            <label class="inspector-review-field" for="inspector-colour-label-{{ image.id }}">
-              <span class="inspector-review-field-label">Colour label</span>
-              <select id="inspector-colour-label-{{ image.id }}" data-inspector-color-label aria-label="Set colour label">
-                <option value="none"{% if image.color_label == "none" %} selected{% endif %}>No label</option>
-                <option value="red"{% if image.color_label == "red" %} selected{% endif %}>Red</option>
-                <option value="orange"{% if image.color_label == "orange" %} selected{% endif %}>Orange</option>
-                <option value="yellow"{% if image.color_label == "yellow" %} selected{% endif %}>Yellow</option>
-                <option value="green"{% if image.color_label == "green" %} selected{% endif %}>Green</option>
-                <option value="blue"{% if image.color_label == "blue" %} selected{% endif %}>Blue</option>
-                <option value="purple"{% if image.color_label == "purple" %} selected{% endif %}>Purple</option>
-              </select>
-            </label>
-            <div class="inspector-review-field">
-              <span class="inspector-review-field-label">Tags</span>
-              <div class="image-tag-list inspector-image-tags" data-image-tag-list{% if not image.tags.length %} hidden{% endif %}>
-                {% for tag in image.tags %}
-                <span class="inspector-tag-item">
-                  <span class="image-tag-chip" title="{{ tag.name }}">{{ tag.name }}</span>
-                  <button class="inspector-tag-remove" type="button" data-inspector-remove-tag data-tag-name="{{ tag.name }}" aria-label="Remove {{ tag.name }} tag" title="Remove {{ tag.name }}">
-                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
-                  </button>
-                </span>
-                {% endfor %}
-              </div>
-              <form class="inspector-review-tag-form" data-inspector-tag-form>
-                <input type="text" maxlength="40" data-inspector-tag-input aria-label="New tag name" placeholder="Add a tag…" autocomplete="off">
-                <button class="source-button source-button--primary" type="submit">Add tag</button>
-              </form>
-            </div>
-          </fieldset>
-          <p class="inspector-review-feedback" data-inspector-review-feedback role="status" aria-live="polite"></p>
+        <div class="image-tag-list inspector-image-tags" data-image-tag-list{% if not image.tags.length %} hidden{% endif %}>
+          {% for tag in image.tags %}<span class="image-tag-chip" title="{{ tag.name }}">{{ tag.name }}</span>{% endfor %}
         </div>
       </section>
       <section class="inspector-project-actions" aria-labelledby="inspector-project-actions-title">

@@ -31,7 +31,7 @@ PROJECTS: Show projects in the sidebar, with add, collapse, pin, color, archive,
 
 SMART COLLECTIONS: Show saved rule-based views in a separate sidebar section. The editor supports search text, category, format, connected source, project membership, min/max pixel dimensions, modification age, min/max size, tag, minimum rating, colour label, and sort order. Rules combine with AND. Opening a collection evaluates the current indexed catalog and review metadata; image inspector navigation remains inside that collection. Edit and delete affect only the saved rules.
 
-IMAGE REVIEW: Gallery cards expose 0–5 star ratings, colour-label dots, tag chips, and per-image selection controls. The shared bulk toolbar applies rating, label, and tag additions/removals to up to 200 selected images at a time. The inspector also edits one image at a time, including clearing a rating or label and adding or removing individual tags. Metadata remains in the catalog, separate from the read-only source images.
+IMAGE REVIEW: Gallery cards expose 0–5 star ratings, colour-label dots, tag chips, and per-image selection controls. The shared bulk toolbar applies rating, label, and tag additions/removals to up to 200 selected images at a time. Metadata remains in the catalog, separate from the read-only source images.
 
 NOTIFICATIONS: Separate top-right toasts show a countdown; the header bell opens the full history. Progress stays visible with a spinner and elapsed time, and its completion or failure updates the same process entry. Do not add a separate notification surface.
 

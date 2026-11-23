@@ -31,7 +31,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 ### Inspect an image
 
 - Open image details in an inspector while preserving the gallery's scroll position and navigation history.
-- Show a large preview, file type and size, source and relative folder paths, zoom controls, Fit, and panning while zoomed. Edit one image's rating, colour label, and tags directly in the inspector.
+- Show a large preview, file type and size, source and relative folder paths, zoom controls, Fit, and panning while zoomed.
 - Let the user open the original file in a new tab. The original is still served from its source folder and remains unchanged.
 - Add the image to an existing project or create a project and add it in the same workflow.
 
@@ -54,7 +54,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 
 - Assign each image a 0–5 star rating, one of seven colour labels (including no label), and multiple reusable tags.
 - Select one or more images in the library or a Smart Collection and apply rating, colour-label, and tag-add/tag-remove changes in one batch.
-- Display ratings, colour labels, and tags on gallery cards and in the image inspector, where each image's review metadata can also be edited directly. Use tags, minimum rating, and colour label as additional Smart Collection rules.
+- Display ratings, colour labels, and tags on gallery cards and in the image inspector. Use tags, minimum rating, and colour label as additional Smart Collection rules.
 - Store all review metadata in the MariaDB catalog, separately from indexed file metadata. Scanning and reviewing never writes to original image files.
 
 ### Settings and notifications
