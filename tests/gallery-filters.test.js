@@ -46,3 +46,70 @@ test('rejects unknown orientation, ratio and unsupported extension values', () =
   const f=normalizeGalleryFilters({orientation:'diagonal',ratio_preset:'21:9',format:['EXE','PNG']});
   assert.equal(f.orientation,''); assert.equal(f.ratioPreset,''); assert.deepEqual(f.formats,['PNG']); assert.equal(f.errors.length,2);
 });
+
+
+test('normalizes custom HEX values, removes duplicates, and enforces five colours', () => {
+  const f = normalizeGalleryFilters({
+    color: ['#ff8800', '336699', '#FF8800', '#AABBCC', '#112233', '#445566', '#778899'],
+    color_match: 'all',
+    color_tolerance: '12.5',
+  });
+  assert.deepEqual(f.colors, ['#FF8800', '#336699', '#AABBCC', '#112233', '#445566']);
+  assert.equal(f.colorMatch, 'all');
+  assert.equal(f.colorTolerance, '12.5');
+  assert.match(f.errors.join(' '), /no more than five/i);
+});
+
+test('rejects malformed HEX colours and resets invalid colour mode or tolerance', () => {
+  const f = normalizeGalleryFilters({
+    color: ['#12AB', 'javascript:alert(1)'],
+    color_match: 'nearest',
+    color_tolerance: '80',
+  });
+  assert.deepEqual(f.colors, []);
+  assert.match(f.errors.join(' '), /six-digit HEX/i);
+
+  const withValidColor = normalizeGalleryFilters({
+    color: ['#123456'],
+    color_match: 'nearest',
+    color_tolerance: '80',
+  });
+  assert.equal(withValidColor.colorMatch, 'any');
+  assert.equal(withValidColor.colorTolerance, '8');
+  assert.match(withValidColor.errors.join(' '), /matching mode/i);
+  assert.match(withValidColor.errors.join(' '), /tolerance/i);
+});
+
+test('uses OR semantics for Any and independent palette matches for All', () => {
+  const any = buildGalleryFilterWhere(normalizeGalleryFilters({
+    color: ['#FF0000', '#00FF00'],
+    color_match: 'any',
+    color_tolerance: '8',
+  }));
+  assert.equal(any.conditions.length, 1);
+  assert.match(any.conditions[0], /EXISTS[\s\S]* OR /);
+  assert.equal(any.values.length, 8);
+
+  const all = buildGalleryFilterWhere(normalizeGalleryFilters({
+    color: ['#FF0000', '#00FF00'],
+    color_match: 'all',
+    color_tolerance: '8',
+  }));
+  assert.equal(all.conditions.length, 2);
+  assert.ok(all.conditions.every((condition) => condition.startsWith('EXISTS')));
+  assert.equal(all.values.length, 8);
+  assert.ok(Math.abs(all.values[3] - 0.0064) < 1e-10);
+});
+
+test('serializes repeated colour values and counts one active group', () => {
+  const f = normalizeGalleryFilters({
+    color: ['#123456', '#ABCDEF'],
+    color_match: 'all',
+    color_tolerance: '10',
+  });
+  const state = serializeGalleryFilters(f);
+  assert.deepEqual(state.color, ['#123456', '#ABCDEF']);
+  assert.equal(state.color_match, 'all');
+  assert.equal(state.color_tolerance, '10');
+  assert.equal(countActiveGalleryFilters(f), 1);
+});

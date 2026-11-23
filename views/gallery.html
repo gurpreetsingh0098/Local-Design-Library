@@ -49,6 +49,48 @@
               </div>
             </fieldset>
 
+            <fieldset class="gallery-filter-section gallery-filter-section--colour">
+              <legend>Colour</legend>
+              <div class="gallery-color-picker" data-gallery-color-picker>
+                <div class="gallery-color-fields" data-gallery-color-fields>
+                  {% for option in page.color_options %}
+                  <div class="gallery-color-field" data-gallery-color-field>
+                    <input class="gallery-color-native" type="color" value="{{ option.picker_value }}" data-gallery-color-native aria-label="Choose colour">
+                    <label>HEX
+                      <input type="text" name="color" value="{{ option.value }}" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
+                    </label>
+                    <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                  </div>
+                  {% endfor %}
+                </div>
+                <template data-gallery-color-template>
+                  <div class="gallery-color-field" data-gallery-color-field>
+                    <input class="gallery-color-native" type="color" value="#808080" data-gallery-color-native aria-label="Choose colour">
+                    <label>HEX
+                      <input type="text" name="color" value="" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
+                    </label>
+                    <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                  </div>
+                </template>
+                <button class="gallery-color-add" type="button" data-gallery-color-add><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add colour</span></button>
+              </div>
+              <div class="gallery-color-settings">
+                <label>Match
+                  <select name="color_match">
+                    <option value="any"{% if page.filter_state.colorMatch == "any" %} selected{% endif %}>Any selected colour</option>
+                    <option value="all"{% if page.filter_state.colorMatch == "all" %} selected{% endif %}>All selected colours</option>
+                  </select>
+                </label>
+                <label class="gallery-color-tolerance">Similarity tolerance
+                  <span class="gallery-color-range">
+                    <input type="range" name="color_tolerance" min="0" max="30" step="0.5" value="{{ page.filter_state.colorTolerance }}" data-gallery-color-tolerance>
+                    <output data-gallery-color-tolerance-value>{{ page.filter_state.colorTolerance }}</output>
+                  </span>
+                </label>
+              </div>
+              <p class="gallery-filter-help">Choose up to five colours. Higher tolerance includes more similar shades; 0 is an exact perceptual match.</p>
+            </fieldset>
+
             <fieldset class="gallery-filter-section">
               <legend>File type and format</legend>
               <span class="gallery-filter-field-label">File type</span>

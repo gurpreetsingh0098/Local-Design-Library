@@ -5,7 +5,7 @@ A personal image browser for design references. The web server uses Node.js 24.1
 Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
 ## What Folio includes
 
-- A responsive masonry image library with global search, category filtering, structured orientation, aspect-ratio, dimension, file-type, format, size, date and source filters, sorting, and saved Roomy, Balanced, and Compact density choices.
+- A responsive masonry image library with global search, category filtering, structured orientation, aspect-ratio, dimension, file-type, format, size, date, source and palette-based colour filters, sorting, and saved Roomy, Balanced, and Compact density choices.
 - An image inspector that preserves gallery position and includes zoom, panning, file details, open-original, and add-to-project actions.
 - Projects in the sidebar, with descriptions, preset and custom hue-wheel colors, immediate title/sidebar color updates, pin/archive/remove actions, image suggestions, and drag-to-reorder moodboards.
 - A Settings section for managing read-only image folders and local server restart, plus one notification system with separate countdown toasts and persistent history.
@@ -70,7 +70,7 @@ To update the tray manager executable itself, exit the current tray instance, do
 
 The app reads the source images in place. It does not rename, move, delete, or write to them. The MySQL catalog stores paths and metadata. WebP previews are cached under `data/thumbnails`; set `APP_DATA_DIR` to a persistent private folder when deploying.
 
-The local app scans visible folders in bounded batches when it starts and when a folder is added, edited, or shown. It ignores symbolic links and keeps existing index rows if a scan encounters unreadable files. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
+The local app scans visible folders in bounded batches when it starts and when a folder is added, edited, or shown. It ignores symbolic links and keeps existing index rows if a scan encounters unreadable files. A separate bounded worker builds up to five representative OKLab palette colours per indexed image; the original source files remain read-only. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
 
 ## Deploy to Hostinger shared hosting
 
