@@ -183,6 +183,8 @@
         const value = normalizeHex(raw);
         if (!raw) {
           hexInput.removeAttribute("aria-invalid");
+          nativeInput.value = "#808080";
+          setPreview("#808080");
           updateAddButton();
           return;
         }
