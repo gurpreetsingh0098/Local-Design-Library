@@ -342,6 +342,9 @@ async function imageView(row, q = '', category = '', offset = 0, sort = 'name', 
     thumbnail_url: '/thumbnails/' + row.id,
     file_url: '/media/' + row.id,
     detail_url: queryHref('/images/' + row.id, {
+      q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '',
+    }),
+    detail_request_url: queryHref('/images/' + row.id, {
       q, category, offset: offset || '', sort: sort === 'name' ? '' : sort,
       project_id: projectId || '', ...filterParams,
     }),
@@ -438,20 +441,25 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     { value: "", label: "All images", count: allCount },
     ...Object.entries(categoryCounts).map(([label, count]) => ({ value: label, label, count })),
   ];
-  const baseQuery = { q, category, sort: sortParam, ...filterParams };
+  const cleanQuery = { q, category, sort: sortParam };
+  const baseQuery = { ...cleanQuery, ...filterParams };
   const categoryItems = categories.map((item) => {
     const params = { ...baseQuery, category: item.value };
+    const cleanParams = { ...cleanQuery, category: item.value };
     return {
       label: item.label,
       count: item.count,
       selected: item.value === category,
-      href: queryHref("/", params),
+      href: queryHref("/", cleanParams),
       partial_href: queryHref("/gallery", params),
     };
   });
+  const nextOffset = offset + images.length;
+  const nextQuery = { ...baseQuery, offset: nextOffset, more: "1" };
   const nextHref = hasMore
-    ? queryHref("/gallery", { ...baseQuery, offset: offset + images.length, more: "1" })
+    ? queryHref("/gallery", { ...cleanQuery, offset: nextOffset, more: "1" })
     : "";
+  const nextRequestHref = hasMore ? queryHref("/gallery", nextQuery) : "";
   const visibleSourceCount = sources.filter((source) => source.visible).length;
   const hiddenSourceCount = sources.length - visibleSourceCount;
   const filterHiddenInputs = Object.entries(filterParams).flatMap(([name, value]) => {
@@ -469,7 +477,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     const chip = {
       label,
       value: String(value),
-      href: queryHref("/", params),
+      href: queryHref("/", cleanQuery),
       partial_href: queryHref("/gallery", params),
     };
     if (colors.length) chip.colors = colors;
@@ -544,13 +552,14 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     color_palette_options: DEFAULT_GALLERY_COLOR_PALETTE,
     source_filter_options: sourceFilterOptions,
     filters_active: Boolean(q || category || filterCount),
-    clear_query_href: queryHref("/", { category, sort: sortParam, ...filterParams }),
+    clean_url: queryHref("/", cleanQuery),
+    clear_query_href: queryHref("/", { category, sort: sortParam }),
     clear_query_partial_href: queryHref("/gallery", { category, sort: sortParam, ...filterParams }),
-    clear_category_href: queryHref("/", { q, sort: sortParam, ...filterParams }),
+    clear_category_href: queryHref("/", { q, sort: sortParam }),
     clear_category_partial_href: queryHref("/gallery", { q, sort: sortParam, ...filterParams }),
     clear_filters_href: queryHref("/", { sort: sortParam }),
     clear_filters_partial_href: queryHref("/gallery", { sort: sortParam }),
-    clear_advanced_filters_href: queryHref("/", { q, category, sort: sortParam, ...serializeQuickGalleryFilters(filters) }),
+    clear_advanced_filters_href: queryHref("/", cleanQuery),
     clear_advanced_filters_partial_href: queryHref("/gallery", { q, category, sort: sortParam, ...serializeQuickGalleryFilters(filters) }),
     source_available: selectedSources.length > 0,
     source_configured: sources.length > 0,
@@ -571,6 +580,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     offset,
     has_more: hasMore,
     next_href: nextHref,
+    next_request_href: nextRequestHref,
   };
 }
 
@@ -623,7 +633,7 @@ function scheduleLocalIndexing() {
 
 app.get('/', async (req, res, next) => {
   try {
-    const page = await pageData(req.query.q, req.query.category, 0, req.query.sort, req.query);
+    const page = await pageData(req.query.q, req.query.category, 0, req.query.sort, isHtmx(req) ? req.query : {});
     await renderFullPage(res, page, '', false, req);
     scheduleLocalIndexing();
   } catch (error) { next(error); }
@@ -631,7 +641,7 @@ app.get('/', async (req, res, next) => {
 
 app.get('/gallery', async (req, res, next) => {
   try {
-    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, req.query);
+    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
     if (isHtmx(req) && req.query.more === '1') {
       res.set('Vary', 'HX-Request').render('gallery_more.html', { page });
       return;
@@ -804,8 +814,15 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
   const sort = cleanSort(sortValue);
   const filters = filterState || normalizeGalleryFilters({});
   const filterParams = serializeGalleryFilters(filters);
-  const params = { q, category, sort: sort === 'name' ? '' : sort, project_id: projectId || '', ...filterParams };
-  const detailUrl = (id, offset = 0) => queryHref('/images/' + id, { ...params, offset: offset || '' });
+  const detailLink = (id, offset = 0) => {
+    const cleanParams = {
+      q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '',
+    };
+    return {
+      href: queryHref('/images/' + id, cleanParams),
+      request: queryHref('/images/' + id, { ...cleanParams, ...filterParams }),
+    };
+  };
 
   if (projectId) {
     const [projectRows] = await pool.execute(
@@ -815,10 +832,16 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     );
     const ids = projectRows.map((item) => Number(item.image_id));
     const index = ids.indexOf(imageId);
-    if (index >= 0) return {
-      previous_url: index > 0 ? detailUrl(ids[index - 1]) : '',
-      next_url: index < ids.length - 1 ? detailUrl(ids[index + 1]) : '',
-    };
+    if (index >= 0) {
+      const previous = index > 0 ? detailLink(ids[index - 1]) : null;
+      const next = index < ids.length - 1 ? detailLink(ids[index + 1]) : null;
+      return {
+        previous_url: previous?.href || '',
+        previous_request_url: previous?.request || '',
+        next_url: next?.href || '',
+        next_request_url: next?.request || '',
+      };
+    }
   }
 
   const page = await pageData(q, category, offsetValue, sort, filters);
@@ -838,15 +861,21 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
       next = nextPage.images[0] || null;
       nextOffset = nextPage.offset;
     }
+    const previousLink = previous ? detailLink(previous.id, previousOffset) : null;
+    const nextLink = next ? detailLink(next.id, nextOffset) : null;
     return {
-      previous_url: previous ? detailUrl(previous.id, previousOffset) : '',
-      next_url: next ? detailUrl(next.id, nextOffset) : '',
+      previous_url: previousLink?.href || '',
+      previous_request_url: previousLink?.request || '',
+      next_url: nextLink?.href || '',
+      next_request_url: nextLink?.request || '',
     };
   }
 
   let activeSources = (await sourceRecords()).filter((source) => source.visible && source.available);
   if (filters.sourceFilterActive) activeSources = activeSources.filter((source) => filters.sourceIds.includes(source.id));
-  if (!activeSources.length) return { previous_url: '', next_url: '' };
+  if (!activeSources.length) return {
+    previous_url: '', previous_request_url: '', next_url: '', next_request_url: '',
+  };
   const ids = activeSources.map((source) => source.id);
   const conditions = ['i.source_id IN (' + ids.map(() => '?').join(',') + ')'];
   const values = [...ids];
@@ -862,9 +891,14 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
   );
   const resultIds = rows.map((item) => Number(item.id));
   const resultIndex = resultIds.indexOf(imageId);
+  const previousLink = resultIndex > 0 ? detailLink(resultIds[resultIndex - 1]) : null;
+  const nextLink = resultIndex >= 0 && resultIndex < resultIds.length - 1
+    ? detailLink(resultIds[resultIndex + 1]) : null;
   return {
-    previous_url: resultIndex > 0 ? detailUrl(resultIds[resultIndex - 1]) : '',
-    next_url: resultIndex >= 0 && resultIndex < resultIds.length - 1 ? detailUrl(resultIds[resultIndex + 1]) : '',
+    previous_url: previousLink?.href || '',
+    previous_request_url: previousLink?.request || '',
+    next_url: nextLink?.href || '',
+    next_request_url: nextLink?.request || '',
   };
 }
 
@@ -876,7 +910,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     if (!row) return res.sendStatus(404);
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
-    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, req.query);
+    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
     const image = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
     Object.assign(image, await imageNavigation(image.id, page.q, page.category, page.offset, page.sort, projectId, page.filter_state));
     const [projectChoices] = await pool.execute(

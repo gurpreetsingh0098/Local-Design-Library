@@ -126,7 +126,7 @@ Use consistent font sizes, row heights, and icon sizes. Keep Projects and Browse
 
 The gallery defaults to a responsive masonry wall with concise image captions and category markers. Keep a structured Filters disclosure beside sorting and density controls. More filters stays collapsed on initial load even when advanced filters are active; open it automatically only to expose validation errors. Its anchored desktop panel and mobile full-height drawer group filters into Shape and dimensions, File type and format, File size and modified date, and Source folders. Use compact native controls, visible section dividers, and a single Apply action.
 
-Show active filters as removable chips immediately below the toolbar, with one Clear all action. Filter state lives in URL parameters and survives global search, category navigation, sorting, pagination, and inspector previous/next navigation. Multiple values inside one group use OR; separate groups combine with AND. Keep the panel usable by keyboard and on narrow screens.
+Show active filters as removable chips immediately below the toolbar, with one Clear all action. Keep applied filters in the current gallery view and carry them through in-page category navigation, search, sorting, pagination, and inspector previous/next requests. Do not store filter settings in browser storage or put them in browser URLs; a full page reload starts with filters cleared. Multiple values inside one group use OR; separate groups combine with AND. Keep the panel usable by keyboard and on narrow screens.
 
 Category pages use the same page width, heading/count alignment, filter controls, and density controls.
 
