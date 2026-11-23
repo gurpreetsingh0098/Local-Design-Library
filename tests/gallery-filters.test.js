@@ -147,18 +147,25 @@ test('provides a fixed set of valid predefined gallery colour swatches', () => {
 });
 
 
-test('renders gallery colour swatches through CSP-safe data attributes', () => {
+test('renders gallery colour swatches with CSP-safe SVG fill attributes', () => {
   const { readFileSync } = require('node:fs');
   const { join } = require('node:path');
   const galleryTemplate = readFileSync(join(__dirname, '../views/gallery.html'), 'utf8');
-  const appScript = readFileSync(join(__dirname, '../static/js/app.js'), 'utf8');
+  const controlsScript = readFileSync(join(__dirname, '../static/js/gallery-controls.js'), 'utf8');
 
-  assert.match(galleryTemplate, /data-gallery-color-paint="{{ swatch }}"/);
-  assert.match(galleryTemplate, /data-gallery-color-paint="{{ color }}"/);
-  assert.doesNotMatch(
-    galleryTemplate,
-    /style=["']background-color:\s*\{\{\s*(?:swatch|color)\s*\}\};?["']/,
-  );
-  assert.match(appScript, /function paintGalleryColorElements\(root = document\)/);
-  assert.match(appScript, /paintGalleryColorElements\(root\);/);
+  assert.match(galleryTemplate, /<rect[^>]+fill="{{ swatch }}"/);
+  assert.match(galleryTemplate, /<rect[^>]+fill="{{ color }}"/);
+  assert.match(galleryTemplate, /data-gallery-color-count>{{ page\.filter_state\.colors\.length }}<\/strong>/);
+  assert.doesNotMatch(galleryTemplate, /style=["']background-color/);
+  assert.match(controlsScript, /createElementNS\(["']http:\/\/www\.w3\.org\/2000\/svg/);
+  assert.match(controlsScript, /gallery\.last-gallery-state\.v1/);
+  assert.match(controlsScript, /gallery-controls/);
+});
+
+test('gallery select controls define consistent chevron spacing', () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const css = readFileSync(join(__dirname, '../static/css/app.css'), 'utf8');
+  assert.match(css, /\.gallery-filter-section select,[\s\S]*?padding-right:\s*36px/);
+  assert.match(css, /background-position:\s*right 12px center/);
 });
