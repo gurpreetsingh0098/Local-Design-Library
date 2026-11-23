@@ -633,8 +633,8 @@
     }
   }
 
-  // Clean old filter-bearing gallery URLs without navigation or a reload.
-  // Direct image URLs are intentionally left alone.
+  // Remove old filter keys without navigating or reloading. Image URLs keep
+  // their image path and any non-filter query context.
   replaceLegacyGalleryUrl();
 
   function syncSettingsNavigation() {
