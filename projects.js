@@ -48,6 +48,18 @@ function sidebarGroups(projects) {
   };
 }
 
+function projectColorStylesheetRules(rows) {
+  const rules = [];
+  for (const row of rows) {
+    const id = Number(row.id);
+    const color = typeof row.color === 'string' && /^#[0-9a-f]{6}$/i.test(row.color) ? row.color.toLowerCase() : null;
+    if (!Number.isSafeInteger(id) || id < 1 || !color) continue;
+    rules.push('.sidebar-project-link[data-project-id="' + id + '"], .project-title-name[data-project-id="' + id + '"], .inspector-project-picker-name[data-project-id="' + id + '"] { color: ' + color + '; }');
+    rules.push('.inspector-project-picker-color[data-project-id="' + id + '"] { background-color: ' + color + '; }');
+  }
+  return rules.join('\\n');
+}
+
 function registerProjectRoutes(app, deps) {
   const { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell } = deps;
 
@@ -621,4 +633,4 @@ function registerProjectRoutes(app, deps) {
   });
 }
 
-module.exports = { registerProjectRoutes, PROJECT_DISPLAY_ORDER };
+module.exports = { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules };
