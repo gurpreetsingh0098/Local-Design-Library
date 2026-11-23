@@ -53,6 +53,7 @@
         <div><dt>File type</dt><dd>{{ image.extension }}</dd></div>
         <div><dt>Resolution</dt><dd>{% if image.width > 0 and image.height > 0 %}{{ image.width }} × {{ image.height }} px{% else %}Unavailable{% endif %}</dd></div>
         <div><dt>File size</dt><dd>{{ image.size_label }}</dd></div>
+        <div><dt>Date modified</dt><dd>{% if image.modified_at_iso %}<time datetime="{{ image.modified_at_iso }}" data-local-date>{{ image.modified_at_iso }}</time>{% else %}Unavailable{% endif %}</dd></div>
         <div><dt>Source folder</dt><dd class="detail-path">{{ image.source_path }}</dd></div>
         <div><dt>Folder</dt><dd class="detail-path">{{ image.relative_path }}</dd></div>
       </dl>
