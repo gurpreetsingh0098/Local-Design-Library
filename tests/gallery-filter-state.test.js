@@ -39,7 +39,7 @@ test('filter and sort responses update the address bar with a filter-free canoni
   assert.match(app, /function pushCleanGalleryUrl\(\)/);
   assert.match(app, /window\.htmx\?\.pushUrl\(targetPath\)/);
   assert.match(index, /hx-push-url="false"/);
-  assert.doesNotMatch(gallery, /hx-push-url="{{ page\.(?:clear_|clean)|hx-push-url="{{ chip\.href }}"/);
+  assert.doesNotMatch(gallery, /hx-push-url="{{/);
 });
 
 test('full page requests ignore legacy filter query parameters', () => {
