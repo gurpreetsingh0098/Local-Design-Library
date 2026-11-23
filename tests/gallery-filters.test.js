@@ -137,3 +137,11 @@ test('quick-filter serialization preserves only controls outside the advanced fi
     color_tolerance: '12',
   });
 });
+
+
+test('provides a fixed set of valid predefined gallery colour swatches', () => {
+  const { DEFAULT_GALLERY_COLOR_PALETTE } = require('../gallery-filters');
+  assert.equal(DEFAULT_GALLERY_COLOR_PALETTE.length, 12);
+  assert.ok(DEFAULT_GALLERY_COLOR_PALETTE.every((value) => /^#[0-9A-F]{6}$/.test(value)));
+  assert.equal(new Set(DEFAULT_GALLERY_COLOR_PALETTE).size, DEFAULT_GALLERY_COLOR_PALETTE.length);
+});
