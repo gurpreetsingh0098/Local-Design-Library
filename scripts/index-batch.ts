@@ -1,7 +1,7 @@
 require('dotenv').config();
-const { pool, initializeDatabase } = require('../database');
-const { runOneBatch } = require('../scanner');
-const { runOneVisualAnalysisBatch } = require('../visual-analysis');
+const { pool, initializeDatabase } = require('../database.ts');
+const { runOneBatch } = require('../scanner.ts');
+const { runOneVisualAnalysisBatch } = require('../visual-analysis.ts');
 
 (async () => {
   try {

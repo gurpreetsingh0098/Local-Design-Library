@@ -1,7 +1,7 @@
 require('dotenv').config();
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { pool, initializeDatabase, pathHash, relativePathHash } = require('../database');
+const { pool, initializeDatabase, pathHash, relativePathHash } = require('../database.ts');
 
 const sourcePath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'data', 'library.sqlite'));
 const batchSize = 400;
