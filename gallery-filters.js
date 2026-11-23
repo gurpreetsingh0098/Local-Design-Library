@@ -11,6 +11,11 @@ const FILE_TYPES = Object.freeze({
 const FORMATS = Object.freeze(Object.values(FILE_TYPES).flat().sort());
 const MAX_FILTER_COLORS = 5;
 const DEFAULT_COLOR_TOLERANCE = '8';
+const DEFAULT_GALLERY_COLOR_PALETTE = Object.freeze([
+  "#111827", "#6B7280", "#D1D5DB", "#FFFFFF",
+  "#DC2626", "#F97316", "#EAB308", "#16A34A",
+  "#0D9488", "#2563EB", "#7C3AED", "#DB2777",
+]);
 const RATIO_PRESETS = Object.freeze({
   '1:1': 1, '4:3': 4 / 3, '3:2': 3 / 2, '16:9': 16 / 9,
   '3:4': 3 / 4, '2:3': 2 / 3, '9:16': 9 / 16,
@@ -251,7 +256,7 @@ function countActiveGalleryFilters(filters) {
 }
 
 module.exports = {
-  FILE_TYPES, FORMATS, ORIENTATIONS, RATIO_PRESETS, MAX_FILTER_COLORS, DEFAULT_COLOR_TOLERANCE,
+  FILE_TYPES, FORMATS, ORIENTATIONS, RATIO_PRESETS, MAX_FILTER_COLORS, DEFAULT_COLOR_TOLERANCE, DEFAULT_GALLERY_COLOR_PALETTE,
   buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters,
   serializeQuickGalleryFilters,
 };
