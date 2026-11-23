@@ -17,7 +17,7 @@ jobs:
   verify:
     name: Verify application
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out repository
@@ -32,5 +32,5 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Run project checks and build the UI
+      - name: Type-check, test and build browser/UI assets
         run: npm run check
