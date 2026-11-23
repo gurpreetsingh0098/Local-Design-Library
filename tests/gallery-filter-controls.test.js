@@ -101,11 +101,15 @@ test('first-paint density rules cover library and project grids at responsive br
   assert.match(css, /@media \(max-width: 520px\)[\s\S]*?:root\[data-gallery-density="comfortable"\] \.gallery-grid/);
 });
 
-test('density selection synchronizes the page-wide first-paint state', () => {
+test('density selection synchronizes the page-wide first-paint state without changing the generated React bundle', () => {
+  const app = read('static/js/app.js');
   const component = read('ui/src/components/density-control.jsx');
+
   assert.match(component, /useState\(readDensity\)/);
-  assert.match(component, /document\.documentElement\.dataset\.galleryDensity = density/);
-  assert.match(component, /document\.documentElement\.dataset\.galleryDensity = value/);
+  assert.match(component, /localStorage\.setItem\(STORAGE_KEY, density\)/);
+  assert.match(app, /document\.addEventListener\("click", \(event\) => \{[\s\S]*?closest\("\.gallery-density \.density-button"\)/);
+  assert.match(app, /const density = \["roomy", "comfortable", "compact"\]\[index\]/);
+  assert.match(app, /document\.documentElement\.dataset\.galleryDensity = density/);
 });
 
 test('filter and toolbar controls share polished interactive states', () => {
