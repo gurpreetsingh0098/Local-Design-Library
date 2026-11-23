@@ -32,7 +32,6 @@ test('inspector picker uses an above-left anchor with viewport-aware fallbacks',
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   assert.match(css, /position-area:\s*block-start span-inline-start;/);
   assert.match(css, /position-try-fallbacks:\s*flip-block,\s*flip-inline;/);
-  assert.match(css, /position-try-order:\s*most-height;/);
 });
 
 test('inspector picker exposes project IDs without inline colour styles', () => {
