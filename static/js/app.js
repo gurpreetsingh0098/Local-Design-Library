@@ -1443,14 +1443,6 @@
     void updateInspectorProjectMembership(actionButton);
   }, true);
 
-  document.addEventListener("click", (event) => {
-    const picker = document.querySelector("[data-inspector-project-picker]");
-    const target = event.target instanceof Element ? event.target : null;
-    if (!picker?.matches(":popover-open") || picker.contains(target) ||
-        target?.closest("[data-inspector-project-picker-toggle]")) return;
-    setInspectorProjectPickerOpen(false);
-  }, true);
-
   document.addEventListener("toggle", (event) => {
     const picker = event.target;
     if (!(picker instanceof HTMLElement) || !picker.matches("[data-inspector-project-picker]")) return;
