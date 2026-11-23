@@ -1,0 +1,73 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const read = (relativePath) => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
+
+function initialSidebarState(storedValue, shouldThrow = false) {
+  const documentElement = { dataset: {} };
+  const sandbox = {
+    document: { documentElement },
+    localStorage: {
+      getItem(key) {
+        assert.equal(key, 'local-design-library-sidebar');
+        if (shouldThrow) throw new Error('Storage unavailable');
+        return storedValue;
+      },
+    },
+  };
+
+  vm.runInNewContext(read('static/js/sidebar-state.js'), sandbox);
+  return documentElement.dataset.sidebarCollapsed;
+}
+
+test('saved sidebar state is available before the application CSS is parsed', () => {
+  const html = read('views/index.html');
+  const stateScript = html.indexOf('/static/js/sidebar-state.js');
+  const firstStylesheet = html.indexOf('<link rel="stylesheet"');
+
+  assert.ok(stateScript >= 0, 'the synchronous sidebar-state script is included');
+  assert.ok(stateScript < firstStylesheet, 'sidebar state is set before stylesheets load');
+  assert.doesNotMatch(html.slice(stateScript, html.indexOf('>', stateScript)), /\bdefer\b/);
+});
+
+test('sidebar state restores the saved collapsed preference', () => {
+  assert.equal(initialSidebarState('true'), 'true');
+  assert.equal(initialSidebarState('false'), 'false');
+  assert.equal(initialSidebarState(null), 'false');
+});
+
+test('sidebar state safely defaults to expanded when local storage is unavailable', () => {
+  assert.equal(initialSidebarState(null, true), 'false');
+});
+
+test('collapsed styles use one root state and are scoped to desktop', () => {
+  const css = read('static/css/app.css');
+
+  assert.doesNotMatch(css, /\.app-shell\[data-sidebar-collapsed=/);
+  assert.match(
+    css,
+    /@media \(min-width: 761px\)\s*\{[\s\S]*?:root\[data-sidebar-collapsed="true"\]\s+\.app-shell\s*\{\s*--sidebar-width:\s*86px;/,
+  );
+  assert.doesNotMatch(css, /@media \(max-width: 760px\)[\s\S]*data-sidebar-collapsed/);
+});
+
+test('application toggles the same root state that controls the sidebar CSS', () => {
+  const app = read('static/js/app.js');
+
+  assert.match(app, /document\.documentElement\.dataset\.sidebarCollapsed/);
+  assert.doesNotMatch(app, /shell\.dataset\.sidebarCollapsed/);
+  assert.doesNotMatch(app, /savedCollapse/);
+});
+
+test('expanded footer text aligns with the standard sidebar link inset', () => {
+  const css = read('static/css/app.css');
+
+  assert.match(css, /\.sidebar-bottom\s*\{[^}]*padding:\s*10px 4px 0;/s);
+  assert.match(css, /\.source-status\s*\{[^}]*padding:\s*4px 6px 8px;/s);
+  assert.match(css, /\.source-manage\s*\{[^}]*padding:\s*0 6px;/s);
+});
