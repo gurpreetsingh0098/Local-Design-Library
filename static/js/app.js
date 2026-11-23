@@ -620,6 +620,21 @@
     else history.pushState(history.state, "", targetPath);
   }
 
+  function replaceLegacyGalleryUrl() {
+    if (location.pathname !== "/" && location.pathname !== "/gallery") return;
+    const cleanUrl = document.getElementById("content-region")?.dataset.cleanUrl;
+    if (!cleanUrl) return;
+    const target = new URL(cleanUrl, location.origin);
+    const targetPath = target.pathname + target.search;
+    if (location.pathname + location.search !== targetPath) {
+      history.replaceState(history.state, "", targetPath);
+    }
+  }
+
+  // Clean old filter-bearing gallery URLs without navigation or a reload.
+  // Direct image URLs are intentionally left alone.
+  replaceLegacyGalleryUrl();
+
   function syncSettingsNavigation() {
     const settingsLink = document.querySelector(".source-manage");
     const onSettings = location.pathname.startsWith("/settings");
