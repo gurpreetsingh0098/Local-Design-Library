@@ -229,6 +229,18 @@ function serializeGalleryFilters(filters) {
     color_tolerance: filters.colors?.length ? filters.colorTolerance : '',
   };
 }
+// Keep the quick controls intact when clearing only the advanced filter panel.
+function serializeQuickGalleryFilters(filters) {
+  const state = serializeGalleryFilters(filters);
+  return {
+    orientation: state.orientation,
+    file_type: state.file_type,
+    color: state.color,
+    color_match: state.color_match,
+    color_tolerance: state.color_tolerance,
+  };
+}
+
 function countActiveGalleryFilters(filters) {
   return [
     filters.orientation, filters.ratioPreset || filters.ratioMin || filters.ratioMax,
@@ -241,4 +253,5 @@ function countActiveGalleryFilters(filters) {
 module.exports = {
   FILE_TYPES, FORMATS, ORIENTATIONS, RATIO_PRESETS, MAX_FILTER_COLORS, DEFAULT_COLOR_TOLERANCE,
   buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters,
+  serializeQuickGalleryFilters,
 };

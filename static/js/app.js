@@ -35,22 +35,90 @@
       const addButton = picker.querySelector("[data-gallery-color-add]");
       if (!fields || !template || !addButton) continue;
 
+      const colorPattern = /^#?([0-9a-f]{6})$/i;
+      const rows = () => Array.from(fields.querySelectorAll("[data-gallery-color-field]"));
+      const inputsFor = (row) => ({
+        native: row?.querySelector("[data-gallery-color-native]"),
+        hex: row?.querySelector("[data-gallery-color-hex]"),
+      });
+
       const refresh = () => {
-        const rows = fields.querySelectorAll("[data-gallery-color-field]");
-        addButton.disabled = rows.length >= 5;
+        const currentRows = rows();
+        const hasEmptySlot = currentRows.some((row) => !inputsFor(row).hex?.value.trim());
+        addButton.disabled = currentRows.length >= 5;
         fields.querySelectorAll("[data-gallery-color-remove]").forEach((button) => {
-          button.hidden = rows.length <= 1;
+          button.hidden = currentRows.length <= 1;
+        });
+        picker.querySelectorAll("[data-gallery-color-preset]").forEach((button) => {
+          button.disabled = currentRows.length >= 5 && !hasEmptySlot;
         });
       };
 
-      picker.addEventListener("input", (event) => {
-        const target = event.target;
+      const appendColorRow = () => {
+        if (rows().length >= 5) return null;
+        const fragment = template.content.cloneNode(true);
+        const row = fragment.querySelector("[data-gallery-color-field]");
+        if (!row) return null;
+        fields.append(fragment);
+        return row;
+      };
+
+      const syncHexToNative = (hex) => {
+        const row = hex.closest("[data-gallery-color-field]");
+        const native = inputsFor(row).native;
+        const raw = hex.value.trim();
+        if (!raw) {
+          hex.removeAttribute("aria-invalid");
+          return false;
+        }
+        const match = raw.match(colorPattern);
+        if (!match) {
+          hex.setAttribute("aria-invalid", "true");
+          return false;
+        }
+        native.value = "#" + match[1].toUpperCase();
+        hex.removeAttribute("aria-invalid");
+        return true;
+      };
+
+      const syncNativeToHex = (native) => {
+        const hex = inputsFor(native.closest("[data-gallery-color-field]")).hex;
+        if (!hex) return;
+        hex.value = native.value.toUpperCase();
+        hex.removeAttribute("aria-invalid");
+      };
+
+      const applyPreset = (value) => {
+        const match = String(value || "").match(colorPattern);
+        if (!match) return;
+        const normalized = "#" + match[1].toUpperCase();
+        const currentRows = rows();
+        const existing = currentRows.find((row) => inputsFor(row).hex?.value.trim().toUpperCase() === normalized);
+        if (existing) {
+          inputsFor(existing).hex?.focus();
+          return;
+        }
+        let row = currentRows.find((item) => !inputsFor(item).hex?.value.trim());
+        if (!row) row = appendColorRow();
+        if (!row) return;
+        const inputs = inputsFor(row);
+        if (inputs.native) inputs.native.value = normalized;
+        if (inputs.hex) {
+          inputs.hex.value = normalized;
+          inputs.hex.removeAttribute("aria-invalid");
+        }
+        refresh();
+      };
+
+      const handleInput = (target) => {
+        if (!(target instanceof Element)) return;
         if (target.matches("[data-gallery-color-hex]")) {
-          const match = target.value.trim().match(/^#?([0-9a-f]{6})$/i);
-          if (match) {
-            const native = target.closest("[data-gallery-color-field]")?.querySelector("[data-gallery-color-native]");
-            if (native) native.value = "#" + match[1].toLowerCase();
-          }
+          syncHexToNative(target);
+          refresh();
+        }
+        if (target.matches("[data-gallery-color-native]")) {
+          syncNativeToHex(target);
+          refresh();
         }
         if (target.matches("[data-gallery-color-tolerance]")) {
           const output = picker.querySelector("[data-gallery-color-tolerance-value]");
@@ -59,38 +127,45 @@
             output.textContent = target.value;
           }
         }
-      });
+      };
 
-      picker.addEventListener("change", (event) => {
-        const target = event.target;
-        if (!target.matches("[data-gallery-color-native]")) return;
-        const hex = target.closest("[data-gallery-color-field]")?.querySelector("[data-gallery-color-hex]");
-        if (hex) hex.value = target.value.toUpperCase();
-      });
+      picker.addEventListener("input", (event) => handleInput(event.target));
+      picker.addEventListener("change", (event) => handleInput(event.target));
 
       picker.addEventListener("click", (event) => {
-        const add = event.target.closest("[data-gallery-color-add]");
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
+        const preset = target.closest("[data-gallery-color-preset]");
+        if (preset && picker.contains(preset)) {
+          applyPreset(preset.dataset.galleryColorPreset);
+          return;
+        }
+
+        const add = target.closest("[data-gallery-color-add]");
         if (add && picker.contains(add)) {
-          if (fields.querySelectorAll("[data-gallery-color-field]").length >= 5) return;
-          const fragment = template.content.cloneNode(true);
-          const row = fragment.querySelector("[data-gallery-color-field]");
-          fields.append(fragment);
+          const row = appendColorRow();
           refresh();
           row?.querySelector("[data-gallery-color-hex]")?.focus();
           return;
         }
 
-        const remove = event.target.closest("[data-gallery-color-remove]");
+        const remove = target.closest("[data-gallery-color-remove]");
         if (!remove || !picker.contains(remove)) return;
         const row = remove.closest("[data-gallery-color-field]");
         if (!row) return;
-        if (fields.querySelectorAll("[data-gallery-color-field]").length === 1) {
-          const hex = row.querySelector("[data-gallery-color-hex]");
-          const native = row.querySelector("[data-gallery-color-native]");
-          if (hex) hex.value = "";
-          if (native) native.value = "#808080";
+        const currentRows = rows();
+        if (currentRows.length === 1) {
+          const inputs = inputsFor(row);
+          if (inputs.hex) {
+            inputs.hex.value = "";
+            inputs.hex.removeAttribute("aria-invalid");
+          }
+          if (inputs.native) inputs.native.value = "#808080";
         } else {
+          const nextRow = row.nextElementSibling || row.previousElementSibling;
           row.remove();
+          nextRow?.querySelector("[data-gallery-color-hex]")?.focus();
         }
         refresh();
       });

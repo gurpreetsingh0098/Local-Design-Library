@@ -14,7 +14,7 @@ const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
 const { runOneVisualAnalysisBatch } = require('./visual-analysis');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch, escapeLike } = require('./search');
-const { FILE_TYPES, FORMATS, RATIO_PRESETS, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters } = require('./gallery-filters');
+const { FILE_TYPES, FORMATS, RATIO_PRESETS, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('./gallery-filters');
 const { revealFileInExplorer } = require('./windows-explorer');
 
 const BASE_DIR = __dirname;
@@ -457,16 +457,18 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
   });
 
   const filterChips = [];
-  const addFilterChip = (label, value, keys) => {
+  const addFilterChip = (label, value, keys, colors = []) => {
     if (!value) return;
     const params = { ...baseQuery };
     for (const key of keys) delete params[key];
-    filterChips.push({
+    const chip = {
       label,
       value: String(value),
       href: queryHref("/", params),
       partial_href: queryHref("/gallery", params),
-    });
+    };
+    if (colors.length) chip.colors = colors;
+    filterChips.push(chip);
   };
   const dimensions = [];
   if (filters.minWidth !== null) dimensions.push("W ≥ " + filters.minWidth);
@@ -490,7 +492,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
   addFilterChip("Modified", dates.join(" · "), ["modified_from", "modified_to"]);
   addFilterChip("Colour", filters.colors.length
     ? filters.colors.join(" · ") + " · " + (filters.colorMatch === "all" ? "All" : "Any") + " · ±" + filters.colorTolerance
-    : "", ["color", "color_match", "color_tolerance"]);
+    : "", ["color", "color_match", "color_tolerance"], filters.colors);
 
   if (filters.sourceFilterActive) {
     const sourceNames = selectedSources.map((source) => String(source.path).split(/[\\/]/).pop());
@@ -542,6 +544,8 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     clear_category_partial_href: queryHref("/gallery", { q, sort: sortParam, ...filterParams }),
     clear_filters_href: queryHref("/", { sort: sortParam }),
     clear_filters_partial_href: queryHref("/gallery", { sort: sortParam }),
+    clear_advanced_filters_href: queryHref("/", { q, category, sort: sortParam, ...serializeQuickGalleryFilters(filters) }),
+    clear_advanced_filters_partial_href: queryHref("/gallery", { q, category, sort: sortParam, ...serializeQuickGalleryFilters(filters) }),
     source_available: selectedSources.length > 0,
     source_configured: sources.length > 0,
     source_label: availableSources.map((source) => source.path).join(" · "),
