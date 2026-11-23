@@ -111,7 +111,7 @@ test('density selection synchronizes the page-wide first-paint state without cha
   const app = read('static/ts/app.ts');
   const component = read('ui/src/components/density-control.tsx');
 
-  assert.match(component, /useState\(readDensity\)/);
+  assert.match(component, /useState<Density>\(readDensity\)/);
   assert.match(component, /localStorage\.setItem\(STORAGE_KEY, density\)/);
   assert.match(app, /document\.addEventListener\("click", \(event\) => \{[\s\S]*?closest\("\.gallery-density \.density-button"\)/);
   assert.match(app, /const density = \["roomy", "comfortable", "compact"\]\[index\]/);
