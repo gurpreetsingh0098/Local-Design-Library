@@ -109,7 +109,7 @@ Use the system UI sans-serif stack throughout. Body copy is 14px with a 1.55 lin
 
 ## Layout and navigation
 
-- The collapsible sidebar groups the category filter with category navigation and has a separate Projects section. Projects and Browse by category use matching rectangular bordered sections in expanded and collapsed states. Keep icons visible when the sidebar is minimized. The library status and Settings entry share the lower sidebar area.
+- The collapsible sidebar groups the category filter with category navigation and has a separate Projects section. Projects and Browse by category use matching rectangular bordered sections in expanded and collapsed states. Keep icons visible when the sidebar is minimized. The library status and Settings entry share the lower sidebar area. On desktop, the sidebar navigation and main content area have independent vertical scroll containers; the brand, sidebar footer, and top bar remain fixed in their respective columns.
 - The sticky top bar contains global search, the one-icon light/dark pill, and the notification bell. Toast cards appear at the upper right below the bar; the bell opens notification history. Add a compact grayscale toggle beside the appearance control; its pressed state indicates the persistent browser preference, while holding G temporarily previews grayscale without changing that preference.
 - Use a consistent centered, adaptive page width across library, category, project, and settings views. Let the content fill the available width on smaller screens.
 - Library and category headings place the image count at the right. The gallery toolbar below the heading holds library sorting and the saved density control. Keep the default gallery masonry layout comfortable and image-focused.
