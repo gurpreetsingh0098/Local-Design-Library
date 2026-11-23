@@ -58,22 +58,22 @@
       .filter(Boolean);
   }
 
-  function initColorPicker(picker) {
+  function initColorPicker(picker: HTMLElement): void {
     if (!(picker instanceof HTMLElement) || picker.dataset.colorControlsReady === "true") return;
 
-    const selection = picker.querySelector("[data-gallery-color-selection]");
-    const selectedList = picker.querySelector("[data-gallery-selected-swatches]");
-    const selectedCount = picker.querySelector("[data-gallery-color-count]");
-    const customGroup = picker.querySelector("[data-gallery-custom-swatch-group]");
-    const customSwatches = picker.querySelector("[data-gallery-custom-swatches]");
-    const nativeInput = picker.querySelector("[data-gallery-color-native]");
-    const hexInput = picker.querySelector("[data-gallery-color-hex]");
-    const preview = picker.querySelector("[data-gallery-color-preview]");
-    const clearButton = picker.querySelector("[data-gallery-color-clear]");
-    const addButton = picker.querySelector("[data-gallery-color-add]");
-    const status = picker.querySelector("[data-gallery-color-status]");
-    const toleranceInput = picker.querySelector("[data-gallery-color-tolerance]");
-    const toleranceOutput = picker.querySelector("[data-gallery-color-tolerance-value]");
+    const selection = picker.querySelector<HTMLElement>("[data-gallery-color-selection]");
+    const selectedList = picker.querySelector<HTMLElement>("[data-gallery-selected-swatches]");
+    const selectedCount = picker.querySelector<HTMLElement>("[data-gallery-color-count]");
+    const customGroup = picker.querySelector<HTMLElement>("[data-gallery-custom-swatch-group]");
+    const customSwatches = picker.querySelector<HTMLElement>("[data-gallery-custom-swatches]");
+    const nativeInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-native]");
+    const hexInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-hex]");
+    const preview = picker.querySelector<HTMLElement>("[data-gallery-color-preview]");
+    const clearButton = picker.querySelector<HTMLButtonElement>("[data-gallery-color-clear]");
+    const addButton = picker.querySelector<HTMLButtonElement>("[data-gallery-color-add]");
+    const status = picker.querySelector<HTMLElement>("[data-gallery-color-status]");
+    const toleranceInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-tolerance]");
+    const toleranceOutput = picker.querySelector<HTMLOutputElement>("[data-gallery-color-tolerance-value]");
 
     if (!selection || !selectedList || !customGroup || !customSwatches ||
         !nativeInput || !hexInput || !preview || !clearButton || !addButton) return;
@@ -82,7 +82,7 @@
     const announce = (message) => {
       if (status) status.textContent = message;
     };
-    const selectedInputs = () => Array.from(selection.querySelectorAll("[data-gallery-selected-color]"));
+    const selectedInputs = () => Array.from(selection.querySelectorAll<HTMLInputElement>("[data-gallery-selected-color]"));
 
     const updatePreview = (value) => {
       const color = normalizeColor(value) || "#808080";
@@ -98,7 +98,7 @@
     const renderSelectedColors = () => {
       const colors = getSelectedColors(selection);
       const selected = new Set(colors);
-      picker.querySelectorAll("[data-gallery-color-swatch]").forEach((button) => {
+      picker.querySelectorAll<HTMLButtonElement>("[data-gallery-color-swatch]").forEach((button) => {
         const value = normalizeColor(button.dataset.galleryColorSwatch);
         button.setAttribute("aria-pressed", String(selected.has(value)));
       });
@@ -236,10 +236,10 @@
     }
 
     picker.addEventListener("click", (event) => {
-      const target = event.target instanceof Element ? event.target as FolioDomElement : null;
+      const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
 
-      const removeSelected = target.closest("[data-gallery-remove-selected-color]") as FolioDomElement | null;
+      const removeSelected = target.closest("[data-gallery-remove-selected-color]") as HTMLElement | null;
       if (removeSelected && picker.contains(removeSelected)) {
         const color = normalizeColor(removeSelected.dataset.galleryRemoveSelectedColor);
         selectedInputs().filter((input) => normalizeColor(input.value) === color).forEach((input) => input.remove());
@@ -248,7 +248,7 @@
         return;
       }
 
-      const removeCustom = target.closest("[data-gallery-remove-custom-swatch]") as FolioDomElement | null;
+      const removeCustom = target.closest("[data-gallery-remove-custom-swatch]") as HTMLElement | null;
       if (removeCustom && picker.contains(removeCustom)) {
         const color = normalizeColor(removeCustom.dataset.galleryRemoveCustomSwatch);
         const remaining = loadCustomColors().filter((value) => value !== color);
@@ -258,20 +258,20 @@
         return;
       }
 
-      const swatch = target.closest("[data-gallery-color-swatch]") as FolioDomElement | null;
+      const swatch = target.closest("[data-gallery-color-swatch]") as HTMLElement | null;
       if (swatch && picker.contains(swatch)) {
         toggleSelectedColor(swatch.dataset.galleryColorSwatch);
         return;
       }
 
-      const clear = target.closest("[data-gallery-color-clear]") as FolioDomElement | null;
+      const clear = target.closest("[data-gallery-color-clear]") as HTMLElement | null;
       if (clear && picker.contains(clear)) {
         resetEditor(true);
         announce("");
         return;
       }
 
-      const add = target.closest("[data-gallery-color-add]");
+      const add = target.closest("[data-gallery-color-add]") as HTMLButtonElement | null;
       if (add && picker.contains(add)) {
         const color = normalizeColor(hexInput.value);
         if (!color) {
