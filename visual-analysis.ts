@@ -16,14 +16,20 @@ const ANALYSIS_LOCK = 'local-design-library-visual-analysis';
 const STALE_RUNNING_MINUTES = 15;
 const FAILED_RETRY_HOURS = 24;
 
-function labDistanceSquared(left: { L: number; a: number; b: number }, right: { L: number; a: number; b: number }): number {
+type Lab = { l: number; a: number; b: number };
+type LabPoint = Lab & { weight: number; key: string };
+type ColorBin = Lab & { weight: number; key: string };
+type PaletteColor = { colorRank: number; colorHex: string; okL: number; okA: number; okB: number; coverageBp: number; bucketId: number };
+type AnalysisError = { code?: string };
+
+function labDistanceSquared(left: Lab, right: Lab): number {
   const dl = left.l - right.l;
   const da = left.a - right.a;
   const db = left.b - right.b;
   return (dl * dl) + (da * da) + (db * db);
 }
 
-function colorBinsFromPixels(sample: { data: Uint8Array; width: number; height: number; channels: number }): Map<number, number> {
+function colorBinsFromPixels(sample: { data: Uint8Array; width: number; height: number; channels: number }): { points: LabPoint[]; totalWeight: number } {
   if (!sample || !sample.data || !Number.isInteger(sample.channels)
       || sample.channels < 3 || !Number.isInteger(sample.width) || !Number.isInteger(sample.height)
       || sample.width < 1 || sample.height < 1) {
@@ -35,7 +41,7 @@ function colorBinsFromPixels(sample: { data: Uint8Array; width: number; height: 
     throw new RangeError('The pixel sample length does not match its dimensions.');
   }
 
-  const bins = new Map();
+  const bins = new Map<string, ColorBin>();
   let totalWeight = 0;
   for (let offset = 0; offset < sample.data.length; offset += sample.channels) {
     const alpha = sample.channels >= 4 ? sample.data[offset + 3] / 255 : 1;
@@ -59,7 +65,7 @@ function colorBinsFromPixels(sample: { data: Uint8Array; width: number; height: 
     totalWeight += alpha;
   }
 
-  const points = [];
+  const points: LabPoint[] = [];
   for (const bin of bins.values()) {
     points.push({
       l: bin.l / bin.weight,
@@ -73,15 +79,15 @@ function colorBinsFromPixels(sample: { data: Uint8Array; width: number; height: 
   return { points, totalWeight };
 }
 
-function extractPaletteFromPixels(sample: { data: Uint8Array; width: number; height: number; channels: number }, maxColors = MAX_PALETTE_COLORS): Array<{ hex: string; count: number; percentage: number }> {
+function extractPaletteFromPixels(sample: { data: Uint8Array; width: number; height: number; channels: number }, maxColors = MAX_PALETTE_COLORS): PaletteColor[] {
   const { points, totalWeight } = colorBinsFromPixels(sample);
   if (!points.length || totalWeight <= 0) return [];
 
   const limit = Math.min(MAX_PALETTE_COLORS, Math.max(1, Math.trunc(maxColors)), points.length);
-  const centers = [{ l: points[0].l, a: points[0].a, b: points[0].b }];
+  const centers: Lab[] = [{ l: points[0].l, a: points[0].a, b: points[0].b }];
 
   while (centers.length < limit) {
-    let bestPoint = null;
+    let bestPoint: LabPoint | null = null;
     let bestDistance = 0;
     let bestScore = -1;
     for (const point of points) {
@@ -100,9 +106,9 @@ function extractPaletteFromPixels(sample: { data: Uint8Array; width: number; hei
     centers.push({ l: bestPoint.l, a: bestPoint.a, b: bestPoint.b });
   }
 
-  let clusters = [];
+  let clusters: Array<Lab & { weight: number }> = [];
   for (let iteration = 0; iteration < 12; iteration += 1) {
-    const sums = centers.map(() => ({ l: 0, a: 0, b: 0, weight: 0 }));
+    const sums: Array<Lab & { weight: number }> = centers.map(() => ({ l: 0, a: 0, b: 0, weight: 0 }));
     for (const point of points) {
       let closest = 0;
       let distance = Infinity;
@@ -121,7 +127,7 @@ function extractPaletteFromPixels(sample: { data: Uint8Array; width: number; hei
     }
 
     let largestShift = 0;
-    const nextCenters = sums.map((sum, index) => {
+    const nextCenters: Lab[] = sums.map((sum, index) => {
       if (!sum.weight) return centers[index];
       const next = {
         l: sum.l / sum.weight,
@@ -160,11 +166,12 @@ function extractPaletteFromPixels(sample: { data: Uint8Array; width: number; hei
 }
 
 function safeAnalysisError(error: unknown): string {
-  if (error?.code === 'UNSAFE_VECTOR') return 'This vector file contains active or external content.';
-  if (error?.code === 'INVALID_VECTOR') return 'This vector file is invalid.';
-  if (error?.code === 'PREVIEW_LIMIT') return 'The file exceeds the visual-analysis safety limit.';
-  if (error?.code === 'PREVIEW_UNSUPPORTED') return 'No compatible renderer is available for this file.';
-  if (error?.code === 'ANALYSIS_EMPTY') return 'The file did not contain visible pixels to analyse.';
+  const code = error && typeof error === 'object' && 'code' in error ? (error as AnalysisError).code : undefined;
+  if (code === 'UNSAFE_VECTOR') return 'This vector file contains active or external content.';
+  if (code === 'INVALID_VECTOR') return 'This vector file is invalid.';
+  if (code === 'PREVIEW_LIMIT') return 'The file exceeds the visual-analysis safety limit.';
+  if (code === 'PREVIEW_UNSUPPORTED') return 'No compatible renderer is available for this file.';
+  if (code === 'ANALYSIS_EMPTY') return 'The file did not contain visible pixels to analyse.';
   return 'Folio could not decode this file for colour analysis.';
 }
 
@@ -198,17 +205,13 @@ async function analyseOneImage(connection, image) {
     const imagePath = await imagePathFor(image.source_path, image.relative_path);
     const stat = await fs.stat(imagePath, { bigint: true });
     if (stat.size.toString() !== String(image.size_bytes) || stat.mtimeNs.toString() !== String(image.modified_ns)) {
-      const changed = new Error('Image changed after the last library scan.');
-      changed.code = 'SOURCE_CHANGED';
-      throw changed;
+      throw Object.assign(new Error('Image changed after the last library scan.'), { code: 'SOURCE_CHANGED' });
     }
 
     const sample = await createColorSample(imagePath);
     const palette = extractPaletteFromPixels(sample);
     if (!palette.length) {
-      const empty = new Error('No visible pixels were present.');
-      empty.code = 'ANALYSIS_EMPTY';
-      throw empty;
+      throw Object.assign(new Error('No visible pixels were present.'), { code: 'ANALYSIS_EMPTY' });
     }
 
     const rows = palette.map((color) => [
