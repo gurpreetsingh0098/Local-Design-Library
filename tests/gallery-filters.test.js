@@ -159,7 +159,8 @@ test('renders gallery colour swatches with CSP-safe SVG fill attributes', () => 
   assert.doesNotMatch(galleryTemplate, /style=["']background-color/);
   assert.ok(controlsScript.includes('const SVG_NS = "http://www.w3.org/2000/svg"'));
   assert.match(controlsScript, /gallery\.last-gallery-state\.v1/);
-  assert.ok(controlsScript.includes("initColorPickers(document)"));\n  assert.ok(controlsScript.includes("htmx:afterSwap"));
+  assert.ok(controlsScript.includes("initColorPickers(document)"));
+  assert.ok(controlsScript.includes("htmx:afterSwap"));
 });
 
 test('gallery select controls define consistent chevron spacing', () => {
