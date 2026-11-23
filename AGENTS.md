@@ -13,7 +13,9 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 - Preserve current routes, template data contracts, and HTMX behavior unless the requested feature requires a change.
 - The image inspector's date is derived from the indexed filesystem modification timestamp (`modified_ns`); keep it formatted in the viewer's local timezone and preserve all existing zoom, Fit, pan, navigation, and project actions when refining its UI.
 - Node.js is the Local Design Library web-app runtime. The optional Windows tray companion under `tools/FolioManager/` is a separate .NET 10 WinForms utility; it does not host or replace the website. Do not add Rust, Cargo, or a Python fallback.
-- Treat files under `static/ui/` as generated Vite output; update `ui/src/` and run `npm run build:ui` when React UI source changes.
+- Run the Express server and Node worker `.ts` sources directly on Node.js 24.15+ using native type stripping. Keep package/module mode CommonJS, include explicit `.ts` extensions in local `require()` calls, and use only erasable TS syntax in Node-executed files. Type checking is performed separately by `tsc --noEmit`.
+- Treat `static/ts/` as authored browser-controller TypeScript and `static/js/` as generated classic-script output (except vendored `htmx.min.js`). Update `static/ts/` and run `npm run build:browser` when browser behavior changes. Preserve exact output filenames and script ordering/attributes in Nunjucks templates, especially parser-blocking first-paint scripts.
+- Treat files under `static/ui/` as generated Vite output; update `ui/src/**/*.tsx` / `*.ts` and run `npm run build:ui` when React UI source changes. Never hand-edit generated UI or browser script output.
 - Keep `.agents/`, `.codex/`, and shared `.impeccable/` project resources versioned. Keep browser profiles, local-only configuration, credentials, databases, image-library content, and generated build directories out of Git. Never hand-edit generated files under `static/ui/`.
 - Keep `.agents/`, `.codex/`, and shared `.impeccable/` project resources versioned. Do not commit machine-local configuration, browser profiles, credentials, or local application data.
 
@@ -21,7 +23,7 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 
 - Treat `main` as the stable branch. Implement features, fixes, and refactors on separate topic branches and submit pull requests to `main`.
 - Pull requests targeting `main` run the `CI` workflow, which installs the locked dependencies with `npm ci` and runs `npm run check`.
-- Changes to `ui/src/`, `ui/vite.config.mjs`, `package.json`, or `package-lock.json` trigger the `Sync generated UI` workflow. It runs `npm run build:ui` and commits changed output under `static/ui/` to the same branch.
+- Changes to `static/ts/`, `scripts/build-browser.mjs`, `ui/src/`, the TypeScript/Vite configs, `package.json`, or `package-lock.json` trigger the `Sync generated assets` workflow. It refreshes `package-lock.json`, runs `npm run build:browser` and `npm run build:ui`, and commits changed `static/js/` and `static/ui/` output to the same branch.
 - Review the generated UI synchronization commit as part of the pull request. A successful build is not a browser or behavior test.
 - After merging, synchronize the local checkout with GitHub Desktop before starting the next task.
 
@@ -35,7 +37,7 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 
 ## Verification
 
-- The project has no dedicated `test` script or automated browser suite. `npm run check` runs JavaScript syntax checks and builds the UI; it is not a behavior test suite.
+- `npm run check` runs server/browser and UI TypeScript checks, the Node built-in test suite, the browser IIFE build and the React/Vite build. The tests are not a substitute for browser-level interaction and visual verification.
 - After a behavior change, run the relevant existing check and inspect the affected flow in the app when browser access is available. For UI changes, include the relevant screen size, theme, keyboard, and recovery state in the review.
 - Add a focused regression test when the project has suitable test infrastructure for the behavior being changed. Report exactly which checks ran; do not claim unperformed browser or test verification.
 - Update `PRODUCT.md`, `DESIGN.md`, and this file in the same change when the product, interface, or project workflow rules change.

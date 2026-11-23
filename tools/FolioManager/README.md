@@ -24,7 +24,7 @@ The same directory contains \`settings.json\` and \`logs\manager.log\`. Existing
 
 The computer still needs the website's normal dependencies: Node.js 24.15+, a working local MariaDB installation, and a local Git checkout. Git for Windows and its configured credential helper are used for updates. The manager itself does not bundle any of those dependencies.
 
-At first launch, choose the folder containing \`Start.bat\`, \`server.js\`, \`package.json\`, and \`.git\`.
+At first launch, choose the folder containing \`Start.bat\`, \`server.ts\`, \`package.json\`, and \`.git\`.
 
 ## Stop behavior
 

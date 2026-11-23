@@ -1,6 +1,6 @@
 # Local Design Library
 
-A personal image browser for design references. The web server uses Node.js 24.15+, Express, Nunjucks, HTMX, MySQL/MariaDB, and Sharp. The interface uses shadcn/ui React components built with Vite and Tailwind CSS, while keeping the existing gallery routes and image catalog.
+A personal image browser for design references. The server and workers are TypeScript executed natively by Node.js 24.15+, with Express, Nunjucks, HTMX, MySQL/MariaDB, and Sharp. The interface uses typed React TSX components built with Vite and Tailwind CSS; browser controllers are authored in TypeScript and compiled to classic JavaScript assets at their existing URLs.
 
 Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
 ## What Folio includes
@@ -22,7 +22,7 @@ Node.js 24.15 or newer and a local MySQL-compatible database are required. The p
 3. For a fresh migration, you can import an existing SQLite catalog by running `npm install`, then `npm run import:sqlite -- "data/library.sqlite"` **before the first app start**. The importer reads SQLite without modifying it and imports into an empty MySQL catalog. This PC's catalog has already been imported into MariaDB. If you skip import, the app builds a fresh catalog by scanning the configured image folders.
 4. Double-click `Start.bat`. It installs Node packages when required packages are missing, builds the shadcn interface, starts MariaDB in a hidden, loopback-only background process if needed, and opens `http://127.0.0.1:5057`. MariaDB can remain running until Windows shuts down; the next launch checks for it before starting another copy.
 
-Start.bat keeps the local server available for Settings → Server → Restart server. The restart briefly pauses the web app and leaves MariaDB running. Launching node server.js directly does not enable the in-app restart.
+Start.bat keeps the local server available for Settings → Server → Restart server. The restart briefly pauses the web app and leaves MariaDB running. Launching `node server.ts` directly does not enable the in-app restart.
 
 
 
@@ -33,8 +33,8 @@ Use `main` as the stable branch. Make changes on a separate feature, fix, or ref
 
 GitHub Actions provides two repository workflows:
 
-- **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`, which performs the project's configured JavaScript syntax checks and builds the React/Vite interface. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
-- **Sync generated UI** runs when `ui/src/`, `ui/vite.config.mjs`, `package.json`, or `package-lock.json` changes on a branch. It runs `npm run build:ui` and commits changed generated files under `static/ui/` back to that same branch. Review this generated-output commit in the pull request.
+- **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`, which runs server and UI TypeScript checks, the Node test suite, and both browser-script and React/Vite builds. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
+- **Sync generated assets** runs when `static/ts/`, `scripts/build-browser.mjs`, `ui/src/`, the TypeScript/Vite configs, or package manifests change on a branch. It refreshes the lockfile, builds classic browser scripts into `static/js/`, builds the React UI into `static/ui/`, and commits changed generated assets to that same branch. Review the generated-output commit in the pull request.
 
 The generated-UI workflow requires GitHub Actions to be allowed to write repository contents. Its workflow-level permission is limited to `contents: write`; the CI workflow uses `contents: read`. The generated-UI workflow does not deploy the application.
 
@@ -51,7 +51,7 @@ The repository workflow `.github/workflows/folio-manager-build.yml` builds a nat
 
 ### First launch
 
-1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.js`, and `.git` folder are present.
+1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.ts`, and `.git` folder are present.
 2. Stop any website instance currently launched by the old `Start.bat` before handing control to Folio Manager. The tray manager will not take over or force-stop an externally launched instance.
 3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout. When you launch a newer `FolioManager.exe` downloaded from GitHub, it compares the new binary with the per-user installed copy and replaces it automatically before starting. If the older manager is already running, exit it from its tray menu and run the new EXE again.
 4. By default, the manager registers itself to start at the current Windows user's sign-in and starts Folio automatically. Both preferences can be changed from the tray menu.
@@ -75,7 +75,7 @@ The local app scans visible folders in bounded batches when it starts and when a
 
 ## Deploy to Hostinger shared hosting
 
-Hostinger Unlimited currently supports Node.js web apps and Express. Choose Node.js 24 in the app settings, create a MySQL database in hPanel, deploy the project, then set these environment variables in the app settings:
+Hostinger Unlimited currently supports Node.js web apps and Express. Choose Node.js 24 in the app settings, create a MySQL database in hPanel, deploy the project, then set these environment variables in the app settings. Use Node.js 24.15 or newer because the server and scheduled worker run TypeScript through Node's native type stripping:
 
 - `NODE_ENV=production`
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
@@ -86,10 +86,10 @@ Hostinger Unlimited currently supports Node.js web apps and Express. Choose Node
 
 The images on `D:\D Drive` do not travel with the website. Upload a separate private copy to the server and add folders inside `IMAGE_ROOT` through **Libraries**. The hosted app rejects folder paths outside that root. Keep database credentials and image files out of public web folders and deployment archives.
 
-Before uploading, run `npm run build:ui` and include the generated `static/ui` folder. Hostinger serves the built UI and does not need Vite or Tailwind at runtime. Do not upload `node_modules`, `.env`, or the local data directory in a ZIP; let Hostinger install server packages from `package-lock.json`. Hostinger stops an individual web request after 120 seconds and does not keep background workers running. Set up a scheduled Node.js cron job to run `scripts/index-batch.js` once per minute, with the environment file loaded, for example:
+Before uploading, run `npm run build:browser` and `npm run build:ui`; include the generated `static/js` browser scripts and `static/ui` React bundle. Hostinger serves the generated browser/UI assets and does not need Vite, Tailwind or the TypeScript compiler at runtime. Node.js 24.15+ executes the server and scheduled worker `.ts` sources directly. Do not upload `node_modules`, `.env`, or the local data directory in a ZIP; let Hostinger install server packages from `package-lock.json`. Hostinger stops an individual web request after 120 seconds and does not keep background workers running. Set up a scheduled Node.js cron job to run `scripts/index-batch.ts` once per minute, with the environment file loaded, for example:
 
 ```text
-node --env-file=/path/to/private/app.env /path/to/deployed/app/scripts/index-batch.js
+node --env-file=/path/to/private/app.env /path/to/deployed/app/scripts/index-batch.ts
 ```
 
 Each run indexes up to 250 images, then performs up to five bounded colour analyses, and exits. Continue the job until indexing and visual analysis are both up to date. The analysis worker stores derived OKLab palette metadata in MariaDB, retries transient failures after 24 hours, and never writes to source images. A scan enumerates the selected folders, so use an image root sized for the storage and processing limits of your hosting plan.
