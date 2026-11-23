@@ -22,7 +22,23 @@
     "modified_from", "modified_to", "source_id", "color", "color_match", "color_tolerance",
   ];
 
+  function paintGalleryColorElements(root = document) {
+    const elements = [];
+    if (root.matches?.("[data-gallery-color-paint]")) elements.push(root);
+    root.querySelectorAll?.("[data-gallery-color-paint]").forEach((element) => elements.push(element));
+
+    for (const element of elements) {
+      const value = String(element.dataset.galleryColorPaint || "").trim();
+      if (/^#[0-9a-f]{6}$/i.test(value)) {
+        element.style.backgroundColor = value;
+      } else {
+        element.style.removeProperty("background-color");
+      }
+    }
+  }
+
   function setupGalleryColorPicker(root = document) {
+    paintGalleryColorElements(root);
     const pickers = [];
     if (root.matches?.("[data-gallery-color-picker]")) pickers.push(root);
     root.querySelectorAll?.("[data-gallery-color-picker]").forEach((picker) => pickers.push(picker));
@@ -100,7 +116,8 @@
           item.className = "gallery-color-selected-item";
           const swatch = document.createElement("span");
           swatch.className = "gallery-color-selected-swatch";
-          swatch.style.backgroundColor = value;
+          swatch.dataset.galleryColorPaint = value;
+          paintGalleryColorElements(swatch);
           swatch.setAttribute("aria-hidden", "true");
           const remove = document.createElement("button");
           remove.type = "button";
@@ -136,7 +153,8 @@
 
       const setPreview = (value) => {
         const normalized = normalizeHex(value);
-        preview.style.backgroundColor = normalized || "#808080";
+        preview.dataset.galleryColorPaint = normalized || "#808080";
+        paintGalleryColorElements(preview);
       };
 
       const renderCustomSwatches = (values) => {
@@ -154,7 +172,8 @@
           swatch.setAttribute("aria-label", "Select custom colour " + value);
           swatch.setAttribute("aria-pressed", "false");
           const face = document.createElement("span");
-          face.style.backgroundColor = value;
+          face.dataset.galleryColorPaint = value;
+          paintGalleryColorElements(face);
           face.setAttribute("aria-hidden", "true");
           swatch.append(face);
 
