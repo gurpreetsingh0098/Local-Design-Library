@@ -26,7 +26,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Combine values within a filter group using OR unless an explicit All mode is selected for colours; in All mode, every requested colour must be represented in the image palette. Combine separate filter groups using AND. Keep filter state in the URL so search, sorting, pagination, category navigation, and inspector previous/next navigation preserve the same result set. Colour similarity uses Euclidean OKLab distance scaled by 100; increasing the tolerance admits more neighbouring shades.
 - Search categories from the sidebar filter above the category list. Project navigation remains a separate, collapsible sidebar section.
 - Offer Roomy, Balanced, and Compact gallery density controls. Save the choice in this browser and use it in both the library and project galleries.
-- Keep the sidebar collapsible, with navigation icons available when its labels are collapsed. Support light and dark themes with a single-icon pill toggle.
+- Keep the sidebar collapsible, with navigation icons available when its labels are collapsed. Let the sidebar navigation and main image/content area scroll independently on desktop. Support light and dark themes with a single-icon pill toggle.
 - Show useful recovery states for empty libraries, hidden folders, scanning, and unreadable folders or images.
 - Offer a page-wide grayscale preview toggle, with its selected state remembered in this browser, plus a temporary quick preview while the user holds G. Keep grayscale independent of the light/dark theme.
 
