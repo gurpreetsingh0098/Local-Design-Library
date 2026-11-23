@@ -621,12 +621,14 @@
   }
 
   function replaceLegacyGalleryUrl() {
-    if (location.pathname !== "/" && location.pathname !== "/gallery") return;
-    const cleanUrl = document.getElementById("content-region")?.dataset.cleanUrl;
-    if (!cleanUrl) return;
-    const target = new URL(cleanUrl, location.origin);
-    const targetPath = target.pathname + target.search;
-    if (location.pathname + location.search !== targetPath) {
+    const isGalleryPage = location.pathname === "/" || location.pathname === "/gallery";
+    const isImagePage = /^\/images\/\d+$/.test(location.pathname);
+    if (!isGalleryPage && !isImagePage) return;
+
+    const target = new URL(location.href);
+    galleryFilterParameterNames.forEach((name) => target.searchParams.delete(name));
+    const targetPath = target.pathname + target.search + target.hash;
+    if (location.pathname + location.search + location.hash !== targetPath) {
       history.replaceState(history.state, "", targetPath);
     }
   }
