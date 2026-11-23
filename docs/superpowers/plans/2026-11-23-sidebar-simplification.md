@@ -58,6 +58,6 @@
 - Create: this specification and plan.
 
 - [x] Replace the old bordered-panel design direction with the simplified section hierarchy.
-- [ ] Run the focused test and full `npm run check` through GitHub Actions.
-- [ ] Review the PR diff for scope, responsive rules, and preserved interactions.
-- [ ] Report browser-level visual checks separately if no browser session is available.
+- [x] Run the focused test and full `npm run check` through GitHub Actions.
+- [x] Review the PR diff for scope, responsive rules, and preserved interactions.
+- [x] Record that browser-level visual verification was unavailable in this session; GitHub Actions is not a substitute for rendered desktop/mobile and light/dark checks.
