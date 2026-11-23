@@ -1618,7 +1618,7 @@ a { color: inherit; text-underline-offset: 3px; }
   cursor: pointer;
   transition: border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out, transform 140ms ease-out;
 }
-.gallery-color-swatch > span {
+.gallery-color-swatch > .gallery-color-swatch-fill {
   display: block;
   width: 26px;
   height: 26px;
@@ -1697,7 +1697,7 @@ a { color: inherit; text-underline-offset: 3px; }
   background: var(--surface);
   cursor: pointer;
 }
-.gallery-color-preview > span {
+.gallery-color-preview > .gallery-color-preview-fill {
   display: block;
   width: 26px;
   height: 26px;
@@ -1876,4 +1876,36 @@ a { color: inherit; text-underline-offset: 3px; }
   .gallery-color-add {
     grid-column: 2;
   }
+}
+
+
+/* Gallery select controls share a padded, consistently positioned chevron. */
+.gallery-filter-section select,
+.gallery-color-settings select,
+.gallery-sort-form select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+}
+.gallery-color-swatch-fill,
+.gallery-color-preview-fill {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+.gallery-color-preview-fill {
+  pointer-events: none;
+}
+.gallery-color-selected-swatch {
+  display: block;
+  width: 30px;
+  height: 24px;
+}
+.filter-token-color {
+  width: 13px;
+  height: 13px;
 }

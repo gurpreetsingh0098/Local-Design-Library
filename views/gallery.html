@@ -106,20 +106,27 @@
                 <div class="gallery-color-picker" data-gallery-color-picker>
                   <div class="gallery-color-selection-header">
                     <span>Selected colours</span>
-                    <span class="gallery-color-selection-count"><strong data-gallery-color-count>0</strong><span>/ 5</span></span>
+                    <span class="gallery-color-selection-count"><strong data-gallery-color-count>{{ page.filter_state.colors.length }}</strong><span>/ 5</span></span>
                   </div>
                   <div class="gallery-color-selection" data-gallery-color-selection aria-hidden="true">
                     {% for color in page.filter_state.colors %}
                     <input type="hidden" name="color" value="{{ color }}" data-gallery-selected-color>
                     {% endfor %}
                   </div>
-                  <div class="gallery-color-selected-list" data-gallery-selected-swatches role="group" aria-label="Selected colours"></div>
+                  <div class="gallery-color-selected-list" data-gallery-selected-swatches role="group" aria-label="Selected colours"{% if not page.filter_state.colors.length %} hidden{% endif %}>
+                    {% for color in page.filter_state.colors %}
+                    <span class="gallery-color-selected-item">
+                      <svg class="gallery-color-selected-swatch" viewBox="0 0 30 24" aria-hidden="true"><rect x="0.5" y="0.5" width="29" height="23" rx="3" fill="{{ color }}"></rect></svg>
+                      <button class="gallery-color-selected-remove" type="button" data-gallery-remove-selected-color="{{ color }}" aria-label="Remove selected colour {{ color }}" title="Remove {{ color }}">×</button>
+                    </span>
+                    {% endfor %}
+                  </div>
                   <div class="gallery-color-swatch-group">
                     <div class="gallery-color-group-heading">Palette</div>
                     <div class="gallery-color-presets" role="group" aria-label="Palette colours">
                       {% for swatch in page.color_palette_options %}
                       <button class="gallery-color-swatch" type="button" data-gallery-color-swatch="{{ swatch }}" title="Select {{ swatch }}" aria-label="Select colour {{ swatch }}" aria-pressed="false">
-                        <span data-gallery-color-paint="{{ swatch }}" aria-hidden="true"></span>
+                        <svg class="gallery-color-swatch-fill" viewBox="0 0 26 26" aria-hidden="true"><rect x="0.5" y="0.5" width="25" height="25" rx="3" fill="{{ swatch }}"></rect></svg>
                       </button>
                       {% endfor %}
                     </div>
@@ -131,7 +138,7 @@
                   <div class="gallery-color-custom-entry">
                     <label class="gallery-color-preview" title="Choose a custom colour">
                       <input type="color" value="#808080" data-gallery-color-native aria-label="Choose a custom colour">
-                      <span data-gallery-color-preview aria-hidden="true"></span>
+                      <svg class="gallery-color-preview-fill" data-gallery-color-preview viewBox="0 0 26 26" aria-hidden="true"><rect x="0.5" y="0.5" width="25" height="25" rx="3" fill="#808080"></rect></svg>
                     </label>
                     <div class="gallery-color-editor">
                       <label>HEX
@@ -296,13 +303,13 @@
         <span>{{ chip.label }}</span>
         {% if chip.colors %}
         <span class="filter-token-colors" aria-hidden="true">
-          {% for color in chip.colors %}<span class="filter-token-color" data-gallery-color-paint="{{ color }}"></span>{% endfor %}
+          {% for color in chip.colors %}<svg class="filter-token-color" viewBox="0 0 13 13" aria-hidden="true"><rect x="0.5" y="0.5" width="12" height="12" rx="2" fill="{{ color }}"></rect></svg>{% endfor %}
         </span>
         {% endif %}
         <strong>{{ chip.value }}</strong><span class="material-symbols-outlined filter-remove" aria-hidden="true">close</span>
       </a>
       {% endfor %}
-      <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear all</a>
+      <a class="clear-filters" data-slot="button" data-variant="link" href="{{ page.clear_filters_href }}" data-clear-gallery-state hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear all</a>
     </div>
     {% endif %}
 
@@ -366,7 +373,7 @@
         <div class="empty-state" data-slot="card">
           <span class="empty-mark" aria-hidden="true"><span class="material-symbols-outlined">search</span></span>
           <h2>No references match this view</h2><p>Try another phrase or category, or clear the filters to see the full library.</p>
-          <a class="empty-action" data-slot="button" data-variant="default" href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}"><span class="material-symbols-outlined" aria-hidden="true">close</span><span>Clear filters</span></a>
+          <a class="empty-action" data-slot="button" data-variant="default" href="{{ page.clear_filters_href }}" data-clear-gallery-state hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}"><span class="material-symbols-outlined" aria-hidden="true">close</span><span>Clear filters</span></a>
         </div>
         {% else %}
         <div class="empty-state" data-slot="card">
