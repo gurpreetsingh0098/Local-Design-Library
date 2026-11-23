@@ -49,7 +49,19 @@ test('sidebar footer keeps its stacked layout in the mobile drawer and touch con
   const css = read('static/css/app.css');
 
   assert.match(css, /\.sidebar-bottom\s*\{[^}]*flex-direction:\s*column;/s);
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.app-shell\[data-sidebar-collapsed="true"\] \.sidebar-bottom \{[^}]*justify-content: flex-start;[^}]*gap: 4px;[^}]*padding-inline: 4px;/s);
+  const mobileBlocks = Array.from(css.matchAll(/@media \(max-width: 760px\) \{/g), (match) => {
+    const start = match.index;
+    const opening = css.indexOf("{", start);
+    let depth = 0;
+    let end = opening;
+    for (; end < css.length; end++) {
+      if (css[end] === "{") depth++;
+      else if (css[end] === "}" && --depth === 0) break;
+    }
+    return css.slice(start, end + 1);
+  });
+  assert.ok(mobileBlocks.length > 0);
+  mobileBlocks.forEach((block) => assert.doesNotMatch(block, /data-sidebar-collapsed/));
   assert.match(css, /@media \(hover: none\) \{\s*\.sidebar-project-toggle, \.sidebar-projects-controls \{\s*opacity: 1;\s*pointer-events: auto;/);
   assert.match(css, /\.app-shell\[data-sidebar-collapsed="true"\] \.category-link,[\s\S]*?min-block-size: 44px;/);
 });
