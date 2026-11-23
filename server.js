@@ -99,7 +99,15 @@ function formatSize(size) {
 
 function queryHref(route, values) {
   const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) if (value !== '' && value !== null && value !== undefined) query.set(key, String(value));
+  for (const [key, value] of Object.entries(values)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== '' && item !== null && item !== undefined) query.append(key, String(item));
+      }
+    } else if (value !== '' && value !== null && value !== undefined) {
+      query.set(key, String(value));
+    }
+  }
   const suffix = query.toString();
   return suffix ? `${route}?${suffix}` : route;
 }
@@ -309,7 +317,8 @@ async function sourceRecords() {
   }));
 }
 
-async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null) {
+async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null, filterState = null) {
+  const filterParams = filterState ? serializeGalleryFilters(filterState) : {};
   return {
     id: Number(row.id),
     source_id: Number(row.source_id),
@@ -326,7 +335,10 @@ async function imageView(row, q = '', category = '', offset = 0, sort = 'name', 
     preview_error: row.preview_error || '',
     thumbnail_url: '/thumbnails/' + row.id,
     file_url: '/media/' + row.id,
-    detail_url: queryHref('/images/' + row.id, { q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '' }),
+    detail_url: queryHref('/images/' + row.id, {
+      q, category, offset: offset || '', sort: sort === 'name' ? '' : sort,
+      project_id: projectId || '', ...filterParams,
+    }),
   };
 }
 
@@ -346,14 +358,20 @@ async function scanSummary() {
   };
 }
 
-async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortValue = "") {
+async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortValue = "", filterQuery = {}) {
   const q = cleanFilter(qValue);
   let category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
   const sortParam = sort === "name" ? "" : sort;
   let offset = Math.max(0, Math.trunc(Number(offsetValue) || 0));
+
   const sources = await sourceRecords();
-  const activeSources = sources.filter((source) => source.visible && source.available);
+  const availableSources = sources.filter((source) => source.visible && source.available);
+  const filters = normalizeGalleryFilters(filterQuery, availableSources.map((source) => source.id));
+  const filterParams = serializeGalleryFilters(filters);
+  const selectedSources = filters.sourceFilterActive
+    ? availableSources.filter((source) => filters.sourceIds.includes(source.id))
+    : availableSources;
   const state = await scanSummary();
   const categoryCounts = {};
   let allCount = 0;
@@ -361,43 +379,62 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
   let images = [];
   let hasMore = false;
 
-  if (activeSources.length) {
-    const ids = activeSources.map((source) => source.id);
-    const marks = ids.map(() => "?").join(",");
+  if (availableSources.length) {
+    const allIds = availableSources.map((source) => source.id);
+    const allMarks = allIds.map(() => "?").join(",");
     const [categoryRows] = await pool.execute(
-      `SELECT category, COUNT(*) AS count FROM images WHERE source_id IN (${marks}) GROUP BY category ORDER BY category COLLATE utf8mb4_unicode_ci`,
-      ids,
+      `SELECT category, COUNT(*) AS count FROM images
+       WHERE source_id IN (${allMarks})
+       GROUP BY category ORDER BY category COLLATE utf8mb4_unicode_ci`,
+      allIds,
     );
     for (const row of categoryRows) categoryCounts[row.category] = Number(row.count);
     allCount = Object.values(categoryCounts).reduce((sum, value) => sum + value, 0);
     if (!Object.hasOwn(categoryCounts, category)) category = "";
 
-    const conditions = [`i.source_id IN (${marks})`];
-    const values = [...ids];
-    if (category) { conditions.push("i.category = ?"); values.push(category); }
-    const imageSearch = q ? buildImageSearch(q) : null;
-    if (imageSearch) {
-      conditions.push(imageSearch.condition);
-      values.push(...imageSearch.whereValues);
+    if (selectedSources.length) {
+      const ids = selectedSources.map((source) => source.id);
+      const marks = ids.map(() => "?").join(",");
+      const conditions = [`i.source_id IN (${marks})`];
+      const values = [...ids];
+      if (category) {
+        conditions.push("i.category = ?");
+        values.push(category);
+      }
+      const imageSearch = q ? buildImageSearch(q) : null;
+      if (imageSearch) {
+        conditions.push(imageSearch.condition);
+        values.push(...imageSearch.whereValues);
+      }
+      const filterWhere = buildGalleryFilterWhere(filters);
+      conditions.push(...filterWhere.conditions);
+      values.push(...filterWhere.values);
+
+      const fromWhere = `FROM images i JOIN sources s ON s.id = i.source_id WHERE ${conditions.join(" AND ")}`;
+      const [countRows] = await pool.execute(`SELECT COUNT(*) AS count ${fromWhere}`, values);
+      total = Number(countRows[0].count);
+      offset = Math.min(offset, Math.max(0, total - 1));
+      const [rows] = await pool.execute(
+        `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
+                i.size_bytes, i.modified_ns, i.width, i.height, i.mime_type, i.preview_status, i.preview_error
+         ${fromWhere}
+         ${imageSearch ? `ORDER BY ${imageSearch.orderBy}, ${SORT_ORDERS[sort]}` : `ORDER BY ${SORT_ORDERS[sort]}`}
+         LIMIT ? OFFSET ?`,
+        [...values, ...(imageSearch?.orderValues || []), PAGE_SIZE + 1, offset],
+      );
+      hasMore = rows.length > PAGE_SIZE;
+      images = await Promise.all(rows.slice(0, PAGE_SIZE).map((row) =>
+        imageView(row, q, category, offset, sort, null, filters)));
     }
-    const fromWhere = `FROM images i JOIN sources s ON s.id = i.source_id WHERE ${conditions.join(" AND ")}`;
-    const [countRows] = await pool.execute(`SELECT COUNT(*) AS count ${fromWhere}`, values);
-    total = Number(countRows[0].count);
-    offset = Math.min(offset, Math.max(0, total - 1));
-    const [rows] = await pool.execute(
-      `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
-              i.size_bytes, i.modified_ns, i.width, i.height
-       ${fromWhere} ${imageSearch ? `ORDER BY ${imageSearch.orderBy}, ${SORT_ORDERS[sort]}` : `ORDER BY ${SORT_ORDERS[sort]}`}
-       LIMIT ? OFFSET ?`,
-      [...values, ...(imageSearch?.orderValues || []), PAGE_SIZE + 1, offset],
-    );
-    hasMore = rows.length > PAGE_SIZE;
-    images = await Promise.all(rows.slice(0, PAGE_SIZE).map((row) => imageView(row, q, category, offset, sort)));
   }
 
-  const categories = [{ value: "", label: "All images", count: allCount }, ...Object.entries(categoryCounts).map(([label, count]) => ({ value: label, label, count }))];
+  const categories = [
+    { value: "", label: "All images", count: allCount },
+    ...Object.entries(categoryCounts).map(([label, count]) => ({ value: label, label, count })),
+  ];
+  const baseQuery = { q, category, sort: sortParam, ...filterParams };
   const categoryItems = categories.map((item) => {
-    const params = { q, category: item.value, sort: sortParam };
+    const params = { ...baseQuery, category: item.value };
     return {
       label: item.label,
       count: item.count,
@@ -406,42 +443,111 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
       partial_href: queryHref("/gallery", params),
     };
   });
-  const filterQuery = { q, category, sort: sortParam };
-  const nextHref = hasMore ? queryHref("/gallery", { ...filterQuery, offset: offset + images.length, more: "1" }) : "";
+  const nextHref = hasMore
+    ? queryHref("/gallery", { ...baseQuery, offset: offset + images.length, more: "1" })
+    : "";
   const visibleSourceCount = sources.filter((source) => source.visible).length;
   const hiddenSourceCount = sources.length - visibleSourceCount;
-  const heading = q ? "Search results" : category || "Design references";
+  const filterHiddenInputs = Object.entries(filterParams).flatMap(([name, value]) => {
+    const values = Array.isArray(value)
+      ? value
+      : value !== "" && value !== null && value !== undefined ? [value] : [];
+    return values.map((item) => ({ name, value: String(item) }));
+  });
+
+  const filterChips = [];
+  const addFilterChip = (label, value, keys) => {
+    if (!value) return;
+    const params = { ...baseQuery };
+    for (const key of keys) delete params[key];
+    filterChips.push({
+      label,
+      value: String(value),
+      href: queryHref("/", params),
+      partial_href: queryHref("/gallery", params),
+    });
+  };
+  const dimensions = [];
+  if (filters.minWidth !== null) dimensions.push("W ≥ " + filters.minWidth);
+  if (filters.maxWidth !== null) dimensions.push("W ≤ " + filters.maxWidth);
+  if (filters.minHeight !== null) dimensions.push("H ≥ " + filters.minHeight);
+  if (filters.maxHeight !== null) dimensions.push("H ≤ " + filters.maxHeight);
+  const sizes = [];
+  if (filters.minSizeMb) sizes.push("≥ " + filters.minSizeMb + " MB");
+  if (filters.maxSizeMb) sizes.push("≤ " + filters.maxSizeMb + " MB");
+  const dates = [];
+  if (filters.modifiedFrom) dates.push("From " + filters.modifiedFrom);
+  if (filters.modifiedTo) dates.push("Through " + filters.modifiedTo);
+
+  addFilterChip("Orientation", filters.orientation, ["orientation"]);
+  addFilterChip("Aspect ratio", filters.ratioPreset || (filters.ratioMin || filters.ratioMax
+    ? [filters.ratioMin || "any", filters.ratioMax || "any"].join("–") : ""), ["ratio_preset", "ratio_min", "ratio_max"]);
+  addFilterChip("Dimensions", dimensions.join(" · "), ["min_width", "max_width", "min_height", "max_height"]);
+  addFilterChip("File type", filters.fileTypes.join(", "), ["file_type"]);
+  addFilterChip("Format", filters.formats.join(", "), ["format"]);
+  addFilterChip("File size", sizes.join(" · "), ["min_size_mb", "max_size_mb"]);
+  addFilterChip("Modified", dates.join(" · "), ["modified_from", "modified_to"]);
+  if (filters.sourceFilterActive) {
+    const sourceNames = selectedSources.map((source) => String(source.path).split(/[\\/]/).pop());
+    addFilterChip("Source", sourceNames.join(", "), ["source_id"]);
+  }
+
+  const filterTypeOptions = Object.keys(FILE_TYPES).map((value) => ({
+    value,
+    label: value === "raster" ? "Raster images" : value === "vector" ? "Vector images" : "Illustrator files",
+    selected: filters.fileTypes.includes(value),
+  }));
+  const formatOptions = FORMATS.map((value) => ({ value, selected: filters.formats.includes(value) }));
+  const orientationOptions = ["landscape", "portrait", "square", "panorama"]
+    .map((value) => ({ value, selected: filters.orientation === value }));
+  const ratioOptions = Object.keys(RATIO_PRESETS)
+    .map((value) => ({ value, selected: filters.ratioPreset === value }));
+  const sourceFilterOptions = availableSources.map((source) => ({
+    id: source.id,
+    path: source.path,
+    label: String(source.path).split(/[\\/]/).pop(),
+    count: source.image_count,
+    selected: filters.sourceFilterActive && filters.sourceIds.includes(source.id),
+  }));
+  const filterCount = countActiveGalleryFilters(filters);
+
   return {
-    heading,
+    heading: q ? "Search results" : category || "Design references",
     subheading: q ? `Matches for “${q}” in your image archive.` : "A visual index of images from your selected folders.",
-    total,
-    images,
-    categories: categoryItems,
-    q,
-    category,
-    sort,
-    filters_active: Boolean(q || category),
-    clear_query_href: queryHref("/", { category, sort: sortParam }),
-    clear_query_partial_href: queryHref("/gallery", { category, sort: sortParam }),
-    clear_category_href: queryHref("/", { q, sort: sortParam }),
-    clear_category_partial_href: queryHref("/gallery", { q, sort: sortParam }),
+    total, images, categories: categoryItems, q, category, sort,
+    filter_state: filters,
+    filter_hidden_inputs: filterHiddenInputs,
+    filter_chips: filterChips,
+    filter_errors: filters.errors,
+    filter_count: filterCount,
+    filter_type_options: filterTypeOptions,
+    format_options: formatOptions,
+    orientation_options: orientationOptions,
+    ratio_options: ratioOptions,
+    source_filter_options: sourceFilterOptions,
+    filters_active: Boolean(q || category || filterCount),
+    clear_query_href: queryHref("/", { category, sort: sortParam, ...filterParams }),
+    clear_query_partial_href: queryHref("/gallery", { category, sort: sortParam, ...filterParams }),
+    clear_category_href: queryHref("/", { q, sort: sortParam, ...filterParams }),
+    clear_category_partial_href: queryHref("/gallery", { q, sort: sortParam, ...filterParams }),
     clear_filters_href: queryHref("/", { sort: sortParam }),
     clear_filters_partial_href: queryHref("/gallery", { sort: sortParam }),
-    source_available: activeSources.length > 0,
+    source_available: selectedSources.length > 0,
     source_configured: sources.length > 0,
-    source_label: activeSources.map((source) => source.path).join(" · "),
+    source_label: availableSources.map((source) => source.path).join(" · "),
     source_count: sources.length,
     visible_source_count: visibleSourceCount,
     hidden_source_count: hiddenSourceCount,
     available_source_count: sources.filter((source) => source.available).length,
+    filter_sources: availableSources,
     indexing: state.indexing,
-    index_error: activeSources.length ? state.error : "",
-    index_warning: state.warning && activeSources.length ? state.warningText : "",
+    index_error: selectedSources.length ? state.error : "",
+    index_warning: state.warning && selectedSources.length ? state.warningText : "",
     index_warning_at: state.warningAt,
     index_warning_id: state.warningId,
     index_error_at: state.errorAt,
     index_error_id: state.errorId,
-    refresh_href: queryHref("/gallery", filterQuery),
+    refresh_href: queryHref("/gallery", baseQuery),
     offset,
     has_more: hasMore,
     next_href: nextHref,
@@ -494,7 +600,7 @@ function scheduleLocalIndexing() {
 
 app.get('/', async (req, res, next) => {
   try {
-    const page = await pageData(req.query.q, req.query.category, 0, req.query.sort);
+    const page = await pageData(req.query.q, req.query.category, 0, req.query.sort, req.query);
     await renderFullPage(res, page, '', false, req);
     scheduleLocalIndexing();
   } catch (error) { next(error); }
@@ -502,7 +608,7 @@ app.get('/', async (req, res, next) => {
 
 app.get('/gallery', async (req, res, next) => {
   try {
-    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
+    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, req.query);
     if (isHtmx(req) && req.query.more === '1') {
       res.set('Vary', 'HX-Request').render('gallery_more.html', { page });
       return;
@@ -669,95 +775,73 @@ async function findImage(imageId) {
 }
 
 
-async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null) {
+async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null, filterState = null) {
   const q = cleanFilter(qValue);
   const category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
-  const params = {
-    q,
-    category,
-    sort: sort === 'name' ? '' : sort,
-    project_id: projectId || '',
-  };
+  const filters = filterState || normalizeGalleryFilters({});
+  const filterParams = serializeGalleryFilters(filters);
+  const params = { q, category, sort: sort === 'name' ? '' : sort, project_id: projectId || '', ...filterParams };
   const detailUrl = (id, offset = 0) => queryHref('/images/' + id, { ...params, offset: offset || '' });
 
   if (projectId) {
     const [projectRows] = await pool.execute(
-      'SELECT pi.image_id FROM project_images pi ' +
-      'JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
-      'WHERE pi.project_id = ? AND s.visible = 1 ' +
-      'ORDER BY pi.sort_order, pi.added_at DESC, pi.image_id DESC',
+      'SELECT pi.image_id FROM project_images pi JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
+      'WHERE pi.project_id = ? AND s.visible = 1 ORDER BY pi.sort_order, pi.added_at DESC, pi.image_id DESC',
       [projectId],
     );
-    const projectIds = projectRows.map((item) => Number(item.image_id));
-    const projectIndex = projectIds.indexOf(imageId);
-    if (projectIndex >= 0) {
-      return {
-        previous_url: projectIndex > 0 ? detailUrl(projectIds[projectIndex - 1]) : '',
-        next_url: projectIndex < projectIds.length - 1 ? detailUrl(projectIds[projectIndex + 1]) : '',
-      };
-    }
+    const ids = projectRows.map((item) => Number(item.image_id));
+    const index = ids.indexOf(imageId);
+    if (index >= 0) return {
+      previous_url: index > 0 ? detailUrl(ids[index - 1]) : '',
+      next_url: index < ids.length - 1 ? detailUrl(ids[index + 1]) : '',
+    };
   }
 
-  // Most gallery opens include their page offset. Use that small page window
-  // first so normal next/previous clicks do not load every image ID.
-  const page = await pageData(q, category, offsetValue, sort);
-  const pageIndex = page.images.findIndex((item) => item.id === imageId);
-  if (pageIndex >= 0) {
-    let previous = page.images[pageIndex - 1] || null;
+  const page = await pageData(q, category, offsetValue, sort, filters);
+  const index = page.images.findIndex((item) => item.id === imageId);
+  if (index >= 0) {
+    let previous = page.images[index - 1] || null;
     let previousOffset = page.offset;
-    let next = page.images[pageIndex + 1] || null;
+    let next = page.images[index + 1] || null;
     let nextOffset = page.offset;
-
     if (!previous && page.offset > 0) {
-      const previousPage = await pageData(page.q, page.category, page.offset - 1, page.sort);
+      const previousPage = await pageData(page.q, page.category, page.offset - 1, page.sort, filters);
       previous = previousPage.images[0] || null;
       previousOffset = previousPage.offset;
     }
     if (!next && page.has_more) {
-      const nextPage = await pageData(page.q, page.category, page.offset + page.images.length, page.sort);
+      const nextPage = await pageData(page.q, page.category, page.offset + page.images.length, page.sort, filters);
       next = nextPage.images[0] || null;
       nextOffset = nextPage.offset;
     }
-
     return {
       previous_url: previous ? detailUrl(previous.id, previousOffset) : '',
       next_url: next ? detailUrl(next.id, nextOffset) : '',
     };
   }
 
-  const sources = await sourceRecords();
-  const activeSources = sources.filter((source) => source.visible && source.available);
+  let activeSources = (await sourceRecords()).filter((source) => source.visible && source.available);
+  if (filters.sourceFilterActive) activeSources = activeSources.filter((source) => filters.sourceIds.includes(source.id));
   if (!activeSources.length) return { previous_url: '', next_url: '' };
-
-  const sourceIds = activeSources.map((source) => source.id);
-  const marks = sourceIds.map(() => '?').join(',');
-  const conditions = [`i.source_id IN (${marks})`];
-  const values = [...sourceIds];
-
-  if (category) {
-    conditions.push('i.category = ?');
-    values.push(category);
-  }
-  if (q) {
-    const pattern = `%${escapeLike(q)}%`;
-    const quote = String.fromCharCode(39);
-    conditions.push(`(i.file_name LIKE ? ESCAPE ${quote}!${quote} OR i.relative_path LIKE ? ESCAPE ${quote}!${quote})`);
-    values.push(pattern, pattern);
-  }
-
+  const ids = activeSources.map((source) => source.id);
+  const conditions = ['i.source_id IN (' + ids.map(() => '?').join(',') + ')'];
+  const values = [...ids];
+  if (category) { conditions.push('i.category = ?'); values.push(category); }
+  const imageSearch = q ? buildImageSearch(q) : null;
+  if (imageSearch) { conditions.push(imageSearch.condition); values.push(...imageSearch.whereValues); }
+  const filterWhere = buildGalleryFilterWhere(filters);
+  conditions.push(...filterWhere.conditions);
+  values.push(...filterWhere.values);
   const [rows] = await pool.execute(
-    `SELECT i.id FROM images i JOIN sources s ON s.id = i.source_id
-     WHERE ${conditions.join(' AND ')} ORDER BY ${SORT_ORDERS[sort]}`,
+    'SELECT i.id FROM images i JOIN sources s ON s.id = i.source_id WHERE ' + conditions.join(' AND ') + ' ORDER BY ' + SORT_ORDERS[sort],
     values,
   );
-  const ids = rows.map((item) => Number(item.id));
-  const index = ids.indexOf(imageId);
-  if (index < 0) return { previous_url: '', next_url: '' };
-
+  const resultIds = rows.map((item) => Number(item.id));
+  const resultIndex = resultIds.indexOf(imageId);
   return {
-    previous_url: index > 0 ? detailUrl(ids[index - 1]) : '',
-    next_url: index < ids.length - 1 ? detailUrl(ids[index + 1]) : '',
+    previous_url: resultIndex > 0 ? detailUrl(resultIds[resultIndex - 1]) : '',
+    next_url: resultIndex >= 0 && resultIndex < resultIds.length - 1 ? detailUrl(resultIds[resultIndex + 1]) : '',
   };
 }
 
@@ -769,8 +853,9 @@ app.get('/images/:imageId', async (req, res, next) => {
     if (!row) return res.sendStatus(404);
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
-    const image = await imageView(row, cleanFilter(req.query.q), cleanFilter(req.query.category), Math.max(0, Number(req.query.offset) || 0), cleanSort(req.query.sort), projectId);
-    Object.assign(image, await imageNavigation(image.id, req.query.q, req.query.category, req.query.offset, req.query.sort, projectId));
+    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, req.query);
+    const image = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
+    Object.assign(image, await imageNavigation(image.id, page.q, page.category, page.offset, page.sort, projectId, page.filter_state));
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
@@ -778,9 +863,7 @@ app.get('/images/:imageId', async (req, res, next) => {
       [image.id],
     );
     image.projects = projectChoices.map((project) => ({
-      id: Number(project.id),
-      name: project.name,
-      color: project.color,
+      id: Number(project.id), name: project.name, color: project.color,
       already_added: project.included_image_id !== null,
     }));
     image.has_available_projects = image.projects.some((project) => !project.already_added);
@@ -788,7 +871,6 @@ app.get('/images/:imageId', async (req, res, next) => {
     image.can_open_location = CAN_OPEN_FILE_LOCATION && isLoopbackRequest(req);
     const inspector = nunjucks.render('inspector.html', { image, csrf_token: csrfToken(req) });
     if (isHtmx(req)) return res.set('Vary', 'HX-Request').send(inspector);
-    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort);
     await renderFullPage(res, page, inspector, true, req);
   } catch (error) { next(error); }
 });
