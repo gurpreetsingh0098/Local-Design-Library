@@ -29,14 +29,14 @@
 ### Task 1: Lock the initial-state regressions
 
 **Files:**
-- Modify: `tests/gallery-filters.test.js`
+- Create: `tests/homepage-inspector-regressions.test.js`
 - Modify: `tests/inspector-project-picker.test.js`
 
-- [ ] Add tests proving advanced filters do not force the disclosure open, while validation errors may.
-- [ ] Add tests proving flex display is scoped to the open inspector dialog.
-- [ ] Add tests proving the picker is anchored below Add and only flips horizontally.
-- [ ] Add tests proving picker success responses render no status copy while error messages remain available.
-- [ ] Run targeted tests and confirm each new assertion fails against current source.
+- [x] Add tests proving advanced filters do not force the disclosure open, while validation errors may.
+- [x] Add tests proving flex display is scoped to the open inspector dialog.
+- [x] Add tests proving the picker is anchored below Add and only flips horizontally.
+- [x] Add tests proving picker success responses render no status copy while error messages remain available.
+- [x] Run CI on the test-only change and confirm all four regression assertions fail against current source.
 
 ### Task 2: Apply the minimal fixes
 
@@ -46,11 +46,11 @@
 - Modify: `projects.js`
 - Modify: `views/inspector-project-picker-results.html`
 
-- [ ] Open More filters only when validation errors exist.
-- [ ] Scope desktop flex display to `.inspector-dialog[open]`.
-- [ ] Place the project picker below Add, retaining top-layer behavior and horizontal viewport fallback.
-- [ ] Suppress success messages for picker add/remove while retaining error feedback.
-- [ ] Run targeted tests and verify they pass.
+- [x] Open More filters only when validation errors exist.
+- [x] Scope desktop flex display to `.inspector-dialog[open]`.
+- [x] Place the project picker below Add, retaining top-layer behavior and horizontal viewport fallback.
+- [x] Suppress success messages for picker add/remove while retaining error feedback.
+- [x] Run the full `npm run check` workflow; regression tests and UI build pass.
 
 ### Task 3: Document, verify and review
 
@@ -59,6 +59,6 @@
 - Modify: `DESIGN.md`
 - Modify: `.impeccable/surfaces/views-index-html.md`
 
-- [ ] Document the default-collapsed filter disclosure and the picker direction/feedback behavior.
-- [ ] Review the diff against this spec and project constraints.
-- [ ] Run `npm run check` and report browser verification separately.
+- [x] Document the default-collapsed filter disclosure and the picker direction/feedback behavior.
+- [x] Review the diff against this spec and project constraints.
+- [x] Run `npm run check` and report browser verification separately; browser visual testing remains outstanding.
