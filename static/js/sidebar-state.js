@@ -1,7 +1,1 @@
-(() => {
-  let collapsed = false;
-  try {
-    collapsed = localStorage.getItem("local-design-library-sidebar") === "true";
-  } catch (_) {}
-  document.documentElement.dataset.sidebarCollapsed = String(collapsed);
-})();
+(function(){(()=>{let e=!1;try{e=localStorage.getItem(`local-design-library-sidebar`)===`true`}catch{}document.documentElement.dataset.sidebarCollapsed=String(e)})()})();
