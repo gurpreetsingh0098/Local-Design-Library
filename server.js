@@ -11,6 +11,7 @@ const { rateLimit } = require('express-rate-limit');
 const { pool, initializeDatabase, pathHash } = require('./database');
 const { registerProjectRoutes, PROJECT_DISPLAY_ORDER } = require('./projects');
 const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
+const { runOneVisualAnalysisBatch } = require('./visual-analysis');
 const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
 const { buildImageSearch, escapeLike } = require('./search');
 const { buildGalleryFilterWhere, normalizeGalleryFilters, serializeGalleryFilters } = require('./gallery-filters');
@@ -587,11 +588,14 @@ function scheduleLocalIndexing() {
   localIndexer = (async () => {
     try {
       while (true) {
-        const result = await runOneBatch();
-        if (!result.more || !result.worked) break;
+        const indexResult = await runOneBatch();
+        const visualResult = await runOneVisualAnalysisBatch();
+        const indexActive = indexResult.more && indexResult.worked;
+        const visualActive = visualResult.more && visualResult.worked;
+        if (!indexActive && !visualActive) break;
       }
     } catch (error) {
-      console.error('Image scan stopped:', error.message);
+      console.error('Library background processing stopped:', error.message);
     } finally {
       localIndexer = null;
     }

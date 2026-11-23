@@ -91,7 +91,7 @@ Before uploading, run `npm run build:ui` and include the generated `static/ui` f
 node --env-file=/path/to/private/app.env /path/to/deployed/app/scripts/index-batch.js
 ```
 
-Each run indexes up to 250 images and exits. Continue the job until the gallery scan completes; the app displays progress while it runs. A scan enumerates the selected folders, so use an image root sized for the storage and processing limits of your hosting plan.
+Each run indexes up to 250 images, then performs up to five bounded colour analyses, and exits. Continue the job until indexing and visual analysis are both up to date. The analysis worker stores derived OKLab palette metadata in MariaDB, retries transient failures after 24 hours, and never writes to source images. A scan enumerates the selected folders, so use an image root sized for the storage and processing limits of your hosting plan.
 
 Before sharing the site, enable HTTPS in Hostinger and keep `AUTH_PASSWORD` set. The production app refuses to start without the private image root, password, and session secret.
 
