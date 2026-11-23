@@ -37,4 +37,4 @@ LOCAL COMPANION: The temporary Windows installation may use a Folio Manager syst
 
 FINISH: Keep this brief, `PRODUCT.md`, `DESIGN.md`, and `README.md` synchronized with the shipped behavior and project rules.
 
-GALLERY FILTERS: The filter panel and active chips are server-rendered from normalized URL parameters. Keep repeated values for file types, exact formats, and source folders. Filter form, sort form, global search, category links, load-more links, and inspector detail URLs must preserve the same query state. Use server-side validated filters only; never accept raw SQL fragments from query parameters.
+GALLERY FILTERS: The filter panel and active chips are server-rendered from normalized URL parameters. Keep repeated values for file types, exact formats, source folders, and selected HEX colours. Filter form, sort form, global search, category links, load-more links, and inspector detail URLs must preserve the same query state. Use server-side validated filters only; never accept raw SQL fragments from query parameters.
