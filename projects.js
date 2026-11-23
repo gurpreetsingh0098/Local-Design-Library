@@ -259,12 +259,11 @@ function registerProjectRoutes(app, deps) {
       csrf_token: csrfToken(req),
       message: options.message || '',
       error: Boolean(options.error),
-      message_kind: options.messageKind || '',
     });
   }
 
-  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, messageKind = '', affectedProjectId = null) {
-    let result = await inspectorProjectPickerMarkup(req, imageId, { message, error, messageKind });
+  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, affectedProjectId = null) {
+    let result = await inspectorProjectPickerMarkup(req, imageId, { message, error });
     if (refreshSidebar) result += renderSidebarList(await projectCards(), req, true);
     if (affectedProjectId) result += await renderActiveProjectPageOob(req, affectedProjectId);
     return res.set('Vary', 'HX-Request').send(result);
@@ -429,7 +428,7 @@ function registerProjectRoutes(app, deps) {
         [projectId, imageId, projectId],
       );
       const message = result.affectedRows ? 'Added to ' + projectRows.name + '.' : 'This image is already in ' + projectRows.name + '.';
-      if (fromProjectPicker) return renderInspectorPickerSwap(res, req, imageId, message, false, true, '', result.affectedRows ? projectId : null);
+      if (fromProjectPicker) return renderInspectorPickerSwap(res, req, imageId, '', false, true, result.affectedRows ? projectId : null);
       if (fromInspector) return renderInspectorResult(res, req, projectId, message);
       if (!isHtmx(req)) return res.redirect('/projects/' + projectId);
       return renderProjectPage(req, res, next, projectId, { message });
@@ -615,8 +614,8 @@ function registerProjectRoutes(app, deps) {
           ? 'Removed from ' + project.name + '.'
           : 'This image is not in ' + project.name + '.';
         return renderInspectorPickerSwap(
-          res, req, imageId, message, false, Boolean(result.affectedRows),
-          result.affectedRows ? 'removed' : '', result.affectedRows ? projectId : null,
+          res, req, imageId, '', false, Boolean(result.affectedRows),
+          result.affectedRows ? projectId : null,
         );
       }
 

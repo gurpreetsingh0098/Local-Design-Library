@@ -27,6 +27,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Search categories from the sidebar filter above the category list. Project navigation remains a separate, collapsible sidebar section.
 - Offer Roomy, Balanced, and Compact gallery density controls. Save the choice in this browser and use it in both the library and project galleries.
 - Keep the sidebar collapsible, with navigation icons available when its labels are collapsed. Let the sidebar navigation and main image/content area scroll independently on desktop. Support light and dark themes with a single-icon pill toggle.
+- Keep the More filters disclosure collapsed by default, including when filters are active; open it automatically only when validation errors need attention.
 - Show useful recovery states for empty libraries, hidden folders, scanning, and unreadable folders or images.
 - Offer a page-wide grayscale preview toggle, with its selected state remembered in this browser, plus a temporary quick preview while the user holds G. Keep grayscale independent of the light/dark theme.
 
@@ -40,7 +41,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 ### Collect images in projects
 
 - Create projects and edit their names, descriptions, and colors. Projects can be pinned, archived, restored, or removed through the custom confirmation dialog.
-- Add images from the inspector, project suggestions, and the project action flows. The inspector's project picker uses the same saved project colors as the sidebar and keeps its search and Create action visible while project results scroll. Suggestions use image categories already present in the project.
+- Add images from the inspector, project suggestions, and the project action flows. The inspector's project picker uses the same saved project colors as the sidebar and keeps its search and Create action visible while project results scroll. Successful add/remove actions are reflected by the membership icon and accessible action label; inline messages are reserved for errors. Suggestions use image categories already present in the project.
 - Reorder images in a project by dragging a card; the drop indicator marks one left-or-right insertion point. Removing a project or an image removes project links only and never changes source files.
 - Show project names and their selected colors in the sidebar and project heading. Offer no color, preset swatches, and a custom hue-wheel swatch. A successful color save from Edit Details updates both locations immediately.
 - Keep the project collection count and density control in the project header area. The collection remains manually ordered, so it does not expose the library's file-sorting selector.

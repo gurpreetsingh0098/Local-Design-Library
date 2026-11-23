@@ -1962,7 +1962,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 /* Keep the desktop inspector inside the viewport; its preview and details fill the content row. */
 @media (min-width: 761px) {
-  .inspector-dialog {
+  .inspector-dialog[open] {
     display: flex;
     height: min(90dvh, 900px);
     max-height: min(90dvh, 900px);
@@ -2003,7 +2003,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 .inspector-project-picker[popover] {
   position: absolute;
-  inset: auto 0 calc(100% + 8px) auto;
+  inset: calc(100% + 8px) 0 auto auto;
   display: grid;
   width: min(340px, calc(100vw - 32px));
   max-height: min(460px, calc(100dvh - 32px));
@@ -2026,9 +2026,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     position: fixed;
     inset: auto;
     position-anchor: --inspector-project-picker-anchor;
-    position-area: block-start span-inline-start;
-    position-try-fallbacks: flip-block, flip-inline;
-    margin: 0 0 8px;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline;
+    margin: 8px 0 0;
   }
 }
 
