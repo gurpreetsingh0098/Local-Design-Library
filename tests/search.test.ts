@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildImageSearch, escapeLike, normalizeSearchText } = require('../search');
+const { buildImageSearch, escapeLike, normalizeSearchText } = require('../search.ts');
 
 test('normalizes separators and whitespace while preserving other punctuation', () => {
   assert.equal(normalizeSearchText('My-Design_*_V2.png'), 'MyDesignV2.png');

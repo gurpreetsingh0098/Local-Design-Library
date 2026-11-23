@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildExplorerSelectArgument } = require('../windows-explorer');
+const { buildExplorerSelectArgument } = require('../windows-explorer.ts');
 
 test('quotes only the file path in the Explorer /select argument', () => {
   const filePath = 'D:\\D Drive\\UI Kits\\material-react-dashboard\\1-1-1 Dashboard.png';

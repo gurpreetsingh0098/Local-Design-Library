@@ -21,7 +21,7 @@ function initialSidebarState(storedValue, shouldThrow = false) {
     },
   };
 
-  vm.runInNewContext(read('static/js/sidebar-state.js'), sandbox);
+  vm.runInNewContext(read('static/ts/sidebar-state.ts'), sandbox);
   return documentElement.dataset.sidebarCollapsed;
 }
 
@@ -68,7 +68,7 @@ test('collapsed styles use one root state and are scoped to desktop', () => {
 });
 
 test('application toggles the same root state that controls the sidebar CSS', () => {
-  const app = read('static/js/app.js');
+  const app = read('static/ts/app.ts');
 
   assert.match(app, /document\.documentElement\.dataset\.sidebarCollapsed/);
   assert.doesNotMatch(app, /shell\.dataset\.sidebarCollapsed/);

@@ -7,7 +7,7 @@ const {
   extractPaletteFromPixels,
   oklabToHex,
   srgbToOklab,
-} = require('../visual-analysis');
+} = require('../visual-analysis.ts');
 
 function rgbaSample(pixels) {
   return {
