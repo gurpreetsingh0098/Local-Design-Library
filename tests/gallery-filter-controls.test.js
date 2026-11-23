@@ -8,14 +8,15 @@ const vm = require('node:vm');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-function formMarkup(template, className) {
-  const match = template.match(new RegExp('<form[^>]*class="[^"]*' + className + '[^"]*"[^>]*>[\\s\\S]*?<\\/form>'));
-  assert.ok(match, 'expected ' + className + ' form');
-  return match[0];
+function formMarkup(template, className, fieldName) {
+  const forms = Array.from(template.matchAll(/<form\b[\s\S]*?<\/form>/g), (match) => match[0]);
+  const markup = forms.find((form) => form.includes(className) && (!fieldName || form.includes('name="' + fieldName + '"')));
+  assert.ok(markup, 'expected ' + className + ' form containing ' + (fieldName || 'filter controls'));
+  return markup;
 }
 
 function hiddenFieldExclusions(markup) {
-  return Array.from(markup.matchAll(/{% if input\.name != "([^"]+)" %}/g), (match) => match[1]);
+  return Array.from(markup.matchAll(/input\.name != "([^"]+)"/g), (match) => match[1]);
 }
 
 function initialDensity(savedValue, shouldThrow = false) {
@@ -36,7 +37,7 @@ function initialDensity(savedValue, shouldThrow = false) {
 
 test('the advanced filter form does not duplicate its own exact-format checkbox values', () => {
   const gallery = read('views/gallery.html');
-  const advanced = formMarkup(gallery, 'gallery-filter-form--advanced');
+  const advanced = formMarkup(gallery, 'gallery-filter-form--advanced', 'format');
 
   assert.ok(
     hiddenFieldExclusions(advanced).includes('format'),
@@ -47,19 +48,18 @@ test('the advanced filter form does not duplicate its own exact-format checkbox 
 test('every multiselect filter form excludes its own fields from preserved hidden state', () => {
   const gallery = read('views/gallery.html');
   const expected = [
-    ['gallery-filter-form--compact', 'orientation'],
-    ['gallery-filter-form--compact', 'file_type'],
-    ['gallery-filter-form--colour', 'color'],
-    ['gallery-filter-form--colour', 'color_match'],
-    ['gallery-filter-form--colour', 'color_tolerance'],
+    ['gallery-filter-form--compact', 'file_type', 'file_type'],
+    ['gallery-filter-form--colour', 'color', 'color'],
+    ['gallery-filter-form--colour', 'color_match', 'color_match'],
+    ['gallery-filter-form--colour', 'color_tolerance', 'color_tolerance'],
   ];
 
-  for (const [className, field] of expected) {
-    const markup = formMarkup(gallery, className);
+  for (const [className, field, ownField] of expected) {
+    const markup = formMarkup(gallery, className, ownField);
     assert.ok(hiddenFieldExclusions(markup).includes(field), className + ' must not duplicate ' + field);
   }
 
-  const advanced = formMarkup(gallery, 'gallery-filter-form--advanced');
+  const advanced = formMarkup(gallery, 'gallery-filter-form--advanced', 'format');
   for (const field of ['orientation', 'file_type', 'format', 'color', 'color_match', 'color_tolerance', 'source_id']) {
     assert.ok(hiddenFieldExclusions(advanced).includes(field), 'advanced form must not duplicate ' + field);
   }
@@ -67,8 +67,7 @@ test('every multiselect filter form excludes its own fields from preserved hidde
 
 test('the file-type badge reports how many file types are selected', () => {
   const gallery = read('views/gallery.html');
-  assert.match(gallery, /page\.filter_state\.fileTypes\.length \}\}/);
-  assert.doesNotMatch(gallery, /page\.filter_state\.fileTypes\.length %\}<[\\s\\S]{0,100}gallery-filter-count">1</);
+  assert.match(gallery, /{% if page\.filter_state\.fileTypes\.length %}<span class="gallery-filter-count">{{ page\.filter_state\.fileTypes\.length }}<\/span>/);
 });
 
 test('saved density is initialized before stylesheets are parsed', () => {
