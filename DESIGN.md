@@ -109,7 +109,7 @@ Use the system UI sans-serif stack throughout. Body copy is 14px with a 1.55 lin
 
 ## Layout and navigation
 
-- The collapsible sidebar groups the category filter with category navigation and has a separate Projects section. Projects and Browse by category use matching rectangular bordered sections in expanded and collapsed states. Keep icons visible when the sidebar is minimized. The library status and Settings entry share the lower sidebar area. On desktop, the sidebar navigation and main content area have independent vertical scroll containers; the brand, sidebar footer, and top bar remain fixed in their respective columns.
+- The collapsible sidebar groups Projects above Browse by category on one continuous surface. Use clear section labels and restrained spacing, with a subtle divider after Projects instead of bordered cards. Keep navigation icons visible when the sidebar is minimized. The footer stacks library connection status above Settings behind a single top divider. On desktop, the sidebar navigation and main content area have independent vertical scroll containers; the brand, sidebar footer, and top bar remain fixed in their respective columns.
 - The sticky top bar contains global search, the one-icon light/dark pill, and the notification bell. Toast cards appear at the upper right below the bar; the bell opens notification history. Add a compact grayscale toggle beside the appearance control; its pressed state indicates the persistent browser preference, while holding G temporarily previews grayscale without changing that preference.
 - Use a consistent centered, adaptive page width across library, category, project, and settings views. Let the content fill the available width on smaller screens.
 - Library and category headings place the image count at the right. The gallery toolbar below the heading holds library sorting and the saved density control. Keep the default gallery masonry layout comfortable and image-focused.
@@ -120,7 +120,7 @@ Use the system UI sans-serif stack throughout. Body copy is 14px with a 1.55 lin
 
 ### Sidebar and category navigation
 
-Use consistent font sizes, row heights, and icon sizes. Keep the category search directly above the categories list. Show project names with their chosen colors in the sidebar. The project list can be collapsed independently, and its add button opens the shared project form. In the expanded sidebar, reveal Projects header controls on hover or focus and keep them visible on touch devices. Project rows highlight across their full width; reveal pin and More options on hover or focus, with touch controls visible without hover. Keep project actions hidden in the collapsed desktop sidebar.
+Use consistent font sizes, row heights, and icon sizes. Keep Projects and Browse by category as unboxed sections on the shared sidebar surface, separated by one subtle divider. Keep the category search directly above the categories list. Show project names with their chosen colors in the sidebar. The project list can be collapsed independently, and its add button opens the shared project form. In the expanded sidebar, reveal Projects header controls on hover or focus and keep them visible on touch devices. Project rows highlight across their full width; reveal pin and More options on hover or focus, with touch controls visible without hover. Keep project actions hidden in the collapsed desktop sidebar.
 
 ### Gallery and category views
 
