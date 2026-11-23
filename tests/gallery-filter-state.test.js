@@ -40,7 +40,9 @@ test('filter and sort responses update the address bar with a filter-free canoni
   assert.match(app, /function replaceLegacyGalleryUrl\(\)/);
   assert.match(app, /history\.replaceState\(history\.state, "", targetPath\)/);
   assert.match(index, /hx-trigger="[^"]*, submit"/);
-  assert.match(app, /if \(location\.pathname !== "\/" && location\.pathname !== "\/gallery"\) return;/);
+  assert.match(app, /const isGalleryPage = location\.pathname === "\/" \|\| location\.pathname === "\/gallery"/);
+  assert.match(app, /const isImagePage = \/\^\\\\\/images\\\\\/\\\\d\+\$\//);
+  assert.match(app, /galleryFilterParameterNames\.forEach\(\(name\) => target\.searchParams\.delete\(name\)\)/);
   assert.match(app, /window\.htmx\.pushUrl\(targetPath\)/);
   assert.match(index, /hx-push-url="false"/);
   assert.doesNotMatch(gallery, /hx-push-url="{{/);
