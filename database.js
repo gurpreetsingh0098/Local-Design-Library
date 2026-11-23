@@ -142,22 +142,11 @@ async function initializeDatabase({ seedDefault = true } = {}) {
     'image_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, ' +
     'rating TINYINT UNSIGNED NOT NULL DEFAULT 0, ' +
     "color_label VARCHAR(16) NOT NULL DEFAULT 'none', " +
-    'is_favorite TINYINT(1) NOT NULL DEFAULT 0, ' +
     'updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, ' +
-    'KEY image_metadata_rating (rating), KEY image_metadata_label (color_label), KEY image_metadata_favorite (is_favorite, image_id), ' +
+    'KEY image_metadata_rating (rating), KEY image_metadata_label (color_label), ' +
     'CONSTRAINT image_metadata_image_fk FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE' +
     ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
   );
-  const [imageMetadataColumns] = await pool.query('SHOW COLUMNS FROM image_metadata');
-  const imageMetadataColumnNames = new Set(imageMetadataColumns.map((column) => column.Field));
-  if (!imageMetadataColumnNames.has('is_favorite')) {
-    await pool.query('ALTER TABLE image_metadata ADD COLUMN is_favorite TINYINT(1) NOT NULL DEFAULT 0 AFTER color_label');
-  }
-  const [imageMetadataFavoriteIndex] = await pool.query("SHOW INDEX FROM image_metadata WHERE Key_name = 'image_metadata_favorite'");
-  if (!imageMetadataFavoriteIndex.length) {
-    await pool.query('ALTER TABLE image_metadata ADD KEY image_metadata_favorite (is_favorite, image_id)');
-  }
-
   await pool.query(
     'CREATE TABLE IF NOT EXISTS tags (' +
     'id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, ' +

@@ -5,7 +5,7 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 ## Keep
 
 - Keep review metadata editable from both the single-image inspector and the gallery bulk toolbar. Route both through the same validated, CSRF-protected catalog update path, update matching gallery cards, and refresh Smart Collection results when review changes affect their rules.
-- Original image folders are read-only. Never move, rename, delete, or write to original images. Smart Collections store filter definitions only; ratings, colour labels, tags, and Favorites state are stored in the catalog and must not be written into source files.
+- Original image folders are read-only. Never move, rename, delete, or write to original images. Smart Collections store filter definitions only; ratings, colour labels, and tags are stored in the catalog and must not be written into source files.
 - Keep authored UI styling in CSS. Do not use HTML `style` attributes, React `style` props, `element.style`, or `style.setProperty()`.
 - Send activity, status, toast, and notification messages through the shared notification system. Extend it when a new notification type is needed. Keep form-submission errors beside their form and blocking confirmations in the shared dialog.
 - Preserve current routes, template data contracts, and HTMX behavior unless the requested feature requires a change.

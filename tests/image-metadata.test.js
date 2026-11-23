@@ -33,7 +33,6 @@ test('validates combined rating, colour label and tag changes', () => {
     image_ids: '[12,13]',
     rating: '4',
     color_label: 'purple',
-    favorite: '1',
     tag_action: 'add',
     tag: '  Layout   idea ',
   });
@@ -43,21 +42,18 @@ test('validates combined rating, colour label and tag changes', () => {
     imageIds: [12, 13],
     rating: 4,
     colorLabel: 'purple',
-    favorite: true,
     tagAction: 'add',
     tag: 'Layout idea',
   });
 });
 
-test('allows clearing ratings and labels, changing favorite status, and removing tags', () => {
+test('allows clearing rating or colour label and supports removing tags', () => {
   const rating = validateBulkMetadata({ image_ids: '[8]', rating: '0' });
   const label = validateBulkMetadata({ image_ids: '[8]', color_label: 'none' });
-  const favorite = validateBulkMetadata({ image_ids: '[8]', favorite: '0' });
   const tag = validateBulkMetadata({ image_ids: '[8]', tag_action: 'remove', tag: 'Old tag' });
 
   assert.equal(rating.value.rating, 0);
   assert.equal(label.value.colorLabel, 'none');
-  assert.equal(favorite.value.favorite, false);
   assert.equal(tag.value.tagAction, 'remove');
 });
 
@@ -66,8 +62,7 @@ test('rejects invalid ratings, labels, tag actions and empty changes', () => {
   assert.match(validateBulkMetadata({ image_ids: '[1]', color_label: 'pink' }).error, /colour label/i);
   assert.match(validateBulkMetadata({ image_ids: '[1]', tag_action: 'replace', tag: 'x' }).error, /add or remove/i);
   assert.match(validateBulkMetadata({ image_ids: '[1]', tag_action: 'add', tag: '' }).error, /enter a tag/i);
-  assert.match(validateBulkMetadata({ image_ids: '[1]', favorite: 'yes' }).error, /favorite/i);
-  assert.match(validateBulkMetadata({ image_ids: '[1]' }).error, /favorite action/i);
+  assert.match(validateBulkMetadata({ image_ids: '[1]' }).error, /choose a rating/i);
 });
 
 test('attaches a rating, label and tag list to each gallery image', async () => {
@@ -78,8 +73,8 @@ test('attaches a rating, label and tag list to each gallery image', async () => 
       capturedSql = sql;
       capturedValues = values;
       return [[
-        { image_id: 1, rating: 5, color_label: 'green', is_favorite: 1, tag_id: 6, tag_name: 'Approved' },
-        { image_id: 1, rating: 5, color_label: 'green', is_favorite: 1, tag_id: 7, tag_name: 'Homepage' },
+        { image_id: 1, rating: 5, color_label: 'green', tag_id: 6, tag_name: 'Approved' },
+        { image_id: 1, rating: 5, color_label: 'green', tag_id: 7, tag_name: 'Homepage' },
       ]];
     },
   };
@@ -94,10 +89,9 @@ test('attaches a rating, label and tag list to each gallery image', async () => 
     id: 1,
     rating: 5,
     color_label: 'green',
-    is_favorite: true,
     tags: [{ id: 6, name: 'Approved' }, { id: 7, name: 'Homepage' }],
   });
-  assert.deepEqual(result[1], { id: 2, rating: 0, color_label: 'none', is_favorite: false, tags: [] });
+  assert.deepEqual(result[1], { id: 2, rating: 0, color_label: 'none', tags: [] });
 });
 
 
@@ -153,8 +147,8 @@ test('applies bulk changes in a transaction and returns refreshed metadata', asy
   const pool = {
     getConnection: async () => connection,
     execute: async () => [[
-      { image_id: 1, rating: 3, color_label: 'blue', is_favorite: 1, tag_id: 9, tag_name: 'Moodboard' },
-      { image_id: 2, rating: 3, color_label: 'blue', is_favorite: 1, tag_id: 9, tag_name: 'Moodboard' },
+      { image_id: 1, rating: 3, color_label: 'blue', tag_id: 9, tag_name: 'Moodboard' },
+      { image_id: 2, rating: 3, color_label: 'blue', tag_id: 9, tag_name: 'Moodboard' },
     ]],
   };
 
@@ -162,7 +156,6 @@ test('applies bulk changes in a transaction and returns refreshed metadata', asy
     imageIds: [1, 2],
     rating: 3,
     colorLabel: 'blue',
-    favorite: true,
     tagAction: 'add',
     tag: 'Moodboard',
   });
@@ -171,8 +164,6 @@ test('applies bulk changes in a transaction and returns refreshed metadata', asy
   assert.equal(events.filter((event) => typeof event === 'object' && event.sql.startsWith('INSERT INTO image_metadata')).length, 1);
   assert.ok(events.some((event) => typeof event === 'object' && event.sql.startsWith('INSERT IGNORE INTO image_tags')));
   assert.equal(result.images[0].rating, 3);
-  assert.equal(result.images[0].is_favorite, true);
-  assert.ok(events.some((event) => typeof event === 'object' && event.sql.includes('is_favorite = VALUES(is_favorite)')));
   assert.equal(result.images[0].tags[0].name, 'Moodboard');
 });
 

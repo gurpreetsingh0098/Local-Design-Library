@@ -30,7 +30,6 @@ test('renders the Smart Collection form with empty filter options', () => {
   assert.match(html, /Create collection/);
   assert.match(html, /Minimum rating/);
   assert.match(html, /Colour label/);
-  assert.match(html, /name="favorites_only"/);
 });
 
 test('renders unavailable saved source and project rules without clearing them', () => {
@@ -92,7 +91,6 @@ test('renders image gallery selection and review metadata', () => {
     }] },
   });
   assert.match(html, /data-image-select/);
-  assert.match(html, /data-image-favorite/);
   assert.match(html, /3 out of 5 stars/);
   assert.match(html, /Hero/);
   assert.match(html, /image-label-dot--blue/);
@@ -122,34 +120,4 @@ test('renders the Smart Collections sidebar list with the active item', () => {
   assert.match(html, /Brand references/);
   assert.match(html, /is-active/);
   assert.match(html, /aria-current="page"/);
-});
-
-
-test('renders the Favorites empty state when the saved list has no images', () => {
-  const html = templates.render('gallery.html', {
-    page: {
-      favorite_view: true,
-      heading: 'Favorites',
-      subheading: 'Your saved design references.',
-      total: 0,
-      q: '',
-      category: '',
-      sort: 'name',
-      filters_active: false,
-      refresh_href: '/favorites',
-      indexing: false,
-      index_error: '',
-      index_warning: '',
-      source_count: 1,
-      visible_source_count: 1,
-      source_available: true,
-      categories: [],
-      images: [],
-      has_more: false,
-    },
-  });
-
-  assert.match(html, /No favorites yet/);
-  assert.match(html, /Tap the heart/);
-  assert.match(html, /Browse the library/);
 });

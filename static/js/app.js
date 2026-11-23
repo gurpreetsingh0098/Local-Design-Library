@@ -584,17 +584,6 @@
     });
   }
 
-  function syncFavoritesNavigation() {
-    const currentUrl = new URL(window.location.href);
-    const active = currentUrl.pathname === "/favorites" ||
-      (currentUrl.pathname.startsWith("/images/") && currentUrl.searchParams.get("favorites_only") === "1");
-    document.querySelectorAll("[data-favorites-link]").forEach((link) => {
-      link.classList.toggle("is-active", active);
-      if (active) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    });
-  }
-
   function bindCurrentPage() {
     shell = document.getElementById("app-shell");
     dialog = document.getElementById("inspector");
@@ -605,7 +594,6 @@
     themeButton = document.querySelector("[data-theme-toggle]");
     sidebarButton = document.querySelector("[data-sidebar-toggle]");
     syncProjectsNavigation();
-    syncFavoritesNavigation();
 
     themeButton?.addEventListener("click", () => {
       const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -661,7 +649,6 @@
       dialog.close();
       syncFiltersFromLocation();
       syncSettingsNavigation();
-      syncFavoritesNavigation();
       return;
     }
     if (inspectorOpenedViaHtmx && !dialog?.open && inspectorViewerUrl === currentUrl) {
@@ -679,7 +666,6 @@
     }
     syncFiltersFromLocation();
     syncSettingsNavigation();
-    syncFavoritesNavigation();
   }, true);
 
   function syncInspectorNavigationVisibility(previewShell) {
@@ -1576,17 +1562,6 @@
     });
     const colorSelect = panel.querySelector("[data-inspector-color-label]");
     if (colorSelect && image.color_label) colorSelect.value = image.color_label;
-    const favoriteButton = panel.querySelector("[data-inspector-favorite]");
-    if (favoriteButton) {
-      const isFavorite = Boolean(image.is_favorite);
-      favoriteButton.classList.toggle("is-favorite", isFavorite);
-      favoriteButton.setAttribute("aria-pressed", String(isFavorite));
-      favoriteButton.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites");
-      const icon = favoriteButton.querySelector(".material-symbols-outlined");
-      if (icon) icon.textContent = isFavorite ? "favorite" : "favorite_border";
-      const label = favoriteButton.querySelector("[data-inspector-favorite-label]");
-      if (label) label.textContent = isFavorite ? "Saved to favorites" : "Add to favorites";
-    }
   }
 
   function updateImageMetadataNode(image) {
@@ -1596,20 +1571,6 @@
       if (node.classList.contains("image-tile") || node.classList.contains("inspector-panel")) {
         node.dataset.rating = String(image.rating);
         node.dataset.colorLabel = image.color_label;
-        node.dataset.isFavorite = String(Boolean(image.is_favorite));
-      }
-      if (node.classList.contains("image-tile")) node.classList.toggle("is-image-favorite", Boolean(image.is_favorite));
-      const favoriteButton = node.querySelector("[data-image-favorite], [data-inspector-favorite]");
-      if (favoriteButton) {
-        const isFavorite = Boolean(image.is_favorite);
-        favoriteButton.classList.toggle("is-favorite", isFavorite);
-        favoriteButton.setAttribute("aria-pressed", String(isFavorite));
-        favoriteButton.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites");
-        favoriteButton.title = isFavorite ? "Remove from favorites" : "Add to favorites";
-        const favoriteIcon = favoriteButton.querySelector(".material-symbols-outlined");
-        if (favoriteIcon) favoriteIcon.textContent = isFavorite ? "favorite" : "favorite_border";
-        const favoriteLabel = favoriteButton.querySelector("[data-inspector-favorite-label]");
-        if (favoriteLabel) favoriteLabel.textContent = isFavorite ? "Saved to favorites" : "Add to favorites";
       }
       const rating = node.querySelector("[data-image-rating]");
       if (rating) {
@@ -1674,51 +1635,23 @@
     }
   }
 
-  async function refreshInspectorNavigation() {
-    const viewerUrl = new URL(window.location.href);
-    if (!/^\/images\/\d+\/?$/.test(viewerUrl.pathname)) return false;
-    const inspectorContent = document.getElementById("inspector-content");
-    const previewShell = inspectorContent?.querySelector(".inspector-preview-shell");
-    if (!previewShell) return false;
-
-    const response = await fetch(viewerUrl.pathname + viewerUrl.search, {
-      headers: { "HX-Request": "true", "Accept": "text/html" },
-      credentials: "same-origin",
-    });
-    if (!response.ok) throw new Error("Image navigation could not be refreshed.");
-    const responseTemplate = document.createElement("template");
-    responseTemplate.innerHTML = await response.text();
-    const incomingPanel = responseTemplate.content.querySelector(".inspector-panel");
-    if (!incomingPanel) throw new Error("Updated image navigation could not be loaded.");
-
-    previewShell.querySelectorAll("[data-inspector-nav]").forEach((link) => link.remove());
-    incomingPanel.querySelectorAll("[data-inspector-nav]").forEach((link) => {
-      previewShell.append(link.cloneNode(true));
-    });
-    return true;
-  }
-
-  async function refreshInspectorContextGallery() {
+  async function refreshInspectorSmartCollection() {
     const viewerUrl = new URL(window.location.href);
     if (!/^\/images\/\d+\/?$/.test(viewerUrl.pathname)) return false;
     const collectionId = viewerUrl.searchParams.get("smart_collection_id") || "";
-    const isFavoritesContext = viewerUrl.searchParams.get("favorites_only") === "1";
-    const galleryUrl = /^\d+$/.test(collectionId)
-      ? "/smart-collections/" + collectionId
-      : isFavoritesContext ? "/favorites" : "";
-    if (!galleryUrl) return false;
+    if (!/^\d+$/.test(collectionId)) return false;
 
     const currentContent = document.getElementById("content-region");
-    if (!currentContent) throw new Error("The gallery could not be found.");
-    const response = await fetch(galleryUrl, {
+    if (!currentContent) throw new Error("The Smart Collection gallery could not be found.");
+    const response = await fetch("/smart-collections/" + collectionId, {
       headers: { "HX-Request": "true", "Accept": "text/html" },
       credentials: "same-origin",
     });
-    if (!response.ok) throw new Error("The current view could not be refreshed.");
+    if (!response.ok) throw new Error("The Smart Collection could not be refreshed.");
     const responseTemplate = document.createElement("template");
     responseTemplate.innerHTML = await response.text();
     const incomingContent = responseTemplate.content.querySelector("#content-region");
-    if (!incomingContent) throw new Error("The updated gallery could not be loaded.");
+    if (!incomingContent) throw new Error("The updated Smart Collection gallery could not be loaded.");
 
     const scrollX = window.scrollX;
     const scrollY = window.scrollY;
@@ -1760,7 +1693,6 @@
         image_ids: JSON.stringify([imageId]),
         rating: changes.rating === undefined ? "" : String(changes.rating),
         color_label: changes.colorLabel || "",
-        favorite: changes.favorite === undefined ? "" : changes.favorite ? "1" : "0",
         tag: changes.tag || "",
         tag_action: changes.tagAction || "",
       });
@@ -1781,21 +1713,14 @@
         if (input) input.value = "";
       }
       if (feedback) feedback.textContent = "Saved";
-      notifyNotification("image-review:" + crypto.randomUUID(), "success", changes.favorite === undefined ? "Image review metadata updated." : "Favorite status updated.");
-      announceNotification(changes.favorite === undefined ? "Image review metadata saved." : "Favorite status updated.");
+      notifyNotification("image-review:" + crypto.randomUUID(), "success", "Image review metadata updated.");
+      announceNotification("Image review metadata saved.");
 
-      if (changes.favorite !== undefined) {
-        try {
-          await refreshInspectorNavigation();
-        } catch (_) {
-          if (feedback) feedback.textContent = "Saved, but previous and next image links could not be refreshed.";
-        }
-      }
       try {
-        await refreshInspectorContextGallery();
+        await refreshInspectorSmartCollection();
       } catch (_) {
         if (feedback) {
-          feedback.textContent = "Saved, but this view could not be refreshed. Refresh the page to update its matching images.";
+          feedback.textContent = "Saved, but this Smart Collection could not be refreshed. Refresh the page to update its matching images.";
           feedback.classList.add("is-error");
         }
       }
@@ -1815,62 +1740,16 @@
     }
   }
 
-  async function toggleGalleryFavorite(button) {
-    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-    const imageId = Number(button.dataset.imageId);
-    const isFavorite = button.getAttribute("aria-pressed") !== "true";
-    const csrf = shell?.dataset.csrf || "";
-    if (!Number.isSafeInteger(imageId) || imageId < 1 || !csrf) return;
-
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    try {
-      const body = new URLSearchParams({
-        _csrf: csrf,
-        image_ids: JSON.stringify([imageId]),
-        favorite: isFavorite ? "1" : "0",
-      });
-      const response = await fetch("/images/metadata/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "Accept": "application/json" },
-        body,
-        credentials: "same-origin",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Favorite status could not be updated.");
-      (Array.isArray(result.images) ? result.images : []).forEach(updateImageMetadataNode);
-
-      if (window.location.pathname === "/favorites" && !isFavorite && window.htmx?.ajax) {
-        await window.htmx.ajax("GET", "/favorites" + window.location.search, {
-          target: "#content-region",
-          swap: "outerHTML",
-        });
-      }
-      notifyNotification("favorite:" + crypto.randomUUID(), "success", isFavorite ? "Added to favorites." : "Removed from favorites.");
-      announceNotification(isFavorite ? "Added to favorites." : "Removed from favorites.");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Favorite status could not be updated.";
-      notifyNotification("favorite:" + crypto.randomUUID(), "error", message);
-      announceNotification(message);
-    } finally {
-      if (button.isConnected) {
-        button.disabled = false;
-        button.removeAttribute("aria-busy");
-      }
-    }
-  }
-
   async function applyImageBulkChanges(button) {
     const toolbar = button.closest("[data-image-bulk-toolbar]");
     const ids = [...selectedImageIds];
     if (!toolbar || !ids.length) return;
     const rating = toolbar.querySelector("[data-bulk-rating]")?.value || "";
     const colorLabel = toolbar.querySelector("[data-bulk-label]")?.value || "";
-    const favorite = toolbar.querySelector("[data-bulk-favorite]")?.value || "";
     const tag = toolbar.querySelector("[data-bulk-tag]")?.value.trim() || "";
     const tagAction = toolbar.querySelector("[data-bulk-tag-action]")?.value || "";
     const csrf = shell?.dataset.csrf || "";
-    if (!rating && !colorLabel && !favorite && !tagAction) {
+    if (!rating && !colorLabel && !tagAction) {
       imageBulkFeedback("Choose a rating, colour label, or tag action first.", true);
       return;
     }
@@ -1890,7 +1769,6 @@
         image_ids: JSON.stringify(ids),
         rating,
         color_label: colorLabel,
-        favorite,
         tag,
         tag_action: tagAction,
       });
@@ -1905,21 +1783,17 @@
       result.images.forEach(updateImageMetadataNode);
       toolbar.querySelector("[data-bulk-rating]").value = "";
       toolbar.querySelector("[data-bulk-label]").value = "";
-      toolbar.querySelector("[data-bulk-favorite]").value = "";
       toolbar.querySelector("[data-bulk-tag]").value = "";
       toolbar.querySelector("[data-bulk-tag-action]").value = "";
       const isSmartCollectionView = /^\/smart-collections\/\d+$/.test(window.location.pathname);
-      if ((isSmartCollectionView || (window.location.pathname === "/favorites" && favorite === "0")) && window.htmx?.ajax) {
+      if (isSmartCollectionView && window.htmx?.ajax) {
         try {
-          const refreshUrl = isSmartCollectionView
-            ? window.location.pathname + window.location.search
-            : "/favorites" + window.location.search;
-          await window.htmx.ajax("GET", refreshUrl, {
+          await window.htmx.ajax("GET", window.location.pathname + window.location.search, {
             target: "#content-region",
             swap: "outerHTML",
           });
         } catch (_) {
-          imageBulkFeedback("Metadata was saved, but this view could not be refreshed. Refresh the page to update its matching images.", true);
+          imageBulkFeedback("Metadata was saved, but this collection could not be refreshed. Refresh the page to update its matching images.", true);
         }
       } else {
         imageBulkFeedback("Updated metadata for " + result.images.length + " image" + (result.images.length === 1 ? "" : "s") + ".");
@@ -1940,17 +1814,6 @@
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    const inspectorFavorite = target.closest("[data-inspector-favorite]");
-    if (inspectorFavorite) {
-      const nextFavorite = inspectorFavorite.getAttribute("aria-pressed") !== "true";
-      void saveInspectorMetadata(inspectorFavorite, { favorite: nextFavorite });
-      return;
-    }
-    const galleryFavorite = target.closest("[data-image-favorite]");
-    if (galleryFavorite) {
-      void toggleGalleryFavorite(galleryFavorite);
-      return;
-    }
     const inspectorRating = target.closest("[data-inspector-rating-value]");
     if (inspectorRating) {
       void saveInspectorMetadata(inspectorRating, { rating: inspectorRating.dataset.inspectorRatingValue });
@@ -2160,7 +2023,6 @@
       target.querySelector(".inspector-details")?.scrollTo(0, 0);
     }
     if (target?.id === "content-region" || target?.id === "project-sidebar-list") syncProjectsNavigation();
-    syncFavoritesNavigation();
     if (target?.id === "project-sidebar-list") refreshProjectColorStylesheet();
     const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
     processNotificationSources(sourceRoot);
