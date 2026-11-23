@@ -56,7 +56,7 @@
           <summary class="gallery-filter-trigger" aria-label="Filter by file type">
             <span class="material-symbols-outlined" aria-hidden="true">insert_drive_file</span>
             <span>File type</span>
-            {% if page.filter_state.fileTypes.length %}<span class="gallery-filter-count">1</span>{% endif %}
+            {% if page.filter_state.fileTypes.length %}<span class="gallery-filter-count">{{ page.filter_state.fileTypes.length }}</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
           <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
@@ -192,7 +192,7 @@
             <input type="hidden" name="category" value="{{ page.category }}">
             <input type="hidden" name="sort" value="{{ page.sort }}">
             {% for input in page.filter_hidden_inputs %}
-            {% if input.name != "orientation" and input.name != "file_type" and input.name != "color" and input.name != "color_match" and input.name != "color_tolerance" and input.name != "source_id" %}
+            {% if input.name != "orientation" and input.name != "file_type" and input.name != "format" and input.name != "color" and input.name != "color_match" and input.name != "color_tolerance" and input.name != "source_id" %}
             <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
             {% endif %}
             {% endfor %}
