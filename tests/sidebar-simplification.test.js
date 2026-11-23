@@ -63,5 +63,5 @@ test('sidebar footer keeps its stacked layout in the mobile drawer and touch con
   assert.ok(mobileBlocks.length > 0);
   mobileBlocks.forEach((block) => assert.doesNotMatch(block, /data-sidebar-collapsed/));
   assert.match(css, /@media \(hover: none\) \{\s*\.sidebar-project-toggle, \.sidebar-projects-controls \{\s*opacity: 1;\s*pointer-events: auto;/);
-  assert.match(css, /\.app-shell\[data-sidebar-collapsed="true"\] \.category-link,[\s\S]*?min-block-size: 44px;/);
+  assert.match(css, /:root\[data-sidebar-collapsed="true"\] \.app-shell :is\([\s\S]*?\.category-link,[\s\S]*?min-block-size: 44px;/);
 });
