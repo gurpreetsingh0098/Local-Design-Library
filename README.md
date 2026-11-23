@@ -99,6 +99,8 @@ Before sharing the site, enable HTTPS in Hostinger and keep `AUTH_PASSWORD` set.
 
 The SQLite importer only works when the destination MySQL catalog has no sources or images. It refuses to replace a non-empty catalog. On Hostinger, imported Windows source paths will not exist; upload images to the server, then edit each folder path to its corresponding server path. The importer never changes the original SQLite file.
 
+## Preferred development skills
 
+Repository development prompts are routed through the ten-skill preferred library before generic workflows. Compatible agents must read `.agents/skills/preferred-development-router/SKILL.md` and `.development/skills/registry.json`; ChatGPT Web users should copy `.development/chatgpt/PROJECT-INSTRUCTIONS.md` into the relevant ChatGPT Project instructions. The registry selects skills by task rather than loading all ten. The existing Impeccable skill remains at `.agents/skills/impeccable/` and is not duplicated.
 
-
+**ChatGPT Web limitation:** repository files do not globally intercept ChatGPT prompts. The Project instruction adapter applies inside the ChatGPT Project where it is installed. See `.development/chatgpt/PROJECT-INSTRUCTIONS.md`.
