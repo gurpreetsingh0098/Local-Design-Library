@@ -44,11 +44,11 @@
 - Modify: `static/css/app.css`
 - Modify: `views/index.html`
 
-- [ ] Remove the Projects/category panel borders, backgrounds, and rounded containers.
-- [ ] Use section spacing and one divider between Projects and Browse by category.
-- [ ] Stack source status and Settings in the footer, with a single top divider.
-- [ ] Preserve collapsed desktop alignment and mobile drawer behavior.
-- [ ] Bump the stylesheet cache key.
+- [x] Remove the Projects/category panel borders, backgrounds, and rounded containers.
+- [x] Use section spacing and one divider between Projects and Browse by category.
+- [x] Stack source status and Settings in the footer, with a single top divider.
+- [x] Preserve collapsed desktop alignment and mobile drawer behavior.
+- [x] Bump the stylesheet cache key.
 
 ### Task 3: Document and verify
 
@@ -57,7 +57,7 @@
 - Modify: `.impeccable/surfaces/views-index-html.md`
 - Create: this specification and plan.
 
-- [ ] Replace the old bordered-panel design direction with the simplified section hierarchy.
+- [x] Replace the old bordered-panel design direction with the simplified section hierarchy.
 - [ ] Run the focused test and full `npm run check` through GitHub Actions.
 - [ ] Review the PR diff for scope, responsive rules, and preserved interactions.
 - [ ] Report browser-level visual checks separately if no browser session is available.
