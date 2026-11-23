@@ -6,150 +6,242 @@
     </header>
 
     <div class="gallery-toolbar">
-      <details class="gallery-filter-disclosure"{% if page.filter_count or page.filter_errors.length %} open{% endif %}>
-        <summary class="gallery-filter-trigger" aria-label="Open gallery filters">
-          <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-          <span>Filters</span>
-          {% if page.filter_count %}<span class="gallery-filter-count">{{ page.filter_count }}</span>{% endif %}
-          <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
-        </summary>
-        <form class="gallery-filter-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
-          <input type="hidden" name="q" value="{{ page.q }}">
-          <input type="hidden" name="category" value="{{ page.category }}">
-          <input type="hidden" name="sort" value="{{ page.sort }}">
+      <div class="gallery-filter-controls" role="group" aria-label="Gallery filters">
+        <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
+          <summary class="gallery-filter-trigger" aria-label="Filter by orientation">
+            <span class="material-symbols-outlined" aria-hidden="true">crop_landscape</span>
+            <span>Orientation</span>
+            {% if page.filter_state.orientation %}<span class="gallery-filter-count">1</span>{% endif %}
+            <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
+          </summary>
+          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+            <input type="hidden" name="q" value="{{ page.q }}">
+            <input type="hidden" name="category" value="{{ page.category }}">
+            <input type="hidden" name="sort" value="{{ page.sort }}">
+            {% for input in page.filter_hidden_inputs %}
+            {% if input.name != "orientation" %}
+            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
+            {% endif %}
+            {% endfor %}
+            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
+              <fieldset class="gallery-filter-section">
+                <legend>Orientation</legend>
+                <label for="gallery-filter-orientation">Image shape</label>
+                <select id="gallery-filter-orientation" name="orientation">
+                  <option value="">Any orientation</option>
+                  {% for option in page.orientation_options %}
+                  <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value | title }}</option>
+                  {% endfor %}
+                </select>
+              </fieldset>
+            </div>
+            <footer class="gallery-filter-actions gallery-filter-actions--compact">
+              <span class="gallery-filter-action-note">Choose an image orientation</span>
+              <button class="source-button source-button--primary" type="submit">Apply</button>
+            </footer>
+          </form>
+        </details>
 
-          <div class="gallery-filter-grid">
-            <fieldset class="gallery-filter-section">
-              <legend>Shape and dimensions</legend>
-              <label for="gallery-filter-orientation">Orientation</label>
-              <select id="gallery-filter-orientation" name="orientation">
-                <option value="">Any orientation</option>
-                {% for option in page.orientation_options %}
-                <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value | title }}</option>
-                {% endfor %}
-              </select>
-              <label for="gallery-filter-ratio">Aspect ratio preset</label>
-              <select id="gallery-filter-ratio" name="ratio_preset">
-                <option value="">Any aspect ratio</option>
-                {% for option in page.ratio_options %}
-                <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value }}</option>
-                {% endfor %}
-              </select>
-              <div class="gallery-filter-pair">
-                <label>Custom ratio minimum<input type="number" name="ratio_min" min="0.001" step="0.001" value="{{ page.filter_state.ratioMin }}" placeholder="e.g. 1.2"></label>
-                <label>Maximum<input type="number" name="ratio_max" min="0.001" step="0.001" value="{{ page.filter_state.ratioMax }}" placeholder="e.g. 1.8"></label>
-              </div>
-              <div class="gallery-filter-pair">
-                <label>Minimum width (px)<input type="number" name="min_width" min="1" max="1000000" step="1" value="{{ page.filter_state.minWidth or '' }}"></label>
-                <label>Maximum width (px)<input type="number" name="max_width" min="1" max="1000000" step="1" value="{{ page.filter_state.maxWidth or '' }}"></label>
-              </div>
-              <div class="gallery-filter-pair">
-                <label>Minimum height (px)<input type="number" name="min_height" min="1" max="1000000" step="1" value="{{ page.filter_state.minHeight or '' }}"></label>
-                <label>Maximum height (px)<input type="number" name="max_height" min="1" max="1000000" step="1" value="{{ page.filter_state.maxHeight or '' }}"></label>
-              </div>
-            </fieldset>
-
-            <fieldset class="gallery-filter-section gallery-filter-section--colour">
-              <legend>Colour</legend>
-              <div class="gallery-color-picker" data-gallery-color-picker>
-                <div class="gallery-color-fields" data-gallery-color-fields>
-                  {% for option in page.color_options %}
-                  <div class="gallery-color-field" data-gallery-color-field>
-                    <input class="gallery-color-native" type="color" value="{{ option.picker_value }}" data-gallery-color-native aria-label="Choose colour">
-                    <label>HEX
-                      <input type="text" name="color" value="{{ option.value }}" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
-                    </label>
-                    <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
-                  </div>
+        <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
+          <summary class="gallery-filter-trigger" aria-label="Filter by file type">
+            <span class="material-symbols-outlined" aria-hidden="true">insert_drive_file</span>
+            <span>File type</span>
+            {% if page.filter_state.fileTypes.length %}<span class="gallery-filter-count">1</span>{% endif %}
+            <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
+          </summary>
+          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+            <input type="hidden" name="q" value="{{ page.q }}">
+            <input type="hidden" name="category" value="{{ page.category }}">
+            <input type="hidden" name="sort" value="{{ page.sort }}">
+            {% for input in page.filter_hidden_inputs %}
+            {% if input.name != "file_type" %}
+            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
+            {% endif %}
+            {% endfor %}
+            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
+              <fieldset class="gallery-filter-section">
+                <legend>File type</legend>
+                <div class="gallery-filter-options">
+                  {% for option in page.filter_type_options %}
+                  <label class="gallery-filter-check">
+                    <input type="checkbox" name="file_type" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+                    {{ option.label }}
+                  </label>
                   {% endfor %}
                 </div>
-                <template data-gallery-color-template>
-                  <div class="gallery-color-field" data-gallery-color-field>
-                    <input class="gallery-color-native" type="color" value="#808080" data-gallery-color-native aria-label="Choose colour">
-                    <label>HEX
-                      <input type="text" name="color" value="" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
-                    </label>
-                    <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                <p class="gallery-filter-help">Choose one or more file families.</p>
+              </fieldset>
+            </div>
+            <footer class="gallery-filter-actions gallery-filter-actions--compact">
+              <span class="gallery-filter-action-note">Raster, vector and Illustrator</span>
+              <button class="source-button source-button--primary" type="submit">Apply</button>
+            </footer>
+          </form>
+        </details>
+
+        <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
+          <summary class="gallery-filter-trigger" aria-label="Filter by colour">
+            <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+            <span>Colour</span>
+            {% if page.filter_state.colors.length %}<span class="gallery-filter-count">{{ page.filter_state.colors.length }}</span>{% endif %}
+            <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
+          </summary>
+          <form class="gallery-filter-form gallery-filter-form--colour" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+            <input type="hidden" name="q" value="{{ page.q }}">
+            <input type="hidden" name="category" value="{{ page.category }}">
+            <input type="hidden" name="sort" value="{{ page.sort }}">
+            {% for input in page.filter_hidden_inputs %}
+            {% if input.name != "color" and input.name != "color_match" and input.name != "color_tolerance" %}
+            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
+            {% endif %}
+            {% endfor %}
+            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
+              <fieldset class="gallery-filter-section gallery-filter-section--colour">
+                <legend>Palette colours</legend>
+                <div class="gallery-color-picker" data-gallery-color-picker>
+                  <div class="gallery-color-fields" data-gallery-color-fields>
+                    {% for option in page.color_options %}
+                    <div class="gallery-color-field" data-gallery-color-field>
+                      <input class="gallery-color-native" type="color" value="{{ option.picker_value }}" data-gallery-color-native aria-label="Choose colour">
+                      <label>HEX
+                        <input type="text" name="color" value="{{ option.value }}" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
+                      </label>
+                      <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                    </div>
+                    {% endfor %}
                   </div>
-                </template>
-                <button class="gallery-color-add" type="button" data-gallery-color-add><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add colour</span></button>
-              </div>
-              <div class="gallery-color-settings">
-                <label>Match
-                  <select name="color_match">
-                    <option value="any"{% if page.filter_state.colorMatch == "any" %} selected{% endif %}>Any selected colour</option>
-                    <option value="all"{% if page.filter_state.colorMatch == "all" %} selected{% endif %}>All selected colours</option>
+                  <template data-gallery-color-template>
+                    <div class="gallery-color-field" data-gallery-color-field>
+                      <input class="gallery-color-native" type="color" value="#808080" data-gallery-color-native aria-label="Choose colour">
+                      <label>HEX
+                        <input type="text" name="color" value="" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" placeholder="#A1B2C3" autocomplete="off" spellcheck="false" data-gallery-color-hex>
+                      </label>
+                      <button class="gallery-color-remove" type="button" data-gallery-color-remove aria-label="Remove colour" title="Remove colour"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                    </div>
+                  </template>
+                  <button class="gallery-color-add" type="button" data-gallery-color-add><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add colour</span></button>
+                </div>
+                <div class="gallery-color-settings">
+                  <label>Match
+                    <select name="color_match">
+                      <option value="any"{% if page.filter_state.colorMatch == "any" %} selected{% endif %}>Any selected colour</option>
+                      <option value="all"{% if page.filter_state.colorMatch == "all" %} selected{% endif %}>All selected colours</option>
+                    </select>
+                  </label>
+                  <label class="gallery-color-tolerance">Similarity tolerance
+                    <span class="gallery-color-range">
+                      <input type="range" name="color_tolerance" min="0" max="30" step="0.5" value="{{ page.filter_state.colorTolerance }}" data-gallery-color-tolerance>
+                      <output data-gallery-color-tolerance-value>{{ page.filter_state.colorTolerance }}</output>
+                    </span>
+                  </label>
+                </div>
+                <p class="gallery-filter-help">Choose up to five colours. Higher tolerance includes more similar shades; 0 is an exact perceptual match.</p>
+              </fieldset>
+            </div>
+            <footer class="gallery-filter-actions gallery-filter-actions--compact">
+              <span class="gallery-filter-action-note">Match stored image palettes</span>
+              <button class="source-button source-button--primary" type="submit">Apply</button>
+            </footer>
+          </form>
+        </details>
+
+        <details class="gallery-filter-disclosure" data-auto-dismiss{% if page.advanced_filter_count or page.filter_errors.length %} open{% endif %}>
+          <summary class="gallery-filter-trigger" aria-label="Open more gallery filters">
+            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+            <span>More filters</span>
+            {% if page.advanced_filter_count %}<span class="gallery-filter-count">{{ page.advanced_filter_count }}</span>{% endif %}
+            <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
+          </summary>
+          <form class="gallery-filter-form gallery-filter-form--advanced" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+            <input type="hidden" name="q" value="{{ page.q }}">
+            <input type="hidden" name="category" value="{{ page.category }}">
+            <input type="hidden" name="sort" value="{{ page.sort }}">
+            {% for input in page.filter_hidden_inputs %}
+            {% if input.name != "orientation" and input.name != "file_type" and input.name != "color" and input.name != "color_match" and input.name != "color_tolerance" and input.name != "source_id" %}
+            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
+            {% endif %}
+            {% endfor %}
+
+            <div class="gallery-filter-scroll">
+              <div class="gallery-filter-grid">
+                <fieldset class="gallery-filter-section">
+                  <legend>Aspect ratio and dimensions</legend>
+                  <label for="gallery-filter-ratio">Aspect ratio preset</label>
+                  <select id="gallery-filter-ratio" name="ratio_preset">
+                    <option value="">Any aspect ratio</option>
+                    {% for option in page.ratio_options %}
+                    <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value }}</option>
+                    {% endfor %}
                   </select>
-                </label>
-                <label class="gallery-color-tolerance">Similarity tolerance
-                  <span class="gallery-color-range">
-                    <input type="range" name="color_tolerance" min="0" max="30" step="0.5" value="{{ page.filter_state.colorTolerance }}" data-gallery-color-tolerance>
-                    <output data-gallery-color-tolerance-value>{{ page.filter_state.colorTolerance }}</output>
-                  </span>
-                </label>
-              </div>
-              <p class="gallery-filter-help">Choose up to five colours. Higher tolerance includes more similar shades; 0 is an exact perceptual match.</p>
-            </fieldset>
+                  <div class="gallery-filter-pair">
+                    <label>Custom ratio minimum<input type="number" name="ratio_min" min="0.001" step="0.001" value="{{ page.filter_state.ratioMin }}" placeholder="e.g. 1.2"></label>
+                    <label>Maximum<input type="number" name="ratio_max" min="0.001" step="0.001" value="{{ page.filter_state.ratioMax }}" placeholder="e.g. 1.8"></label>
+                  </div>
+                  <div class="gallery-filter-pair">
+                    <label>Minimum width (px)<input type="number" name="min_width" min="1" max="1000000" step="1" value="{{ page.filter_state.minWidth or '' }}"></label>
+                    <label>Maximum width (px)<input type="number" name="max_width" min="1" max="1000000" step="1" value="{{ page.filter_state.maxWidth or '' }}"></label>
+                  </div>
+                  <div class="gallery-filter-pair">
+                    <label>Minimum height (px)<input type="number" name="min_height" min="1" max="1000000" step="1" value="{{ page.filter_state.minHeight or '' }}"></label>
+                    <label>Maximum height (px)<input type="number" name="max_height" min="1" max="1000000" step="1" value="{{ page.filter_state.maxHeight or '' }}"></label>
+                  </div>
+                </fieldset>
 
-            <fieldset class="gallery-filter-section">
-              <legend>File type and format</legend>
-              <span class="gallery-filter-field-label">File type</span>
-              <div class="gallery-filter-options">
-                {% for option in page.filter_type_options %}
-                <label class="gallery-filter-check"><input type="checkbox" name="file_type" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.label }}</label>
-                {% endfor %}
-              </div>
-              <span class="gallery-filter-field-label">Exact format</span>
-              <div class="gallery-filter-options gallery-filter-options--formats">
-                {% for option in page.format_options %}
-                <label class="gallery-filter-check"><input type="checkbox" name="format" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.value }}</label>
-                {% endfor %}
-              </div>
-            </fieldset>
+                <fieldset class="gallery-filter-section">
+                  <legend>Exact file format</legend>
+                  <span class="gallery-filter-field-label">Choose specific extensions</span>
+                  <div class="gallery-filter-options gallery-filter-options--formats">
+                    {% for option in page.format_options %}
+                    <label class="gallery-filter-check"><input type="checkbox" name="format" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.value }}</label>
+                    {% endfor %}
+                  </div>
+                </fieldset>
 
-            <fieldset class="gallery-filter-section">
-              <legend>File size and modified date</legend>
-              <div class="gallery-filter-pair">
-                <label>Minimum size (MB)<input type="number" name="min_size_mb" min="0" step="0.001" value="{{ page.filter_state.minSizeMb }}"></label>
-                <label>Maximum size (MB)<input type="number" name="max_size_mb" min="0" step="0.001" value="{{ page.filter_state.maxSizeMb }}"></label>
-              </div>
-              <div class="gallery-filter-pair">
-                <label>Modified from<input type="date" name="modified_from" value="{{ page.filter_state.modifiedFrom }}"></label>
-                <label>Modified through<input type="date" name="modified_to" value="{{ page.filter_state.modifiedTo }}"></label>
-              </div>
-              <p class="gallery-filter-help">Dates use UTC calendar days; the end date is included.</p>
-            </fieldset>
+                <fieldset class="gallery-filter-section">
+                  <legend>File size and modified date</legend>
+                  <div class="gallery-filter-pair">
+                    <label>Minimum size (MB)<input type="number" name="min_size_mb" min="0" step="0.001" value="{{ page.filter_state.minSizeMb }}"></label>
+                    <label>Maximum size (MB)<input type="number" name="max_size_mb" min="0" step="0.001" value="{{ page.filter_state.maxSizeMb }}"></label>
+                  </div>
+                  <div class="gallery-filter-pair">
+                    <label>Modified from<input type="date" name="modified_from" value="{{ page.filter_state.modifiedFrom }}"></label>
+                    <label>Modified through<input type="date" name="modified_to" value="{{ page.filter_state.modifiedTo }}"></label>
+                  </div>
+                  <p class="gallery-filter-help">Dates use UTC calendar days; the end date is included.</p>
+                </fieldset>
 
-            <fieldset class="gallery-filter-section">
-              <legend>Source folders</legend>
-              {% if page.source_filter_options.length %}
-              <div class="gallery-filter-options gallery-filter-options--sources">
-                {% for source in page.source_filter_options %}
-                <label class="gallery-filter-check" title="{{ source.path }}">
-                  <input type="checkbox" name="source_id" value="{{ source.id }}"{% if source.selected %} checked{% endif %}>
-                  <span>{{ source.label }}</span><small>{{ source.count }}</small>
-                </label>
-                {% endfor %}
+                <fieldset class="gallery-filter-section">
+                  <legend>Source folders</legend>
+                  {% if page.source_filter_options.length %}
+                  <div class="gallery-filter-options gallery-filter-options--sources">
+                    {% for source in page.source_filter_options %}
+                    <label class="gallery-filter-check" title="{{ source.path }}">
+                      <input type="checkbox" name="source_id" value="{{ source.id }}"{% if source.selected %} checked{% endif %}>
+                      <span>{{ source.label }}</span><small>{{ source.count }}</small>
+                    </label>
+                    {% endfor %}
+                  </div>
+                  {% else %}
+                  <p class="gallery-filter-help">No visible and available source folders.</p>
+                  {% endif %}
+                </fieldset>
               </div>
-              {% else %}
-              <p class="gallery-filter-help">No visible and available source folders.</p>
+
+              {% if page.filter_errors.length %}
+              <div class="gallery-filter-errors" role="status">
+                {% for error in page.filter_errors %}<p>{{ error }}</p>{% endfor %}
+              </div>
               {% endif %}
-            </fieldset>
-          </div>
+            </div>
+            <footer class="gallery-filter-actions">
+              <a href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear filters</a>
+              <button class="source-button source-button--primary" type="submit">Apply filters</button>
+            </footer>
+          </form>
+        </details>
+      </div>
 
-          {% if page.filter_errors.length %}
-          <div class="gallery-filter-errors" role="status">
-            {% for error in page.filter_errors %}<p>{{ error }}</p>{% endfor %}
-          </div>
-          {% endif %}
-          <footer class="gallery-filter-actions">
-            <a href="{{ page.clear_filters_href }}" hx-get="{{ page.clear_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ page.clear_filters_href }}">Clear filters</a>
-            <button class="source-button source-button--primary" type="submit">Apply filters</button>
-          </footer>
-        </form>
-      </details>
-
-      <div class="gallery-toolbar-actions">
+      <div class="gallery-toolbar-actions">      <div class="gallery-toolbar-actions">
         <form class="gallery-sort-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="true">
           <input type="hidden" name="q" value="{{ page.q }}">
           <input type="hidden" name="category" value="{{ page.category }}">
