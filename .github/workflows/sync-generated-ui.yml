@@ -10,7 +10,6 @@ on:
       - "tests/**/*.ts"
       - "client/**"
       - "ui/src/**"
-      - "client/**"
       - "types/**"
       - "tsconfig.client.json"
       - "tsconfig.server.json"
