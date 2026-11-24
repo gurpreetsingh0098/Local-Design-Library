@@ -81,11 +81,11 @@ test('Windows CI runs the exact update-validation command before allowing a Foli
 test('Folio Manager points users to full logs instead of putting truncated compiler output in the tray toast', async () => {
   const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
   const updateStart = manager.indexOf('Result UpdateFromGitHub()');
-  const updateEnd = manager.indexOf('\\nvoid Notify(', updateStart);
+  const updateEnd = manager.indexOf('\nvoid Notify(', updateStart);
   const updateRoutine = manager.slice(updateStart, updateEnd);
 
-  assert.match(updateRoutine, /Update validation failed \\(exit code /);
-  assert.match(updateRoutine, /Dependency installation failed \\(exit code /);
+  assert.match(updateRoutine, /Update validation failed \(exit code /);
+  assert.match(updateRoutine, /Dependency installation failed \(exit code /);
   assert.match(updateRoutine, /View Logs for the full npm output/);
-  assert.match(manager, /g_logPath = Join\\(Join\\(g_installDir, L"logs"\\), L"manager\\.log"\\)/);
+  assert.match(manager, /g_logPath = Join\(Join\(g_installDir, L"logs"\), L"manager\.log"\)/);
 });
