@@ -1,7 +1,7 @@
 const MAX_PIXELS = 50_000_000;
 
-function invalidBmp(message) {
-  const error = new Error(message || 'Invalid or unsupported BMP image.');
+function invalidBmp(message = 'Invalid or unsupported BMP image.') {
+  const error = new Error(message) as Error & { code: string };
   error.code = 'INVALID_BMP';
   return error;
 }

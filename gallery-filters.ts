@@ -20,15 +20,15 @@ const RATIO_PRESETS = Object.freeze({
   '3:4': 3 / 4, '2:3': 2 / 3, '9:16': 9 / 16,
 });
 
-function valuesFor(query, key) {
+function valuesFor(query: GalleryQuery, key: string): string[] {
   const value = query?.[key];
   if (value === undefined || value === null || value === '') return [];
   return (Array.isArray(value) ? value : [value])
     .filter((item) => typeof item === 'string' || typeof item === 'number')
     .map(String);
 }
-function firstValue(query, key) { return valuesFor(query, key)[0] || ''; }
-function unique(values) { return [...new Set(values)]; }
+function firstValue(query: GalleryQuery, key: string): string { return valuesFor(query, key)[0] || ''; }
+function unique<T>(values: T[]): T[] { return [...new Set(values)]; }
 
 function parseInteger(value, min = 0, max = Number.MAX_SAFE_INTEGER) {
   if (!/^\d+$/.test(String(value))) return null;
@@ -48,11 +48,11 @@ function parseDate(value) {
 }
 
 function normalizeGalleryFilters(query: GalleryQuery = {}, availableSourceIds: number[] = []): NormalizedGalleryFilters {
-  if (query?.__normalizedGalleryFilters === true) return query;
+  if ((query as Partial<NormalizedGalleryFilters>).__normalizedGalleryFilters === true) return query as unknown as NormalizedGalleryFilters;
   const errors = [];
   const orientationValue = firstValue(query, 'orientation');
   const ratioValue = firstValue(query, 'ratio_preset');
-  const orientation = ORIENTATIONS.has(orientationValue) ? orientationValue : '';
+  const orientation = (ORIENTATIONS.has(orientationValue) ? orientationValue : '') as NormalizedGalleryFilters['orientation'];
   const ratioPreset = Object.hasOwn(RATIO_PRESETS, ratioValue) ? ratioValue : '';
   if (orientationValue && !orientation) errors.push('The orientation filter was invalid and has been cleared.');
   if (ratioValue && !ratioPreset) errors.push('The aspect-ratio preset was invalid and has been cleared.');
@@ -98,12 +98,12 @@ function normalizeGalleryFilters(query: GalleryQuery = {}, availableSourceIds: n
     minSizeMb = ''; maxSizeMb = '';
   }
 
-  const fileTypes = unique(valuesFor(query, 'file_type').filter((value) => Object.hasOwn(FILE_TYPES, value)));
-  const formats = unique(valuesFor(query, 'format').map((value) => value.toUpperCase()).filter((value) => FORMATS.includes(value)));
+  const fileTypes = unique(valuesFor(query, 'file_type').filter((value) => Object.hasOwn(FILE_TYPES, value))) as string[];
+  const formats = unique(valuesFor(query, 'format').map((value) => value.toUpperCase()).filter((value) => FORMATS.includes(value))) as string[];
   const rawSources = valuesFor(query, 'source_id');
   const available = new Set(availableSourceIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0));
   const sourceIds = unique(rawSources.map((value) => parseInteger(value, 1, 2147483647))
-    .filter((id) => id !== null && available.has(id)));
+    .filter((id): id is number => id !== null && available.has(id)));
   if (rawSources.length && !sourceIds.length) errors.push('The selected source folders are no longer available; the source filter has been cleared.');
 
   const fromRaw = firstValue(query, 'modified_from');
@@ -120,7 +120,7 @@ function normalizeGalleryFilters(query: GalleryQuery = {}, availableSourceIds: n
   }
 
   const rawColors = valuesFor(query, 'color');
-  const colors = unique(rawColors.map(normalizeHexColor).filter(Boolean));
+  const colors = unique(rawColors.map(normalizeHexColor).filter((color): color is string => Boolean(color)));
   if (rawColors.some((value) => !normalizeHexColor(value))) {
     errors.push('Colours must use a six-digit HEX value, such as #A1B2C3.');
   }
@@ -129,7 +129,7 @@ function normalizeGalleryFilters(query: GalleryQuery = {}, availableSourceIds: n
     colors.length = MAX_FILTER_COLORS;
   }
   const colorMatchRaw = firstValue(query, 'color_match');
-  const colorMatch = ['any', 'all'].includes(colorMatchRaw) ? colorMatchRaw : 'any';
+  const colorMatch = (['any', 'all'].includes(colorMatchRaw) ? colorMatchRaw : 'any') as NormalizedGalleryFilters['colorMatch'];
   if (colors.length && colorMatchRaw && !['any', 'all'].includes(colorMatchRaw)) {
     errors.push('The colour matching mode was invalid and has been reset to Any.');
   }

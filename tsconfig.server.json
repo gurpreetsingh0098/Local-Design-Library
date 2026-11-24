@@ -12,9 +12,21 @@
     "strictNullChecks": false,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["node"],
-    "forceConsistentCasingInFileNames": true
+    "types": [
+      "node"
+    ],
+    "forceConsistentCasingInFileNames": true,
+    "useUnknownInCatchVariables": false
   },
-  "include": ["*.ts", "scripts/**/*.ts", "tests/**/*.test.ts", "types/**/*.ts"],
-  "exclude": ["node_modules", "ui", "client"]
+  "include": [
+    "*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.test.ts",
+    "types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "ui",
+    "client"
+  ]
 }

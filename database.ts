@@ -1,4 +1,18 @@
 import mysql from 'mysql2/promise';
+
+type SqlRow = Record<string, any>;
+type SqlConnection = {
+  query<T = SqlRow[]>(sql: string, values?: any): Promise<[T, any]>;
+  execute<T = SqlRow[]>(sql: string, values?: any): Promise<[T, any]>;
+  beginTransaction(): Promise<void>;
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+  release(): void;
+};
+type SqlPool = SqlConnection & {
+  getConnection(): Promise<SqlConnection>;
+  end(): Promise<void>;
+};
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
@@ -16,7 +30,7 @@ const pool = mysql.createPool({
   bigNumberStrings: true,
   charset: 'utf8mb4',
   timezone: 'Z',
-});
+}) as unknown as SqlPool;
 
 function pathHash(value: string): string {
   const normalized = path.normalize(value);
