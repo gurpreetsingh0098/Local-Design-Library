@@ -26,6 +26,7 @@ test('does not consume modified, composing, or already-handled keyboard events',
     { shiftKey: true },
     { isComposing: true },
     { defaultPrevented: true },
+    { repeat: true },
   ];
 
   for (const modifiers of ignored) {
