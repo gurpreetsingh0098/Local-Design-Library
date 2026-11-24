@@ -35,8 +35,10 @@ test('Folio Manager reports the actual project-folder validation failure and pat
   const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
   assert.match(manager, /std::wstring ProjectFolderProblem\(/);
   assert.match(manager, /Start\.bat is missing\./);
-  assert.match(manager, /server\.js is missing\./);
+  assert.match(manager, /server\.ts is missing\./);
   assert.match(manager, /package\.json is missing\./);
+  assert.match(manager, /FileExists\\(Join\\(path, L"server\\.ts"\\)\\)/);
+  assert.doesNotMatch(manager, /server\\.js/);
   assert.match(manager, /The \.git directory or worktree file is missing\./);
   assert.match(manager, /Path: /);
 });
