@@ -4,7 +4,7 @@
 
 **Goal:** Convert all first-party application code, browser controllers, React UI, Node scripts and tests to TypeScript in one coordinated migration while preserving runtime behavior and deployment.
 
-**Architecture:** Use Node 24.15+ native TypeScript type stripping for server/runtime modules; use `tsc` for strictness and emitting classic/ESM browser scripts to their existing paths; use the existing Vite build for TSX. Keep Nunjucks, HTMX, Express, MariaDB and the current product architecture.
+**Architecture:** Use Node 24.15+ native TypeScript type stripping for server/runtime modules; use `tsc` for type checking and emitting classic/ESM browser scripts to their existing paths; use the existing Vite build for TSX. Keep a separate strict domain project (`noImplicitAny` and `strictNullChecks` enabled) and progressively expand it; the legacy server/browser/UI projects remain transitional until their dynamic boundaries are migrated. Keep Nunjucks, HTMX, Express, MariaDB and the current product architecture.
 
 **Tech Stack:** Node.js 24.15+, TypeScript 7, Node native type stripping, Express 5, mysql2, React 19, Vite 8, Node test runner.
 
@@ -35,37 +35,37 @@
 ### Task 1: Establish TypeScript tooling and runtime contracts
 
 **Files:**
-- Create: `tsconfig.server.json`, `tsconfig.client.json`, `ui/tsconfig.json`
+- Create: `tsconfig.server.json`, `tsconfig.client.json`, `tsconfig.domain.json`, `ui/tsconfig.json`
 - Modify: `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `.github/workflows/sync-generated-ui.yml`
 - Test: add `tests/typescript-migration.test.ts`
 
 **Interfaces:**
-- Produces: `npm run typecheck`, `npm run build:client`, `npm run build:ui`, `npm run check`
+- Produces: `npm run typecheck:domain`, `npm run typecheck`, `npm run build:client`, `npm run build:ui`, `npm run check`
 - Produces: package ESM runtime contract and Node 24.15+ engine enforcement.
 
-- [ ] Add a regression test asserting the supported runtime, typecheck/build scripts, project configuration and generated-asset workflow paths.
-- [ ] Run the new test before implementation and confirm it fails for the missing TypeScript setup.
-- [ ] Add TypeScript 7, the Node/Express/Nunjucks/session/React type packages, ESM package metadata and the three compiler configurations. Keep runtime dependencies unchanged.
-- [ ] Add scripts: `typecheck`, `build:client`, `build`, and a `check` pipeline that runs type checking, tests and both builds.
-- [ ] Update CI and generated-assets workflows. Make the generated-assets workflow build both browser TypeScript and Vite output, commit only generated assets and the refreshed lockfile, and preserve `npm ci` reproducibility.
-- [ ] Run the focused test and the current full check.
+- [x] Add regression tests asserting the supported runtime, typecheck/build scripts, project configurations, generated-asset workflow paths, Windows startup asset checks and the Node 24.15 launcher guard.
+- [x] Run the new tests before implementation and confirm the missing setup/guards fail.
+- [x] Add TypeScript 7, the Node/Express/Nunjucks/session/React type packages, ESM package metadata and separate server, browser, strict-domain and UI compiler configurations. Keep runtime dependencies unchanged.
+- [x] Add scripts: `typecheck:domain`, `typecheck`, `build:client`, `build`, and a `check` pipeline that runs type checking, tests and both builds.
+- [x] Update CI and generated-assets workflows. Build browser TypeScript and Vite output, commit only generated assets and the refreshed lockfile, and preserve `npm ci` reproducibility.
+- [x] Run the focused tests and full check in GitHub Actions.
 
 ### Task 2: Define shared application and domain contracts
 
 **Files:**
-- Create: `types/domain.ts`, `types/express.d.ts` (only if required by actual session usage)
-- Modify: `gallery-filters.ts`, `search.ts`, `color-space.ts`, `bmp-decoder.ts`
+- Create: `types/domain.ts`, `tsconfig.domain.json`
+- Modify: `gallery-filters.ts`, `search.ts`, `color-space.ts`, `bmp-decoder.ts`, `server.ts` (file-type option boundary)
 - Test: convert related tests to `.test.ts` and add type-level assertions for their public contracts.
 
 **Interfaces:**
-- Produces: `GalleryFilterQuery`, `NormalizedGalleryFilters`, `GalleryFilterState`, `ImageSearchResult`, `OklabColor`, `BmpHeader`, and explicit return types for exported pure functions.
+- Produces: `GalleryQuery`, `NormalizedGalleryFilters`, serialized filter contracts, `GallerySqlWhere`, `ImageSearchResult`, `OklabColor`, `BmpHeader`, and explicit input/return types for exported pure functions. A strict typecheck covers `search.ts`, `gallery-filters.ts`, `color-space.ts`, `bmp-decoder.ts`, and `types/domain.ts`.
 - Consumers: server routes, scanner, analysis, projects, browser controllers and tests.
 
-- [ ] Define only shared types used across real module seams; avoid a generic catch-all model.
-- [ ] Add typed contracts for filter normalization/serialization, search results, colour conversion and BMP parsing.
-- [ ] Convert each pure module and its tests to TypeScript; use ESM imports with explicit `.ts` extensions.
-- [ ] Keep the current validation rules, SQL output, conversion math and decoder behavior unchanged.
-- [ ] Run the pure-module tests and TypeScript check.
+- [x] Define only shared types used across real module seams; avoid a generic catch-all model.
+- [x] Add typed contracts for filter normalization/serialization, search results, colour conversion and BMP parsing.
+- [x] Convert each pure module and its tests to TypeScript; use ESM imports with explicit `.ts` extensions.
+- [x] Keep the current validation rules, SQL output, conversion math and decoder behavior unchanged.
+- [x] Run the pure-module tests and strict domain TypeScript check.
 
 ### Task 3: Convert data, image and background-processing modules
 
@@ -158,11 +158,21 @@
 - [ ] Review the full branch against the spec; correct all Critical and Important findings before opening the PR.
 - [ ] Open one pull request to `main`; do not merge without explicit instruction.
 
+## Progress and remaining work
+
+- [x] Phase 1 tooling/runtime foundation is wired into CI and the generated-assets workflow.
+- [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
+- [ ] Phase 3 database/scanner/image-format modules still need dedicated type modelling and strict-boundary expansion.
+- [ ] Phase 4 route/session/server contracts still need local Windows and MariaDB startup verification.
+- [ ] Phase 5 browser controllers still need live desktop/mobile browser regression and visual review.
+- [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
+- [ ] Phase 7 full local deployment and browser verification remains outstanding.
+
 ## Final verification
 
 Expected green checks:
 - Locked dependency installation (`npm ci`).
-- TypeScript project check for server, client and React.
+- TypeScript project checks for server, client and React, plus the strict domain project.
 - All existing Node behavior tests under TypeScript.
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.
