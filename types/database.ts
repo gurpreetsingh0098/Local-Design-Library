@@ -129,7 +129,7 @@ export interface ProjectColorRow extends RowDataPacket {
   color: string;
 }
 
-export interface GalleryImageRow extends RowDataPacket {
+export interface ImageRecordRow extends RowDataPacket {
   id: DatabaseBigInt;
   source_id: number;
   source_path: string;
@@ -141,6 +141,12 @@ export interface GalleryImageRow extends RowDataPacket {
   modified_ns: DatabaseBigInt;
   width: number;
   height: number;
+  mime_type?: string;
+  preview_status?: "pending" | "unsupported" | "failed";
+  preview_error?: string;
+}
+
+export interface GalleryImageRow extends ImageRecordRow {
   mime_type: string;
   preview_status: "pending" | "unsupported" | "failed";
   preview_error: string;
