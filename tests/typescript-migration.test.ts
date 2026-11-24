@@ -37,6 +37,21 @@ test("the standard check command type-checks all three TypeScript projects befor
   assert.match(check, /npm run build:ui/);
 });
 
+test("project route types are checked strictly as part of the aggregate typecheck", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.projects.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.ok(config.include.includes("projects.ts"));
+  assert.match(manifest.scripts["typecheck:projects"], /tsconfig\\.projects\\.json/);
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:projects/);
+});
+
 test("Node runtime TypeScript is restricted to erasable syntax and browser output is emitted only on successful type checks", () => {
   const server = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.server.json");
   const client = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.client.json");
