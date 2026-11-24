@@ -15,7 +15,7 @@
         <input type="hidden" name="q" value="{{ page.q }}">
         <input type="hidden" name="category" value="{{ page.category }}">
         <input type="hidden" name="sort" value="{{ page.sort }}">
-      
+
       <div class="gallery-filter-controls" role="group" aria-label="Gallery filters">
         <details class="gallery-filter-disclosure gallery-filter-disclosure--panel" data-auto-dismiss{% if page.filter_errors.length %} open{% endif %}>
           <summary class="gallery-filter-trigger" aria-label="Open library filters">
@@ -50,7 +50,7 @@
                   </label>
                   {% endfor %}
                 </div>
-              
+
                   </div>
                   <div class="gallery-filter-subgroup">
                     <span class="gallery-filter-field-label">Aspect ratio and dimensions</span>
@@ -73,7 +73,7 @@
                     <label>Minimum height (px)<input type="number" name="min_height" min="1" max="1000000" step="1" value="{{ page.filter_state.minHeight or '' }}"></label>
                     <label>Maximum height (px)<input type="number" name="max_height" min="1" max="1000000" step="1" value="{{ page.filter_state.maxHeight or '' }}"></label>
                   </div>
-                
+
                   </div>
                 </fieldset>
                 <fieldset class="gallery-filter-section gallery-filter-section--colour">
@@ -141,7 +141,7 @@
                     </span>
                   </label>
                 </div>
-              
+
                 </fieldset>
                 <fieldset class="gallery-filter-section gallery-filter-section--file-type">
                   <legend>File type and format</legend>
@@ -155,18 +155,18 @@
                   </label>
                   {% endfor %}
                 </div>
-                
-              
+
+
                   </div>
                   <div class="gallery-filter-subgroup">
                     <span class="gallery-filter-field-label">Specific format</span>
-                    
+
                   <div class="gallery-filter-options gallery-filter-options--formats">
                     {% for option in page.format_options %}
                     <label class="gallery-filter-check"><input type="checkbox" name="format" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.value }}</label>
                     {% endfor %}
                   </div>
-                
+
                   </div>
                 </fieldset>
                 <fieldset class="gallery-filter-section">
