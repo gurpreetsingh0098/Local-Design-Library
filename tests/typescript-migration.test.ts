@@ -155,7 +155,7 @@ test("React UI components are checked with strict implicit-any and nullability r
   assert.ok(config.compilerOptions.noEmit);
   assert.ok(config.include.includes("src/**/*.ts"));
   assert.ok(config.include.includes("src/**/*.tsx"));
-  assert.match(manifest.scripts.typecheck, /ui\\/tsconfig\\.json/);
+  assert.ok(manifest.scripts.typecheck.includes("ui/tsconfig.json"));
 });
 
 test("first-party server, script, and test sources no longer exist as JavaScript files", () => {
