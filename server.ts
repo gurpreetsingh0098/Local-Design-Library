@@ -21,6 +21,7 @@ import type { ResultSetHeader } from 'mysql2/promise';
 import type {
   GalleryCategoryCountRow,
   GalleryImageRow,
+  ImageRecordRow,
   ImageIdRow,
   ProjectChoiceRow,
   ProjectColorRow,
@@ -329,7 +330,7 @@ async function sourceRecords(): Promise<SourceRecord[]> {
   }));
 }
 
-function imageModifiedAtIso(modifiedNs) {
+function imageModifiedAtIso(modifiedNs: string | null | undefined): string {
   if (modifiedNs == null || modifiedNs === '') return '';
   try {
     const milliseconds = Number(BigInt(modifiedNs) / 1_000_000n);
@@ -340,7 +341,7 @@ function imageModifiedAtIso(modifiedNs) {
   }
 }
 
-async function imageView(row, q = '', category = '', offset = 0, sort = 'name', projectId = null, filterState = null) {
+async function imageView(row: ImageRecordRow, q = '', category = '', offset = 0, sort = 'name', projectId = null, filterState = null) {
   const filterParams = filterState ? serializeGalleryFilters(filterState) : {};
   return {
     id: Number(row.id),
@@ -815,8 +816,8 @@ app.post('/sources/:sourceId/remove', requireCsrf, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-async function findImage(imageId) {
-  const [rows] = await pool.execute(
+async function findImage(imageId: number): Promise<GalleryImageRow | null> {
+  const [rows] = await pool.execute<GalleryImageRow[]>(
     `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
             i.size_bytes, i.modified_ns, i.width, i.height, i.mime_type, i.preview_status, i.preview_error
      FROM images i JOIN sources s ON s.id = i.source_id WHERE i.id = ? AND s.visible = 1`,
