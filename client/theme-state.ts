@@ -1,3 +1,4 @@
+// Resolve the saved appearance before stylesheets can paint the default theme.
 (() => {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   let theme: "light" | "dark" = prefersDark ? "dark" : "light";
