@@ -136,10 +136,12 @@ The design specification is the source of truth. If implementation reveals a con
 4. Make resolution, file type, size, filesystem modification date, source folder, and relative path readable.
 5. Preserve the original-image open action and project create/add flow.
 6. Review image loading, large dimensions, transparent images, portrait/landscape images, and long filenames.
-7. Investigate and optimize the redundant inspector page-data queries only if source review and query evidence confirm a safe win. Preserve filter and navigation semantics.
+7. Reuse the normalized gallery page already loaded by the inspector route when calculating previous/next links; fetch an adjacent page only at a page boundary. Preserve filter, sort, pagination, and project-order semantics.
 
 ### Behavior invariants to test
 
+- The current inspector result page is loaded once; only a previous/next page-boundary crossing loads another page.
+- Project navigation retains its explicit manual project ordering.
 - Opening and closing the inspector restores the same gallery scroll position and history.
 - Previous/next follows the current result/filter/sort context.
 - Zoom in/out, Fit, scroll-to-zoom, and panning while zoomed continue to work.
