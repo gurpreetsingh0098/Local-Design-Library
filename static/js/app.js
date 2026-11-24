@@ -1,4 +1,5 @@
 import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspector-geometry.js';
+import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
@@ -718,6 +719,24 @@ import { initNotifications } from './notifications.js';
             dialog.close();
         }
     }
+    // Keep the inspector navigable without a pointer. Reuse the existing HTMX
+    // anchors so loading, URL replacement, history and disabled edge states stay
+    // identical to clicking the visible previous/next controls.
+    document.addEventListener("keydown", (event) => {
+        if (!dialog?.open)
+            return;
+        const direction = inspectorNavigationDirection(event.key, event);
+        if (!direction)
+            return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), .inspector-zoom-controls, [data-inspector-project-picker]"))
+            return;
+        const link = dialog.querySelector(`a[data-inspector-nav="${direction}"]`);
+        if (!link)
+            return;
+        event.preventDefault();
+        link.click();
+    });
     document.addEventListener("keydown", (event) => {
         if (!searchInput || event.defaultPrevented || event.isComposing || event.repeat)
             return;

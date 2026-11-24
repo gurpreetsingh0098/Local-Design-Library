@@ -4,7 +4,7 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-4-reuse-inspector-page-data` — removing duplicate page-data work from inspector navigation.
+**Current execution:** `design/folio-phase-4-inspector-keyboard-navigation` — completing keyboard-accessible previous/next image navigation.
 
 ## Delivery strategy
 
@@ -132,7 +132,7 @@ The design specification is the source of truth. If implementation reveals a con
 
 1. Rework the inspector preview stage, header, action rail, metadata grouping, and responsive layout.
 2. Preserve the image viewport's available height and independent desktop information-rail scrolling.
-3. Refine previous/next and close controls, zoom toolbar, Fit affordance, percentage, and project picker.
+3. Refine previous/next and close controls, zoom toolbar, Fit affordance, percentage, and project picker. Add Left/Right arrow navigation through the existing previous/next links, preserving the same HTMX and history behavior as pointer navigation.
 4. Make resolution, file type, size, filesystem modification date, source folder, and relative path readable.
 5. Preserve the original-image open action and project create/add flow.
 6. Review image loading, large dimensions, transparent images, portrait/landscape images, and long filenames.
@@ -140,6 +140,7 @@ The design specification is the source of truth. If implementation reveals a con
 
 ### Behavior invariants to test
 
+- Left and Right arrow keys navigate to the previous or next image when available, without hijacking editable fields, modifier-key shortcuts, composition, or inspector controls.
 - The current inspector result page is loaded once; only a previous/next page-boundary crossing loads another page.
 - Project navigation retains its explicit manual project ordering.
 - Opening and closing the inspector restores the same gallery scroll position and history.
