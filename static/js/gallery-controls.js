@@ -5,6 +5,12 @@
     const MAX_CUSTOM_SWATCHES = 24;
     const COLOR_PATTERN = /^#?([0-9a-f]{6})$/i;
     const SVG_NS = "http://www.w3.org/2000/svg";
+    function isSvgPreviewElement(element) {
+        return element.namespaceURI === SVG_NS && element.localName === "svg";
+    }
+    function isSvgRectElement(element) {
+        return element.namespaceURI === SVG_NS && element.localName === "rect";
+    }
     function normalizeColor(value) {
         const match = String(value || "").trim().match(COLOR_PATTERN);
         return match ? "#" + match[1].toUpperCase() : "";
@@ -32,9 +38,12 @@
     function loadCustomColors() {
         try {
             const saved = JSON.parse(window.localStorage.getItem(COLOR_STORAGE_KEY) || "[]");
-            return Array.isArray(saved)
-                ? Array.from(new Set(saved.map(normalizeColor).filter(Boolean))).slice(0, MAX_CUSTOM_SWATCHES)
-                : [];
+            if (!Array.isArray(saved))
+                return [];
+            const colors = saved
+                .map(normalizeColor)
+                .filter((color) => color.length > 0);
+            return Array.from(new Set(colors)).slice(0, MAX_CUSTOM_SWATCHES);
         }
         catch {
             return [];
@@ -66,7 +75,8 @@
         const customSwatches = picker.querySelector("[data-gallery-custom-swatches]");
         const nativeInput = picker.querySelector("[data-gallery-color-native]");
         const hexInput = picker.querySelector("[data-gallery-color-hex]");
-        const preview = picker.querySelector("[data-gallery-color-preview]");
+        const previewCandidate = picker.querySelector("[data-gallery-color-preview]");
+        const preview = previewCandidate && isSvgPreviewElement(previewCandidate) ? previewCandidate : null;
         const clearButton = picker.querySelector("[data-gallery-color-clear]");
         const addButton = picker.querySelector("[data-gallery-color-add]");
         const status = picker.querySelector("[data-gallery-color-status]");
@@ -83,7 +93,8 @@
         const selectedInputs = () => Array.from(selection.querySelectorAll("[data-gallery-selected-color]"));
         const updatePreview = (value) => {
             const color = normalizeColor(value) || "#808080";
-            let rect = preview.querySelector("rect");
+            const rectCandidate = preview.querySelector("rect");
+            const rect = rectCandidate && isSvgRectElement(rectCandidate) ? rectCandidate : null;
             if (!rect) {
                 const svg = createColorSvg(color, "gallery-color-preview-fill");
                 if (svg)
