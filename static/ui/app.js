@@ -10861,7 +10861,7 @@ var ee = (e) => typeof e == "boolean" ? `${e}` : e === 0 ? "0" : e, te = b, ne =
 		]
 	};
 });
-// ui/src/lib/utils.js
+// ui/src/lib/utils.ts
 function bt(...e) {
 	return yt(b(e));
 }
@@ -10920,7 +10920,7 @@ function Ct({ className: e, variant: t, size: n, type: r = "button", ...i }) {
 		...i
 	});
 }
-// ui/src/components/ui/input.jsx
+// ui/src/components/ui/input.tsx
 var wt = _.forwardRef(function({ className: e, type: t = "text", ...n }, r) {
 	return /* @__PURE__ */ (0, M.jsx)("input", {
 		"data-slot": "input",
@@ -11166,7 +11166,7 @@ function jt() {
 		}, n))
 	});
 }
-// ui/src/components/search-submit.jsx
+// ui/src/components/search-submit.tsx
 function Mt() {
 	return /* @__PURE__ */ (0, M.jsxs)(Ct, {
 		className: "search-submit",
