@@ -44,9 +44,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   const initialShell = document.getElementById("app-shell");
   if (!initialShell) return;
   let shell: HTMLElement = initialShell;
-  const sidebar = document.getElementById("library-sidebar");
-  const mainColumn = document.querySelector<HTMLElement>(".main-column");
-  const sidebarBackdrop = document.querySelector<HTMLButtonElement>("[data-sidebar-close]");
+  let sidebar = document.getElementById("library-sidebar");
+  let mainColumn = document.querySelector<HTMLElement>(".main-column");
 
   let dialog = document.getElementById("inspector") as HTMLDialogElement | null;
   let inspectorOpenedViaHtmx = false;
@@ -224,12 +223,43 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     updateSidebarLabel();
     if (open) {
       window.requestAnimationFrame(() => {
-        sidebar?.querySelector<HTMLElement>(".sidebar-nav a[href], .sidebar-nav button:not([disabled]), .sidebar-nav input:not([disabled])")?.focus();
+        if (!mobileQuery.matches || shell.dataset.sidebarOpen !== "true") return;
+        sidebar?.querySelector<HTMLElement>("[data-sidebar-close]:not([aria-hidden]), .sidebar-nav a[href], .sidebar-nav button:not([disabled]), .sidebar-nav input:not([disabled])")?.focus();
       });
     } else {
       sidebarButton?.focus();
     }
   }
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const themeControl = event.target.closest("[data-theme-toggle]");
+    if (themeControl instanceof HTMLButtonElement) {
+      themeButton = themeControl;
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      updateThemeLabel();
+      try { localStorage.setItem("local-design-library-theme", next); } catch (_) {}
+      return;
+    }
+
+    const sidebarControl = event.target.closest("[data-sidebar-toggle]");
+    if (sidebarControl instanceof HTMLButtonElement) {
+      sidebarButton = sidebarControl;
+      if (mobileQuery.matches) {
+        setMobileSidebarOpen(shell.dataset.sidebarOpen !== "true");
+      } else {
+        const next = document.documentElement.dataset.sidebarCollapsed !== "true";
+        document.documentElement.dataset.sidebarCollapsed = String(next);
+        try { localStorage.setItem("local-design-library-sidebar", String(next)); } catch (_) {}
+        updateSidebarLabel();
+      }
+      return;
+    }
+
+    if (event.target.closest("[data-sidebar-close]")) setMobileSidebarOpen(false);
+  });
 
 
   function currentGalleryFilterParams() {
@@ -387,7 +417,12 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   function bindCurrentPage(): void {
     const currentShell = document.getElementById("app-shell");
-    if (currentShell) shell = currentShell;
+    if (currentShell && currentShell !== shell) {
+      shell = currentShell;
+      shell.dataset.sidebarOpen = "false";
+    }
+    sidebar = document.getElementById("library-sidebar");
+    mainColumn = document.querySelector<HTMLElement>(".main-column");
     dialog = document.getElementById("inspector") as HTMLDialogElement | null;
     enableInspectorZoom(dialog);
     searchInput = document.getElementById("global-search");
@@ -396,35 +431,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     themeButton = document.querySelector("[data-theme-toggle]");
     sidebarButton = document.querySelector("[data-sidebar-toggle]");
     syncProjectsNavigation();
-
-    if (themeButton && themeButton.dataset.bound !== "true") {
-      themeButton.dataset.bound = "true";
-      themeButton.addEventListener("click", () => {
-        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
-        updateThemeLabel();
-        try { localStorage.setItem("local-design-library-theme", next); } catch (_) {}
-      });
-    }
-
-    if (sidebarButton && sidebarButton.dataset.bound !== "true") {
-      sidebarButton.dataset.bound = "true";
-      sidebarButton.addEventListener("click", () => {
-        if (mobileQuery.matches) {
-          setMobileSidebarOpen(shell.dataset.sidebarOpen !== "true");
-        } else {
-          const next = document.documentElement.dataset.sidebarCollapsed !== "true";
-          document.documentElement.dataset.sidebarCollapsed = String(next);
-          try { localStorage.setItem("local-design-library-sidebar", String(next)); } catch (_) {}
-          updateSidebarLabel();
-        }
-      });
-    }
-
-    if (sidebarBackdrop && sidebarBackdrop.dataset.bound !== "true") {
-      sidebarBackdrop.dataset.bound = "true";
-      sidebarBackdrop.addEventListener("click", () => setMobileSidebarOpen(false));
-    }
 
     searchInput?.addEventListener("input", updateCategoryLinks);
     dialog?.addEventListener("cancel", (event) => {
