@@ -45,7 +45,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   if (!initialShell) return;
   let shell: HTMLElement = initialShell;
   const sidebar = document.getElementById("library-sidebar");
-  const sidebarMain = document.querySelector<HTMLElement>(".main-column");
+  const mainColumn = document.querySelector<HTMLElement>(".main-column");
   const sidebarBackdrop = document.querySelector<HTMLButtonElement>("[data-sidebar-close]");
 
   let dialog = document.getElementById("inspector") as HTMLDialogElement | null;
@@ -213,7 +213,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     sidebarButton?.setAttribute("aria-label", label);
     if (sidebarButton) sidebarButton.title = label;
 
-    if (sidebarMain) sidebarMain.inert = mobileOpen;
+    if (mainColumn) mainColumn.inert = mobileOpen;
     document.documentElement.toggleAttribute("data-mobile-navigation-open", mobileOpen);
     if (!mobileOpen && sidebar?.contains(document.activeElement)) sidebarButton?.focus();
   }

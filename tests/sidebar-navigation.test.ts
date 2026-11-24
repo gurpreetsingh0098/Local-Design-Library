@@ -54,7 +54,7 @@ test('mobile drawer makes the workspace inert while open and restores focus to i
 test('sidebar and topbar adopt the Folio utility system without changing desktop navigation geometry', () => {
   const css = read('static/css/app.css');
 
-  assert.match(css, /\.topbar-utilities\s*\{[^}]*border-left:\s*1px solid var\(--line\)/s);
+  assert.match(css, /\.topbar-utilities\s*\{[^}]*border-inline-start:\s*1px solid var\(--line\)/s);
   assert.match(css, /\.topbar-utilities\s*\{[^}]*align-items:\s*center/s);
   assert.match(css, /\.app-shell\[data-sidebar-open="true"\]\s+\.sidebar\s*\{[^}]*visibility:\s*visible/s);
   assert.match(css, /html\[data-mobile-navigation-open="true"\]\s*\{[^}]*overflow:\s*hidden/s);
