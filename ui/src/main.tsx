@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
-import { CategoryFilter } from "./components/category-filter.jsx";
-import { DensityControl } from "./components/density-control.jsx";
-import { SearchSubmit } from "./components/search-submit.jsx";
+import { CategoryFilter } from "./components/category-filter";
+import { DensityControl } from "./components/density-control";
+import { SearchSubmit } from "./components/search-submit";
 import "./index.css";
 
 const mounted = new Map();

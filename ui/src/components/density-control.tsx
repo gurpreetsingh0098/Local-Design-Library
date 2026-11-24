@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
-import { Button } from "./ui/button.jsx";
+import type { GalleryDensity } from "../../../types/domain";
+import { Button } from "./ui/button";
 
 const STORAGE_KEY = "local-design-library-density";
 const DENSITIES = [
   { value: "roomy", label: "Roomy", description: "Larger images" },
   { value: "comfortable", label: "Balanced", description: "Balanced image size" },
   { value: "compact", label: "Compact", description: "Show more images" },
-];
+] as const;
 const ICON_TILES = {
   roomy: [[1, 1, 8, 18], [11, 1, 8, 18]],
   comfortable: [[1, 1, 8, 8], [11, 1, 8, 8], [1, 11, 8, 8], [11, 11, 8, 8]],
   compact: [[1, 1, 5, 5], [8, 1, 5, 5], [15, 1, 5, 5], [1, 8, 5, 5], [8, 8, 5, 5], [15, 8, 5, 5], [1, 15, 5, 5], [8, 15, 5, 5], [15, 15, 5, 5]],
 };
 
-function DensityIcon({ value }) {
+function DensityIcon({ value }: { value: GalleryDensity }) {
   return (
     <svg className="density-icon" viewBox="0 0 21 21" fill="currentColor" aria-hidden="true">
       {ICON_TILES[value].map(([x, y, width, height]) => (
@@ -23,7 +24,7 @@ function DensityIcon({ value }) {
   );
 }
 
-function readDensity() {
+function readDensity(): GalleryDensity {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (DENSITIES.some(({ value }) => value === saved)) return saved;
@@ -32,7 +33,7 @@ function readDensity() {
 }
 
 export function DensityControl() {
-  const [density, setDensity] = useState(readDensity);
+  const [density, setDensity] = useState<GalleryDensity>(readDensity);
 
   useEffect(() => {
     const toolbar = document.querySelector(".gallery-density[role=toolbar]");

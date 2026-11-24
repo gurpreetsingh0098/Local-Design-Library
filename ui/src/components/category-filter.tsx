@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button } from "./ui/button.jsx";
-import { Input } from "./ui/input.jsx";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 export function CategoryFilter() {
   const [value, setValue] = useState("");
