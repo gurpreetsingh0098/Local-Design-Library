@@ -86,3 +86,5 @@ jobs:
 
       - name: Verify launcher version gate, supervised restart loop and Explorer handoff
         run: node --test tests/windows-explorer.test.ts tests/windows-runtime.test.ts
+        env:
+          FOLIO_RUN_EXPLORER_INTEGRATION: '1'
