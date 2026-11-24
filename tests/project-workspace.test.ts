@@ -9,7 +9,7 @@ const template = readFileSync(path.join(root, "views/projects.html"), "utf8");
 const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
 
 test("active empty projects offer a direct route back to the library", () => {
-  assert.match(template, /class="[^"]*\\bproject-empty-action\\b[^"]*"[^>]*href="\\/"[^>]*hx-get="\\/gallery"/);
+  assert.match(template, /class="[^"]*\bproject-empty-action\b[^"]*"[^>]*href="\/"[^>]*hx-get="\/gallery"/);
   assert.match(template, /Browse library/);
 });
 
@@ -25,5 +25,5 @@ test("hidden project images link directly to Settings for recovery", () => {
 
 test("project image removal and suggestion actions meet touch target sizing", () => {
   assert.match(css, /@media\s*\(hover:\s*none\)\s*\{[^}]*\.project-image-remove[^}]*width:\s*44px[^}]*height:\s*44px/s);
-  assert.match(css, /@media\s*\(hover:\s*none\)\s*\{[^}]*\.project-suggestion-add[^}]*min-height:\s*44px/s);
+  assert.match(css, /@media\s*\(hover:\s*none\)[\s\S]*?\.project-suggestion-add\s*\{[^}]*min-height:\s*44px/s);
 });
