@@ -4,7 +4,7 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-4-image-inspector` — implementing Phase 4 (image inspector and image navigation).
+**Current execution:** `design/folio-phase-4-reuse-inspector-page-data` — removing duplicate page-data work from inspector navigation.
 
 ## Delivery strategy
 
