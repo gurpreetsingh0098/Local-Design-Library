@@ -91,7 +91,7 @@ test('Folio brand lives in the global header instead of consuming sidebar naviga
 
 test('desktop collapse preserves the expanded navigation icon lane and row inset', () => {
   const css = read('static/css/app.css');
-  const desktopBlocks = Array.from(css.matchAll(/@media \\(min-width: 761px\\) \\{/g), (match) => {
+  const desktopBlocks = Array.from(css.matchAll(/@media \(min-width: 761px\) \{/g), (match) => {
     const start = match.index;
     const opening = css.indexOf('{', start);
     let depth = 0;
@@ -105,29 +105,34 @@ test('desktop collapse preserves the expanded navigation icon lane and row inset
   const collapsedBlock = desktopBlocks.find((block) => block.includes(':root[data-sidebar-collapsed="true"] .app-shell'));
   assert.ok(collapsedBlock, 'desktop collapsed navigation styles exist');
 
-  assert.match(collapsedBlock, /--sidebar-width:\\s*86px/);
-  assert.doesNotMatch(collapsedBlock, /padding-inline:\\s*8px/);
-  assert.doesNotMatch(collapsedBlock, /justify-content:\\s*center/);
-  assert.doesNotMatch(collapsedBlock, /padding-inline:\\s*0/);
-  assert.match(collapsedBlock, /\\.category-link/);
-  assert.match(collapsedBlock, /\\.sidebar-project-link/);
-  assert.match(collapsedBlock, /\\.sidebar-archived-projects > summary/);
+  assert.match(collapsedBlock, /--sidebar-width:\s*86px/);
+  assert.doesNotMatch(collapsedBlock, /padding-inline:\s*8px/);
+  assert.match(
+    collapsedBlock,
+    /:is\(\s*\.category-link,\s*\.sidebar-project-link\s*\)\s*\{[^}]*justify-content:\s*flex-start;[^}]*padding-inline:\s*10px;/s,
+  );
+  assert.match(collapsedBlock, /\.sidebar-archived-projects > summary\s*\{[^}]*justify-content:\s*flex-start;[^}]*padding-inline:\s*8px;/s);
+  assert.doesNotMatch(collapsedBlock, /\.category-link\s*\{[^}]*justify-content:\s*center/s);
+  assert.doesNotMatch(collapsedBlock, /\.sidebar-project-link\s*\{[^}]*justify-content:\s*center/s);
+  assert.doesNotMatch(collapsedBlock, /\.sidebar-archived-projects > summary\s*\{[^}]*justify-content:\s*center/s);
+  assert.doesNotMatch(collapsedBlock, /\.sidebar-categories-title\s*\{[^}]*justify-content:\s*center/s);
+  assert.doesNotMatch(collapsedBlock, /\.sidebar-projects-title-group\s*\{[^}]*justify-content:\s*center/s);
 });
 
 test('collapsed navigation hides copy without changing Material Symbol sizing or centering its remaining icons', () => {
   const css = read('static/css/app.css');
   const compactStart = css.indexOf(':root[data-sidebar-collapsed="true"] .app-shell');
   assert.ok(compactStart >= 0);
-  const compactEnd = css.indexOf('\\n}\\n.project-actions-menu', compactStart);
+  const compactEnd = css.indexOf('\n}\n.project-actions-menu {', compactStart);
   assert.ok(compactEnd > compactStart);
   const compact = css.slice(compactStart, compactEnd);
 
-  assert.match(compact, /\\.category-name/);
-  assert.match(compact, /\\.sidebar-project-name/);
-  assert.match(compact, /\\.source-manage-label/);
-  assert.doesNotMatch(compact, /--sidebar-icon-size\\s*:/);
-  assert.doesNotMatch(compact, /\\.category-link\\s*\\{[^}]*justify-content:\\s*center/s);
-  assert.doesNotMatch(compact, /\\.sidebar-project-link\\s*\\{[^}]*justify-content:\\s*center/s);
-  assert.doesNotMatch(compact, /\\.source-manage\\s*\\{[^}]*justify-content:\\s*center/s);
+  assert.match(compact, /\.category-name/);
+  assert.match(compact, /\.sidebar-project-name/);
+  assert.match(compact, /\.source-manage-label/);
+  assert.doesNotMatch(compact, /--sidebar-icon-size\s*:/);
+  assert.match(compact, /:is\([\s\S]*?\.category-link,\s*\.sidebar-project-link[\s\S]*?\)\s*\{[^}]*justify-content:\s*flex-start/s);
+  assert.doesNotMatch(compact, /\.category-link\s*\{[^}]*justify-content:\s*center/s);
+  assert.doesNotMatch(compact, /\.sidebar-project-link\s*\{[^}]*justify-content:\s*center/s);
+  assert.doesNotMatch(compact, /\.source-manage\s*\{[^}]*justify-content:\s*center/s);
 });
-
