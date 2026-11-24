@@ -1,7 +1,5 @@
 > **Status: Superseded on 2026-11-24.** This document records the earlier decision to place the Folio logo in the global header. That decision was reversed. The current approved sidebar-brand and collapsed-dimension contract is in [the correction specification](2026-11-24-sidebar-brand-and-collapse-metrics-correction.md) and [its implementation plan](../plans/2026-11-24-sidebar-brand-and-collapse-metrics-correction.md). Keep this file only as a historical decision record; do not use it as current implementation guidance.
 
-> **Status: Superseded on 2026-11-24.** This document records the earlier decision to place the Folio logo in the global header. That decision was reversed. The current approved sidebar-brand and collapsed-dimension contract is in [the correction specification](../specs/2026-11-24-sidebar-brand-and-collapse-metrics-correction.md) and [its implementation plan](2026-11-24-sidebar-brand-and-collapse-metrics-correction.md). Keep this file only as a historical decision record; do not use it as current implementation guidance.
-
 # Sidebar brand and fixed icon rail
 
 ## Goal
