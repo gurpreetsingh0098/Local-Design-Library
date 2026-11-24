@@ -279,9 +279,9 @@ export function initNotifications(): NotificationController {
         .filter((entry) => entry.dataset.notificationId === id)),
     ];
     targets.forEach((entry) => {
-      const progress = entry.querySelector<HTMLProgressElement>("[data-notification-progress]");
+      const progress = entry.querySelector<HTMLElement>("[data-notification-progress]");
       if (!progress) return;
-      if (determinate && Number.isFinite(value)) progress.value = Math.max(0, Math.min(100, value));
+      if (determinate && Number.isFinite(value)) progress.setAttribute("value", String(Math.max(0, Math.min(100, value))));
       else progress.removeAttribute("value");
       progress.setAttribute("aria-valuetext", label);
       progress.dataset.mode = determinate ? "determinate" : "indeterminate";
