@@ -1,5 +1,15 @@
-import type { Pool } from 'mysql2/promise';
-import type { ImageRecordRow } from './types/database.ts';
+import type { Pool, ResultSetHeader } from 'mysql2/promise';
+import type {
+  ImageRecordRow,
+  ProjectArchiveStateRow,
+  ProjectCardRow,
+  ProjectCategoryCountRow,
+  ProjectChoiceRow,
+  ProjectExistsRow,
+  ProjectImageOrderRow,
+  ProjectNextSortOrderRow,
+  ProjectSidebarRow,
+} from './types/database.ts';
 
 const NAME_LIMIT = 100;
 const DESCRIPTION_LIMIT = 1000;
@@ -66,7 +76,7 @@ function registerProjectRoutes(app, deps) {
   const { PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell } = deps;
 
   async function projectCards() {
-    const [rows] = await pool.query(
+    const [rows] = await pool.query<ProjectCardRow[]>(
       'SELECT p.id, p.name, p.description, p.color, p.is_pinned, p.is_archived, p.sort_order, ' +
       'COUNT(DISTINCT pi.image_id) AS image_count, COUNT(DISTINCT CASE WHEN s.visible = 1 THEN i.id END) AS available_image_count ' +
       'FROM projects p LEFT JOIN project_images pi ON pi.project_id = p.id ' +
@@ -101,7 +111,7 @@ function registerProjectRoutes(app, deps) {
   }
 
   async function projectSuggestions(projectId) {
-    const [categoryRows] = await pool.execute(
+    const [categoryRows] = await pool.execute<ProjectCategoryCountRow[]>(
       'SELECT i.category, COUNT(*) AS matches FROM project_images pi ' +
       'JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
       'WHERE pi.project_id = ? AND s.visible = 1 ' +
@@ -220,7 +230,7 @@ function registerProjectRoutes(app, deps) {
     }
   }
   async function projectExists(projectId) {
-    const [rows] = await pool.execute(
+    const [rows] = await pool.execute<ProjectExistsRow[]>(
       'SELECT id, name, description, color, is_pinned, is_archived FROM projects WHERE id = ?',
       [projectId],
     );
@@ -243,7 +253,7 @@ function registerProjectRoutes(app, deps) {
   }
 
   async function inspectorProjectPickerMarkup(req, imageId, options: Record<string, any> = {}) {
-    const [rows] = await pool.execute(
+    const [rows] = await pool.execute<ProjectChoiceRow[]>(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
       'WHERE p.is_archived = 0 ORDER BY ' + PROJECT_DISPLAY_ORDER,
@@ -308,8 +318,8 @@ function registerProjectRoutes(app, deps) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
-      const [orderRows] = await connection.query('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_order FROM projects');
-      const [result] = await connection.execute(
+      const [orderRows] = await connection.query<ProjectNextSortOrderRow[]>('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_order FROM projects');
+      const [result] = await connection.execute<ResultSetHeader>(
         'INSERT INTO projects (name, description, color, sort_order) VALUES (?, ?, ?, ?)',
         [name, description, color, Number(orderRows[0].next_order)],
       );
@@ -331,7 +341,7 @@ function registerProjectRoutes(app, deps) {
   }
 
   app.locals.projectSidebarData = async () => {
-    const [rows] = await pool.query(
+    const [rows] = await pool.query<ProjectSidebarRow[]>(
       'SELECT p.id, p.name, p.description, p.color, p.is_pinned, p.is_archived FROM projects p ' +
       'ORDER BY ' + PROJECT_DISPLAY_ORDER,
     );
@@ -424,7 +434,7 @@ function registerProjectRoutes(app, deps) {
         if (fromInspector) return renderInspectorResult(res, req, projectRows?.id || null, message, true);
         return res.sendStatus(404);
       }
-      const [result] = await pool.execute(
+      const [result] = await pool.execute<ResultSetHeader>(
         'INSERT IGNORE INTO project_images (project_id, image_id, sort_order) ' +
         'SELECT ?, ?, COALESCE(MIN(sort_order), 1) - 1 FROM project_images WHERE project_id = ?',
         [projectId, imageId, projectId],
@@ -478,7 +488,7 @@ function registerProjectRoutes(app, deps) {
     const color = submittedColor(req.body);
     if (!projectId || !color) return res.status(400).send('Choose a valid project color.');
     try {
-      const [result] = await pool.execute('UPDATE projects SET color = ? WHERE id = ?', [color, projectId]);
+      const [result] = await pool.execute<ResultSetHeader>('UPDATE projects SET color = ? WHERE id = ?', [color, projectId]);
       if (!result.affectedRows && !await projectExists(projectId)) return res.sendStatus(404);
       return renderSidebarMutation(req, res, next, { message: 'Project color updated.' });
     } catch (error) {
@@ -490,7 +500,7 @@ function registerProjectRoutes(app, deps) {
     const projectId = parseId(req.params.projectId);
     if (!projectId) return res.sendStatus(404);
     try {
-      const [result] = await pool.execute(
+      const [result] = await pool.execute<ResultSetHeader>(
         'UPDATE projects SET is_pinned = IF(is_pinned = 1, 0, 1) WHERE id = ? AND is_archived = 0',
         [projectId],
       );
@@ -505,7 +515,7 @@ function registerProjectRoutes(app, deps) {
     const projectId = parseId(req.params.projectId);
     if (!projectId) return res.sendStatus(404);
     try {
-      const [result] = await pool.execute('UPDATE projects SET is_archived = 1 WHERE id = ? AND is_archived = 0', [projectId]);
+      const [result] = await pool.execute<ResultSetHeader>('UPDATE projects SET is_archived = 1 WHERE id = ? AND is_archived = 0', [projectId]);
       if (!result.affectedRows) return res.sendStatus(404);
       return renderSidebarMutation(req, res, next, { message: 'Project archived.' });
     } catch (error) {
@@ -517,7 +527,7 @@ function registerProjectRoutes(app, deps) {
     const projectId = parseId(req.params.projectId);
     if (!projectId) return res.sendStatus(404);
     try {
-      const [result] = await pool.execute('UPDATE projects SET is_archived = 0 WHERE id = ? AND is_archived = 1', [projectId]);
+      const [result] = await pool.execute<ResultSetHeader>('UPDATE projects SET is_archived = 0 WHERE id = ? AND is_archived = 1', [projectId]);
       if (!result.affectedRows) return res.sendStatus(404);
       return renderSidebarMutation(req, res, next, { message: 'Project restored.' });
     } catch (error) {
@@ -529,7 +539,7 @@ function registerProjectRoutes(app, deps) {
     const projectId = parseId(req.params.projectId);
     if (!projectId) return res.sendStatus(404);
     try {
-      const [result] = await pool.execute('DELETE FROM projects WHERE id = ?', [projectId]);
+      const [result] = await pool.execute<ResultSetHeader>('DELETE FROM projects WHERE id = ?', [projectId]);
       if (!result.affectedRows) return res.sendStatus(404);
       if (isHtmx(req) && String(req.get('HX-Target') || '').replace(/^#/, '') === 'project-sidebar-list') {
         return renderSidebarMutation(req, res, next, {
@@ -562,12 +572,12 @@ function registerProjectRoutes(app, deps) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
-      const [projects] = await connection.execute('SELECT is_archived FROM projects WHERE id = ? FOR UPDATE', [projectId]);
+      const [projects] = await connection.execute<ProjectArchiveStateRow[]>('SELECT is_archived FROM projects WHERE id = ? FOR UPDATE', [projectId]);
       if (!projects[0] || Number(projects[0].is_archived)) {
         await connection.rollback();
         return res.status(projects[0] ? 409 : 404).json({ error: 'This project is not available for reordering.' });
       }
-      const [rows] = await connection.execute(
+      const [rows] = await connection.execute<ProjectImageOrderRow[]>(
         'SELECT pi.image_id, pi.sort_order, s.visible FROM project_images pi ' +
         'JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
         'WHERE pi.project_id = ? ORDER BY pi.sort_order, pi.added_at DESC, pi.image_id DESC FOR UPDATE',
@@ -608,7 +618,7 @@ function registerProjectRoutes(app, deps) {
             (!image ? 'That image is no longer available in the library.' : 'Unarchive this project before changing its images.');
           return renderInspectorPickerSwap(res, req, imageId, message, true);
         }
-        const [result] = await pool.execute(
+        const [result] = await pool.execute<ResultSetHeader>(
           'DELETE FROM project_images WHERE project_id = ? AND image_id = ?',
           [projectId, imageId],
         );
@@ -621,7 +631,7 @@ function registerProjectRoutes(app, deps) {
         );
       }
 
-      const [result] = await pool.execute(
+      const [result] = await pool.execute<ResultSetHeader>(
         'DELETE FROM project_images WHERE project_id = ? AND image_id = ?',
         [projectId, imageId],
       );
