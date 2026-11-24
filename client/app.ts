@@ -2140,7 +2140,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     if (!state && card && focusedCard && gridReady(cardGrid) && (event.key === " " || event.key === "Enter")) {
       event.preventDefault();
       const grid = cardGrid;
-      state = { grid, card, original: projectGridCards(grid), mode: "keyboard" };
+      state = { grid, card, original: projectGridCards(grid), mode: "keyboard", target: null };
       activeProjectDrag = state;
       grid.classList.add("is-dragging");
       card.classList.add("is-drag-source");
