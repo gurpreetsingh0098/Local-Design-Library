@@ -142,11 +142,11 @@
 - Produces: typed component props, event callbacks, forwarded input refs and density state.
 - Preserves the Vite `static/ui/app.js` and `static/ui/app.css` output contract.
 
-- [ ] Add explicit props and event types for CategoryFilter, DensityControl, DensityIcon, SearchSubmit, Button, Input and `cn`.
-- [ ] Convert source imports to TypeScript-resolvable paths and preserve runtime UI behavior/accessibility labels.
-- [ ] Enable the React JSX transform and strict UI checking.
-- [ ] Build the Vite UI and inspect generated output paths; do not edit generated output by hand.
-- [ ] Run UI typecheck and build.
+- [x] Define component props and event contracts for CategoryFilter, DensityControl, DensityIcon, SearchSubmit, Button, Input and `cn`; use explicit React input events, typed density state and typed widget registry entries.
+- [x] Keep the React components and shared controls in TypeScript/TSX with TypeScript-resolvable imports; preserve existing widget names, accessibility labels and runtime behavior.
+- [x] Enable the React JSX transform and strict UI checking with both `noImplicitAny` and `strictNullChecks`.
+- [x] Build the Vite UI and verify the generated `static/ui/app.js` and `static/ui/app.css` outputs; do not edit generated output by hand.
+- [x] Run the strict UI typecheck, aggregate typecheck, Node regression suite and Vite build.
 
 ### Task 7: Convert the complete test suite and synchronize documentation
 
@@ -175,15 +175,15 @@
 - [x] Phase 4 backend typing and the repeatable MariaDB/Windows runtime smoke suites are implemented. The automated checks cover server startup/indexing/palette/HTTP delivery, SQLite import commit/rollback, `Start.bat` restart handling and Explorer handoff. The interactive folder picker and a full local Windows user-profile startup remain manual checks.
 - [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 126 tests pass, and generated browser/UI builds succeed.
 - [ ] Phase 5 live desktop/mobile browser behavior and visual regression remains a manual verification step.
-- [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
+- [x] Phase 6 React UI source is already TSX and is now strictly checked through `ui/tsconfig.json` with `noImplicitAny` and `strictNullChecks`; component props/events, widget registration, density state and forwarded input refs are typed, and Vite output is built successfully.
 - [ ] Phase 7 full local deployment and browser verification remains outstanding.
 
 ## Final verification
 
 Expected green checks:
 - Locked dependency installation (`npm ci`).
-- Strict domain, project-route, main server, maintenance and all browser-controller TypeScript project checks, plus transitional compatibility checks for the broad server and React projects.
-- All existing Node behavior tests under TypeScript (currently 126 passing, including browser entrypoint and first-paint ordering regressions).
+- Strict domain, project-route, main server, maintenance, browser-controller and React UI TypeScript project checks, plus broader compatibility typechecks.
+- All existing Node behavior tests under TypeScript (currently 127 passing, including browser entrypoint, first-paint ordering, strict browser and strict React UI configuration regressions).
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.
 - Diff whitespace check and independent diff review.
