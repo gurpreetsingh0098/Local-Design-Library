@@ -9,7 +9,7 @@ const template = readFileSync(path.join(root, "views/projects.html"), "utf8");
 const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
 
 test("active empty projects offer a direct route back to the library", () => {
-  assert.match(template, /class="project-empty-action"[^>]*href="\/"[^>]*hx-get="\/gallery"/);
+  assert.match(template, /class="[^"]*\\bproject-empty-action\\b[^"]*"[^>]*href="\\/"[^>]*hx-get="\\/gallery"/);
   assert.match(template, /Browse library/);
 });
 
