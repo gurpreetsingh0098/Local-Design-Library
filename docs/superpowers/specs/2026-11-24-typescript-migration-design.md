@@ -36,7 +36,7 @@ Move all application-owned executable JavaScript into TypeScript in one coordina
 - Move authored browser source into `client/`. Compile it with a dedicated TypeScript configuration to `static/js/`. The generated files remain tracked build output; `static/js/htmx.min.js` remains vendor code and is never overwritten.
 - Convert `ui/src/**/*.jsx` to `.tsx`/ `.ts` and let the existing Vite pipeline emit `static/ui/`.
 - Convert first-party Node tests to `.test.ts` and run them using the Node 24 test runner.
-- Use separate TypeScript configurations for server/tests, browser scripts and the React/Vite UI. The primary CI check runs type checking, the complete test suite, browser-script emission and the React build.
+- Use separate TypeScript configurations for the server/tests, browser scripts, React/Vite UI, and a strict domain boundary. The strict domain project enables both `noImplicitAny` and `strictNullChecks` for search, gallery-filter normalization/SQL, colour conversion, BMP decoding and shared domain contracts. Keep transitional legacy flags isolated to the larger server/browser/UI projects and progressively expand strict coverage. The primary CI check runs every typecheck, the complete test suite, browser-script emission and the React build.
 - Update the generated-assets workflow to rebuild and commit both `static/js/` and `static/ui/` whenever their TypeScript sources or build configuration change.
 - Regenerate and commit the npm lockfile through the generated-assets workflow so PR CI remains reproducible.
 
@@ -53,7 +53,7 @@ Move all application-owned executable JavaScript into TypeScript in one coordina
 
 - No first-party runtime, browser, React UI, maintenance-script or test source remains JavaScript/JSX where TypeScript is technically suitable.
 - Remaining JavaScript files are explicitly documented as third-party/vendor code or build/config glue that is intentionally kept in JavaScript.
-- `npm run typecheck`, all Node tests, `npm run build:client` and `npm run build:ui` pass.
+- `npm run typecheck:domain` strictly checks the pure domain modules; `npm run typecheck`, all Node tests, `npm run build:client` and `npm run build:ui` pass. The whole application is only described as fully strict after the transitional flags are removed from the server/browser/UI projects.
 - CI installs from the committed lockfile and runs the same checks.
 - Local Windows startup and shared-hosting instructions are updated and remain aligned with the Node 24.15+ requirement.
 - No feature behavior or database schema is intentionally changed.
