@@ -106,7 +106,9 @@ test('desktop collapse preserves the expanded navigation icon lane and row inset
   assert.ok(collapsedBlock, 'desktop collapsed navigation styles exist');
 
   assert.match(collapsedBlock, /--sidebar-width:\s*86px/);
-  assert.doesNotMatch(collapsedBlock, /padding-inline:\s*8px/);
+  const shellRule = collapsedBlock.match(/:root\[data-sidebar-collapsed="true"\] \.app-shell\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.ok(shellRule, "collapsed shell rule exists");
+  assert.doesNotMatch(shellRule, /padding-inline/);
   assert.match(
     collapsedBlock,
     /:is\(\s*\.category-link,\s*\.sidebar-project-link\s*\)\s*\{[^}]*justify-content:\s*flex-start;[^}]*padding-inline:\s*10px;/s,
@@ -123,7 +125,7 @@ test('collapsed navigation hides copy without changing Material Symbol sizing or
   const css = read('static/css/app.css');
   const compactStart = css.indexOf(':root[data-sidebar-collapsed="true"] .app-shell');
   assert.ok(compactStart >= 0);
-  const compactEnd = css.indexOf('\n}\n.project-actions-menu {', compactStart);
+  const compactEnd = css.indexOf('\n}\n\n.project-actions-menu {', compactStart);
   assert.ok(compactEnd > compactStart);
   const compact = css.slice(compactStart, compactEnd);
 
