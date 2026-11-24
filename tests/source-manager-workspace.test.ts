@@ -40,6 +40,6 @@ test("folder path validation stays beside the affected field and preserves the s
 test("source form feedback restores the Add folder dialog and focuses the invalid field", () => {
   assert.ok(template.includes('data-reopen="true"'));
   assert.ok(client.includes("function restoreSourceFormFeedback"));
-  assert.ok(client.includes("restoreSourceFormFeedback(target)"));
+  assert.ok(client.includes("restoreSourceFormFeedback(sourceRoot)"));
   assert.ok(client.includes("restoreSourceFormFeedback(document)"));
 });
