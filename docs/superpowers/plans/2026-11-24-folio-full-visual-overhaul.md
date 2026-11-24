@@ -170,7 +170,7 @@ The design specification is the source of truth. If implementation reveals a con
 1. Refine project headers, descriptions, image counts, More options, project cards, suggestions, and drag insertion affordances.
 2. Make empty, archived, and hidden-library project states actionable: link active empty collections to the library, link hidden-library recovery to Settings, and explain the restore requirement for archived projects.
 3. Use project colours as consistent identity markers in the sidebar, headings, and inspector picker.
-4. Refine settings navigation, library source rows, folder dialogs, server mode/port presentation, and local restart action.
+4. Refine settings navigation, library source rows, folder dialogs, server mode/port presentation, and local restart action, including the compact mobile switcher, stacked restart layout, and touch-sized controls.
 5. Refine notification toasts, history, scan progress, warning/error/success states, and empty history.
 6. Refine shared dialogs, confirmation patterns, form errors, popovers, tooltips, and disabled/loading states.
 7. Consolidate repeated styles into shared CSS primitives instead of introducing multiple one-off component patterns.

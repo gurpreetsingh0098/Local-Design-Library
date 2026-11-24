@@ -173,7 +173,7 @@ If a thumbnail request fails after the inspector is shown, replace only the prev
 
 ### Settings
 
-Use a dedicated page with a left section column and right content column. Libraries includes add/browse, edit, hide/show, and remove controls. Server shows mode and port and offers a local restart only when `Start.bat` enables it; hosted restarts belong to the host panel. Use the shared custom confirmation dialog for destructive or disruptive actions.
+Use a dedicated page with a left section column and right content column. Libraries includes add/browse, edit, hide/show, and remove controls. Server shows mode and port and offers a local restart only when `Start.bat` enables it; hosted restarts belong to the host panel. On narrow screens, present Libraries and Server as a two-destination switcher and stack the restart action beneath its description. Keep folder and server controls at least 44px high on touch surfaces. Use the shared custom confirmation dialog for destructive or disruptive actions.
 
 ### Notifications
 
