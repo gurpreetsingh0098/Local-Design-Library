@@ -74,7 +74,7 @@ test('Windows CI runs the exact update-validation command before allowing a Foli
   const explorer = windowsJob.indexOf('FOLIO_RUN_EXPLORER_INTEGRATION: \'1\'');
 
   assert.ok(install >= 0 && validate > install, 'Windows CI installs dependencies before running the updater validation');
-  assert.ok(buildUi > validate, 'Windows updater validation runs before the remaining Windows checks');
+  assert.ok(validate > buildUi, 'Windows updater validation runs after the generated UI build');
   assert.ok(explorer > validate, 'the full update check does not opt into the interactive Explorer integration');
 });
 
