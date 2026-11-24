@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import type { GalleryDensity } from "../../../types/domain";
 import { Button } from "./ui/button";
 
@@ -16,7 +16,7 @@ const ICON_TILES = {
 
 interface DensityIconProps { value: GalleryDensity }
 
-function DensityIcon({ value }: DensityIconProps): JSX.Element {
+function DensityIcon({ value }: DensityIconProps): ReactElement {
   return (
     <svg className="density-icon" viewBox="0 0 21 21" fill="currentColor" aria-hidden="true">
       {ICON_TILES[value].map(([x, y, width, height]) => (
@@ -38,7 +38,7 @@ function readDensity(): GalleryDensity {
   return "comfortable";
 }
 
-export function DensityControl(): JSX.Element {
+export function DensityControl(): ReactElement {
   const [density, setDensity] = useState<GalleryDensity>(readDensity);
 
   useEffect(() => {
