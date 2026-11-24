@@ -11188,10 +11188,12 @@ function Ft() {
 	for (let [e, t] of Nt) e.isConnected || (t.unmount(), Nt.delete(e));
 	document.querySelectorAll("[data-shadcn-widget]").forEach((e) => {
 		if (Nt.has(e)) return;
-		let t = Pt[e.dataset.shadcnWidget];
+		let t = e.dataset.shadcnWidget;
 		if (!t) return;
-		let n = (0, v.createRoot)(e);
-		Nt.set(e, n), n.render(/* @__PURE__ */ (0, M.jsx)(t, {}));
+		let n = Pt[t];
+		if (!n) return;
+		let r = (0, v.createRoot)(e);
+		Nt.set(e, r), r.render(/* @__PURE__ */ (0, M.jsx)(n, {}));
 	});
 }
 document.addEventListener("htmx:afterSwap", Ft), document.addEventListener("htmx:historyRestore", Ft), Ft();
