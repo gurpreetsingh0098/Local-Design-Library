@@ -7,11 +7,7 @@
     "noEmit": true
   },
   "include": [
-    "client/inspector-geometry.ts",
-    "client/grayscale-preview.ts",
-    "client/sidebar-state.ts",
-    "client/gallery-density-state.ts",
-    "client/gallery-controls.ts"
+    "client/**/*.ts"
   ],
   "exclude": [
     "node_modules",
