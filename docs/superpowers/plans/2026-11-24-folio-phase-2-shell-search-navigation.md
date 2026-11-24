@@ -44,7 +44,7 @@
 - [x] Run the full `npm run check` and review generated asset synchronization.
 - [ ] Run GitHub Runtime smoke tests.
 - [x] Review the final source/generated diff.
-- [ ] Open a separate PR to `main`; leave it unmerged for user review.
+- [x] Open a separate PR to `main` (#94); leave it unmerged for user review.
 
 ## Exit criteria
 

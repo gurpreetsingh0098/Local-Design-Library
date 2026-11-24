@@ -1,8 +1,8 @@
 # Folio full visual overhaul
 
-**Status:** Approved — Approach B / Folio Studio, approved 2026-11-24  
-**Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803 (2026-11-24)  
-**Product:** Local Design Library  
+**Status:** Approved — Approach B / Folio Studio, approved 2026-11-24; Phase 2 shell PR #94 open
+**Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803 (2026-11-24)
+**Product:** Local Design Library
 **Visual brand:** Folio
 
 ## Intent
