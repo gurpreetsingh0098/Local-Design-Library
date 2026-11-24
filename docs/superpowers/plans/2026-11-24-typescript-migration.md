@@ -177,7 +177,7 @@
 
 Expected green checks:
 - Locked dependency installation (`npm ci`).
-- TypeScript project checks for server, client and React, plus the strict domain project.
+- TypeScript project checks for the strict domain and project-route projects plus the transitional server, client and React projects.
 - All existing Node behavior tests under TypeScript.
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.
