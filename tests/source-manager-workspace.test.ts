@@ -13,7 +13,11 @@ test("unavailable library rows explain how to reconnect a folder", () => {
 });
 
 test("the source manager names its primary action Add folder", () => {
-  assert.match(template, /class="[^"]*source-add-trigger[^"]*"[^>]*>[\s\S]*?<span>Add folder<\/span>/);
+  const triggerStart = template.indexOf("source-add-trigger");
+  const buttonStart = template.lastIndexOf("<button", triggerStart);
+  const buttonEnd = template.indexOf("</button>", triggerStart);
+  const trigger = template.slice(buttonStart, buttonEnd);
+  assert.ok(trigger.includes("<span>Add folder</span>"));
 });
 
 test("the source manager preserves its read-only warning and remove confirmation", () => {
