@@ -1,8 +1,21 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
 import { pool, relativePathHash } from './database.ts';
 import { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } from './image-formats.ts';
+import type {
+  ActiveScanRow,
+  LockAcquisitionRow,
+  ScanCheckpointRow,
+  ScanQueueInsertRow,
+  ScanQueueRow,
+  ScanWarningRow,
+  SourceIdRow,
+  SourcePathRow,
+} from './types/database.ts';
+import type { ImageDimensions, PreviewFailure } from './types/domain.ts';
+import type { PreviewStatus } from './types/image.ts';
 
 const IMAGE_EXTENSIONS = new Set([...DISCOVERABLE_EXTENSIONS].map((extension) => '.' + extension));
 const BATCH_SIZE = Math.min(500, Math.max(25, Number(process.env.SCAN_BATCH_SIZE || 250)));
@@ -13,10 +26,11 @@ function isInside(root: string, target: string): boolean {
   return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
-async function* walkImages(root: string, onProblem: (error: NodeJS.ErrnoException, path: string) => void) {
+async function* walkImages(root: string, onProblem: (error: NodeJS.ErrnoException, path: string) => void): AsyncGenerator<string, void, void> {
   const pending = [root];
   while (pending.length) {
     const current = pending.pop();
+    if (!current) continue;
     let entries;
     try {
       entries = await fs.readdir(current, { withFileTypes: true });
@@ -37,22 +51,22 @@ async function* walkImages(root: string, onProblem: (error: NodeJS.ErrnoExceptio
   }
 }
 
-async function currentScan(connection, sourceId, scanId) {
-  const [rows] = await connection.execute(
+async function currentScan(connection: PoolConnection, sourceId: number, scanId: string): Promise<SourcePathRow | null> {
+  const [rows] = await connection.execute<SourcePathRow[]>(
     'SELECT s.path FROM sources s JOIN scan_state st ON st.source_id = s.id WHERE s.id = ? AND s.visible = 1 AND st.scan_id = ? AND st.status = \'running\'',
     [sourceId, scanId],
   );
   return rows[0] || null;
 }
 
-async function addWarning(connection, sourceId, scanId) {
+async function addWarning(connection: PoolConnection, sourceId: number, scanId: string): Promise<void> {
   await connection.execute(
     'UPDATE scan_state SET warning = 1, last_error = ? WHERE source_id = ? AND scan_id = ?',
     ['Some folders or images could not be read.', sourceId, scanId],
   );
 }
 
-async function buildQueue(connection, sourceId, scanId, storedRoot) {
+async function buildQueue(connection: PoolConnection, sourceId: number, scanId: string, storedRoot: string): Promise<void> {
   let root;
   try {
     root = await fs.realpath(storedRoot);
@@ -72,7 +86,7 @@ async function buildQueue(connection, sourceId, scanId, storedRoot) {
   }
 
   let warned = false;
-  let batch = [];
+  let batch: ScanQueueInsertRow[] = [];
   for await (const filePath of walkImages(root, () => { warned = true; })) {
     if (!(await currentScan(connection, sourceId, scanId))) return;
     try {
@@ -103,7 +117,7 @@ async function buildQueue(connection, sourceId, scanId, storedRoot) {
   if (warned) await addWarning(connection, sourceId, scanId);
 }
 
-async function insertQueueBatch(connection, rows) {
+async function insertQueueBatch(connection: PoolConnection, rows: ScanQueueInsertRow[]): Promise<void> {
   await connection.query(
     `INSERT INTO scan_queue (source_id, scan_id, relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns)
      VALUES ? ON DUPLICATE KEY UPDATE scan_id=VALUES(scan_id), relative_path=VALUES(relative_path), file_name=VALUES(file_name), category=VALUES(category), extension=VALUES(extension), size_bytes=VALUES(size_bytes), modified_ns=VALUES(modified_ns)`,
@@ -123,15 +137,15 @@ async function imagePathFor(sourceRoot: string, relativePath: string): Promise<s
   return target;
 }
 
-async function processImageBatch(connection, sourceId, scanId, sourceRoot) {
-  const [rows] = await connection.execute(
+async function processImageBatch(connection: PoolConnection, sourceId: number, scanId: string, sourceRoot: string): Promise<number> {
+  const [rows] = await connection.execute<ScanQueueRow[]>(
     'SELECT relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns FROM scan_queue WHERE source_id = ? AND scan_id = ? ORDER BY relative_path_hash LIMIT ?',
     [sourceId, scanId, BATCH_SIZE],
   );
   if (!rows.length) return 0;
 
-  const indexed = [];
-  const consumed = [];
+  const indexed: IndexedImageInsertRow[] = [];
+  const consumed: string[] = [];
   let warned = false;
   for (const row of rows) {
     consumed.push(row.relative_path_hash);
@@ -143,16 +157,17 @@ async function processImageBatch(connection, sourceId, scanId, sourceRoot) {
       continue;
     }
 
-    let inspection;
-    let previewState;
+    let dimensions: ImageDimensions;
+    let previewState: { status: PreviewStatus; message: string };
     try {
-      inspection = await inspectForIndex(imagePath, row.extension);
+      const inspection = await inspectForIndex(imagePath, row.extension);
+      dimensions = inspection;
       previewState = {
         status: inspection.previewStatus || 'pending',
         message: inspection.previewError || '',
       };
     } catch (error) {
-      inspection = { width: 0, height: 0 };
+      dimensions = { width: 0, height: 0 };
       previewState = previewFailureState(error, row.extension);
     }
 
@@ -166,8 +181,8 @@ async function processImageBatch(connection, sourceId, scanId, sourceRoot) {
       row.size_bytes,
       row.modified_ns,
       scanId,
-      Math.max(0, Math.trunc(inspection.width || 0)),
-      Math.max(0, Math.trunc(inspection.height || 0)),
+      Math.max(0, Math.trunc(dimensions.width || 0)),
+      Math.max(0, Math.trunc(dimensions.height || 0)),
       mimeTypeForExtension(row.extension),
       previewState.status,
       String(previewState.message || '').slice(0, 500),
@@ -193,13 +208,13 @@ async function processImageBatch(connection, sourceId, scanId, sourceRoot) {
   return rows.length;
 }
 
-async function finishIfEmpty(connection, sourceId, scanId) {
-  const [queued] = await connection.execute(
+async function finishIfEmpty(connection: PoolConnection, sourceId: number, scanId: string): Promise<boolean> {
+  const [queued] = await connection.execute<RowDataPacket[]>(
     'SELECT 1 FROM scan_queue WHERE source_id = ? AND scan_id = ? LIMIT 1',
     [sourceId, scanId],
   );
   if (queued.length) return false;
-  const [stateRows] = await connection.execute(
+  const [stateRows] = await connection.execute<ScanWarningRow[]>(
     'SELECT warning FROM scan_state WHERE source_id = ? AND scan_id = ? AND status = \'running\'',
     [sourceId, scanId],
   );
@@ -214,21 +229,21 @@ async function finishIfEmpty(connection, sourceId, scanId) {
   return true;
 }
 
-async function hasPendingScans(connection) {
-  const [rows] = await connection.query("SELECT 1 FROM scan_state WHERE status IN ('pending','running') LIMIT 1");
+async function hasPendingScans(connection: PoolConnection): Promise<boolean> {
+  const [rows] = await connection.query<RowDataPacket[]>("SELECT 1 FROM scan_state WHERE status IN ('pending','running') LIMIT 1");
   return rows.length > 0;
 }
 
 async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
   const connection = await pool.getConnection();
   let locked = false;
-  let activeScan = null;
+  let activeScan: ActiveScanRow | null = null;
   try {
-    const [lockRows] = await connection.execute('SELECT GET_LOCK(?, 0) AS acquired', [SCAN_LOCK]);
+    const [lockRows] = await connection.execute<LockAcquisitionRow[]>('SELECT GET_LOCK(?, 0) AS acquired', [SCAN_LOCK]);
     locked = Number(lockRows[0]?.acquired) === 1;
     if (!locked) return { worked: false, more: true };
 
-    const [states] = await connection.query(
+    const [states] = await connection.query<ActiveScanRow[]>(
       `SELECT st.source_id, st.scan_id, st.status, s.path
        FROM scan_state st JOIN sources s ON s.id = st.source_id
        WHERE st.status IN ('pending','running') AND s.visible = 1
@@ -246,7 +261,7 @@ async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
       await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
     }
 
-    const [checkpointRows] = await connection.execute('SELECT queue_built FROM scan_state WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
+    const [checkpointRows] = await connection.execute<ScanCheckpointRow[]>('SELECT queue_built FROM scan_state WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
     if (checkpointRows.length && !Number(checkpointRows[0].queue_built)) {
       await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
       await buildQueue(connection, state.source_id, state.scan_id, state.path);
@@ -292,7 +307,7 @@ async function requestInitialScans({ forceVisible = false }: { forceVisible?: bo
      SELECT id, UUID(), IF(visible = 1, 'pending', 'hidden') FROM sources`,
   );
   if (!forceVisible) return;
-  const [sources] = await pool.query('SELECT id FROM sources WHERE visible = 1 ORDER BY id');
+  const [sources] = await pool.query<SourceIdRow[]>('SELECT id FROM sources WHERE visible = 1 ORDER BY id');
   for (const source of sources) await requestScan(source.id);
 }
 
