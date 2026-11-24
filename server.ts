@@ -164,8 +164,8 @@ function requireCsrf(req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
-function chooseWindowsFolder() {
-  return new Promise((resolve, reject) => {
+function chooseWindowsFolder(): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
     const script = [
       '$ErrorActionPreference = "Stop"',
       'Add-Type -AssemblyName System.Windows.Forms',
