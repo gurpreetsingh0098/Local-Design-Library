@@ -64,3 +64,28 @@ test('Folio Manager confirms project-folder settings are saved and readable befo
   assert.match(changeFolder, /Project folder saved and verified:/);
   assert.match(changeFolder, /g_settings\.projectRoot = previousRoot/);
 });
+
+test('Windows CI runs the exact update-validation command before allowing a Folio release', async () => {
+  const workflow = await readFile(path.join(projectRoot, '.github/workflows/runtime-smoke.yml'), 'utf8');
+  const windowsJob = workflow.slice(workflow.indexOf('  windows:'));
+  const install = windowsJob.indexOf('run: npm ci');
+  const validate = windowsJob.indexOf('run: npm run check:update');
+  const buildUi = windowsJob.indexOf('name: Verify the committed React UI bundle');
+  const explorer = windowsJob.indexOf('FOLIO_RUN_EXPLORER_INTEGRATION: \'1\'');
+
+  assert.ok(install >= 0 && validate > install, 'Windows CI installs dependencies before running the updater validation');
+  assert.ok(validate > buildUi, 'Windows updater validation runs after the generated UI build');
+  assert.ok(explorer > validate, 'the full update check does not opt into the interactive Explorer integration');
+});
+
+test('Folio Manager points users to full logs instead of putting truncated compiler output in the tray toast', async () => {
+  const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
+  const updateStart = manager.indexOf('Result UpdateFromGitHub()');
+  const updateEnd = manager.indexOf('\nvoid Notify(', updateStart);
+  const updateRoutine = manager.slice(updateStart, updateEnd);
+
+  assert.match(updateRoutine, /Update validation failed \(exit code /);
+  assert.match(updateRoutine, /Dependency installation failed \(exit code /);
+  assert.match(updateRoutine, /View Logs for the full npm output/);
+  assert.match(manager, /g_logPath = Join\(Join\(g_installDir, L"logs"\), L"manager\.log"\)/);
+});
