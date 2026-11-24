@@ -10,6 +10,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 test("unknown notification levels default to success", () => {
   assert.equal(notificationLevelFromData(undefined), "success");
   assert.equal(notificationLevelFromData("unexpected"), "success");
+  for (const level of ["progress", "success", "warning", "error"] as const) {
+    assert.equal(notificationLevelFromData(level), level);
+  }
 });
 
 test("notification signatures distinguish levels and message content", () => {

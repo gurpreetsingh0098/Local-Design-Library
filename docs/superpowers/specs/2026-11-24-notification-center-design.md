@@ -6,7 +6,7 @@
 Move notification state and DOM behavior out of the large browser application coordinator so notification changes can be understood and tested locally.
 
 ## Approach
-Create `client/notifications.ts` with an `initNotifications()` entrypoint. The module owns notification DOM lookup, deduplication state, toast timers, accessibility announcements, dismissal, scan-progress handoff, and notification-specific document/element listeners. It returns only the lifecycle operations the application coordinator needs: `processSources`, `updateAges`, `syncControls`, and `pauseForDialog`.
+Create `client/notifications.ts` with an `initNotifications()` entrypoint. The module owns notification DOM lookup, deduplication state, toast timers, accessibility announcements, dismissal, scan-progress handoff, and notification-specific document/element listeners. It returns a small interface the application coordinator needs: `processSources`, `updateAges`, `syncControls`, `pauseForDialog`, `notify`, and `announce`.
 
 ## Alternatives considered
 - Leave all notification logic in `client/app.ts`: no code churn, but retains the current cross-feature coupling.
