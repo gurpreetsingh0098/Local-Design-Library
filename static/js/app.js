@@ -343,7 +343,6 @@ import { initNotifications } from './notifications.js';
         themeButton?.addEventListener("click", () => {
             const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
             document.documentElement.dataset.theme = next;
-            notifications.updateAges();
             updateThemeLabel();
             try {
                 localStorage.setItem("local-design-library-theme", next);
@@ -1511,6 +1510,7 @@ import { initNotifications } from './notifications.js';
         scheduleGalleryRefresh();
     });
     mobileQuery.addEventListener("change", updateSidebarLabel);
+    notifications.updateAges();
     updateThemeLabel();
     updateSidebarLabel();
     syncFiltersFromLocation();
