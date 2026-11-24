@@ -17,4 +17,5 @@ test("project color choices remain comfortably tappable in the editor dialog", (
   assert.ok(touchStyles.includes(".project-color-option { min-height: 44px; }"));
   assert.ok(touchStyles.includes(".project-color-custom-control { width: 36px; height: 36px; }"));
   assert.ok(touchStyles.includes(".project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }"));
+  assert.ok(touchStyles.includes('.project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }'));
 });
