@@ -8,7 +8,7 @@ test("unknown notification levels default to success", () => {
 });
 
 test("notification signatures distinguish levels and message content", () => {
-  assert.equal(notificationSignature("success", "Saved"), "success\\u0000Saved");
+  assert.equal(notificationSignature("success", "Saved"), "success\u0000Saved");
   assert.notEqual(notificationSignature("success", "Saved"), notificationSignature("warning", "Saved"));
   assert.notEqual(notificationSignature("success", "Saved"), notificationSignature("success", "Updated"));
 });
