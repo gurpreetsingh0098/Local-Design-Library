@@ -4,7 +4,7 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-5-project-recovery` — clarifying empty, archived, and hidden-library project recovery states.
+**Current execution:** `design/folio-phase-5-source-manager-recovery` — clarifying unavailable-folder recovery and the Add folder action in Settings.
 
 ## Delivery strategy
 
@@ -170,7 +170,7 @@ The design specification is the source of truth. If implementation reveals a con
 1. Refine project headers, descriptions, image counts, More options, project cards, suggestions, and drag insertion affordances.
 2. Make empty, archived, and hidden-library project states actionable: link active empty collections to the library, link hidden-library recovery to Settings, and explain the restore requirement for archived projects.
 3. Use project colours as consistent identity markers in the sidebar, headings, and inspector picker.
-4. Refine settings navigation, library source rows, folder dialogs, server mode/port presentation, and local restart action, including the compact mobile switcher, stacked restart layout, and touch-sized controls.
+4. Refine settings navigation, library source rows, folder dialogs, server mode/port presentation, and local restart action, including clear unavailable-folder recovery copy, the compact mobile switcher, stacked restart layout, and touch-sized controls.
 5. Refine notification toasts, history, scan progress, warning/error/success states, and empty history, including touch-sized dismissal and Clear all controls.
 6. Refine shared dialogs, confirmation patterns, form errors, popovers, tooltips, and disabled/loading states, including 44px touch actions and color-picker targets.
 7. Consolidate repeated styles into shared CSS primitives instead of introducing multiple one-off component patterns.
@@ -183,6 +183,7 @@ The design specification is the source of truth. If implementation reveals a con
 - Project colour remains available through the custom hue-wheel and existing presets.
 - Reorder remains drag-from-anywhere and uses one nearest left/right insertion target; no drag handle or move buttons are introduced.
 - Suggestions remain based on image categories already present in the project.
+- Unavailable source rows explain how to correct the configured path and save it to reconnect.
 - Folder browse/manual entry/edit/hide/show/remove remain read-only with respect to source files.
 - Local restart remains available only through the existing launcher-enabled flow; hosted settings do not claim to restart the host.
 - Scan notification remains indeterminate during discovery, then measured for the current folder, and updates one notification entry through completion/failure.

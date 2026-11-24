@@ -2,7 +2,7 @@
       <div class="source-header-actions">
         <p class="result-count"><strong>{{ sources|length }}</strong><span>{% if sources|length == 1 %}folder{% else %}folders{% endif %} configured</span></p>
         <button data-slot="button" data-variant="default" class="source-button source-button--primary source-add-trigger" type="button" data-open-add-folder aria-haspopup="dialog" aria-controls="add-folder-dialog">
-          <span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add</span>
+          <span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add folder</span>
         </button>
       </div>
     <p class="sources-note">The library only reads your folders. Hiding or removing one never changes the files inside it.</p>
@@ -25,7 +25,7 @@
           <span class="status-mark{% if not source.available %} status-mark--missing{% endif %}" aria-hidden="true"></span>
           <div>
             <strong>{{ 'Connected' if source.available else 'Unavailable' }}</strong>
-            <span class="source-visibility">{{ 'Shown in gallery' if source.visible else 'Hidden from gallery' }}</span>
+            <span class="source-visibility{% if not source.available %} source-visibility--recovery{% endif %}">{% if not source.available %}Check the path below and save to reconnect.{% elif source.visible %}Shown in gallery{% else %}Hidden from gallery{% endif %}</span>
           </div>
           <span class="source-image-count">{{ source.image_count }} indexed</span>
         </div>

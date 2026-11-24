@@ -792,6 +792,7 @@ html[data-mobile-navigation-open="true"] { overflow: hidden; }
 .source-row-heading > div { min-width: 0; }
 .source-row-heading strong { font-weight: 500; }
 .source-visibility { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-visibility--recovery { max-width: 30ch; line-height: 1.4; overflow-wrap: anywhere; white-space: normal; }
 .source-edit-form { display: block; grid-area: path; min-width: 0; }
 .source-edit-form label { margin: 0; }
 .source-path-control { min-width: 0; gap: 8px; }
