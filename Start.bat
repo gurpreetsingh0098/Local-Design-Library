@@ -9,6 +9,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
+for /f "tokens=1,2 delims=." %%A in ('node -p "process.versions.node"') do (
+  if %%A LSS 24 goto unsupported_node
+  if %%A EQU 24 if %%B LSS 15 goto unsupported_node
+)
+
 if not exist ".env" (
   copy ".env.example" ".env" >nul
   echo Created .env. Check the database settings before continuing.
@@ -49,6 +54,11 @@ exit /b 1
 
 :database_failed
 echo Local MariaDB could not start. Check its installation and the data\mariadb.log file.
+if not defined FOLIO_MANAGER pause
+exit /b 1
+
+:unsupported_node
+echo Node.js 24.15 or newer is required to run the TypeScript server. Update Node.js, then run Start.bat again.
 if not defined FOLIO_MANAGER pause
 exit /b 1
 
