@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inspectorNavigationDirection } from '../client/inspector-navigation.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 test('maps unmodified horizontal arrow keys to inspector navigation', () => {
   assert.equal(inspectorNavigationDirection('ArrowLeft'), 'previous');
@@ -30,13 +35,9 @@ test('does not consume modified, composing, or already-handled keyboard events',
 });
 
 
-test('keyboard navigation is discoverable and activates the existing HTMX links', async () => {
-  const fs = await import('node:fs');
-  const path = await import('node:path');
-  const { fileURLToPath } = await import('node:url');
-  const directory = path.dirname(fileURLToPath(import.meta.url));
-  const app = fs.readFileSync(path.join(directory, '../client/app.ts'), 'utf8');
-  const template = fs.readFileSync(path.join(directory, '../views/inspector.html'), 'utf8');
+test('keyboard navigation is discoverable and activates the existing HTMX links', () => {
+  const app = fs.readFileSync(path.join(__dirname, '../client/app.ts'), 'utf8');
+  const template = fs.readFileSync(path.join(__dirname, '../views/inspector.html'), 'utf8');
 
   assert.match(app, /inspectorNavigationDirection\(event\.key, event\)/);
   assert.match(app, /if \(!dialog\?\.open\) return;/);
