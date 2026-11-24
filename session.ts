@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 
 const MAX_FLASH_MESSAGES = 4;
@@ -6,7 +6,7 @@ const MAX_FLASH_MESSAGES = 4;
 export function pushSessionFlash(session: AppSessionData, message: string, category = 'success'): void {
   const flashes = Array.isArray(session.flashes) ? session.flashes : [];
   flashes.push({
-    id: randomBytes(16).toString('hex'),
+    id: randomUUID(),
     message,
     category,
     createdAt: Date.now(),
