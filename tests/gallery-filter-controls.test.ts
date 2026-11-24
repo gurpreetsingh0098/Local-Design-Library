@@ -8,15 +8,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-function formMarkup(template, className, fieldName) {
-  const forms = Array.from(template.matchAll(/<form\b[\s\S]*?<\/form>/g), (match) => match[0]);
-  const markup = forms.find((form) => form.includes(className) && (!fieldName || form.includes('name="' + fieldName + '"')));
-  assert.ok(markup, 'expected ' + className + ' form containing ' + (fieldName || 'filter controls'));
-  return markup;
-}
-
-function hiddenFieldExclusions(markup) {
-  return Array.from(markup.matchAll(/input\.name != "([^"]+)"/g), (match) => match[1]);
+function filterFormMarkup(template) {
+  const markup = template.match(/<form\b[^>]*class="[^"]*gallery-filter-state-form[^"]*"[^>]*>[\s\S]*?<\/form>/);
+  assert.ok(markup, 'expected one shared gallery filter form');
+  return markup[0];
 }
 
 function initialDensity(savedValue, shouldThrow = false) {
@@ -35,77 +30,47 @@ function initialDensity(savedValue, shouldThrow = false) {
   return (documentElement as { dataset: Record<string, string> }).dataset.galleryDensity;
 }
 
-test('the advanced filter form does not duplicate its own exact-format checkbox values', () => {
+test('all quick and More filters submit one shared complete filter state', () => {
   const gallery = read('views/gallery.html');
-  const advanced = formMarkup(gallery, 'gallery-filter-form--advanced', 'format');
+  const form = filterFormMarkup(gallery);
 
-  assert.ok(
-    hiddenFieldExclusions(advanced).includes('format'),
-    'selected format values must come from the live checkboxes, not duplicated hidden inputs',
-  );
-});
+  assert.equal((gallery.match(/<form\b[^>]*gallery-filter-state-form/g) || []).length, 1);
+  const formContents = form.slice(form.indexOf('>') + 1, form.lastIndexOf('</form>'));
+  assert.doesNotMatch(formContents, /<form\b/, 'filter controls must not contain nested independent forms');
 
-test('every multiselect filter form excludes its own fields from preserved hidden state', () => {
-  const gallery = read('views/gallery.html');
-  const expected = [
-    ['gallery-filter-form--compact', 'file_type', 'file_type'],
-    ['gallery-filter-form--colour', 'color', 'color'],
-    ['gallery-filter-form--colour', 'color_match', 'color_match'],
-    ['gallery-filter-form--colour', 'color_tolerance', 'color_tolerance'],
-  ];
-
-  expected.unshift(['gallery-filter-form--compact', 'orientation', 'orientation']);
-  for (const [className, field, ownField] of expected) {
-    const markup = formMarkup(gallery, className, ownField);
-    assert.ok(hiddenFieldExclusions(markup).includes(field), className + ' must not duplicate ' + field);
-  }
-
-  const advanced = formMarkup(gallery, 'gallery-filter-form--advanced', 'format');
-  const advancedFields = [
-    'format', 'ratio_preset', 'ratio_min', 'ratio_max',
-    'min_width', 'max_width', 'min_height', 'max_height', 'min_size_mb', 'max_size_mb',
+  for (const field of [
+    'orientation', 'file_type', 'color', 'color_match', 'color_tolerance',
+    'ratio_preset', 'ratio_min', 'ratio_max', 'min_width', 'max_width',
+    'min_height', 'max_height', 'format', 'min_size_mb', 'max_size_mb',
     'modified_from', 'modified_to', 'source_id',
-  ];
-  for (const field of advancedFields) {
-    assert.ok(hiddenFieldExclusions(advanced).includes(field), 'advanced form must not duplicate ' + field);
+  ]) {
+    assert.ok(form.includes('name="' + field + '"'), 'shared form must submit ' + field);
   }
 
-  for (const quickField of ['orientation', 'file_type', 'color', 'color_match', 'color_tolerance']) {
-    assert.ok(
-      !hiddenFieldExclusions(advanced).includes(quickField),
-      'advanced form must preserve the active quick filter ' + quickField,
-    );
-  }
+  const applyButtons = Array.from(form.matchAll(/<button\b[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/g));
+  assert.equal(applyButtons.length, 4, 'each filter panel keeps its own Apply action');
+  assert.equal((form.match(/type="submit" formnovalidate/g) || []).length, 4, 'every Apply action must bypass unrelated custom HEX editor validation');
+  assert.match(form, /name="q"/);
+  assert.match(form, /name="category"/);
+  assert.match(form, /name="sort"/);
 });
 
-test('quick filter forms preserve active More Filters selections', () => {
+test('filter panels do not mirror other filter groups through hidden-field exclusion lists', () => {
   const gallery = read('views/gallery.html');
-  const advancedFields = [
-    'format', 'ratio_preset', 'ratio_min', 'ratio_max',
-    'min_width', 'max_width', 'min_height', 'max_height',
-    'min_size_mb', 'max_size_mb', 'modified_from', 'modified_to', 'source_id',
-  ];
-  const quickForms = [
-    ['gallery-filter-form--compact', 'orientation'],
-    ['gallery-filter-form--compact', 'file_type'],
-    ['gallery-filter-form--colour', 'color'],
-  ];
+  const form = filterFormMarkup(gallery);
 
-  for (const [className, fieldName] of quickForms) {
-    const exclusions = hiddenFieldExclusions(formMarkup(gallery, className, fieldName));
-    for (const field of advancedFields) {
-      assert.ok(!exclusions.includes(field), className + ' must preserve the active More Filters value ' + field);
-    }
-  }
+  assert.doesNotMatch(form, /input\.name\s*!=/);
+  assert.doesNotMatch(form, /page\.filter_hidden_inputs/);
+  assert.match(form, /name="color" value="{{ color }}" data-gallery-selected-color/);
+  assert.doesNotMatch(form, /<input type="hidden" name="(?:orientation|file_type|format|ratio_preset|min_width|max_width|min_height|max_height|min_size_mb|max_size_mb|modified_from|modified_to|source_id)"/);
 });
 
 test('orientation filter uses a combined portrait-and-landscape icon', () => {
   const gallery = read('views/gallery.html');
-  const orientationTrigger = formMarkup(gallery, 'gallery-filter-form--compact', 'orientation');
   const summary = gallery.slice(gallery.indexOf('aria-label="Filter by orientation"'), gallery.indexOf('</summary>', gallery.indexOf('aria-label="Filter by orientation"')));
 
   assert.match(summary, /material-symbols-outlined[^>]*>screen_rotation_alt<\/span>/);
-  assert.ok(orientationTrigger.includes('name="orientation"'));
+  assert.ok(gallery.includes('name="orientation"'));
 });
 
 test('the file-type badge reports how many file types are selected', () => {
@@ -157,6 +122,7 @@ test('density selection synchronizes the page-wide first-paint state without cha
 
 test('filter and toolbar controls share polished interactive states', () => {
   const css = read('static/css/app.css');
+  assert.match(css, /\.gallery-filter-state-form\s*\{[^}]*display:\s*flex[^}]*min-width:\s*0/);
   assert.match(css, /\.gallery-filter-trigger:focus-visible/);
   assert.match(css, /\.gallery-filter-check:has\(input:checked\)/);
   assert.match(css, /\.gallery-filter-check:focus-within/);
