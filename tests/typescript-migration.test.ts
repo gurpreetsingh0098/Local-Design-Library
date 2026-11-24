@@ -172,3 +172,17 @@ test("Windows startup enforces the minimum Node version required for native Type
   assert.ok(startup.includes(":unsupported_node"));
   assert.ok(startup.includes("Node.js 24.15 or newer is required"));
 });
+
+test("strict pipeline typechecking covers database, scanner, image formats and visual analysis", () => {
+  const config = readJson<{ include: string[] }>("tsconfig.domain.json");
+  const requiredModules = [
+    "database.ts",
+    "scanner.ts",
+    "image-formats.ts",
+    "visual-analysis.ts",
+  ];
+
+  for (const modulePath of requiredModules) {
+    assert.ok(config.include.includes(modulePath), "strict pipeline typecheck must include " + modulePath);
+  }
+});
