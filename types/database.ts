@@ -12,7 +12,7 @@ export interface ColumnDefinitionRow extends RowDataPacket {
 }
 
 export interface SourceCountRow extends RowDataPacket {
-  count: number | string;
+  count: DatabaseBigInt;
 }
 
 export interface SourcePathRow extends RowDataPacket {
@@ -105,23 +105,23 @@ export interface SourceSummaryRow extends RowDataPacket {
   id: number;
   path: string;
   visible: number;
-  image_count: number | string;
+  image_count: DatabaseBigInt;
 }
 
 export interface ScanCountRow extends RowDataPacket {
-  running: number | string;
+  running: DatabaseBigInt;
 }
 
 export interface ScanNoticeRow extends RowDataPacket {
   scan_id: string;
   last_error: string;
-  warning_at?: number | string;
-  error_at?: number | string;
+  warning_at?: DatabaseDecimal;
+  error_at?: DatabaseDecimal;
 }
 
 export interface GalleryCategoryCountRow extends RowDataPacket {
   category: string;
-  count: number | string;
+  count: DatabaseBigInt;
 }
 
 export interface ProjectColorRow extends RowDataPacket {
