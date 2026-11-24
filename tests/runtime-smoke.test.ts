@@ -1,0 +1,359 @@
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
+import { createConnection, createPool } from 'mysql2/promise';
+import type { ChildProcess } from 'node:child_process';
+import type { Pool, RowDataPacket } from 'mysql2/promise';
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { test } from 'node:test';
+
+interface SmokeImageRow extends RowDataPacket {
+  id: string;
+  visual_status: string | null;
+  palette_count: string;
+}
+
+interface ImportImageRow extends RowDataPacket {
+  id: string;
+  file_name: string;
+  size_bytes: string;
+  modified_ns: string;
+}
+
+interface ChildResult {
+  code: number | null;
+  signal: NodeJS.Signals | null;
+  stdout: string;
+  stderr: string;
+}
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const runWithMariaDb = process.env.FOLIO_RUNTIME_SMOKE === '1';
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function databaseName(prefix: string): string {
+  return `folio_${prefix}_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
+}
+
+function childEnvironment(database: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    ...extra,
+    DB_HOST: process.env.DB_HOST || '127.0.0.1',
+    DB_PORT: process.env.DB_PORT || '3306',
+    DB_USER: process.env.DB_USER || 'root',
+    DB_PASSWORD: process.env.DB_PASSWORD || '',
+    DB_NAME: database,
+  };
+}
+
+function spawnCaptured(
+  executable: string,
+  args: string[],
+  options: { cwd: string; env: NodeJS.ProcessEnv },
+): { child: ChildProcess; output: () => string; errors: () => string } {
+  const child = spawn(executable, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = '';
+  let stderr = '';
+  child.stdout?.setEncoding('utf8').on('data', (chunk: string) => { stdout += chunk; });
+  child.stderr?.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk; });
+  return { child, output: () => stdout, errors: () => stderr };
+}
+
+function waitForExit(child: ChildProcess, timeoutMs = 15_000): Promise<ChildResult> {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve({
+      code: child.exitCode,
+      signal: child.signalCode,
+      stdout: '',
+      stderr: '',
+    });
+  }
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      child.kill('SIGKILL');
+      reject(new Error('Child process did not exit within the smoke-test timeout.'));
+    }, timeoutMs);
+    child.once('error', (error) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+    child.once('close', (code, signal) => {
+      clearTimeout(timeout);
+      resolve({ code, signal, stdout: '', stderr: '' });
+    });
+  });
+}
+
+async function waitForHealth(
+  child: ChildProcess,
+  url: string,
+  logs: () => string,
+): Promise<void> {
+  const deadline = Date.now() + 45_000;
+  let lastError = 'Server did not become healthy.';
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`Server exited before becoming healthy.\n${logs()}`);
+    }
+    try {
+      const response = await fetch(url);
+      if (response.ok) return;
+      lastError = `Health endpoint returned HTTP ${response.status}.`;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    await delay(250);
+  }
+  throw new Error(`${lastError}\n${logs()}`);
+}
+
+async function waitForIndexedPalette(pool: Pool, fileName: string): Promise<SmokeImageRow> {
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    const [rows] = await pool.execute<SmokeImageRow[]>(
+      `SELECT i.id, a.status AS visual_status, COUNT(pc.color_rank) AS palette_count
+       FROM images i
+       LEFT JOIN image_visual_analysis a ON a.image_id = i.id
+       LEFT JOIN image_palette_colors pc ON pc.image_id = i.id
+       WHERE i.file_name = ?
+       GROUP BY i.id, a.status`,
+      [fileName],
+    );
+    const image = rows[0];
+    if (image?.visual_status === 'complete' && Number(image.palette_count) > 0) return image;
+    await delay(250);
+  }
+  throw new Error(`Image ${fileName} was not indexed and palette-analysed before the timeout.`);
+}
+
+async function runCommand(
+  executable: string,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+): Promise<ChildResult> {
+  const process = spawnCaptured(executable, args, { cwd: projectRoot, env });
+  const result = await waitForExit(process.child, 90_000);
+  return { ...result, stdout: process.output(), stderr: process.errors() };
+}
+
+function createSqliteCatalog(
+  filePath: string,
+  sources: Array<{ id: number; path: string; visible: number }>,
+  images: Array<{
+    id: number;
+    sourceId: number;
+    relativePath: string;
+    fileName: string;
+    sizeBytes: number;
+    modifiedNs: bigint;
+  }> = [],
+): void {
+  const sqlite = new DatabaseSync(filePath);
+  try {
+    sqlite.exec(`
+      CREATE TABLE sources (
+        id INTEGER PRIMARY KEY,
+        path TEXT NOT NULL,
+        visible INTEGER NOT NULL
+      );
+      CREATE TABLE images (
+        id INTEGER PRIMARY KEY,
+        source_id INTEGER NOT NULL,
+        relative_path TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        extension TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        modified_ns INTEGER NOT NULL,
+        scan_id TEXT NOT NULL,
+        width INTEGER NOT NULL DEFAULT 0,
+        height INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+    const insertSource = sqlite.prepare('INSERT INTO sources (id, path, visible) VALUES (?, ?, ?)');
+    for (const source of sources) insertSource.run(source.id, source.path, source.visible);
+    const insertImage = sqlite.prepare(
+      `INSERT INTO images
+       (id, source_id, relative_path, file_name, category, extension, size_bytes, modified_ns, scan_id, width, height)
+       VALUES (?, ?, ?, ?, 'Unsorted', 'PNG', ?, ?, 'runtime-smoke-scan', 32, 24)`,
+    );
+    for (const image of images) {
+      insertImage.run(
+        image.id,
+        image.sourceId,
+        image.relativePath,
+        image.fileName,
+        image.sizeBytes,
+        image.modifiedNs,
+      );
+    }
+  } finally {
+    sqlite.close();
+  }
+}
+
+test('MariaDB runtime starts the app, indexes a source image, analyses its palette and imports SQLite transactionally', {
+  skip: !runWithMariaDb,
+  timeout: 240_000,
+}, async () => {
+  const host = process.env.DB_HOST || '127.0.0.1';
+  const port = Number(process.env.DB_PORT || 3306);
+  const user = process.env.DB_USER || 'root';
+  const password = process.env.DB_PASSWORD || '';
+  const admin = await createConnection({ host, port, user, password });
+  const databases = {
+    server: databaseName('server'),
+    import: databaseName('import'),
+    rollback: databaseName('rollback'),
+  };
+  const temporaryRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'folio-runtime-smoke-'));
+  let server: ReturnType<typeof spawnCaptured> | null = null;
+  const pools: Pool[] = [];
+
+  try {
+    for (const name of Object.values(databases)) {
+      await admin.query(`CREATE DATABASE \`${name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    }
+
+    const sourceRoot = path.join(temporaryRoot, 'library');
+    const appData = path.join(temporaryRoot, 'app-data');
+    const imageName = 'runtime-smoke-image.png';
+    await fs.mkdir(sourceRoot, { recursive: true });
+    const imagePath = path.join(sourceRoot, imageName);
+    await sharp({
+      create: {
+        width: 32,
+        height: 24,
+        channels: 3,
+        background: { r: 226, g: 75, b: 48 },
+      },
+    }).png().toFile(imagePath);
+    const originalImage = await fs.readFile(imagePath);
+
+    const portProbe = await import('node:net').then(({ createServer }) => new Promise<{ port: number; close: () => Promise<void> }>((resolve, reject) => {
+      const probe = createServer();
+      probe.once('error', reject);
+      probe.listen(0, '127.0.0.1', () => {
+        const address = probe.address();
+        if (!address || typeof address === 'string') {
+          probe.close();
+          reject(new Error('Could not reserve an ephemeral HTTP port.'));
+          return;
+        }
+        resolve({
+          port: address.port,
+          close: () => new Promise((done, fail) => probe.close((error) => error ? fail(error) : done())),
+        });
+      });
+    }));
+    await portProbe.close();
+
+    server = spawnCaptured(process.execPath, ['server.ts'], {
+      cwd: projectRoot,
+      env: childEnvironment(databases.server, {
+        NODE_ENV: 'development',
+        PORT: String(portProbe.port),
+        LIBRARY_ROOT: sourceRoot,
+        APP_DATA_DIR: appData,
+        OPEN_BROWSER: 'false',
+        AUTH_REQUIRED: 'false',
+        SCAN_BATCH_SIZE: '25',
+        VISUAL_ANALYSIS_BATCH_SIZE: '5',
+      }),
+    });
+    const baseUrl = `http://127.0.0.1:${portProbe.port}`;
+    await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
+
+    const home = await fetch(baseUrl + '/');
+    assert.equal(home.status, 200);
+    const runtimePool = createPool({ host, port, user, password, database: databases.server, supportBigNumbers: true, bigNumberStrings: true });
+    pools.push(runtimePool);
+    const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
+    assert.ok(Number(indexedImage.id) > 0);
+
+    const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
+    assert.equal(inspector.status, 200);
+    assert.match(await inspector.text(), /runtime-smoke-image\.png/);
+
+    const thumbnail = await fetch(`${baseUrl}/thumbnails/${indexedImage.id}`);
+    assert.equal(thumbnail.status, 200);
+    assert.match(thumbnail.headers.get('content-type') || '', /image\/webp/);
+    assert.ok((await thumbnail.arrayBuffer()).byteLength > 0);
+
+    const media = await fetch(`${baseUrl}/media/${indexedImage.id}`);
+    assert.equal(media.status, 200);
+    assert.match(media.headers.get('content-type') || '', /image\/png/);
+    assert.deepEqual(Buffer.from(await media.arrayBuffer()), originalImage);
+    assert.deepEqual(await fs.readFile(imagePath), originalImage);
+
+    server.child.kill('SIGTERM');
+    const stopped = await waitForExit(server.child, 15_000);
+    assert.equal(stopped.code, 0, server.errors() + server.output());
+
+    const importSqlite = path.join(temporaryRoot, 'legacy-catalog.sqlite');
+    createSqliteCatalog(importSqlite, [{ id: 1, path: sourceRoot, visible: 1 }], [{
+      id: 42,
+      sourceId: 1,
+      relativePath: 'legacy-image.png',
+      fileName: 'legacy-image.png',
+      sizeBytes: 4096,
+      modifiedNs: 1_730_000_000_123_456_789n,
+    }]);
+    const importDigest = createHash('sha256').update(await fs.readFile(importSqlite)).digest('hex');
+    const imported = await runCommand(process.execPath, ['scripts/import-sqlite.ts', importSqlite], childEnvironment(databases.import));
+    assert.equal(imported.code, 0, imported.stderr + imported.stdout);
+    assert.match(imported.stdout, /The SQLite file was opened read-only/);
+    assert.equal(createHash('sha256').update(await fs.readFile(importSqlite)).digest('hex'), importDigest);
+
+    const importedPool = createPool({ host, port, user, password, database: databases.import, supportBigNumbers: true, bigNumberStrings: true });
+    pools.push(importedPool);
+    const [importedRows] = await importedPool.execute<ImportImageRow[]>(
+      'SELECT id, file_name, size_bytes, modified_ns FROM images WHERE id = 42',
+    );
+    assert.equal(importedRows.length, 1);
+    assert.equal(importedRows[0].file_name, 'legacy-image.png');
+    assert.equal(importedRows[0].size_bytes, '4096');
+    assert.equal(importedRows[0].modified_ns, '1730000000123456789');
+
+    const rollbackSqlite = path.join(temporaryRoot, 'rollback-catalog.sqlite');
+    createSqliteCatalog(rollbackSqlite, [
+      { id: 1, path: 'duplicate-source-path', visible: 1 },
+      { id: 2, path: 'duplicate-source-path', visible: 1 },
+    ]);
+    const rolledBack = await runCommand(
+      process.execPath,
+      ['scripts/import-sqlite.ts', rollbackSqlite],
+      childEnvironment(databases.rollback),
+    );
+    assert.equal(rolledBack.code, 1, rolledBack.stdout + rolledBack.stderr);
+    const rollbackPool = createPool({
+      host, port, user, password, database: databases.rollback,
+      supportBigNumbers: true, bigNumberStrings: true,
+    });
+    pools.push(rollbackPool);
+    const [remainingSources] = await rollbackPool.query<Array<RowDataPacket & { count: string }>>(
+      'SELECT COUNT(*) AS count FROM sources',
+    );
+    assert.equal(remainingSources[0].count, '0');
+  } finally {
+    if (server && server.child.exitCode === null && server.child.signalCode === null) {
+      server.child.kill('SIGTERM');
+      await waitForExit(server.child).catch(() => server?.child.kill('SIGKILL'));
+    }
+    await Promise.all(pools.map((pool) => pool.end().catch(() => {})));
+    await fs.rm(temporaryRoot, { recursive: true, force: true }).catch(() => {});
+    for (const name of Object.values(databases)) {
+      await admin.query(`DROP DATABASE IF EXISTS \`${name}\``).catch(() => {});
+    }
+    await admin.end();
+  }
+});
