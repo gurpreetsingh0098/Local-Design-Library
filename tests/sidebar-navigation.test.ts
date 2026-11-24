@@ -10,7 +10,7 @@ const read = (relativePath: string) => fs.readFileSync(path.join(__dirname, '..'
 test('mobile sidebar trigger controls its drawer and the backdrop sits directly after the app shell', () => {
   const index = read('views/index.html');
   const shellStart = index.indexOf('<div class="app-shell" id="app-shell">');
-  const sidebar = index.match(/<aside\b[^>]*class="sidebar"[^>]*>/)?.[0] || '';
+  const sidebar = index.match(/<aside\b[^>]*class="sidebar"[^>]*>[\s\S]*?<\/aside>/)?.[0] || '';
   const trigger = index.match(/<button\b[^>]*data-sidebar-toggle[^>]*>/)?.[0] || '';
   const shellAndBackdrop = index.slice(shellStart);
 
