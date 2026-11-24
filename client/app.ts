@@ -25,6 +25,28 @@ interface ProjectEditorValues {
   color?: string;
   error?: string;
 }
+interface ProjectDropTarget {
+  card: HTMLElement;
+  before: boolean;
+  markerX: number;
+}
+interface ProjectDragBase {
+  grid: HTMLElement;
+  card: HTMLElement;
+  original: HTMLElement[];
+  target: ProjectDropTarget | null;
+}
+interface PointerProjectDrag extends ProjectDragBase {
+  mode: "pointer";
+  pointerId: number;
+  startX: number;
+  startY: number;
+  didMove: boolean;
+}
+interface KeyboardProjectDrag extends ProjectDragBase {
+  mode: "keyboard";
+}
+type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
 function notificationLevelFromData(value: string | undefined): NotificationLevel {
   return value === "progress" || value === "success" || value === "warning" || value === "error"
@@ -396,7 +418,8 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
 
   function dismissNotification(entry: HTMLElement | null): void {
     if (!entry || !notificationList) return;
-    const id = entry.dataset.notificationId;
+    const id = entry.dataset.notificationId || "";
+    if (!id) return;
     const hadFocus = entry.contains(document.activeElement);
     const adjacent = entry.nextElementSibling || entry.previousElementSibling;
     if (entry.hasAttribute("data-notification-toast")) {
@@ -495,7 +518,8 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
 
   function updateNotificationEntry(entry: HTMLElement | null, level: NotificationLevel, message: string, createdAt = Date.now()): void {
     if (!entry) return;
-    notifyNotification(entry.dataset.notificationId, level, message, createdAt);
+    const id = entry.dataset.notificationId;
+    if (id) notifyNotification(id, level, message, createdAt);
   }
 
   function finishActiveScan() {
@@ -525,7 +549,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
           const signature = notificationStates.get(activeScanNotificationId);
           notificationStates.delete(activeScanNotificationId);
           progress.dataset.notificationId = finalId;
-          notificationStates.set(finalId, signature);
+          if (signature !== undefined) notificationStates.set(finalId, signature);
         }
       } else {
         finishActiveScan();
@@ -835,11 +859,11 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
   window.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
     inspectorNavPointer = { x: event.clientX, y: event.clientY };
-    syncInspectorNavigationVisibility(dialog?.querySelector(".inspector-preview-shell"));
+    syncInspectorNavigationVisibility(dialog?.querySelector<HTMLElement>(".inspector-preview-shell") || null);
   });
   window.addEventListener("blur", () => {
     inspectorNavPointer = null;
-    syncInspectorNavigationVisibility(dialog?.querySelector(".inspector-preview-shell"));
+    syncInspectorNavigationVisibility(dialog?.querySelector<HTMLElement>(".inspector-preview-shell") || null);
   });
 
   function enableInspectorNavigation(root: HTMLElement | null): void {
@@ -949,7 +973,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
   ): { x: number; y: number; maxX: number; maxY: number; canPan: boolean } {
     if (!viewport || !image) return { x: 0, y: 0, maxX: 0, maxY: 0, canPan: false };
     const geometry = { clampPan, navigationSide, panLimits, preserveZoomAnchor };
-    if (!geometry) return { x: 0, y: 0, canPan: false };
+    if (!geometry) return { x: 0, y: 0, maxX: 0, maxY: 0, canPan: false };
 
     const zoom = Number(viewport.dataset.zoom) || 1;
     const space = inspectorViewportSpace(viewport);
@@ -1041,13 +1065,14 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     const visibleTop = Math.max(clipTop, currentRect.top);
     const visibleRight = Math.min(clipRight, currentRect.right);
     const visibleBottom = Math.min(clipBottom, currentRect.bottom);
-    const hasPointerAnchor = Number.isFinite(pointerAnchor?.x) && Number.isFinite(pointerAnchor?.y);
-    const anchorClientX = hasPointerAnchor
+    const hasPointerAnchor = pointerAnchor !== null &&
+      Number.isFinite(pointerAnchor.x) && Number.isFinite(pointerAnchor.y);
+    const anchorClientX = hasPointerAnchor && pointerAnchor
       ? Math.min(clipRight, Math.max(clipLeft, pointerAnchor.x))
       : visibleRight > visibleLeft
         ? (visibleLeft + visibleRight) / 2
         : (clipLeft + clipRight) / 2;
-    const anchorClientY = hasPointerAnchor
+    const anchorClientY = hasPointerAnchor && pointerAnchor
       ? Math.min(clipBottom, Math.max(clipTop, pointerAnchor.y))
       : visibleBottom > visibleTop
         ? (visibleTop + visibleBottom) / 2
@@ -1119,7 +1144,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
 
   document.addEventListener("input", (event) => {
     const input = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
-      ? event.target.closest("[data-project-character-count]")
+      ? event.target.closest<HTMLInputElement | HTMLTextAreaElement>("[data-project-character-count]")
       : null;
     if (input) syncProjectCharacterCount(input);
   });
@@ -1147,7 +1172,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     const trigger = target?.closest(".project-change-color-trigger");
     const panel = target?.closest("[data-project-color-popover]");
     if (!trigger && !panel) return;
-    window.clearTimeout(projectColorCloseTimer);
+    if (projectColorCloseTimer !== null) window.clearTimeout(projectColorCloseTimer);
     if (trigger) {
       const targetId = trigger.getAttribute("aria-controls");
       const colorPanel = targetId ? document.getElementById(targetId) : null;
@@ -1265,7 +1290,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     form.reset();
     fields.name.value = trigger?.dataset.projectName || initial?.name || "";
     fields.description.value = trigger?.dataset.projectDescription || initial?.description || "";
-    form.querySelectorAll("[data-project-character-count]").forEach(syncProjectCharacterCount);
+    form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-project-character-count]").forEach(syncProjectCharacterCount);
     const color = trigger?.dataset.projectColor || initial?.color || "none";
     const focusCustomColor = trigger?.dataset.projectFocus === "color";
     const knownColor = Array.from(fields.color).some((option) => option.value === color);
@@ -1419,7 +1444,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       const updateCurrentPicker = Boolean(
         activePicker && activePicker.dataset.imageId === imageId && activeResults,
       );
-      if (updateCurrentPicker) activeResults.replaceWith(incomingResults);
+      if (updateCurrentPicker && activeResults) activeResults.replaceWith(incomingResults);
 
       const incomingSidebar = responseTemplate.content.querySelector("#project-sidebar-list");
       const currentSidebar = document.getElementById("project-sidebar-list");
@@ -1560,7 +1585,8 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     }
     const zoomControl = target?.closest("[data-inspector-zoom]");
     if (zoomControl) {
-      setInspectorZoom(zoomControl.dataset.inspectorZoom);
+      const zoomAction = zoomControl.dataset.inspectorZoom;
+      if (zoomAction) setInspectorZoom(zoomAction);
       return;
     }
     if (target?.closest("[data-close-inspector]")) closeInspector();
@@ -1604,7 +1630,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       return;
     }
     const addDialog = target?.closest("[data-add-folder-dialog]");
-    if (target === addDialog && addDialog.open) addDialog.close();
+    if (addDialog && target === addDialog && addDialog.open) addDialog.close();
   });
 
   document.addEventListener("toggle", (event) => {
@@ -1881,19 +1907,19 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
   notificationRegion?.addEventListener("toggle", syncNotificationControls);
   notificationToastStack?.addEventListener("pointerover", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) pauseNotificationToast(toast.dataset.notificationId);
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) pauseNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("pointerout", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId);
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("focusin", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast) pauseNotificationToast(toast.dataset.notificationId);
+    if (toast) pauseNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("focusout", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId);
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToggle?.addEventListener("click", (event) => {
     if (hasPopover) return;
@@ -1929,21 +1955,21 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
   processNotificationSources(document);
   syncNotificationControls();
 
-  let pendingProjectDrag = null;
-  let activeProjectDrag = null;
+  let pendingProjectDrag: PointerProjectDrag | null = null;
+  let activeProjectDrag: ProjectDragState | null = null;
 
   function projectGridCards(grid: HTMLElement): HTMLElement[] {
     return Array.from(grid.querySelectorAll<HTMLElement>("[data-project-image-card]"));
   }
 
-  function clearProjectDropMarkers(grid) {
+  function clearProjectDropMarkers(grid: HTMLElement): void {
     grid.querySelectorAll("[data-drop-edge]").forEach((card) => {
       card.classList.remove("is-drop-target--before", "is-drop-target--after");
       delete card.dataset.dropEdge;
     });
   }
 
-  function restoreProjectDrag(state) {
+  function restoreProjectDrag(state: ProjectDragState): void {
     if (state.mode === "pointer" && state.didMove) state.card.dataset.draggedAt = String(Date.now());
     clearProjectDropMarkers(state.grid);
     state.grid.classList.remove("is-dragging");
@@ -1953,14 +1979,14 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     activeProjectDrag = null;
   }
 
-  function moveProjectCard(state, index) {
+  function moveProjectCard(state: ProjectDragState, index: number): void {
     const cards: HTMLElement[] = projectGridCards(state.grid).filter((card) => card !== state.card);
     const targetIndex = Math.max(0, Math.min(index, cards.length));
     if (cards[targetIndex]) state.grid.insertBefore(state.card, cards[targetIndex]);
     else state.grid.append(state.card);
   }
 
-  async function saveProjectImageOrder(state) {
+  async function saveProjectImageOrder(state: ProjectDragState): Promise<void> {
     const grid = state.grid;
     const ids = projectGridCards(grid).map((card) => Number(card.dataset.imageId));
     if (ids.length < 2 || ids.every((id, index) => id === Number(state.original[index]?.dataset.imageId))) return;
@@ -1986,7 +2012,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     }
   }
 
-  function finishProjectDrag(state, cancel = false) {
+  function finishProjectDrag(state: ProjectDragState, cancel = false): void {
     if (activeProjectDrag !== state) return;
     if (cancel) { restoreProjectDrag(state); announceNotification("Image order change canceled."); return; }
     clearProjectDropMarkers(state.grid);
@@ -1996,12 +2022,12 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     void saveProjectImageOrder(state);
   }
 
-  function projectDropTarget(state, x, y) {
+  function projectDropTarget(state: ProjectDragState, x: number, y: number): ProjectDropTarget | null {
     const candidates = projectGridCards(state.grid).filter((card) => card !== state.card);
     clearProjectDropMarkers(state.grid);
     if (!candidates.length) return null;
     const gap = parseFloat(getComputedStyle(state.grid).columnGap) || 0;
-    let nearest = null;
+    let nearest: ProjectDropTarget | null = null;
     let distance = Infinity;
     for (let index = 0; index <= candidates.length; index++) {
       const before = index < candidates.length;
@@ -2026,7 +2052,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     return nearest;
   }
 
-  function startProjectPointerDrag(state, event) {
+  function startProjectPointerDrag(state: PointerProjectDrag, event: PointerEvent): void {
     pendingProjectDrag = null;
     activeProjectDrag = state;
     state.didMove = true;
@@ -2135,12 +2161,12 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     announceNotification("Image moved to position " + position + " of " + cards.length + ".");
   });
 
-  function gridReady(grid) { return Boolean(grid && grid.dataset.savingOrder !== "true"); }
+  function gridReady(grid: HTMLElement | null): grid is HTMLElement { return Boolean(grid && grid.dataset.savingOrder !== "true"); }
 
-  let galleryRefreshTimer = null;
+  let galleryRefreshTimer: number | null = null;
   let galleryRefreshInFlight = false;
 
-  function updateGalleryResults(current, incoming) {
+  function updateGalleryResults(current: HTMLElement, incoming: HTMLElement): void {
     const currentCount = current.querySelector(".result-count strong");
     const incomingCount = incoming.querySelector(".result-count strong");
     if (currentCount && incomingCount) currentCount.textContent = incomingCount.textContent;
@@ -2200,15 +2226,15 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     setupGalleryMasonry(currentGrid);
   }
 
-  function scheduleGalleryRefresh(delay = 2000) {
-    window.clearTimeout(galleryRefreshTimer);
+  function scheduleGalleryRefresh(delay = 2000): void {
+    if (galleryRefreshTimer !== null) window.clearTimeout(galleryRefreshTimer);
     const region = document.getElementById("content-region");
     if (region?.dataset.indexing !== "true" || !region.dataset.refreshHref) return;
     const href = region.dataset.refreshHref;
     galleryRefreshTimer = window.setTimeout(() => refreshGallery(href), delay);
   }
 
-  async function refreshGallery(href) {
+  async function refreshGallery(href: string): Promise<void> {
     if (galleryRefreshInFlight) {
       scheduleGalleryRefresh(500);
       return;
