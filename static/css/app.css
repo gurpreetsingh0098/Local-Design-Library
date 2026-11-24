@@ -2353,4 +2353,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .source-browse-option .source-button { min-height: 44px; }
   .source-add-actions .source-button { min-height: 44px; }
   .server-restart-button { min-height: 44px; }
+  .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) 44px; }
+  .notification-close { width: 44px; height: 44px; }
+  .notification-clear-all { min-height: 44px; }
 }
