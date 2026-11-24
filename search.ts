@@ -1,5 +1,3 @@
-'use strict';
-
 const NORMALIZED_FILE_NAME = "REPLACE(REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', ''), ' ', '')";
 const NORMALIZED_RELATIVE_PATH = "REPLACE(REPLACE(REPLACE(REPLACE(i.relative_path, '-', ''), '*', ''), '_', ''), ' ', '')";
 
@@ -11,7 +9,7 @@ function escapeLike(value) {
   return String(value).replaceAll('!', '!!').replaceAll('%', '!%').replaceAll('_', '!_');
 }
 
-function buildImageSearch(query) {
+function buildImageSearch(query: unknown): ImageSearchResult | null {
   const original = String(query ?? '').trim();
   if (!original) return null;
 
@@ -83,4 +81,4 @@ function buildImageSearch(query) {
   };
 }
 
-module.exports = { buildImageSearch, escapeLike, normalizeSearchText };
+export { buildImageSearch, escapeLike, normalizeSearchText };

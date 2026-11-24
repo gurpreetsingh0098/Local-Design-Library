@@ -1,5 +1,3 @@
-'use strict';
-
 const MAX_PIXELS = 50_000_000;
 
 function invalidBmp(message) {
@@ -312,4 +310,4 @@ function decodeBmp(input) {
   return { width, height, channels: 4, data: output };
 }
 
-module.exports = { decodeBmp, parseBmpHeader };
+export { decodeBmp, parseBmpHeader };

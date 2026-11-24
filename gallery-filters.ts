@@ -1,6 +1,5 @@
-'use strict';
-
-const { hexToOklab, normalizeHexColor } = require('./color-space');
+import { hexToOklab, normalizeHexColor } from './color-space.ts';
+import type { GalleryQuery, NormalizedGalleryFilters, GallerySqlWhere } from './types/domain.ts';
 
 const ORIENTATIONS = new Set(['landscape', 'portrait', 'square', 'panorama']);
 const FILE_TYPES = Object.freeze({
@@ -48,7 +47,7 @@ function parseDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? String(value) : '';
 }
 
-function normalizeGalleryFilters(query = {}, availableSourceIds = []) {
+function normalizeGalleryFilters(query: GalleryQuery = {}, availableSourceIds: number[] = []): NormalizedGalleryFilters {
   if (query?.__normalizedGalleryFilters === true) return query;
   const errors = [];
   const orientationValue = firstValue(query, 'orientation');
@@ -162,7 +161,7 @@ function dateToNanoseconds(value, nextDay = false) {
   return (BigInt(Date.UTC(year, month - 1, day + (nextDay ? 1 : 0))) * 1000000n).toString();
 }
 
-function buildGalleryFilterWhere(filters) {
+function buildGalleryFilterWhere(filters: NormalizedGalleryFilters): GallerySqlWhere {
   const conditions = [];
   const values = [];
   if (filters.orientation === 'portrait') conditions.push('i.width > 0 AND i.height > 0 AND i.width / i.height < 0.95');
@@ -255,7 +254,7 @@ function countActiveGalleryFilters(filters) {
   ].filter(Boolean).length;
 }
 
-module.exports = {
+export {
   FILE_TYPES, FORMATS, ORIENTATIONS, RATIO_PRESETS, MAX_FILTER_COLORS, DEFAULT_COLOR_TOLERANCE, DEFAULT_GALLERY_COLOR_PALETTE,
   buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters,
   serializeQuickGalleryFilters,

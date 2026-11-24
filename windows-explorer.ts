@@ -1,9 +1,7 @@
-'use strict';
+import { spawn } from 'node:child_process';
+import * as path from 'node:path';
 
-const { spawn } = require('node:child_process');
-const path = require('node:path');
-
-function buildExplorerSelectArgument(filePath) {
+function buildExplorerSelectArgument(filePath: string): string {
   const target = String(filePath ?? '');
   if (!path.win32.isAbsolute(target)) {
     throw new TypeError('Explorer needs an absolute Windows file path.');
@@ -17,7 +15,7 @@ function buildExplorerSelectArgument(filePath) {
   return `/select,"${target}"`;
 }
 
-function revealFileInExplorer(filePath) {
+function revealFileInExplorer(filePath: string): Promise<void> {
   const argument = buildExplorerSelectArgument(filePath);
   return new Promise((resolve, reject) => {
     const explorer = spawn('explorer.exe', [argument], {
@@ -36,4 +34,4 @@ function revealFileInExplorer(filePath) {
   });
 }
 
-module.exports = { buildExplorerSelectArgument, revealFileInExplorer };
+export { buildExplorerSelectArgument, revealFileInExplorer };

@@ -1,5 +1,3 @@
-'use strict';
-
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
@@ -70,4 +68,4 @@ function bucketForOklab(lab) {
   return (lBin * 256) + (aBin * 16) + bBin;
 }
 
-module.exports = { bucketForOklab, hexToOklab, normalizeHexColor, oklabToHex, srgbToOklab };
+export { bucketForOklab, hexToOklab, normalizeHexColor, oklabToHex, srgbToOklab };
