@@ -304,9 +304,14 @@
         <button class="notification-close" type="button" data-notification-close aria-label="Dismiss notification"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </article>
       {% elif page.indexing %}
-      <article hidden class="notification-entry notification-source notification--progress" data-notification-source data-scan-progress data-notification-level="progress" data-notification-origin="scan-progress" role="status">
+      <article hidden class="notification-entry notification-source notification--progress" data-notification-source data-scan-progress data-notification-level="progress" data-notification-origin="scan-progress" data-notification-progress-determinate="{{ 'true' if page.index_progress is not none else 'false' }}" data-notification-progress-value="{{ page.index_progress if page.index_progress is not none else '' }}" role="status">
         <span class="notification-icon" aria-hidden="true"><span class="material-symbols-outlined">sync</span></span>
-        <div class="notification-copy"><p class="notification-message">Scanning your visible folders. Images will appear as they are indexed.</p><time class="notification-age" data-notification-age></time></div>
+        <div class="notification-copy">
+          <p class="notification-message">Scanning your visible folders. Images will appear as they are indexed.</p>
+          <progress class="notification-progress" max="100" aria-label="Visible folder scan progress" data-notification-progress{% if page.index_progress is not none %} value="{{ page.index_progress }}"{% endif %}></progress>
+          <span class="notification-progress-label" data-notification-progress-label>{{ page.index_progress_label }}</span>
+          <time class="notification-age" data-notification-age></time>
+        </div>
         <button class="notification-close" type="button" data-notification-close aria-label="Dismiss notification"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </article>
       {% endif %}

@@ -25,6 +25,12 @@ interface ImportImageRow extends RowDataPacket {
   modified_ns: string;
 }
 
+interface ScanProgressSmokeRow extends RowDataPacket {
+  processed: number;
+  discovered: number;
+  queue_built: number;
+}
+
 interface ChildResult {
   code: number | null;
   signal: NodeJS.Signals | null;
@@ -279,6 +285,13 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    const [scanProgressRows] = await runtimePool.query<ScanProgressSmokeRow[]>(
+      "SELECT processed, discovered, queue_built FROM scan_state WHERE status = 'complete' ORDER BY updated_at DESC LIMIT 1",
+    );
+    assert.equal(scanProgressRows.length, 1);
+    assert.equal(scanProgressRows[0].discovered, 1);
+    assert.equal(scanProgressRows[0].processed, 1);
+    assert.equal(scanProgressRows[0].queue_built, 1);
 
     const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
     assert.equal(inspector.status, 200);

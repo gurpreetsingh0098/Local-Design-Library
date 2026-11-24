@@ -132,6 +132,7 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
       scan_id CHAR(36) NOT NULL,
       status ENUM('pending','running','complete','hidden','error') NOT NULL DEFAULT 'pending',
       processed INT UNSIGNED NOT NULL DEFAULT 0,
+      discovered INT UNSIGNED NOT NULL DEFAULT 0,
       queue_built TINYINT(1) NOT NULL DEFAULT 0,
       warning TINYINT(1) NOT NULL DEFAULT 0,
       last_error VARCHAR(500) NOT NULL DEFAULT '',
@@ -144,12 +145,16 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
   if (!scanColumns.length) {
     await pool.query('ALTER TABLE scan_state ADD COLUMN queue_built TINYINT(1) NOT NULL DEFAULT 0 AFTER processed');
   }
+  const [discoveredColumns] = await pool.query<ColumnDefinitionRow[]>("SHOW COLUMNS FROM scan_state LIKE 'discovered'");
+  if (!discoveredColumns.length) {
+    await pool.query('ALTER TABLE scan_state ADD COLUMN discovered INT UNSIGNED NOT NULL DEFAULT 0 AFTER processed');
+  }
   if (imageFormatSchemaChanged) {
     // Re-scan existing folders once after this format/preview schema upgrade so
     // new extensions are discovered and legacy rows receive their MIME/status data.
     await pool.query(
       `UPDATE scan_state st JOIN sources s ON s.id = st.source_id
-       SET st.status = 'pending', st.processed = 0, st.queue_built = 0,
+       SET st.status = 'pending', st.processed = 0, st.discovered = 0, st.queue_built = 0,
            st.warning = 0, st.last_error = ''
        WHERE s.visible = 1`,
     );

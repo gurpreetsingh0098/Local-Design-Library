@@ -124,6 +124,11 @@ async function insertQueueBatch(connection: PoolConnection, rows: ScanQueueInser
      VALUES ? ON DUPLICATE KEY UPDATE scan_id=VALUES(scan_id), relative_path=VALUES(relative_path), file_name=VALUES(file_name), category=VALUES(category), extension=VALUES(extension), size_bytes=VALUES(size_bytes), modified_ns=VALUES(modified_ns)`,
     [rows],
   );
+  const [sourceId, scanId] = rows[0];
+  await connection.execute(
+    'UPDATE scan_state SET discovered = discovered + ? WHERE source_id = ? AND scan_id = ?',
+    [rows.length, sourceId, scanId],
+  );
 }
 
 async function imagePathFor(sourceRoot: string, relativePath: string): Promise<string> {
@@ -256,7 +261,7 @@ async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
 
     if (state.status === 'pending') {
       await connection.execute(
-        'UPDATE scan_state SET status = \'running\', processed = 0, queue_built = 0, warning = 0, last_error = \'\' WHERE source_id = ? AND scan_id = ?',
+        'UPDATE scan_state SET status = \'running\', processed = 0, discovered = 0, queue_built = 0, warning = 0, last_error = \'\' WHERE source_id = ? AND scan_id = ?',
         [state.source_id, state.scan_id],
       );
       await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
@@ -264,6 +269,10 @@ async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
 
     const [checkpointRows] = await connection.execute<ScanCheckpointRow[]>('SELECT queue_built FROM scan_state WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
     if (checkpointRows.length && !Number(checkpointRows[0].queue_built)) {
+      await connection.execute(
+        'UPDATE scan_state SET discovered = 0 WHERE source_id = ? AND scan_id = ? AND status = \'running\'',
+        [state.source_id, state.scan_id],
+      );
       await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
       await buildQueue(connection, state.source_id, state.scan_id, state.path);
       await connection.execute('UPDATE scan_state SET queue_built = 1 WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
@@ -295,9 +304,9 @@ async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
 async function requestScan(sourceId: number): Promise<void> {
   await pool.execute('DELETE FROM scan_queue WHERE source_id = ?', [sourceId]);
   await pool.execute(
-    `INSERT INTO scan_state (source_id, scan_id, status, processed, queue_built, warning, last_error)
-     VALUES (?, ?, 'pending', 0, 0, 0, '')
-     ON DUPLICATE KEY UPDATE scan_id=VALUES(scan_id), status='pending', processed=0, queue_built=0, warning=0, last_error=''`,
+    `INSERT INTO scan_state (source_id, scan_id, status, processed, discovered, queue_built, warning, last_error)
+     VALUES (?, ?, 'pending', 0, 0, 0, 0, '')
+     ON DUPLICATE KEY UPDATE scan_id=VALUES(scan_id), status='pending', processed=0, discovered=0, queue_built=0, warning=0, last_error=''`,
     [sourceId, crypto.randomUUID()],
   );
 }

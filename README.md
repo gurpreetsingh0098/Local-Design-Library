@@ -72,7 +72,7 @@ To update the tray manager executable itself, exit the current tray instance, do
 
 The app reads the source images in place. It does not rename, move, delete, or write to them. The MySQL catalog stores paths and metadata. WebP previews are cached under `data/thumbnails`; set `APP_DATA_DIR` to a persistent private folder when deploying.
 
-The local app scans visible folders in bounded batches when it starts and when a folder is added, edited, or shown. It ignores symbolic links and keeps existing index rows if a scan encounters unreadable files. A separate bounded worker builds up to five representative OKLab palette colours per indexed image; the original source files remain read-only. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
+The local app scans visible folders in bounded batches when it starts and when a folder is added, edited, or shown. The shared scan notification shows indeterminate progress while discovering files, then a measured processed/total bar for the current folder. It ignores symbolic links and keeps existing index rows if a scan encounters unreadable files. A separate bounded worker builds up to five representative OKLab palette colours per indexed image; the original source files remain read-only. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
 
 ## Deploy to Hostinger shared hosting
 

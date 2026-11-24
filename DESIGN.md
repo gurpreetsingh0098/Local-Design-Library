@@ -146,7 +146,7 @@ Use a dedicated page with a left section column and right content column. Librar
 
 ### Notifications
 
-Use one notification system for scan progress, scan results, folder changes, project actions, server restart, and other user-facing status messages. Separate toast cards appear below the header with a countdown bar; successful toasts expire after about 5.5 seconds, warnings and errors after about 9 seconds. Expired cards stay in history until dismissed or cleared. Running processes remain visible with a spinner and elapsed time. Distinct events may stack; repeated updates for one process reuse its notification entry. Do not show a second notification block inside page content. Keep form-submission errors beside the affected form and blocking confirmations in a dialog.
+Use one notification system for scan progress, scan results, folder changes, project actions, server restart, and other user-facing status messages. Separate toast cards appear below the header with a countdown bar; successful toasts expire after about 5.5 seconds, warnings and errors after about 9 seconds. Expired cards stay in history until dismissed or cleared. Running processes remain visible with a spinner and elapsed time. Folder scans show an indeterminate bar while discovering files, then a measured processed/total bar for the current folder. Keep progress labels accessible, update the existing notification entry, and respect reduced-motion preferences. Distinct events may stack; repeated updates for one process reuse its notification entry. Do not show a second notification block inside page content. Keep form-submission errors beside the affected form and blocking confirmations in a dialog.
 
 ## Components and icon rules
 

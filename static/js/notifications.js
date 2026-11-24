@@ -269,6 +269,30 @@ export function initNotifications() {
     function notificationEntryFor(id) {
         return Array.from(notificationList?.children || []).find((entry) => entry.dataset.notificationId === id) || null;
     }
+    function syncNotificationProgress(id, source) {
+        const determinate = source.dataset.notificationProgressDeterminate === "true";
+        const value = Number(source.dataset.notificationProgressValue);
+        const label = source.querySelector("[data-notification-progress-label]")?.textContent?.trim() || "";
+        const targets = [
+            ...[notificationEntryFor(id)].filter((entry) => Boolean(entry)),
+            ...(Array.from(notificationToastStack?.querySelectorAll("[data-notification-toast]") || [])
+                .filter((entry) => entry.dataset.notificationId === id)),
+        ];
+        targets.forEach((entry) => {
+            const progress = entry.querySelector("[data-notification-progress]");
+            if (!progress)
+                return;
+            if (determinate && Number.isFinite(value))
+                progress.setAttribute("value", String(Math.max(0, Math.min(100, value))));
+            else
+                progress.removeAttribute("value");
+            progress.setAttribute("aria-valuetext", label);
+            progress.dataset.mode = determinate ? "determinate" : "indeterminate";
+            const labelElement = entry.querySelector("[data-notification-progress-label]");
+            if (labelElement)
+                labelElement.textContent = label;
+        });
+    }
     function publishNotification(source, id, level, message, createdAt = Date.now()) {
         if (!notificationList) {
             source.remove();
@@ -406,6 +430,9 @@ export function initNotifications() {
             const level = notificationLevelFromData(source.dataset.notificationLevel);
             const id = source.dataset.notificationId || "notice:" + crypto.randomUUID();
             publishNotification(source, id, level, message, Number(source.dataset.notificationCreated) || Date.now());
+            if (level === "progress" && source.hasAttribute("data-scan-progress")) {
+                syncNotificationProgress(id, source);
+            }
         });
         syncNotificationControls();
     }

@@ -52,7 +52,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Provide a dedicated Settings section with Libraries and Server options in a side navigation column and their controls in the content column.
 - Let the owner browse for a folder on Windows or enter a path, edit folder paths, hide or show folders, and remove folder entries. Folder changes update the index but never modify folder contents.
 - Show server mode and port. Local restart is available when launched through `Start.bat`; hosted apps are restarted through their hosting control panel.
-- Route status messages, toasts, and activity updates through the shared header notification system. Separate toast cards appear below the header, show age and a countdown, and remain in notification history after the toast expires. Running work stays visible with a spinner and elapsed time. Scan progress updates into its completion or warning result.
+- Route status messages, toasts, and activity updates through the shared header notification system. Separate toast cards appear below the header, show age and a countdown, and remain in notification history after the toast expires. Running work stays visible with a spinner and elapsed time. Visible-folder scans show an indeterminate progress bar during discovery, then a measured processed/total bar for the current folder. Scan progress updates into its completion or warning result.
 
 ## Operating modes and data
 
