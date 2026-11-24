@@ -22,7 +22,7 @@ test('sidebar navigation sections share an unboxed surface with one section divi
 
 test('sidebar navigation leaves breathing room between content and its scrollbar', () => {
   const css = read('static/css/app.css');
-  assert.match(css, /\\.sidebar-nav\\s*\\{[^}]*padding-inline-end:\\s*8px;/s);
+  assert.match(css, /\.sidebar-nav\s*\{[^}]*padding-inline-end:\s*8px;/s);
 });
 
 test('sidebar footer stacks library status and Settings without a card container', () => {
