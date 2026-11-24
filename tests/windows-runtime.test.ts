@@ -30,8 +30,8 @@ async function createLauncherSandbox(nodeVersion: string | null): Promise<{ root
   const bin = path.join(root, 'shim-bin');
   await mkdir(bin, { recursive: true });
   await writeFile(path.join(root, 'Start.bat'), await readFile(path.join(projectRoot, 'Start.bat')));
-  await writeFile(path.join(root, 'Start-MariaDB.ps1'), 'exit 0\n');
-  await writeFile(path.join(root, '.env.example'), 'DB_HOST=127.0.0.1\n');
+  await writeFile(path.join(root, 'Start-MariaDB.ps1'), 'exit 0');
+  await writeFile(path.join(root, '.env.example'), 'DB_HOST=127.0.0.1');
 
   for (const relativePath of [
     'node_modules/.bin/vite.cmd',
@@ -56,18 +56,20 @@ async function createLauncherSandbox(nodeVersion: string | null): Promise<{ root
       ')',
       'exit /b 2',
       '',
-    ].join('\\\r\\\n');
+    ].join(String.fromCharCode(13, 10));
     await writeFile(path.join(bin, 'node.cmd'), nodeShim);
   } else {
-    await writeFile(path.join(root, 'package.json'), '{ \"type\": \"module\" }\n');
-    await writeFile(path.join(root, 'server.ts'), [
+    await writeFile(path.join(root, 'package.json'), '{ \"type\": \"module\" }');
+    const serverSource = [
       \"import { appendFileSync, existsSync } from 'node:fs';\",
       'const marker = process.env.FOLIO_TEST_LAUNCH_MARKER;',
       'const firstRun = !existsSync(marker);',
-      \"appendFileSync(marker, firstRun ? 'first\\\n' : 'second\\\n');\",
-      \"process.stdout.write('APP_LAUNCH_REACHED\\\n', () => process.exit(firstRun ? 75 : 1));\",
+      \"const lineBreak = String.fromCharCode(10);\",
+      \"appendFileSync(marker, firstRun ? 'first' + lineBreak : 'second' + lineBreak);\",
+      \"process.stdout.write('APP_LAUNCH_REACHED' + lineBreak, () => process.exit(firstRun ? 75 : 1));\",
       '',
-    ].join('\\\n'));
+    ].join(String.fromCharCode(10));
+    await writeFile(path.join(root, 'server.ts'), serverSource);
   }
   return { root, marker, path: bin };
 }
@@ -129,7 +131,7 @@ test('Start.bat restarts the supervised server after exit code 75', {
     const result = await runStartBatch(sandbox);
     assert.equal(result.code, 1, result.stdout + result.stderr);
     assert.equal((result.stdout.match(/APP_LAUNCH_REACHED/g) || []).length, 2);
-    assert.equal(await readFile(sandbox.marker, 'utf8'), 'first\nsecond\n');
+    assert.equal(await readFile(sandbox.marker, 'utf8'), ['first', 'second', ''].join(String.fromCharCode(10)));
     assert.match(result.stdout, /Local Design Library stopped/);
   } finally {
     await rm(sandbox.root, { recursive: true, force: true });
