@@ -1268,6 +1268,12 @@ a { color: inherit; text-underline-offset: 3px; }
 .notification--progress .notification-icon { color: var(--accent-strong); }
 .notification--progress .notification-icon .material-symbols-outlined { animation: notification-spin 1.25s linear infinite; }
 .notification-copy { display: grid; min-width: 0; gap: 4px; }
+.notification-progress { display: block; width: 100%; height: 5px; margin: 3px 0 0; overflow: hidden; appearance: none; border: 0; border-radius: 999px; background: var(--line); color: var(--accent-strong); }
+.notification-progress::-webkit-progress-bar { border-radius: 999px; background: var(--line); }
+.notification-progress::-webkit-progress-value { border-radius: 999px; background: var(--accent-strong); transition: width 160ms ease-out; }
+.notification-progress::-moz-progress-bar { border-radius: 999px; background: var(--accent-strong); transition: width 160ms ease-out; }
+.notification-progress:indeterminate { background: linear-gradient(90deg, var(--line) 0%, var(--accent-wash) 50%, var(--line) 100%); background-size: 200% 100%; animation: notification-progress-indeterminate 1.4s linear infinite; }
+.notification-progress-label { color: var(--muted); font-size: 10px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .notification-message { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .notification-age { color: var(--muted); font-size: 10px; line-height: 1.35; }
 .notification-age--running { color: var(--accent-strong); font-variant-numeric: tabular-nums; }
@@ -1286,12 +1292,14 @@ a { color: inherit; text-underline-offset: 3px; }
 .notification-toast--persistent { border-color: color-mix(in srgb, var(--focus) 38%, var(--line)); }
 @keyframes notification-countdown { to { transform: scaleX(0); } }
 @keyframes notification-spin { to { transform: rotate(360deg); } }
+@keyframes notification-progress-indeterminate { to { background-position: -200% 0; } }
 @media (max-width: 760px) {
   .notification-panel { inset: 74px 12px auto; width: auto; max-height: calc(100dvh - 86px); }
   .notification-toast-stack { inset: calc(74px + env(safe-area-inset-top)) 12px auto auto; width: calc(100vw - 24px); max-height: calc(100dvh - 86px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .notification--progress .notification-icon .material-symbols-outlined { animation: none; }
+  .notification-progress:indeterminate { animation: none; background-position: 0 0; }
   .notification-toast-countdown { animation: none; transform: scaleX(1); }
 }
 

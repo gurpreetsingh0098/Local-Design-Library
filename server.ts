@@ -16,6 +16,7 @@ import { rateLimit } from 'express-rate-limit';
 import { pool, initializeDatabase, pathHash } from './database.ts';
 import { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } from './projects.ts';
 import { requestScan, requestInitialScans, runOneBatch } from './scanner.ts';
+import { scanProgressPercent } from './scan-progress.ts';
 import { runOneVisualAnalysisBatch } from './visual-analysis.ts';
 import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } from './image-formats.ts';
 import { buildImageSearch } from './search.ts';
@@ -32,6 +33,7 @@ import type {
   ProjectImageIdRow,
   ScanCountRow,
   ScanNoticeRow,
+  ScanProgressRow,
   SourceCountRow,
   SourcePathVisibilityRow,
   SourceRecord,
@@ -420,11 +422,35 @@ async function imageView(
 }
 
 async function scanSummary() {
-  const [all] = await pool.query<ScanCountRow[]>("SELECT COUNT(*) AS running FROM scan_state WHERE status IN ('pending','running')");
+  const [all] = await pool.query<ScanCountRow[]>(
+    "SELECT COUNT(*) AS running FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status IN ('pending','running') AND s.visible = 1",
+  );
+  const [progressRows] = await pool.query<ScanProgressRow[]>(
+    `SELECT st.status, st.processed, st.discovered, st.queue_built
+     FROM scan_state st JOIN sources s ON s.id = st.source_id
+     WHERE st.status IN ('pending','running') AND s.visible = 1
+     ORDER BY CASE st.status WHEN 'running' THEN 0 ELSE 1 END, st.source_id LIMIT 1`,
+  );
   const [warnings] = await pool.query<ScanNoticeRow[]>("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS warning_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'complete' AND st.warning = 1 AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
   const [errors] = await pool.query<ScanNoticeRow[]>("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS error_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'error' AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
+  const progress = progressRows[0];
+  const processed = progress?.processed ?? 0;
+  const discovered = progress?.discovered ?? 0;
+  const queueBuilt = progress?.status === 'running' && Boolean(progress.queue_built);
+  const progressPercent = progress ? scanProgressPercent(processed, discovered, queueBuilt) : null;
+  const progressLabel = !progress
+    ? 'Preparing folder scan…'
+    : progress.status === 'pending'
+      ? 'Waiting for the next folder to be scanned'
+      : queueBuilt
+        ? `Processing ${processed.toLocaleString()} of ${discovered.toLocaleString()} images in this folder`
+        : discovered > 0
+          ? `Discovering image files · ${discovered.toLocaleString()} found in this folder`
+          : 'Discovering image files in this folder';
   return {
     indexing: Number(all[0].running) > 0,
+    progressPercent,
+    progressLabel,
     warning: warnings.length > 0,
     error: errors[0]?.last_error || '',
     warningText: warnings[0]?.last_error || 'Some folders or images could not be read. Existing index entries were kept.',
@@ -644,6 +670,8 @@ async function pageData(
     available_source_count: sources.filter((source) => source.available).length,
     filter_sources: availableSources,
     indexing: state.indexing,
+    index_progress: state.progressPercent,
+    index_progress_label: state.progressLabel,
     index_error: selectedSources.length ? state.error : "",
     index_warning: state.warning && selectedSources.length ? state.warningText : "",
     index_warning_at: state.warningAt,

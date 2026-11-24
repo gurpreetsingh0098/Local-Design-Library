@@ -45,6 +45,13 @@ export interface ScanCheckpointRow extends RowDataPacket {
   queue_built: number;
 }
 
+export interface ScanProgressRow extends RowDataPacket {
+  status: ScanStatus;
+  processed: number;
+  discovered: number;
+  queue_built: number;
+}
+
 export interface ScanWarningRow extends RowDataPacket {
   warning: number;
 }
