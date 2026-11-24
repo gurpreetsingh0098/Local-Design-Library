@@ -6,13 +6,15 @@ import { SearchSubmit } from "./components/search-submit";
 import "./index.css";
 
 const mounted = new Map<HTMLElement, Root>();
-const widgets: Record<string, ComponentType> = {
+type WidgetComponent = ComponentType<Record<string, never>>;
+
+const widgets = {
   "category-filter": CategoryFilter,
   "density-control": DensityControl,
   "search-submit": SearchSubmit,
-};
+} satisfies Record<string, WidgetComponent>;
 
-function mountWidgets() {
+function mountWidgets(): void {
   for (const [element, root] of mounted) {
     if (!element.isConnected) {
       root.unmount();
