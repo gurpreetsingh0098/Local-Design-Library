@@ -1,5 +1,17 @@
+interface HtmxApi {
+  pushUrl(url: string): void;
+  process(element: Element | null): void;
+}
+
+interface HtmxEventDetail {
+  target?: HTMLElement | null;
+  elt?: HTMLElement | null;
+  successful?: boolean;
+  xhr?: XMLHttpRequest | null;
+}
+
 declare global {
-  interface Window { htmx?: any }
+  interface Window { htmx?: HtmxApi }
 
   interface ParentNode {
     querySelector<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
@@ -37,6 +49,6 @@ declare global {
     select(): void;
     click(): void;
   }
-  interface Event { detail: any }
+  interface Event { detail: HtmxEventDetail }
 }
 export {};

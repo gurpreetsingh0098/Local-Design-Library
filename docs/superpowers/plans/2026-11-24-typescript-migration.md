@@ -121,13 +121,14 @@
 - The geometry module exports its pure functions; the application imports it as an ESM module.
 - Sidebar/density first-paint bootstraps remain classic synchronous scripts in the document head.
 
-- [ ] Move authored controller source out of `static/js/` into `client/` and preserve behavior with test imports redirected to TypeScript.
-- [ ] Add DOM and window/global types for gallery state, HTMX integration, inspector geometry and event handlers.
-- [ ] Convert inspector geometry to a typed ESM module; import it from the inspector app controller.
-- [ ] Convert app, gallery controls and grayscale preview to TypeScript modules; mark their script tags as modules.
-- [ ] Convert the two first-paint state bootstraps to TypeScript scripts that emit classic JavaScript with no module wrapper; keep them parser-blocking and before stylesheets.
-- [ ] Build generated `static/js/` output and confirm every existing URL resolves; preserve cache-busting and vendor HTMX unchanged.
-- [ ] Run browser-controller unit tests, typecheck and generated client build.
+- [x] Keep authored browser-controller source in `client/` and behavior tests pointed at TypeScript source where they cover pure controller logic.
+- [x] Add explicit DOM, window/HTMX, notification, inspector gesture, project editor, drag/reorder and refresh contracts; strictly check every `client/**/*.ts` with `noImplicitAny` and `strictNullChecks`.
+- [x] Keep inspector geometry as a typed ESM module imported by the main app controller.
+- [x] Keep the app, gallery controls and grayscale preview as TypeScript modules, emitted as modules at their existing public script URLs.
+- [x] Keep the two first-paint state bootstraps as classic synchronous scripts with no module wrapper, parser-blocking and before stylesheets.
+- [x] Build generated `static/js/` output and regression-test every first-party controller URL; preserve cache-busting and vendored HTMX unchanged.
+- [x] Run browser-controller unit/regression tests, the strict client typecheck, the aggregate typecheck and generated client/UI builds.
+- [ ] Perform live desktop/mobile browser behavior and visual regression on a real browser session.
 
 ### Task 6: Convert the React component layer to TSX
 
@@ -172,7 +173,8 @@
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
 - [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; live MariaDB/Windows runtime smoke testing remains outstanding.
 - [ ] Phase 4 backend typing and the repeatable MariaDB/Windows runtime smoke suites are implemented. The automated checks cover server startup/indexing/palette/HTTP delivery, SQLite import commit/rollback, `Start.bat` restart handling and Explorer handoff. The interactive folder picker and a full local Windows user-profile startup remain manual checks.
-- [ ] Phase 5 browser controllers still need live desktop/mobile browser regression and visual review.
+- [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 126 tests pass, and generated browser/UI builds succeed.
+- [ ] Phase 5 live desktop/mobile browser behavior and visual regression remains a manual verification step.
 - [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
 - [ ] Phase 7 full local deployment and browser verification remains outstanding.
 
@@ -180,8 +182,8 @@
 
 Expected green checks:
 - Locked dependency installation (`npm ci`).
-- Strict domain, project-route, main server and maintenance TypeScript project checks, plus transitional compatibility checks for the broad server, client and React projects.
-- All existing Node behavior tests under TypeScript.
+- Strict domain, project-route, main server, maintenance and all browser-controller TypeScript project checks, plus transitional compatibility checks for the broad server and React projects.
+- All existing Node behavior tests under TypeScript (currently 126 passing, including browser entrypoint and first-paint ordering regressions).
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.
 - Diff whitespace check and independent diff review.

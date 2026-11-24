@@ -84,6 +84,21 @@ test("Windows and maintenance TypeScript entrypoints are checked strictly", () =
   assert.match(manifest.scripts.typecheck, /npm run typecheck:maintenance/);
 });
 
+test("browser controllers are checked with strict null and implicit-any rules", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.client-strict.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.ok(config.include.includes("client/**/*.ts"));
+  assert.ok(manifest.scripts["typecheck:client-strict"].includes("tsconfig.client-strict.json"));
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:client-strict/);
+});
+
 test("Node runtime TypeScript is restricted to erasable syntax and browser output is emitted only on successful type checks", () => {
   const server = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.server.json");
   const client = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.client.json");
