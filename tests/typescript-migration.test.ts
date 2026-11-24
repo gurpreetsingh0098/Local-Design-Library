@@ -67,6 +67,23 @@ test("the Express server is included in the strict server typecheck", () => {
   assert.match(manifest.scripts.typecheck, /npm run typecheck:server-app/);
 });
 
+test("Windows and maintenance TypeScript entrypoints are checked strictly", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.maintenance.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  for (const entrypoint of ["windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts"]) {
+    assert.ok(config.include.includes(entrypoint));
+  }
+  assert.ok(manifest.scripts["typecheck:maintenance"].includes("tsconfig.maintenance.json"));
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:maintenance/);
+});
+
 test("Node runtime TypeScript is restricted to erasable syntax and browser output is emitted only on successful type checks", () => {
   const server = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.server.json");
   const client = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.client.json");
