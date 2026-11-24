@@ -72,14 +72,17 @@ test('inspector preview uses an image-first dark viewing stage with a bounded in
   assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(94dvh,\s*1040px\)/s);
   assert.match(css, /\.inspector-content\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)[^}]*overflow:\s*hidden/s);
   assert.match(css, /\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
-  assert.match(css, /\.inspector-preview\s*\{[^}]*background:\s*var\(--dark-preview\)/s);
-  assert.match(css, /\.inspector-details\s*\{[^}]*background:\s*var\(--dark-surface\)/s);
+  assert.match(css, /\.inspector-preview\s*\{[^}]*background:\s*#090D13/s);
+  assert.match(css, /\.inspector-details\s*\{[^}]*background:\s*#191F29/s);
 });
 
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  const tabletRules = css.slice(css.indexOf('@media (max-width: 760px)', css.indexOf('/* Folio image inspector')), css.indexOf('@media (max-width: 420px)', css.indexOf('/* Folio image inspector')));
-  const phoneRules = css.slice(css.indexOf('@media (max-width: 420px)', css.indexOf('/* Folio image inspector')), css.indexOf('.inspector-preview[data-pan-enabled'));
+  const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
+  const viewerEnd = css.length;
+  const viewerRules = css.slice(viewerStart, viewerEnd);
+  const tabletRules = viewerRules.slice(viewerRules.indexOf('@media (max-width: 760px)'), viewerRules.indexOf('@media (max-width: 420px)'));
+  const phoneRules = viewerRules.slice(viewerRules.indexOf('@media (max-width: 420px)'));
   assert.match(tabletRules, /\.inspector-dialog\s*\{[^}]*height:\s*calc\(100dvh - 12px\)/s);
   assert.match(tabletRules, /\.inspector-content\s*\{[^}]*flex-direction:\s*column/s);
   assert.match(tabletRules, /\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
