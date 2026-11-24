@@ -1,23 +1,25 @@
+import type { BmpHeader } from './types/domain.ts';
+
 const MAX_PIXELS = 50_000_000;
 
-function invalidBmp(message = 'Invalid or unsupported BMP image.') {
+function invalidBmp(message = 'Invalid or unsupported BMP image.'): Error & { code: string } {
   const error = new Error(message) as Error & { code: string };
   error.code = 'INVALID_BMP';
   return error;
 }
 
-function parseBmpHeader(buffer) {
-  if (!Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer || []);
+function parseBmpHeader(input: unknown): BmpHeader {
+  const buffer = Buffer.isBuffer(input) ? input : Buffer.from((input || []) as ArrayLike<number>);
   if (buffer.length < 26 || buffer.toString('ascii', 0, 2) !== 'BM') {
     throw invalidBmp('The file does not contain a valid BMP header.');
   }
 
   const pixelOffset = buffer.readUInt32LE(10);
   const dibSize = buffer.readUInt32LE(14);
-  let width;
-  let signedHeight;
-  let planes;
-  let bitsPerPixel;
+  let width: number;
+  let signedHeight: number;
+  let planes: number;
+  let bitsPerPixel: number;
   let compression = 0;
   let colorsUsed = 0;
 
@@ -73,7 +75,7 @@ function parseBmpHeader(buffer) {
   };
 }
 
-function channelFromMask(value, mask, fallback) {
+function channelFromMask(value: number, mask: number, fallback: number): number {
   if (!mask) return fallback;
   let shift = 0;
   let normalizedMask = mask >>> 0;
@@ -87,8 +89,8 @@ function channelFromMask(value, mask, fallback) {
   return Math.max(0, Math.min(255, Math.round((channel / maximum) * 255)));
 }
 
-function decodeBmp(input) {
-  const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input || []);
+function decodeBmp(input: unknown): { width: number; height: number; channels: 4; data: Buffer } {
+  const buffer = Buffer.isBuffer(input) ? input : Buffer.from((input || []) as ArrayLike<number>);
   const header = parseBmpHeader(buffer);
   const width = header.width;
   const height = header.height;
@@ -147,7 +149,7 @@ function decodeBmp(input) {
     throw invalidBmp('BMP color masks are invalid.');
   }
 
-  const palette = [];
+  const palette: number[][] = [];
   if (bpp <= 8) {
     const paletteCount = header.colorsUsed || (1 << bpp);
     const entryBytes = header.dibSize === 12 ? 3 : 4;
@@ -166,7 +168,7 @@ function decodeBmp(input) {
     }
   }
 
-  function writePixel(x, y, colorIndex) {
+  function writePixel(x: number, y: number, colorIndex: number): void {
     if (x < 0 || x >= width || y < 0 || y >= height) {
       throw invalidBmp('BMP pixel data is outside the declared image bounds.');
     }
@@ -182,6 +184,7 @@ function decodeBmp(input) {
   if (compression === 1 || compression === 2) {
     if (!palette.length) throw invalidBmp('The compressed BMP is missing its color table.');
     const firstColor = palette[0];
+    if (!firstColor) throw invalidBmp('The compressed BMP is missing its color table.');
     for (let offset = 0; offset < output.length; offset += 4) {
       output[offset] = firstColor[0];
       output[offset + 1] = firstColor[1];
