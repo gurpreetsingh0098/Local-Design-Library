@@ -18,8 +18,8 @@
   --color-border: var(--line);
   --color-input: var(--line-strong);
   --color-ring: var(--focus);
-  --color-destructive: var(--warning);
-  --color-destructive-foreground: #ffffff;
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--danger-ink);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }

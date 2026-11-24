@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (relativePath) => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
 
-function initialSidebarState(storedValue, shouldThrow = false) {
-  const documentElement = { dataset: {} };
+function initialSidebarState(storedValue: string | null, shouldThrow = false) {
+  const documentElement: { dataset: Record<string, string> } = { dataset: {} };
   const sandbox = {
     document: { documentElement },
     localStorage: {
-      getItem(key) {
+      getItem(key: string) {
         assert.equal(key, 'local-design-library-sidebar');
         if (shouldThrow) throw new Error('Storage unavailable');
         return storedValue;
@@ -22,7 +22,37 @@ function initialSidebarState(storedValue, shouldThrow = false) {
   };
 
   vm.runInNewContext(read('static/js/sidebar-state.js'), sandbox);
-  return (documentElement as { dataset: Record<string, string> }).dataset.sidebarCollapsed;
+  return documentElement.dataset.sidebarCollapsed;
+}
+
+function initialThemeState(storedValue: string | null, systemPrefersDark = false, shouldThrow = false) {
+  const documentElement: { dataset: Record<string, string> } = { dataset: {} };
+  const themeMeta = { content: '' };
+  const sandbox = {
+    document: {
+      documentElement,
+      querySelector(selector: string) {
+        assert.equal(selector, 'meta[name="theme-color"]');
+        return themeMeta;
+      },
+    },
+    window: {
+      matchMedia(query: string) {
+        assert.equal(query, '(prefers-color-scheme: dark)');
+        return { matches: systemPrefersDark };
+      },
+      localStorage: {
+        getItem(key: string) {
+          assert.equal(key, 'local-design-library-theme');
+          if (shouldThrow) throw new Error('Storage unavailable');
+          return storedValue;
+        },
+      },
+    },
+  };
+
+  vm.runInNewContext(read('static/js/theme-state.js'), sandbox);
+  return { theme: documentElement.dataset.theme, themeColor: themeMeta.content };
 }
 
 test('saved sidebar state is available before the application CSS is parsed', () => {
@@ -37,7 +67,7 @@ test('saved sidebar state is available before the application CSS is parsed', ()
 
 test('browser controller entrypoints keep their public URLs and first-paint execution order', () => {
   const html = read('views/index.html');
-  const bootstraps = ['sidebar-state', 'gallery-density-state'];
+  const bootstraps = ['sidebar-state', 'gallery-density-state', 'theme-state'];
   const firstStylesheet = html.indexOf('<link rel="stylesheet"');
 
   for (const name of bootstraps) {
@@ -113,4 +143,16 @@ test('expanded footer text aligns with the standard sidebar link inset', () => {
   assert.match(css, /\.sidebar-bottom\s*\{[^}]*padding:\s*10px 4px 0;/s);
   assert.match(css, /\.source-status\s*\{[^}]*padding:\s*4px 6px 8px 18px;/s);
   assert.match(css, /\.source-manage\s*\{[^}]*padding:\s*0 8px;/s);
+});
+
+
+test('theme bootstrap restores a saved appearance before stylesheets are parsed', () => {
+  assert.deepEqual(initialThemeState('dark'), { theme: 'dark', themeColor: '#11161E' });
+  assert.deepEqual(initialThemeState('light', true), { theme: 'light', themeColor: '#F4F3EF' });
+});
+
+test('theme bootstrap falls back to system appearance when preference is missing, invalid, or unavailable', () => {
+  assert.deepEqual(initialThemeState(null, true), { theme: 'dark', themeColor: '#11161E' });
+  assert.deepEqual(initialThemeState('system', false), { theme: 'light', themeColor: '#F4F3EF' });
+  assert.deepEqual(initialThemeState(null, true, true), { theme: 'dark', themeColor: '#11161E' });
 });

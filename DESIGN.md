@@ -1,32 +1,51 @@
 ---
 name: Local Design Library
-description: A focused local image workspace using shadcn/ui's neutral visual language.
+description: A focused creative reference workspace with Folio Studio's warm mineral canvas, ink navigation, and cobalt action system.
 colors:
-  canvas: "#ffffff"
-  surface: "#ffffff"
-  surface-raised: "#ffffff"
-  sidebar: "#fafafa"
-  ink: "#09090b"
-  ink-soft: "#27272a"
-  muted: "#71717a"
-  line: "#e4e4e7"
-  line-strong: "#d4d4d8"
-  accent: "#18181b"
-  accent-ink: "#fafafa"
-  accent-wash: "#f4f4f5"
-  accent-strong: "#27272a"
-  sidebar-ink: "#18181b"
-  sidebar-muted: "#71717a"
-  success: "#15803d"
-  warning: "#dc2626"
-  focus: "#52525b"
-  overlay: "rgb(0 0 0 / 56%)"
-  preview: "#f4f4f5"
-  dark-canvas: "#09090b"
-  dark-surface-raised: "#18181b"
-  dark-ink: "#fafafa"
-  dark-muted: "#a1a1aa"
-  dark-line: "#27272a"
+  canvas: "#F4F3EF"
+  surface: "#FFFEFC"
+  surface-raised: "#FFFFFF"
+  sidebar: "#171E2A"
+  ink: "#1D2430"
+  ink-soft: "#384352"
+  muted: "#626B77"
+  line: "#E2E0DA"
+  line-strong: "#89877D"
+  accent: "#315BD6"
+  accent-ink: "#FFFFFF"
+  accent-wash: "#E8EDFF"
+  accent-strong: "#2549B7"
+  sidebar-ink: "#F4F6FA"
+  sidebar-muted: "#A8B2C0"
+  success: "#16804A"
+  warning: "#8B5715"
+  danger: "#C43D45"
+  danger-ink: "#FFFFFF"
+  focus: "#315BD6"
+  overlay: "rgb(12 17 25 / 62%)"
+  preview: "#11161E"
+  dark-canvas: "#11161E"
+  dark-surface: "#191F29"
+  dark-surface-raised: "#202836"
+  dark-sidebar: "#0C1119"
+  dark-ink: "#F2F4F7"
+  dark-ink-soft: "#D8DEE7"
+  dark-muted: "#A8B2C0"
+  dark-line: "#303948"
+  dark-line-strong: "#65738A"
+  dark-accent: "#93AAFF"
+  dark-accent-ink: "#101827"
+  dark-accent-wash: "#202B46"
+  dark-accent-strong: "#B4C5FF"
+  dark-sidebar-ink: "#F4F6FA"
+  dark-sidebar-muted: "#929EAF"
+  dark-success: "#55C58A"
+  dark-warning: "#E5B15D"
+  dark-danger: "#F07980"
+  dark-danger-ink: "#101827"
+  dark-focus: "#93AAFF"
+  dark-overlay: "rgb(0 0 0 / 72%)"
+  dark-preview: "#090D13"
 typography:
   body:
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif'
@@ -38,13 +57,22 @@ typography:
     fontWeight: 600
     letterSpacing: "-0.025em"
 rounded:
-  control: "6px"
-  surface: "12px"
-  dialog: "12px"
+  control: "8px"
+  surface: "13px"
+  dialog: "16px"
 spacing:
+  fine: "4px"
   compact: "8px"
+  control: "12px"
   base: "16px"
   generous: "24px"
+  section: "32px"
+  spacious: "40px"
+motion:
+  fast: "120ms"
+  standard: "180ms"
+  emphasized: "240ms"
+  easing: "cubic-bezier(0.2, 0.8, 0.2, 1)"
 components:
   button:
     backgroundColor: "{colors.accent}"
@@ -95,17 +123,17 @@ components:
 
 ## Overview
 
-**Current design direction: shadcn/ui New York neutral.** This is the current baseline, following the user's later choice of default shadcn styling. Use white and zinc surfaces in light mode, near-black zinc surfaces in dark mode, system sans-serif typography, restrained radii, clear borders, and familiar button, input, badge, card, and dialog patterns. Do not restore the earlier plum/lilac editorial direction.
+**Current design direction: Folio Studio.** Use a warm mineral canvas (#F4F3EF), a deep ink sidebar (#171E2A), and a confident cobalt action colour (#315BD6). Surfaces remain calm and tactile, typography is precise and system-first, and the masonry image wall—not dashboard chrome—provides the visual personality. Dark mode uses graphite surfaces and a softened cobalt accent. This replaces the former shadcn/ui New York neutral visual direction; it is not a return to the earlier plum/lilac editorial direction.
 
 The product is **Local Design Library** and its visual brand is **Folio**. Use the supplied SVG wordmarks and symbol without a background. Keep the theme-aware full Folio wordmark in the sidebar brand row above navigation; when the desktop sidebar is collapsed, show the compact Folio symbol in that same brand row. Use the symbol for the favicon. Locally hosted Google Material Symbols are the icon set. Avoid missing icon fonts and external icon dependencies.
 
-The app keeps its Node.js, Express, Nunjucks, HTMX, and MariaDB behavior. Its local React controls use the small existing shadcn-style Button and Input components, built through Vite and Tailwind. The image folders are read-only references.
+The app keeps its Node.js, Express, Nunjucks, HTMX, and MariaDB behavior. Its local React controls remain the small existing Button and Input components, built through Vite and Tailwind and styled through the shared Folio semantic tokens. The image folders are read-only references.
 
 ## Colors and typography
 
-Use the semantic CSS variables defined in the application stylesheets. Light mode uses white surfaces and zinc text; dark mode uses zinc 950/900 surfaces and zinc 50/200 text. Primary controls invert between themes. Destructive actions use red. Keep a clear keyboard focus outline.
+Use the semantic CSS variables defined in the application stylesheets. Light mode uses a warm mineral canvas, off-white surfaces, deep ink text, and cobalt actions; dark mode uses graphite surfaces, high-contrast cool text, and a softened blue accent. Keep status semantics distinct: green for success, amber for warning, and red for destructive/error states. Validate body text at 4.5:1, large text and non-text control boundaries at 3:1, and keep a clear theme-aware keyboard focus outline.
 
-Use the system UI sans-serif stack throughout. Body copy is 14px with a 1.55 line height. Small labels and metadata use 12px or larger. Headings use semibold weights and restrained negative tracking; do not reintroduce editorial serif typography.
+Use the approved system-first UI sans-serif stack throughout; do not add a remote font dependency. Body copy is 14px with a 1.55 line height. Small labels and metadata use 12px or larger. Headings use semibold weights and restrained negative tracking. Use tabular numerals for counts, dimensions, file sizes, progress, and zoom where useful.
 
 ## Layout and navigation
 
