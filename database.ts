@@ -1,7 +1,7 @@
-const mysql = require('mysql2/promise');
-const { createHash } = require('node:crypto');
-const fs = require('node:fs/promises');
-const path = require('node:path');
+import * as mysql from 'mysql2/promise';
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
@@ -18,17 +18,17 @@ const pool = mysql.createPool({
   timezone: 'Z',
 });
 
-function pathHash(value) {
+function pathHash(value: string): string {
   const normalized = path.normalize(value);
   const key = process.platform === 'win32' ? normalized.toLowerCase() : normalized;
   return createHash('sha256').update(key).digest('hex');
 }
 
-function relativePathHash(value) {
+function relativePathHash(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-async function initializeDatabase({ seedDefault = true } = {}) {
+async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolean } = {}): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS sources (
       id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -207,6 +207,6 @@ async function initializeDatabase({ seedDefault = true } = {}) {
   `);
 }
 
-module.exports = { pool, initializeDatabase, pathHash, relativePathHash };
+export { pool, initializeDatabase, pathHash, relativePathHash };
 
 

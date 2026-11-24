@@ -1,19 +1,19 @@
-const crypto = require('node:crypto');
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const { pool, relativePathHash } = require('./database');
-const { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } = require('./image-formats');
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { pool, relativePathHash } from './database.ts';
+import { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } from './image-formats.ts';
 
 const IMAGE_EXTENSIONS = new Set([...DISCOVERABLE_EXTENSIONS].map((extension) => '.' + extension));
 const BATCH_SIZE = Math.min(500, Math.max(25, Number(process.env.SCAN_BATCH_SIZE || 250)));
 const SCAN_LOCK = 'local-design-library-indexer';
 
-function isInside(root, target) {
+function isInside(root: string, target: string): boolean {
   const relative = path.relative(root, target);
   return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
-async function* walkImages(root, onProblem) {
+async function* walkImages(root: string, onProblem: (error: NodeJS.ErrnoException, path: string) => void) {
   const pending = [root];
   while (pending.length) {
     const current = pending.pop();
@@ -111,7 +111,7 @@ async function insertQueueBatch(connection, rows) {
   );
 }
 
-async function imagePathFor(sourceRoot, relativePath) {
+async function imagePathFor(sourceRoot: string, relativePath: string): Promise<string> {
   if (typeof relativePath !== 'string' || !relativePath || relativePath.includes('\\')) throw new Error('Invalid path');
   const parts = relativePath.split('/');
   if (parts.some((part) => !part || part === '.' || part === '..')) throw new Error('Invalid path');
@@ -219,7 +219,7 @@ async function hasPendingScans(connection) {
   return rows.length > 0;
 }
 
-async function runOneBatch() {
+async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
   const connection = await pool.getConnection();
   let locked = false;
   let activeScan = null;
@@ -276,7 +276,7 @@ async function runOneBatch() {
   }
 }
 
-async function requestScan(sourceId) {
+async function requestScan(sourceId: number): Promise<void> {
   await pool.execute('DELETE FROM scan_queue WHERE source_id = ?', [sourceId]);
   await pool.execute(
     `INSERT INTO scan_state (source_id, scan_id, status, processed, queue_built, warning, last_error)
@@ -286,7 +286,7 @@ async function requestScan(sourceId) {
   );
 }
 
-async function requestInitialScans({ forceVisible = false } = {}) {
+async function requestInitialScans({ forceVisible = false }: { forceVisible?: boolean } = {}): Promise<void> {
   await pool.query(
     `INSERT IGNORE INTO scan_state (source_id, scan_id, status)
      SELECT id, UUID(), IF(visible = 1, 'pending', 'hidden') FROM sources`,
@@ -296,7 +296,7 @@ async function requestInitialScans({ forceVisible = false } = {}) {
   for (const source of sources) await requestScan(source.id);
 }
 
-module.exports = { runOneBatch, requestScan, requestInitialScans, imagePathFor, BATCH_SIZE };
+export { runOneBatch, requestScan, requestInitialScans, imagePathFor, BATCH_SIZE };
 
 
 

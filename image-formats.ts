@@ -1,10 +1,8 @@
-'use strict';
-
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const { gunzipSync } = require('node:zlib');
-const sharp = require('sharp');
-const { decodeBmp, parseBmpHeader } = require('./bmp-decoder');
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import sharp from 'sharp';
+import { decodeBmp, parseBmpHeader } from './bmp-decoder.ts';
 
 const MAX_IMAGE_PIXELS = 50_000_000;
 const MAX_VECTOR_SOURCE_BYTES = 16 * 1024 * 1024;
@@ -34,20 +32,20 @@ const FORMAT_REGISTRY = Object.freeze({
 
 const DISCOVERABLE_EXTENSIONS = new Set(Object.keys(FORMAT_REGISTRY));
 
-function normalizeExtension(extension) {
+function normalizeExtension(extension: string): string {
   return String(extension || '').trim().toLowerCase().replace(/^\./, '');
 }
 
-function getFormatInfo(extension) {
+function getFormatInfo(extension: string) {
   const key = normalizeExtension(extension);
   return Object.hasOwn(FORMAT_REGISTRY, key) ? FORMAT_REGISTRY[key] : null;
 }
 
-function isDiscoverableExtension(extension) {
+function isDiscoverableExtension(extension: string): boolean {
   return DISCOVERABLE_EXTENSIONS.has(normalizeExtension(extension));
 }
 
-function mimeTypeForExtension(extension) {
+function mimeTypeForExtension(extension: string): string {
   return getFormatInfo(extension)?.mimeType || 'application/octet-stream';
 }
 
@@ -57,14 +55,14 @@ function formatError(code, message) {
   return error;
 }
 
-function checkDimensions(width, height) {
+function checkDimensions(width: number, height: number): void {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
       || width < 1 || height < 1 || width * height > MAX_IMAGE_PIXELS) {
     throw formatError('PREVIEW_LIMIT', 'The image dimensions exceed the preview safety limit.');
   }
 }
 
-function dimensionsFromMetadata(metadata) {
+function dimensionsFromMetadata(metadata: sharp.Metadata) {
   const rotated = [5, 6, 7, 8].includes(metadata.orientation);
   const width = Math.max(0, Math.trunc(rotated ? metadata.height || 0 : metadata.width || 0));
   const height = Math.max(0, Math.trunc(rotated ? metadata.width || 0 : metadata.height || 0));
@@ -72,7 +70,7 @@ function dimensionsFromMetadata(metadata) {
   return { width, height };
 }
 
-async function readPrefix(filePath, byteCount = 2048) {
+async function readPrefix(filePath: string, byteCount = 2048): Promise<Buffer> {
   const handle = await fs.open(filePath, 'r');
   try {
     const buffer = Buffer.alloc(byteCount);
@@ -83,13 +81,13 @@ async function readPrefix(filePath, byteCount = 2048) {
   }
 }
 
-async function readBmpDimensions(filePath) {
+async function readBmpDimensions(filePath: string) {
   const prefix = await readPrefix(filePath, 138);
   const header = parseBmpHeader(prefix);
   return { width: header.width, height: header.height };
 }
 
-async function readSvgBuffer(filePath, compressed) {
+async function readSvgBuffer(filePath: string, compressed: boolean): Promise<Buffer> {
   const stat = await fs.stat(filePath);
   if (stat.size < 1 || stat.size > MAX_VECTOR_SOURCE_BYTES) {
     throw formatError('PREVIEW_LIMIT', 'The vector file exceeds the preview input limit.');
@@ -110,7 +108,7 @@ async function readSvgBuffer(filePath, compressed) {
   return svg;
 }
 
-function assertSafeSvg(buffer) {
+function assertSafeSvg(buffer: Buffer): void {
   const source = buffer.toString('utf8');
   if (!/<svg(?:\s|\/?>)/i.test(source)) {
     throw formatError('INVALID_VECTOR', 'The file does not contain a valid SVG document.');
@@ -149,7 +147,7 @@ async function readIllustratorPdf(filePath) {
   return signature === 0 ? buffer : buffer.subarray(signature);
 }
 
-function previewFailureState(error, extension) {
+function previewFailureState(error: unknown, extension: string) {
   const ext = normalizeExtension(extension);
   if (error?.code === 'PREVIEW_UNSUPPORTED' || ext === 'ai' || ext === 'ait') {
     return {
@@ -168,7 +166,7 @@ function previewFailureState(error, extension) {
   return { status: 'failed', message: 'Folio could not generate a preview for this file.' };
 }
 
-async function inspectForIndex(filePath, extension) {
+async function inspectForIndex(filePath: string, extension: string) {
   const ext = normalizeExtension(extension);
   const info = getFormatInfo(ext);
   if (!info) throw formatError('UNSUPPORTED_FORMAT', 'The file extension is not registered.');
@@ -207,7 +205,7 @@ async function inspectForIndex(filePath, extension) {
   return { ...dimensions, previewStatus: 'pending', previewError: '' };
 }
 
-async function createThumbnail(sourceFile, targetFile) {
+async function createThumbnail(sourceFile: string, targetFile: string) {
   const ext = normalizeExtension(path.extname(sourceFile));
   const info = getFormatInfo(ext);
   if (!info || !info.preview) {
@@ -261,7 +259,7 @@ async function createThumbnail(sourceFile, targetFile) {
 }
 
 
-async function createColorSample(sourceFile) {
+async function createColorSample(sourceFile: string) {
   const ext = normalizeExtension(path.extname(sourceFile));
   const info = getFormatInfo(ext);
   if (!info || !info.preview) {
@@ -338,7 +336,7 @@ function escapeXml(value) {
   })[character]);
 }
 
-function renderUnavailablePreview(extension, message) {
+function renderUnavailablePreview(extension: string, message: string): Buffer {
   const label = escapeXml(normalizeExtension(extension).toUpperCase() || 'FILE');
   const description = escapeXml(message || 'Preview unavailable');
   const svg = [
@@ -355,7 +353,7 @@ function renderUnavailablePreview(extension, message) {
   return Buffer.from(svg, 'utf8');
 }
 
-module.exports = {
+export {
   DISCOVERABLE_EXTENSIONS,
   getFormatInfo,
   isDiscoverableExtension,

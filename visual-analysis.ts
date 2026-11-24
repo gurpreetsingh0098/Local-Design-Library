@@ -1,10 +1,8 @@
-'use strict';
-
-const fs = require('node:fs/promises');
-const { pool } = require('./database');
-const { imagePathFor } = require('./scanner');
-const { createColorSample } = require('./image-formats');
-const { bucketForOklab, oklabToHex, srgbToOklab } = require('./color-space');
+import * as fs from 'node:fs/promises';
+import { pool } from './database.ts';
+import { imagePathFor } from './scanner.ts';
+import { createColorSample } from './image-formats.ts';
+import { bucketForOklab, oklabToHex, srgbToOklab } from './color-space.ts';
 
 const ANALYSIS_VERSION = 1;
 const MAX_PALETTE_COLORS = 5;
@@ -159,7 +157,7 @@ function extractPaletteFromPixels(sample, maxColors = MAX_PALETTE_COLORS) {
     .map(({ weight, ...color }, index) => ({ colorRank: index + 1, ...color }));
 }
 
-function safeAnalysisError(error) {
+function safeAnalysisError(error: unknown): string {
   if (error?.code === 'UNSAFE_VECTOR') return 'This vector file contains active or external content.';
   if (error?.code === 'INVALID_VECTOR') return 'This vector file is invalid.';
   if (error?.code === 'PREVIEW_LIMIT') return 'The file exceeds the visual-analysis safety limit.';
@@ -168,7 +166,7 @@ function safeAnalysisError(error) {
   return 'Folio could not decode this file for colour analysis.';
 }
 
-async function hasPendingVisualAnalysis(connection) {
+async function hasPendingVisualAnalysis(connection: any): Promise<boolean> {
   const [rows] = await connection.execute(
     'SELECT 1 FROM images i JOIN sources s ON s.id = i.source_id AND s.visible = 1 ' +
     'LEFT JOIN image_visual_analysis a ON a.image_id = i.id ' +
@@ -182,7 +180,7 @@ async function hasPendingVisualAnalysis(connection) {
   return rows.length > 0;
 }
 
-async function analyseOneImage(connection, image) {
+async function analyseOneImage(connection: any, image: any): Promise<void> {
   await connection.execute(
     'INSERT INTO image_visual_analysis ' +
     '(image_id, source_modified_ns, source_size_bytes, analysis_version, status, analyzed_at, last_error) ' +
@@ -234,7 +232,7 @@ async function analyseOneImage(connection, image) {
   }
 }
 
-async function runOneVisualAnalysisBatch({ batchSize = ANALYSIS_BATCH_SIZE } = {}) {
+async function runOneVisualAnalysisBatch({ batchSize = ANALYSIS_BATCH_SIZE }: { batchSize?: number } = {}): Promise<{ worked: boolean; more: boolean; processed: number }> {
   const limit = Math.min(12, Math.max(1, Math.trunc(Number(batchSize) || ANALYSIS_BATCH_SIZE)));
   const connection = await pool.getConnection();
   let locked = false;
@@ -275,7 +273,7 @@ async function runOneVisualAnalysisBatch({ batchSize = ANALYSIS_BATCH_SIZE } = {
   }
 }
 
-module.exports = {
+export {
   ANALYSIS_VERSION,
   MAX_PALETTE_COLORS,
   bucketForOklab,
