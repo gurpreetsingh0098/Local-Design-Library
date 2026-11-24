@@ -61,7 +61,7 @@ function normalizeGalleryFilters(query: GalleryQuery = {}, availableSourceIds: n
   const errors: string[] = [];
   const orientationValue = firstValue(query, 'orientation');
   const ratioValue = firstValue(query, 'ratio_preset');
-  const orientation = (ORIENTATIONS.has(orientationValue) ? orientationValue : '') as NormalizedGalleryFilters['orientation'];
+  const orientation = (ORIENTATIONS.has(orientationValue as Exclude<ImageOrientation, ''>) ? orientationValue : '') as NormalizedGalleryFilters['orientation'];
   const ratioPreset = Object.hasOwn(RATIO_PRESETS, ratioValue) ? ratioValue as RatioPreset : '';
   if (orientationValue && !orientation) errors.push('The orientation filter was invalid and has been cleared.');
   if (ratioValue && !ratioPreset) errors.push('The aspect-ratio preset was invalid and has been cleared.');
