@@ -67,7 +67,7 @@ components:
     backgroundColor: "{colors.sidebar}"
     textColor: "{colors.ink-soft}"
     rounded: "{rounded.control}"
-    height: "41px"
+    height: "40px"
   filter-chip:
     backgroundColor: "{colors.accent-wash}"
     textColor: "{colors.ink-soft}"
