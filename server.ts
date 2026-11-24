@@ -17,6 +17,7 @@ import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTyp
 import { buildImageSearch, escapeLike } from './search.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './gallery-filters.ts';
 import { revealFileInExplorer } from './windows-explorer.ts';
+import type { GalleryQuery } from './types/domain.ts';
 
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
@@ -368,7 +369,7 @@ async function scanSummary() {
   };
 }
 
-async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortValue = "", filterQuery = {}) {
+async function pageData(qValue: unknown = "", categoryValue: unknown = "", offsetValue: unknown = 0, sortValue: unknown = "", filterQuery: GalleryQuery = {}) {
   const q = cleanFilter(qValue);
   let category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
@@ -383,7 +384,7 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     ? availableSources.filter((source) => filters.sourceIds.includes(source.id))
     : availableSources;
   const state = await scanSummary();
-  const categoryCounts = {};
+  const categoryCounts: Record<string, number> = {};
   let allCount = 0;
   let total = 0;
   let images = [];
@@ -470,8 +471,8 @@ async function pageData(qValue = "", categoryValue = "", offsetValue = 0, sortVa
     return values.map((item) => ({ name, value: String(item) }));
   });
 
-  const filterChips = [];
-  const addFilterChip = (label, value, keys, colors = []) => {
+  const filterChips: Array<{ label: string; value: string; href: string; partial_href: string; colors?: string[] }> = [];
+  const addFilterChip = (label: string, value: unknown, keys: string[], colors: string[] = []) => {
     if (!value) return;
     const params = { ...baseQuery };
     for (const key of keys) delete params[key];
@@ -589,7 +590,7 @@ function isHtmx(req) {
   return String(req.get('HX-Request') || '').toLowerCase() === 'true';
 }
 
-async function renderAppShell(res, req, page, region, options = {}) {
+async function renderAppShell(res, req, page, region, options: Record<string, any> = {}) {
   const projectsSidebar = options.projects_sidebar || await app.locals.projectSidebarData?.() || { active: [], archived: [] };
   return res.render('index.html', {
     page,
@@ -728,7 +729,7 @@ function finishSourceAction(req, res, next) {
 app.post('/sources', requireCsrf, async (req, res, next) => {
   try {
     const sourcePath = await normalizeSourcePath(req.body.path);
-    const [result] = await pool.execute('INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)', [sourcePath, pathHash(sourcePath)]);
+    const [result] = await pool.execute<{ insertId: number }>('INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)', [sourcePath, pathHash(sourcePath)]);
     await requestScan(result.insertId);
     setFlash(req, 'Folder added. Its images are being indexed.');
     scheduleLocalIndexing();
@@ -791,7 +792,7 @@ app.post('/sources/:sourceId/remove', requireCsrf, async (req, res, next) => {
   try {
     const sourceId = Number(req.params.sourceId);
     if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
-    const [result] = await pool.execute('DELETE FROM sources WHERE id = ?', [sourceId]);
+    const [result] = await pool.execute<{ affectedRows: number }>('DELETE FROM sources WHERE id = ?', [sourceId]);
     if (!result.affectedRows) return res.sendStatus(404);
     setFlash(req, 'Folder removed from the library. Its files remain untouched.');
     return finishSourceAction(req, res, next);
@@ -912,7 +913,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
     const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
-    const image = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
+    const image: Record<string, any> = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
     Object.assign(image, await imageNavigation(image.id, page.q, page.category, page.offset, page.sort, projectId, page.filter_state));
     const [projectChoices] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +

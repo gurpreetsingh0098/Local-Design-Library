@@ -7,7 +7,7 @@
     return target instanceof Element && Boolean(target.closest(EDITABLE_TARGETS));
   }
 
-  function shouldStartQuickView(event: KeyboardEvent): boolean {
+  function shouldStartQuickView(event: { key: string; repeat: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; target: unknown }): boolean {
     return Boolean(
       event &&
       typeof event.key === "string" &&

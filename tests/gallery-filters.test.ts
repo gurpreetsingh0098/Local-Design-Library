@@ -103,7 +103,7 @@ test('uses OR semantics for Any and independent palette matches for All', () => 
   assert.equal(all.conditions.length, 2);
   assert.ok(all.conditions.every((condition) => condition.startsWith('EXISTS')));
   assert.equal(all.values.length, 8);
-  assert.ok(Math.abs(all.values[3] - 0.0064) < 1e-10);
+  assert.ok(Math.abs(Number(all.values[3]) - 0.0064) < 1e-10);
 });
 
 test('serializes repeated colour values and counts one active group', () => {

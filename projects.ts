@@ -134,7 +134,7 @@ function registerProjectRoutes(app, deps) {
   async function projectPageContext(req, projectId, extra: Record<string, any> = {}) {
     const page = await pageData();
     const allProjects = await projectCards();
-    const context = {
+    const context: Record<string, any> = {
       page,
       projects_sidebar: sidebarGroups(allProjects),
       csrf_token: csrfToken(req),
