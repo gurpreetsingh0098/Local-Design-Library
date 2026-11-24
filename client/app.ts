@@ -65,8 +65,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   const notificationToastStack = document.getElementById("notification-toast-stack");
   const projectColorStylesheet = document.getElementById("project-color-stylesheet");
   const notificationAnnouncer = document.getElementById("notification-announcer");
-  const notificationStates = new Map();
-  const notificationToasts = new Map();
+  const notificationStates = new Map<string, any>();
+  const notificationToasts = new Map<string, any>();
   let activeScanNotificationId = null;
   let notificationPanelOpenState = false;
   const hasPopover = typeof notificationRegion?.showPopover === "function";
@@ -99,8 +99,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   // Use row-flowing CSS Grid instead, measuring each card and spanning enough
   // small grid tracks to retain the masonry appearance without reordering the
   // gallery's left-to-right DOM reading order.
-  const galleryMasonryObservers = new WeakMap();
-  const galleryMasonryFrames = new WeakMap();
+  const galleryMasonryObservers = new WeakMap<HTMLElement, ResizeObserver>();
+  const galleryMasonryFrames = new WeakMap<HTMLElement, number>();
 
   function scheduleGalleryMasonryLayout(grid) {
     if (!grid?.isConnected || galleryMasonryFrames.has(grid)) return;
@@ -447,7 +447,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return entry;
   }
 
-  function notifyNotification(id, level, message, createdAt) {
+  function notifyNotification(id, level, message, createdAt = Date.now()) {
     if (!notificationList) return;
     const previous = notificationEntryFor(id);
     const previousStartedAt = Number(previous?.querySelector("[data-notification-age]")?.dataset.createdAt);
@@ -1614,7 +1614,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       const response = await fetch(form.action, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: new URLSearchParams(new FormData(form)),
+        body: new URLSearchParams(Array.from(new FormData(form).entries(), ([key, value]) => [key, String(value)])),
         credentials: "same-origin",
       });
       const result = await response.json().catch(() => ({}));
@@ -1934,7 +1934,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       notifyNotification("project-reorder:" + crypto.randomUUID(), "success", "Moodboard order saved.");
     } catch (error) {
       state.original.forEach((card) => grid.append(card));
-      notifyNotification("project-reorder:" + crypto.randomUUID(), "error", (error.message || "Image order could not be saved.") + " Your previous arrangement was restored.");
+      notifyNotification("project-reorder:" + crypto.randomUUID(), "error", (error instanceof Error ? error.message : "Image order could not be saved.") + " Your previous arrangement was restored.");
     } finally {
       delete grid.dataset.savingOrder;
     }

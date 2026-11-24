@@ -312,8 +312,8 @@
     if (!hexInput.value.trim()) updatePreview("#808080");
   }
 
-  function initColorPickers(root = document) {
-    if (root.matches?.("[data-gallery-color-picker]")) initColorPicker(root);
+  function initColorPickers(root: Document | Element = document) {
+    if (root instanceof Element && root.matches("[data-gallery-color-picker]")) initColorPicker(root);
     root.querySelectorAll?.("[data-gallery-color-picker]").forEach(initColorPicker);
   }
 

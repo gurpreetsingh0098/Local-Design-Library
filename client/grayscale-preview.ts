@@ -22,7 +22,7 @@
   }
 
   function init() {
-    const button = document.querySelector("[data-grayscale-toggle]");
+    const button = document.querySelector<HTMLButtonElement>("[data-grayscale-toggle]");
     if (!button) return;
 
     let enabled = false;

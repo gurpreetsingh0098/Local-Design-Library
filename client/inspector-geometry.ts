@@ -1,4 +1,9 @@
-function finite(value) {
+interface ViewerBounds { left: number; top: number; right: number; bottom: number; width: number; height: number }
+interface Point { x: number; y: number }
+interface ZoomAnchorOptions { anchorX:number; anchorY:number; centerX:number; centerY:number; currentZoom:number; nextZoom:number; panX:number; panY:number; imageWidth:number; imageHeight:number; viewportWidth:number; viewportHeight:number }
+interface PanState { x:number; y:number; maxX:number; maxY:number; canPan:boolean }
+
+function finite(value: number | null | undefined): number {
     const number = Number(value);
     return Number.isFinite(number) ? number : 0;
   }
