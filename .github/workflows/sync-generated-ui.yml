@@ -1,10 +1,14 @@
-name: Sync generated UI
+name: Verify and sync TypeScript assets
 
 on:
   push:
     branches:
       - "**"
     paths:
+      - "*.ts"
+      - "scripts/**/*.ts"
+      - "tests/**/*.ts"
+      - "client/**"
       - "ui/src/**"
       - "client/**"
       - "types/**"
@@ -25,7 +29,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build and commit static/ui
+    name: Verify and sync application assets
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -46,10 +50,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Build generated browser and React assets
-        run: npm run build
+      - name: Run type checks, regression tests and production builds
+        run: npm run check
 
-      - name: Commit generated UI when it changed
+      - name: Commit generated TypeScript assets when changed
         shell: bash
         run: |
           git add -- package-lock.json static/js/ static/ui/

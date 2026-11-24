@@ -1,4 +1,4 @@
-import * as mysql from 'mysql2/promise';
+import mysql from 'mysql2/promise';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
