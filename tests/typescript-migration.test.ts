@@ -52,6 +52,21 @@ test("project route types are checked strictly as part of the aggregate typechec
   assert.match(manifest.scripts.typecheck, /npm run typecheck:projects/);
 });
 
+test("the Express server is included in the strict server typecheck", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.server-app.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.ok(config.include.includes("server.ts"));
+  assert.ok(manifest.scripts["typecheck:server-app"].includes("tsconfig.server-app.json"));
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:server-app/);
+});
+
 test("Node runtime TypeScript is restricted to erasable syntax and browser output is emitted only on successful type checks", () => {
   const server = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.server.json");
   const client = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.client.json");
