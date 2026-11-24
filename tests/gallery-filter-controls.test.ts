@@ -49,7 +49,7 @@ test('all quick and More filters submit one shared complete filter state', () =>
 
   const applyButtons = Array.from(form.matchAll(/<button\b[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/g));
   assert.equal(applyButtons.length, 4, 'each filter panel keeps its own Apply action');
-  assert.ok(applyButtons.every(([button]) => /formnovalidate/.test(button)), 'an unfinished custom HEX editor value must not block another filter panel from applying');
+  assert.equal((form.match(/type="submit" formnovalidate/g) || []).length, 4, 'every Apply action must bypass unrelated custom HEX editor validation');
   assert.match(form, /name="q"/);
   assert.match(form, /name="category"/);
   assert.match(form, /name="sort"/);
