@@ -387,7 +387,7 @@ async function imageView(
   q = '',
   category = '',
   offset = 0,
-  sort: GallerySortOrder = 'name',
+  sort: string = 'name',
   projectId: number | null = null,
   filterState: NormalizedGalleryFilters | null = null,
 ): Promise<ImageView> {
@@ -788,12 +788,13 @@ if (CAN_RESTART_SERVER) {
     restartRequested = true;
     res.once('finish', () => {
       setTimeout(() => {
-        if (!httpServer) return process.exit(75);
-        httpServer.close(() => {
+        const server = httpServer;
+        if (!server) return process.exit(75);
+        server.close(() => {
           pool.end().catch(() => {}).finally(() => process.exit(75));
         });
-        httpServer.closeIdleConnections?.();
-        setTimeout(() => httpServer.closeAllConnections?.(), 2500).unref();
+        server.closeIdleConnections?.();
+        setTimeout(() => server.closeAllConnections?.(), 2500).unref();
         setTimeout(() => process.exit(75), 10000).unref();
       }, 250);
     });
@@ -913,7 +914,7 @@ async function imageNavigation(
   const category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
   const filters = filterState || normalizeGalleryFilters({});
-  const filterParams = serializeGalleryFilters(filters);
+  const filterParams: GalleryQuery = { ...serializeGalleryFilters(filters) };
   const detailLink = (id: number, offset = 0): { href: string; request: string } => {
     const cleanParams = {
       q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '',
