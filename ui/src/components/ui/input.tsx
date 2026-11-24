@@ -1,7 +1,7 @@
 import * as React from "react";
-import { cn } from "../../lib/utils.js";
+import { cn } from "../../lib/utils";
 
-export const Input = React.forwardRef(function Input({ className, type = "text", ...props }, ref) {
+export const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(function Input({ className, type = "text", ...props }, ref) {
   return (
     <input
       data-slot="input"

@@ -1,4 +1,4 @@
-import { Button } from "./ui/button.jsx";
+import { Button } from "./ui/button";
 
 export function SearchSubmit() {
   return (
