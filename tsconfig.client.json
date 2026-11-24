@@ -17,7 +17,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": [
-    "client/**/*.ts"
-  ]
+  "include": ["client/**/*.ts"]
 }
