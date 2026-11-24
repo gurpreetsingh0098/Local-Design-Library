@@ -1992,10 +1992,13 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     if (ids.length < 2 || ids.every((id, index) => id === Number(state.original[index]?.dataset.imageId))) return;
     grid.dataset.savingOrder = "true";
     try {
-      const response = await fetch(grid.dataset.reorderUrl, {
+      const reorderUrl = grid.dataset.reorderUrl || "";
+      const csrfToken = grid.dataset.csrf || "";
+      if (!reorderUrl || !csrfToken) throw new Error("Image order could not be saved because the project form has expired.");
+      const response = await fetch(reorderUrl, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "HX-Request": "true", "HX-Current-URL": location.href },
-        body: new URLSearchParams({ _csrf: grid.dataset.csrf, image_ids: JSON.stringify(ids) }),
+        body: new URLSearchParams({ _csrf: csrfToken, image_ids: JSON.stringify(ids) }),
         credentials: "same-origin",
       });
       if (!response.ok) {
@@ -2133,9 +2136,10 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       finishProjectDrag(state, true);
       return;
     }
-    if (!state && focusedCard && gridReady(card.closest("[data-project-image-grid]")) && (event.key === " " || event.key === "Enter")) {
+    const cardGrid = card?.closest<HTMLElement>("[data-project-image-grid]") || null;
+    if (!state && card && focusedCard && gridReady(cardGrid) && (event.key === " " || event.key === "Enter")) {
       event.preventDefault();
-      const grid = card.closest("[data-project-image-grid]");
+      const grid = cardGrid;
       state = { grid, card, original: projectGridCards(grid), mode: "keyboard" };
       activeProjectDrag = state;
       grid.classList.add("is-dragging");
@@ -2195,13 +2199,14 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       if (incoming.dataset.indexing !== "true") currentResults.replaceWith(incomingResults.cloneNode(true));
       return;
     }
+    if (!currentGrid || !incomingGrid) return;
 
     const known = new Set((Array.from(currentGrid.children) as HTMLElement[]).map((tile) => tile.dataset.imageId));
     const nextTiles = Array.from(incomingGrid.children) as HTMLElement[];
     nextTiles.forEach((nextTile, index) => {
       const id = nextTile.dataset.imageId;
       if (!id || known.has(id)) return;
-      let anchor = null;
+      let anchor: HTMLElement | null = null;
       for (let i = index + 1; i < nextTiles.length; i++) {
         const nextId = nextTiles[i].dataset.imageId;
         if (nextId && known.has(nextId)) {
@@ -2210,7 +2215,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
         }
       }
       if (!anchor) anchor = (currentGrid.children[nextTiles.length] as HTMLElement | undefined) || null;
-      const tile = nextTile.cloneNode(true);
+      const tile = nextTile.cloneNode(true) as HTMLElement;
       currentGrid.insertBefore(tile, anchor);
       known.add(id);
       window.htmx?.process(tile);
