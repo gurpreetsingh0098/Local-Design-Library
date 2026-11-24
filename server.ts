@@ -7,6 +7,9 @@ import { execFile } from 'node:child_process';
 import express from 'express';
 import nunjucks from 'nunjucks';
 import cookieSession from 'cookie-session';
+import type { NextFunction, Request, Response } from 'express';
+import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash } from './session.ts';
+import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { pool, initializeDatabase, pathHash } from './database.ts';
@@ -132,32 +135,29 @@ function queryHref(route: string, values: Record<string, unknown>): string {
   return suffix ? `${route}?${suffix}` : route;
 }
 
-function setFlash(req: any, message: string, category = 'success'): void {
-  const flashes = Array.isArray(req.session.flashes) ? req.session.flashes : [];
-  flashes.push({ id: crypto.randomUUID(), message, category, createdAt: Date.now() });
-  req.session.flashes = flashes.slice(-4);
+function sessionData(req: Request): AppSessionData {
+  const session: NonNullable<Request['session']> = req.session ?? {};
+  req.session = session;
+  return session;
 }
 
-function takeFlashes(req) {
-  const messages = Array.isArray(req.session.flashes) ? req.session.flashes : [];
-  req.session.flashes = [];
-  return messages;
+function setFlash(req: Request, message: string, category = 'success'): void {
+  pushSessionFlash(sessionData(req), message, category);
 }
 
-function csrfToken(req) {
-  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(32).toString('hex');
-  return req.session.csrf;
+function takeFlashes(req: Request): SessionFlashMessage[] {
+  return consumeSessionFlashes(sessionData(req));
 }
 
-function validToken(expected, actual) {
-  if (typeof expected !== 'string' || typeof actual !== 'string') return false;
-  const left = Buffer.from(expected);
-  const right = Buffer.from(actual);
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
+function csrfToken(req: Request): string {
+  return createCsrfToken(sessionData(req));
 }
 
-function requireCsrf(req, res, next) {
-  if (!validToken(req.session.csrf, req.body?._csrf)) return res.status(400).send('The page expired. Go back and try again.');
+function requireCsrf(req: Request, res: Response, next: NextFunction): void {
+  if (!isValidCsrfToken(sessionData(req).csrf, req.body?._csrf)) {
+    res.status(400).send('The page expired. Go back and try again.');
+    return;
+  }
   next();
 }
 
