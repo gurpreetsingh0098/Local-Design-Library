@@ -6,11 +6,7 @@
     "moduleDetection": "legacy",
     "rootDir": "client",
     "outDir": "static/js",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": [],
     "strict": true,
     "noImplicitAny": false,
