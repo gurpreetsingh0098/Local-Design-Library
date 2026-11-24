@@ -59,7 +59,8 @@ test('filter panels do not mirror other filter groups through hidden-field exclu
 
   assert.doesNotMatch(form, /input\.name\s*!=/);
   assert.doesNotMatch(form, /page\.filter_hidden_inputs/);
-  assert.doesNotMatch(form, /<input type="hidden" name="(?:orientation|file_type|color|format|ratio_preset|min_width|max_width|min_height|max_height|min_size_mb|max_size_mb|modified_from|modified_to|source_id)"/);
+  assert.match(form, /name="color" value="{{ color }}" data-gallery-selected-color/);
+  assert.doesNotMatch(form, /<input type="hidden" name="(?:orientation|file_type|format|ratio_preset|min_width|max_width|min_height|max_height|min_size_mb|max_size_mb|modified_from|modified_to|source_id)"/);
 });
 
 test('orientation filter uses a combined portrait-and-landscape icon', () => {
