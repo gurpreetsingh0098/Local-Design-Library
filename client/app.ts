@@ -1008,7 +1008,10 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   function restoreProjectEditorFocus(): void {
     const trigger = projectEditorReturnFocus;
     projectEditorReturnFocus = null;
-    if (trigger?.isConnected) window.requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+    window.requestAnimationFrame(() => {
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true });
+    });
   }
   projectEditorDialog?.addEventListener("close", restoreProjectEditorFocus);
 
