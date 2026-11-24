@@ -434,7 +434,7 @@ std::wstring ProjectFolderProblem(const std::wstring& path) {
     if (path.empty()) return L"No project folder is configured.";
     if (!DirectoryExists(path)) return L"The folder does not exist or cannot be accessed.";
     if (!FileExists(Join(path, L"Start.bat"))) return L"Start.bat is missing.";
-    if (!FileExists(Join(path, L"server.js"))) return L"server.js is missing.";
+    if (!FileExists(Join(path, L"server.ts"))) return L"server.ts is missing.";
     if (!FileExists(Join(path, L"package.json"))) return L"package.json is missing.";
     if (GetFileAttributesW(Join(path, L".git").c_str()) == INVALID_FILE_ATTRIBUTES)
         return L"The .git directory or worktree file is missing.";
@@ -1052,8 +1052,10 @@ std::wstring FirstLine(const std::wstring& output) {
 }
 
 Result UpdateFromGitHub() {
-    if (!IsProjectFolder(g_settings.projectRoot))
-        return { false, L"The configured project folder is unavailable." };
+    const std::wstring folderProblem = ProjectFolderProblem(g_settings.projectRoot);
+    if (!folderProblem.empty())
+        return { false, L"Configured project folder is unavailable: " + folderProblem
+            + L"\nPath: " + (g_settings.projectRoot.empty() ? L"(not set)" : g_settings.projectRoot) };
 
     auto branch = RunGit({ L"branch", L"--show-current" });
     if (!branch.success) return { false, L"Git could not read the current branch: " + branch.output };
@@ -1218,7 +1220,7 @@ void ChangeProjectFolder() {
     if (selected.empty()) return;
     if (!IsProjectFolder(selected)) {
         MessageBoxW(g_window,
-            L"That folder is not a Local Design Library Git checkout. Select the folder containing Start.bat, server.js, package.json and .git.",
+            L"That folder is not a Local Design Library Git checkout. Select the folder containing Start.bat, server.ts, package.json and .git.",
             L"Folder not recognized", MB_ICONWARNING | MB_OK);
         return;
     }
@@ -1546,7 +1548,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             if (selected.empty()) break;
             if (!IsProjectFolder(selected)) {
                 MessageBoxW(nullptr,
-                    L"Select the folder containing Start.bat, server.js, package.json and .git.",
+                    L"Select the folder containing Start.bat, server.ts, package.json and .git.",
                     L"Folder not recognized", MB_ICONWARNING | MB_OK);
                 selected.clear();
             }
