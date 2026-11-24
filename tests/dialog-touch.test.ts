@@ -29,4 +29,3 @@ test("project editor advertises a focus-return trigger for its close lifecycle",
   assert.ok(client.includes("projectEditorReturnFocus = null"));
   assert.ok(client.includes('document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true })'));
 });
-
