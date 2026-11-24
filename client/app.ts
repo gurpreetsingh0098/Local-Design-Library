@@ -144,7 +144,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       galleryMasonryObservers.set(grid, observer);
     }
 
-    Array.from(grid.children).forEach((tile) => {
+    (Array.from(grid.children) as HTMLElement[]).forEach((tile) => {
       if (!tile.classList.contains("image-tile")) return;
       // A history snapshot can preserve old DOM data attributes after its
       // original ResizeObserver has been discarded. Observe unconditionally:
@@ -376,8 +376,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (hadFocus) (adjacent?.querySelector("[data-notification-close]") || notificationToggle)?.focus();
   }
 
-  function notificationEntryFor(id) {
-    return Array.from(notificationList?.children || []).find((entry) => entry.dataset.notificationId === id) || null;
+  function notificationEntryFor(id: string): HTMLElement | null {
+    return (Array.from(notificationList?.children || []) as HTMLElement[]).find((entry) => entry.dataset.notificationId === id) || null;
   }
 
   function notificationSignature(level, message) {
@@ -1709,8 +1709,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       return;
     }
     if (event.detail.successful) {
-      const fromProjectPicker = form.elements.namedItem("from_project_picker")?.value === "true";
-      const imageId = form.elements.namedItem("image_id")?.value || "";
+      const fromProjectPicker = (form.elements.namedItem("from_project_picker") as HTMLInputElement | null)?.value === "true";
+      const imageId = (form.elements.namedItem("image_id") as HTMLInputElement | null)?.value || "";
       refreshProjectColorStylesheet();
       if (modal?.open) modal.close();
       if (fromProjectPicker) {
