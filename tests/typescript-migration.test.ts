@@ -24,7 +24,7 @@ test("Node runs the server and maintenance commands from TypeScript on the suppo
   assert.equal(manifest.scripts["import:sqlite"], "node scripts/import-sqlite.ts");
 });
 
-test("the standard check command type-checks all three TypeScript projects before both production builds", () => {
+test("the standard check command type-checks all application TypeScript projects before both production builds", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
   const check = manifest.scripts.check;
 
