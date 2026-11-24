@@ -379,8 +379,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     themeButton?.addEventListener("click", () => {
       const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
-      notifications.updateAges();
-  updateThemeLabel();
+      updateThemeLabel();
       try { localStorage.setItem("local-design-library-theme", next); } catch (_) {}
     });
 
@@ -1527,6 +1526,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     scheduleGalleryRefresh();
   });
   mobileQuery.addEventListener("change", updateSidebarLabel);
+  notifications.updateAges();
   updateThemeLabel();
   updateSidebarLabel();
   syncFiltersFromLocation();
