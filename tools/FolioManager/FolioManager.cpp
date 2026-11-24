@@ -1107,13 +1107,13 @@ Result UpdateFromGitHub() {
         } else {
             // Install exact locked dependencies before validating the updated source.
             auto install = RunNpm(L"ci --include=dev", 480000);
-            if (!install.success) failure = L"Dependency installation failed: " + install.output;
+            if (!install.success) failure = L"Dependency installation failed (exit code " + std::to_wstring(install.exitCode) + L"). Open Folio Manager > View Logs for the full npm output.";
             // The checked-in UI bundle is built and verified by CI on Windows.
             // Rebuilding it on every user's machine can produce platform/toolchain
             // differences and must not block an otherwise valid source update.
             if (failure.empty()) {
                 auto check = RunNpm(L"run check:update", 480000);
-                if (!check.success) failure = L"The application type-checks or regression tests failed: " + check.output;
+                if (!check.success) failure = L"Update validation failed (exit code " + std::to_wstring(check.exitCode) + L"). Open Folio Manager > View Logs for the full npm output.";
             }
             updateSucceeded = failure.empty();
         }
