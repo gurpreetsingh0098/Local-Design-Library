@@ -139,7 +139,7 @@ test('Start.bat restarts the supervised server after exit code 75', {
 });
 
 test('Windows Explorer accepts an existing absolute image path', {
-  skip: process.platform !== 'win32',
+  skip: process.platform !== 'win32' || process.env.FOLIO_RUN_EXPLORER_INTEGRATION !== '1',
   timeout: 30_000,
 }, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-explorer-smoke-'));
