@@ -10,10 +10,32 @@ interface NotificationToastRecord {
 }
 type NotificationLevel = "progress" | "success" | "warning" | "error";
 type InspectorPoint = { x: number; y: number };
+type InspectorZoomAction = number | "in" | "out" | "reset";
+interface InspectorPanDrag {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  panX: number;
+  panY: number;
+}
+interface ProjectEditorValues {
+  id?: string;
+  name?: string;
+  description?: string;
+  color?: string;
+  error?: string;
+}
+
+function notificationLevelFromData(value: string | undefined): NotificationLevel {
+  return value === "progress" || value === "success" || value === "warning" || value === "error"
+    ? value
+    : "success";
+}
 
 (() => {
-  const shell = document.getElementById("app-shell");
-  if (!shell) return;
+  const initialShell = document.getElementById("app-shell");
+  if (!initialShell) return;
+  let shell: HTMLElement = initialShell;
 
   let dialog = document.getElementById("inspector") as HTMLDialogElement | null;
   let inspectorOpenedViaHtmx = false;
@@ -167,7 +189,7 @@ type InspectorPoint = { x: number; y: number };
     scheduleGalleryMasonryLayout(grid);
   }
 
-  function disconnectGalleryMasonry(grid: HTMLElement) {
+  function disconnectGalleryMasonry(grid: HTMLElement | null): void {
     if (!grid) return;
     galleryMasonryObservers.get(grid)?.disconnect();
     galleryMasonryObservers.delete(grid);
@@ -198,7 +220,7 @@ type InspectorPoint = { x: number; y: number };
         delete entry.dataset.notificationAnnouncementPending;
         announceNotification(entry.querySelector(".notification-message")?.textContent.trim() || "");
       }
-      showNotificationToast(entry, entry.dataset.notificationLevel || "success");
+      showNotificationToast(entry, notificationLevelFromData(entry.dataset.notificationLevel));
     });
   }
 
@@ -211,8 +233,9 @@ type InspectorPoint = { x: number; y: number };
     if (projectColorStylesheet) projectColorStylesheet.href = "/project-colors.css?v=" + Date.now();
   }
 
-  function notificationPanelIsOpen() {
-    return hasPopover ? notificationRegion.matches(":popover-open") : notificationRegion?.dataset.open === "true";
+  function notificationPanelIsOpen(): boolean {
+    if (!notificationRegion) return false;
+    return hasPopover ? notificationRegion.matches(":popover-open") : notificationRegion.dataset.open === "true";
   }
 
   function syncNotificationControls() {
@@ -340,7 +363,8 @@ type InspectorPoint = { x: number; y: number };
   }
 
   function showNotificationToast(entry: HTMLElement, level: NotificationLevel): void {
-    const id = entry.dataset.notificationId;
+    const id = entry.dataset.notificationId || "";
+    if (!id) return;
     removeNotificationToast(id);
     if (!notificationToastStack || notificationPanelIsOpen()) return;
     if (document.querySelector("dialog[open]")) {
@@ -509,13 +533,13 @@ type InspectorPoint = { x: number; y: number };
       activeScanNotificationId = null;
     }
 
-    const sources = [];
-    if (root instanceof Element && root.matches("[data-notification-source]")) sources.push(root);
-    sources.push(...root.querySelectorAll("[data-notification-source]"));
+    const sources: HTMLElement[] = [];
+    if (root instanceof HTMLElement && root.matches("[data-notification-source]")) sources.push(root);
+    sources.push(...root.querySelectorAll<HTMLElement>("[data-notification-source]"));
     sources.forEach((source) => {
       const message = source.querySelector(".notification-message")?.textContent.trim();
       if (!message) { source.remove(); return; }
-      const level = source.dataset.notificationLevel || "success";
+      const level = notificationLevelFromData(source.dataset.notificationLevel);
       const id = source.dataset.notificationId || "notice:" + crypto.randomUUID();
       publishNotification(source, id, level, message, Number(source.dataset.notificationCreated) || Date.now());
     });
@@ -696,8 +720,9 @@ type InspectorPoint = { x: number; y: number };
     });
   }
 
-  function bindCurrentPage() {
-    shell = document.getElementById("app-shell");
+  function bindCurrentPage(): void {
+    const currentShell = document.getElementById("app-shell");
+    if (currentShell) shell = currentShell;
     dialog = document.getElementById("inspector") as HTMLDialogElement | null;
     enableInspectorZoom(dialog);
     searchInput = document.getElementById("global-search");
@@ -763,7 +788,7 @@ type InspectorPoint = { x: number; y: number };
       syncSettingsNavigation();
       return;
     }
-    if (inspectorOpenedViaHtmx && !dialog?.open && inspectorViewerUrl === currentUrl) {
+    if (inspectorOpenedViaHtmx && dialog && !dialog.open && inspectorViewerUrl === currentUrl) {
       // Forward back into the same viewer entry while its gallery is still
       // mounted. The inspector content is retained in the dialog.
       event.stopImmediatePropagation();
