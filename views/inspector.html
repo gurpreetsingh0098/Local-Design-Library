@@ -25,7 +25,7 @@
           <output class="inspector-zoom-level" data-inspector-zoom-level aria-label="Current zoom" aria-live="polite">100%</output>
         </div>
       </div>
-      <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Scroll to zoom at the pointer; drag to pan when zoomed." tabindex="0">
+      <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Use Left and Right arrow keys to navigate; scroll to zoom at the pointer; drag to pan when zoomed." aria-keyshortcuts="ArrowLeft ArrowRight" tabindex="0">
         {% if image.preview_status == 'unsupported' or image.preview_status == 'failed' %}
         <div class="inspector-preview-unavailable" role="status">
           <span class="material-symbols-outlined" aria-hidden="true">insert_drive_file</span>
@@ -37,12 +37,12 @@
         {% endif %}
       </div>
       {% if image.previous_url %}
-      <a class="inspector-nav-arrow inspector-nav-arrow--previous" href="{{ image.previous_url }}" hx-get="{{ image.previous_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="previous" aria-label="Previous image" title="Previous image">
+      <a class="inspector-nav-arrow inspector-nav-arrow--previous" href="{{ image.previous_url }}" hx-get="{{ image.previous_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="previous" aria-keyshortcuts="ArrowLeft" aria-label="Previous image" title="Previous image">
         <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
       </a>
       {% endif %}
       {% if image.next_url %}
-      <a class="inspector-nav-arrow inspector-nav-arrow--next" href="{{ image.next_url }}" hx-get="{{ image.next_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="next" aria-label="Next image" title="Next image">
+      <a class="inspector-nav-arrow inspector-nav-arrow--next" href="{{ image.next_url }}" hx-get="{{ image.next_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="next" aria-keyshortcuts="ArrowRight" aria-label="Next image" title="Next image">
         <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
       </a>
       {% endif %}
