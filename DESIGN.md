@@ -97,7 +97,7 @@ components:
 
 **Current design direction: shadcn/ui New York neutral.** This is the current baseline, following the user's later choice of default shadcn styling. Use white and zinc surfaces in light mode, near-black zinc surfaces in dark mode, system sans-serif typography, restrained radii, clear borders, and familiar button, input, badge, card, and dialog patterns. Do not restore the earlier plum/lilac editorial direction.
 
-The product is **Local Design Library** and its visual brand is **Folio**. Use the supplied SVG wordmarks and symbol without a background. Place the theme-aware Folio wordmark in the global top bar; use the compact symbol at narrower header widths and for the favicon. The sidebar is dedicated to navigation and status, with no logo block. Locally hosted Google Material Symbols are the icon set. Avoid missing icon fonts and external icon dependencies.
+The product is **Local Design Library** and its visual brand is **Folio**. Use the supplied SVG wordmarks and symbol without a background. Keep the theme-aware full Folio wordmark in the sidebar brand row above navigation; when the desktop sidebar is collapsed, show the compact Folio symbol in that same brand row. Use the symbol for the favicon. Locally hosted Google Material Symbols are the icon set. Avoid missing icon fonts and external icon dependencies.
 
 The app keeps its Node.js, Express, Nunjucks, HTMX, and MariaDB behavior. Its local React controls use the small existing shadcn-style Button and Input components, built through Vite and Tailwind. The image folders are read-only references.
 
