@@ -379,7 +379,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     themeButton?.addEventListener("click", () => {
       const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
-      updateThemeLabel();
+      notifications.updateAges();
+  updateThemeLabel();
       try { localStorage.setItem("local-design-library-theme", next); } catch (_) {}
     });
 
@@ -1303,7 +1304,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     button.disabled = true;
     status.textContent = "Restarting server…";
     const restartNotificationId = "server-restart:" + crypto.randomUUID();
-    notifyNotification(restartNotificationId, "progress", "Restarting server…");
+    notifications.notify(restartNotificationId, "progress", "Restarting server…");
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -1314,7 +1315,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "The server could not be restarted.");
       status.textContent = "Restarting. This page will reconnect automatically.";
-      notifyNotification(restartNotificationId, "progress", "Server restarting. This page will reconnect automatically.");
+      notifications.notify(restartNotificationId, "progress", "Server restarting. This page will reconnect automatically.");
       const deadline = Date.now() + 60000;
       const reconnect = async () => {
         try {
@@ -1323,7 +1324,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         } catch (_) {}
         if (Date.now() >= deadline) {
           status.textContent = "The server has not returned yet. Refresh the page in a moment.";
-          notifyNotification(restartNotificationId, "error", status.textContent);
+          notifications.notify(restartNotificationId, "error", status.textContent);
           button.disabled = false;
           return;
         }
@@ -1332,7 +1333,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       window.setTimeout(reconnect, 1500);
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : "The server could not be restarted.";
-      notifyNotification(restartNotificationId, "error", status.textContent);
+      notifications.notify(restartNotificationId, "error", status.textContent);
       button.disabled = false;
     }
   });
@@ -1584,10 +1585,10 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         try { message = (await response.json()).error || message; } catch (_) {}
         throw new Error(message);
       }
-      notifyNotification("project-reorder:" + crypto.randomUUID(), "success", "Moodboard order saved.");
+      notifications.notify("project-reorder:" + crypto.randomUUID(), "success", "Moodboard order saved.");
     } catch (error) {
       state.original.forEach((card) => grid.append(card));
-      notifyNotification("project-reorder:" + crypto.randomUUID(), "error", (error instanceof Error ? error.message : "Image order could not be saved.") + " Your previous arrangement was restored.");
+      notifications.notify("project-reorder:" + crypto.randomUUID(), "error", (error instanceof Error ? error.message : "Image order could not be saved.") + " Your previous arrangement was restored.");
     } finally {
       delete grid.dataset.savingOrder;
     }
@@ -1595,7 +1596,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   function finishProjectDrag(state: ProjectDragState, cancel = false): void {
     if (activeProjectDrag !== state) return;
-    if (cancel) { restoreProjectDrag(state); announceNotification("Image order change canceled."); return; }
+    if (cancel) { restoreProjectDrag(state); notifications.announce("Image order change canceled."); return; }
     clearProjectDropMarkers(state.grid);
     state.grid.classList.remove("is-dragging");
     state.card.classList.remove("is-drag-source");
@@ -1722,7 +1723,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       activeProjectDrag = state;
       grid.classList.add("is-dragging");
       card.classList.add("is-drag-source");
-      announceNotification("Picked up image. Use the arrow keys to move it, Space to drop, or Escape to cancel.");
+      notifications.announce("Picked up image. Use the arrow keys to move it, Space to drop, or Escape to cancel.");
       return;
     }
     if (!state || state.mode !== "keyboard" || state.card !== card) return;
@@ -1740,7 +1741,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     state.card.scrollIntoView({ block: "nearest", inline: "nearest" });
     state.card.focus({ preventScroll: true });
     const position = projectGridCards(state.grid).indexOf(state.card) + 1;
-    announceNotification("Image moved to position " + position + " of " + cards.length + ".");
+    notifications.announce("Image moved to position " + position + " of " + cards.length + ".");
   });
 
   function gridReady(grid: HTMLElement | null): grid is HTMLElement { return Boolean(grid && grid.dataset.savingOrder !== "true"); }

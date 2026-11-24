@@ -14,6 +14,8 @@ export interface NotificationController {
   updateAges(): void;
   syncControls(): void;
   pauseForDialog(): void;
+  notify(id: string, level: NotificationLevel, message: string, createdAt?: number): void;
+  announce(message: string): void;
 }
 
 export function notificationLevelFromData(value: string | undefined): NotificationLevel {
@@ -437,15 +439,14 @@ export function initNotifications(): NotificationController {
     syncNotificationControls();
   }, true);
 
-  updateNotificationAges();
   window.setInterval(updateNotificationAges, 1000);
-  processNotificationSources(document);
-  syncNotificationControls();
 
   return {
     processSources: processNotificationSources,
     updateAges: updateNotificationAges,
     syncControls: syncNotificationControls,
     pauseForDialog: pauseNotificationsForDialog,
+    notify: notifyNotification,
+    announce: announceNotification,
   };
 }
