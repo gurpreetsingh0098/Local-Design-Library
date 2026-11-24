@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -141,6 +141,23 @@ test("the Vite entry and React components use TSX while generated output stays u
   assert.equal(existsSync(path.join(root, "ui/src/components/density-control.jsx")), false);
 });
 
+test("React UI components are checked with strict implicit-any and nullability rules", () => {
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("ui/tsconfig.json");
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.equal(config.compilerOptions.jsx, "react-jsx");
+  assert.ok(config.compilerOptions.noEmit);
+  assert.ok(config.include.includes("src/**/*.ts"));
+  assert.ok(config.include.includes("src/**/*.tsx"));
+  assert.ok(manifest.scripts.typecheck.includes("ui/tsconfig.json"));
+});
+
 test("first-party server, script, and test sources no longer exist as JavaScript files", () => {
   const migrated = [
     "server.js", "windows-explorer.js", "search.js", "gallery-filters.js",
@@ -159,6 +176,16 @@ test("first-party server, script, and test sources no longer exist as JavaScript
   assert.ok(existsSync(path.join(root, "static/ui/app.js")));
 });
 
+test("first-party Node tests are kept as ESM TypeScript sources", () => {
+  const testFiles = readdirSync(path.join(root, "tests"));
+  const testSources = testFiles.filter((file) => file.endsWith(".test.ts"));
+  const legacyJavaScriptTests = testFiles.filter((file) => file.endsWith(".test.js") || file.endsWith(".test.jsx"));
+
+  assert.equal(legacyJavaScriptTests.length, 0, "first-party behavior tests must not remain JavaScript");
+  assert.ok(testSources.length > 0, "the Node test suite must contain TypeScript tests");
+  assert.equal(readJson<{ scripts: Record<string, string> }>("package.json").scripts.test, 'node --test "tests/*.test.ts"');
+});
+
 test("generated asset synchronization verifies the full check before committing outputs", () => {
   const workflow = read(".github/workflows/sync-generated-ui.yml");
   const verify = workflow.indexOf("run: npm run check");
@@ -167,6 +194,24 @@ test("generated asset synchronization verifies the full check before committing 
   assert.ok(verify >= 0);
   assert.ok(commit > verify);
   assert.match(workflow, /git add -- package-lock\.json static\/js\/ static\/ui\//);
+});
+
+test("GitHub verification checks whitespace and tracks every strict TypeScript project config", () => {
+  const ci = read(".github/workflows/ci.yml");
+  const assetSync = read(".github/workflows/sync-generated-ui.yml");
+  const strictProjects = [
+    "tsconfig.projects.json",
+    "tsconfig.server-app.json",
+    "tsconfig.maintenance.json",
+    "tsconfig.client-strict.json",
+    "ui/tsconfig.json",
+  ];
+
+  assert.ok(ci.includes("git diff --check"), "pull request CI must check diff whitespace");
+  assert.ok(assetSync.includes("git diff --check"), "branch asset verification must check diff whitespace");
+  for (const config of strictProjects) {
+    assert.ok(assetSync.includes(config), "asset verification must run when " + config + " changes");
+  }
 });
 
 test("Folio Manager skips frontend builds only when every generated browser and UI asset exists", () => {

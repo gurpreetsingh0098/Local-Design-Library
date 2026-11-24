@@ -130,42 +130,45 @@
 - [x] Run browser-controller unit/regression tests, the strict client typecheck, the aggregate typecheck and generated client/UI builds.
 - [ ] Perform live desktop/mobile browser behavior and visual regression on a real browser session.
 
-### Task 6: Convert the React component layer to TSX
+### Task 6: Strictly type the React component layer
 
 **Files:**
-- Rename: `ui/src/main.jsx` to `main.tsx`
-- Rename: `ui/src/components/**/*.jsx` to `.tsx`
-- Rename: `ui/src/lib/utils.js` to `utils.ts`
-- Modify: `ui/vite.config.mjs`, `ui/src/**`, `ui/tsconfig.json`, tests only where they assert source paths, generated `static/ui/`
+- Modify: `ui/tsconfig.json`, `ui/src/main.tsx`, `ui/src/components/category-filter.tsx`, `ui/src/components/density-control.tsx`, `tests/typescript-migration.test.ts`
+- Verify existing typed controls: `ui/src/components/search-submit.tsx`, `ui/src/components/ui/button.tsx`, `ui/src/components/ui/input.tsx`, `ui/src/lib/utils.ts`
+- Generate: `static/ui/app.js`, `static/ui/app.css` through the existing Vite/asset-sync workflow
+
+The React source was already TSX before this phase; no source renaming or Vite entrypoint migration was needed.
 
 **Interfaces:**
 - Produces: typed component props, event callbacks, forwarded input refs and density state.
 - Preserves the Vite `static/ui/app.js` and `static/ui/app.css` output contract.
 
-- [ ] Add explicit props and event types for CategoryFilter, DensityControl, DensityIcon, SearchSubmit, Button, Input and `cn`.
-- [ ] Convert source imports to TypeScript-resolvable paths and preserve runtime UI behavior/accessibility labels.
-- [ ] Enable the React JSX transform and strict UI checking.
-- [ ] Build the Vite UI and inspect generated output paths; do not edit generated output by hand.
-- [ ] Run UI typecheck and build.
+- [x] Define component props and event contracts for CategoryFilter, DensityControl, DensityIcon, SearchSubmit, Button, Input and `cn`; use explicit React input events, typed density state and typed widget registry entries.
+- [x] Keep the React components and shared controls in TypeScript/TSX with TypeScript-resolvable imports; preserve existing widget names, accessibility labels and runtime behavior.
+- [x] Enable the React JSX transform and strict UI checking with both `noImplicitAny` and `strictNullChecks`.
+- [x] Build the Vite UI and verify the generated `static/ui/app.js` and `static/ui/app.css` outputs; do not edit generated output by hand.
+- [x] Run the strict UI typecheck, aggregate typecheck, Node regression suite and Vite build.
 
-### Task 7: Convert the complete test suite and synchronize documentation
+### Task 7: Finalize TypeScript migration verification
 
 **Files:**
-- Rename: all first-party `tests/*.test.js` to `tests/*.test.ts`
-- Modify: `PRODUCT.md`, `DESIGN.md`, `README.md`, `AGENTS.md`, `.impeccable/surfaces/views-index-html.md`, `.github/workflows/sync-generated-ui.yml`
-- Modify: `package-lock.json`, `static/js/`, `static/ui/` generated outputs.
+- Verify and guard: all first-party `tests/*.test.ts` via `tests/typescript-migration.test.ts`; no test-file renames were needed because the suite was already TypeScript.
+- Modify: `.github/workflows/ci.yml`, `.github/workflows/sync-generated-ui.yml`, `tests/typescript-migration.test.ts`, `README.md`, `AGENTS.md`, this migration plan.
+- Generate: `static/js/` and `static/ui/` via the existing TypeScript/Vite asset-sync workflow; preserve the lockfile and all vendor assets.
+
+The remaining JavaScript files are deliberate exceptions: `ui/vite.config.mjs` is Vite configuration, `static/` contains generated assets and vendored HTMX, and `.agents/skills/impeccable/scripts/` contains bundled skill tooling. No first-party application or test source remains JavaScript/JSX.
 
 **Interfaces:**
 - Produces: a single `npm run check` entrypoint that verifies server types, browser types, UI types, all behavior tests and both frontend builds.
 - Produces: documented TypeScript conventions and generated asset ownership.
 
-- [ ] Convert all Node tests to ESM TypeScript imports; update file reads to use `import.meta.url`/URL helpers and runtime test targets to `.ts`.
-- [ ] Ensure no first-party JavaScript/JSX source remains, excluding explicitly documented config/vendor/runtime exceptions.
-- [ ] Refresh generated browser and React assets from source, refresh the lockfile and verify the Git diff contains no accidental vendor, image or compiled C++ changes.
-- [ ] Update project/developer documentation with TypeScript architecture, native Node runtime constraints, typecheck/test/build commands and generated-output ownership.
-- [ ] Run `npm ci`, `npm run typecheck`, the entire Node test suite, `npm run build:client`, `npm run build:ui`, and `git diff --check`.
-- [ ] Review the full branch against the spec; correct all Critical and Important findings before opening the PR.
-- [ ] Open one pull request to `main`; do not merge without explicit instruction.
+- [x] Verify the Node test suite is ESM TypeScript (`tests/*.test.ts`) and add a regression guard against first-party `.test.js` or `.test.jsx` returning.
+- [x] Audit all remaining JavaScript/JSX files; retain only documented Vite config, generated/vendor assets and bundled skill tooling.
+- [x] Refresh generated browser and React assets from source through CI; preserve the lockfile and confirm no vendor, image or compiled C++ artifacts were introduced.
+- [x] Synchronize developer documentation with the strict server, browser and React architecture, native Node runtime constraints, verification commands and generated-output ownership.
+- [x] Run `npm ci`, all strict typechecks, the full Node suite, browser and React builds, and `git diff --check` in GitHub Actions.
+- [x] Review the final migration diff for unexpected file changes and trailing whitespace.
+- [x] Open the final verification work as a stacked draft PR after the Phase 5 and Phase 6 draft PRs; merge in order only after review.
 
 ## Progress and remaining work
 
@@ -175,15 +178,16 @@
 - [x] Phase 4 backend typing and the repeatable MariaDB/Windows runtime smoke suites are implemented. The automated checks cover server startup/indexing/palette/HTTP delivery, SQLite import commit/rollback, `Start.bat` restart handling and Explorer handoff. The interactive folder picker and a full local Windows user-profile startup remain manual checks.
 - [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 126 tests pass, and generated browser/UI builds succeed.
 - [ ] Phase 5 live desktop/mobile browser behavior and visual regression remains a manual verification step.
-- [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
-- [ ] Phase 7 full local deployment and browser verification remains outstanding.
+- [x] Phase 6 React UI source is already TSX and is now strictly checked through `ui/tsconfig.json` with `noImplicitAny` and `strictNullChecks`; component props/events, widget registration, density state and forwarded input refs are typed, and Vite output is built successfully.
+- [x] Phase 7 automated migration checks, workflow coverage, generated-asset ownership and documentation are complete; CI passes with 129 tests and clean diff formatting.
+- [ ] Phase 7 full local deployment, interactive Windows picker, and live desktop/mobile browser behavior and visual verification remain manual checks.
 
 ## Final verification
 
 Expected green checks:
 - Locked dependency installation (`npm ci`).
-- Strict domain, project-route, main server, maintenance and all browser-controller TypeScript project checks, plus transitional compatibility checks for the broad server and React projects.
-- All existing Node behavior tests under TypeScript (currently 126 passing, including browser entrypoint and first-paint ordering regressions).
+- Strict domain, project-route, main server, maintenance, browser-controller and React UI TypeScript project checks, plus broader compatibility typechecks.
+- All Node behavior tests under TypeScript (currently 129 passing, including strict project, browser entrypoint/first-paint, strict React UI, and JavaScript-test regression guards).
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.
-- Diff whitespace check and independent diff review.
+- PR and pushed-branch `git diff --check`, plus generated-output staged-diff whitespace checking.
