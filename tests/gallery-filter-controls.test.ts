@@ -129,3 +129,43 @@ test('filter and toolbar controls share polished interactive states', () => {
   assert.match(css, /\.density-button\[aria-pressed="true"\]/);
   assert.match(css, /\.gallery-sort-form select:hover/);
 });
+
+
+test('gallery filters share one grouped panel and one persistent Apply/Reset footer', () => {
+  const gallery = read('views/gallery.html');
+  const form = filterFormMarkup(gallery);
+  const disclosures = form.match(/<details\\b/g) || [];
+  assert.equal(disclosures.length, 1, 'all filter groups belong to one disclosure');
+
+  assert.match(form, /gallery-filter-disclosure--panel/);
+  assert.match(form, /aria-label="Open library filters"/);
+  assert.match(form, /class="gallery-filter-form gallery-filter-form--panel"/);
+  for (const legend of [
+    'Shape and dimensions',
+    'Colour',
+    'File type and format',
+    'File size and modified date',
+    'Source folders',
+  ]) {
+    assert.ok(form.includes('<legend>' + legend + '</legend>'), 'panel includes ' + legend);
+  }
+
+  const applyButtons = Array.from(form.matchAll(/<button\\b[^>]*type="submit"[^>]*>[\\s\\S]*?<\\/button>/g));
+  assert.equal(applyButtons.length, 1, 'the panel has exactly one Apply action');
+  assert.match(form, /class="gallery-filter-reset"/);
+  assert.equal((form.match(/data-gallery-filter-close/g) || []).length, 2, 'mobile backdrop and panel close action are present');
+});
+
+test('filter panel reset clears filter groups while retaining search, category and sorting', () => {
+  const server = read('server.ts');
+  assert.match(server, /clear_filter_groups_href: queryHref\\("\\/", \\{ q, category, sort: sortParam \\}\\)/);
+  assert.match(server, /clear_filter_groups_partial_href: queryHref\\("\\/gallery", \\{ q, category, sort: sortParam \\}\\)/);
+});
+
+test('unified filter panel becomes a full-height mobile sheet with a real backdrop', () => {
+  const css = read('static/css/app.css');
+  assert.match(css, /\\.gallery-filter-backdrop/);
+  assert.match(css, /\\.gallery-filter-disclosure--panel\\[open\\]/);
+  assert.match(css, /@media \\(max-width: 760px\\)[\\s\\S]*?\\.gallery-filter-form--panel[\\s\\S]*?position:\\s*fixed/);
+  assert.match(css, /@media \\(max-width: 760px\\)[\\s\\S]*?\\.gallery-filter-backdrop[\\s\\S]*?position:\\s*fixed/);
+});
