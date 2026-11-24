@@ -25,9 +25,9 @@ test('category links use clean browser hrefs and current in-page filter values f
   assert.match(server, /href: queryHref\("\/", cleanParams\),\s*partial_href: queryHref\("\/gallery", params\)/);
   assert.match(app, /function currentGalleryFilterParams\(\)/);
   assert.match(app, /filterParams\.getAll\(name\)/);
-  assert.match(view, /<a class="topbar-brand" href="\/" aria-label="Folio home">/);
-  assert.ok(view.indexOf('class="topbar-brand"') > view.indexOf('data-sidebar-toggle'));
-  assert.ok(view.indexOf('class="topbar-brand"') < view.indexOf('class="search-form"'));
+  assert.match(view, /<a class="brand" href="\/" aria-label="Folio home">/);
+  assert.ok(view.indexOf('class="brand-row"') < view.indexOf('<nav class="sidebar-nav"'));
+  assert.doesNotMatch(view.slice(view.indexOf('<header class="topbar">'), view.indexOf('</header>')), /topbar-brand/);
 });
 
 test('filter and sort responses update the address bar with a filter-free canonical URL', () => {
