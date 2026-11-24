@@ -96,3 +96,85 @@ export type PaletteColorInsertRow = [
   coverageBp: number,
   bucketId: number,
 ];
+
+export interface SourceIdRow extends RowDataPacket {
+  id: number;
+}
+
+export interface SourceSummaryRow extends RowDataPacket {
+  id: number;
+  path: string;
+  visible: number;
+  image_count: number | string;
+}
+
+export interface ScanCountRow extends RowDataPacket {
+  running: number | string;
+}
+
+export interface ScanNoticeRow extends RowDataPacket {
+  scan_id: string;
+  last_error: string;
+  warning_at?: number | string;
+  error_at?: number | string;
+}
+
+export interface GalleryCategoryCountRow extends RowDataPacket {
+  category: string;
+  count: number | string;
+}
+
+export interface ProjectColorRow extends RowDataPacket {
+  id: number;
+  color: string;
+}
+
+export interface GalleryImageRow extends RowDataPacket {
+  id: DatabaseBigInt;
+  source_id: number;
+  source_path: string;
+  relative_path: string;
+  file_name: string;
+  category: string;
+  extension: string;
+  size_bytes: DatabaseBigInt;
+  modified_ns: DatabaseBigInt;
+  width: number;
+  height: number;
+  mime_type: string;
+  preview_status: "pending" | "unsupported" | "failed";
+  preview_error: string;
+}
+
+export interface SourcePathVisibilityRow extends RowDataPacket {
+  path: string;
+  visible: number;
+}
+
+export interface SourceVisibilityRow extends RowDataPacket {
+  visible: number;
+}
+
+export interface ProjectImageIdRow extends RowDataPacket {
+  image_id: DatabaseBigInt;
+}
+
+export interface ImageIdRow extends RowDataPacket {
+  id: DatabaseBigInt;
+}
+
+export interface ProjectChoiceRow extends RowDataPacket {
+  id: number;
+  name: string;
+  color: string;
+  included_image_id: DatabaseBigInt | null;
+}
+
+export interface SourceRecord {
+  id: number;
+  path: string;
+  visible: boolean;
+  image_count: number;
+  available: boolean;
+}
+
