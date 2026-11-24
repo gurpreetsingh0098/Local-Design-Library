@@ -24,7 +24,7 @@ test("Node runs the server and maintenance commands from TypeScript on the suppo
   assert.equal(manifest.scripts["import:sqlite"], "node scripts/import-sqlite.ts");
 });
 
-test("the standard check command type-checks all three TypeScript projects before both production builds", () => {
+test("the standard check command type-checks all application TypeScript projects before both production builds", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
   const check = manifest.scripts.check;
 
@@ -35,6 +35,53 @@ test("the standard check command type-checks all three TypeScript projects befor
   assert.match(check, /npm run build:client/);
   assert.match(check, /npm test/);
   assert.match(check, /npm run build:ui/);
+});
+
+test("project route types are checked strictly as part of the aggregate typecheck", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.projects.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.ok(config.include.includes("projects.ts"));
+  assert.ok(manifest.scripts["typecheck:projects"].includes("tsconfig.projects.json"));
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:projects/);
+});
+
+test("the Express server is included in the strict server typecheck", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.server-app.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.ok(config.include.includes("server.ts"));
+  assert.ok(manifest.scripts["typecheck:server-app"].includes("tsconfig.server-app.json"));
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:server-app/);
+});
+
+test("Windows and maintenance TypeScript entrypoints are checked strictly", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.maintenance.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  for (const entrypoint of ["windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts"]) {
+    assert.ok(config.include.includes(entrypoint));
+  }
+  assert.ok(manifest.scripts["typecheck:maintenance"].includes("tsconfig.maintenance.json"));
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:maintenance/);
 });
 
 test("Node runtime TypeScript is restricted to erasable syntax and browser output is emitted only on successful type checks", () => {

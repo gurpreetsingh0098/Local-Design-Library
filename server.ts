@@ -3,10 +3,14 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Server } from 'node:http';
 import { execFile } from 'node:child_process';
 import express from 'express';
 import nunjucks from 'nunjucks';
 import cookieSession from 'cookie-session';
+import type { NextFunction, Request, Response } from 'express';
+import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash } from './session.ts';
+import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { pool, initializeDatabase, pathHash } from './database.ts';
@@ -34,7 +38,7 @@ import type {
   SourceSummaryRow,
   SourceVisibilityRow,
 } from './types/database.ts';
-import type { GalleryFileType, GalleryQuery } from './types/domain.ts';
+import type { GalleryFileType, GalleryQuery, GallerySortOrder, NormalizedGalleryFilters } from './types/domain.ts';
 
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
@@ -48,14 +52,14 @@ const SORT_ORDERS = Object.freeze({
   name_desc: "i.file_name COLLATE utf8mb4_unicode_ci DESC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
   changed: "i.modified_ns DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
   size: "i.size_bytes DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
-});
+} satisfies Record<GallerySortOrder, string>);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
 const CAN_RESTART_SERVER = !IS_PRODUCTION && process.platform === 'win32' && process.env.FOLIO_SUPERVISED === '1';
 const CAN_OPEN_FILE_LOCATION = !IS_PRODUCTION && process.platform === 'win32';
 const HOSTED_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
-let localIndexer = null;
-let httpServer = null;
+let localIndexer: Promise<void> | null = null;
+let httpServer: Server | null = null;
 let restartRequested = false;
 
 if (IS_PRODUCTION && !HOSTED_ROOT) {
@@ -104,8 +108,10 @@ function cleanFilter(value: unknown): string {
   return String(value || '').trim().slice(0, MAX_FILTER_LENGTH);
 }
 
-function cleanSort(value: unknown): string {
-  return typeof value === "string" && Object.hasOwn(SORT_ORDERS, value) ? value : "name";
+function cleanSort(value: unknown): GallerySortOrder {
+  return typeof value === "string" && Object.hasOwn(SORT_ORDERS, value)
+    ? value as GallerySortOrder
+    : "name";
 }
 
 function formatSize(size: unknown): string {
@@ -132,37 +138,34 @@ function queryHref(route: string, values: Record<string, unknown>): string {
   return suffix ? `${route}?${suffix}` : route;
 }
 
-function setFlash(req: any, message: string, category = 'success'): void {
-  const flashes = Array.isArray(req.session.flashes) ? req.session.flashes : [];
-  flashes.push({ id: crypto.randomUUID(), message, category, createdAt: Date.now() });
-  req.session.flashes = flashes.slice(-4);
+function sessionData(req: Request): AppSessionData {
+  const session: NonNullable<Request['session']> = req.session ?? {};
+  req.session = session;
+  return session;
 }
 
-function takeFlashes(req) {
-  const messages = Array.isArray(req.session.flashes) ? req.session.flashes : [];
-  req.session.flashes = [];
-  return messages;
+function setFlash(req: Request, message: string, category = 'success'): void {
+  pushSessionFlash(sessionData(req), message, category);
 }
 
-function csrfToken(req) {
-  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(32).toString('hex');
-  return req.session.csrf;
+function takeFlashes(req: Request): SessionFlashMessage[] {
+  return consumeSessionFlashes(sessionData(req));
 }
 
-function validToken(expected, actual) {
-  if (typeof expected !== 'string' || typeof actual !== 'string') return false;
-  const left = Buffer.from(expected);
-  const right = Buffer.from(actual);
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
+function csrfToken(req: Request): string {
+  return createCsrfToken(sessionData(req));
 }
 
-function requireCsrf(req, res, next) {
-  if (!validToken(req.session.csrf, req.body?._csrf)) return res.status(400).send('The page expired. Go back and try again.');
+function requireCsrf(req: Request, res: Response, next: NextFunction): void {
+  if (!isValidCsrfToken(sessionData(req).csrf, req.body?._csrf)) {
+    res.status(400).send('The page expired. Go back and try again.');
+    return;
+  }
   next();
 }
 
-function chooseWindowsFolder() {
-  return new Promise((resolve, reject) => {
+function chooseWindowsFolder(): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
     const script = [
       '$ErrorActionPreference = "Stop"',
       'Add-Type -AssemblyName System.Windows.Forms',
@@ -190,12 +193,12 @@ const MANAGER_CONTROL_ENABLED = !IS_PRODUCTION
   && /^[a-f0-9]{64}$/i.test(FOLIO_MANAGER_TOKEN);
 let managerStopRequested = false;
 
-function isLoopbackRequest(req) {
+function isLoopbackRequest(req: Request): boolean {
   const address = req.socket?.remoteAddress || '';
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
 }
 
-function isValidManagerRequest(req) {
+function isValidManagerRequest(req: Request): boolean {
   if (!MANAGER_CONTROL_ENABLED || !isLoopbackRequest(req)) return false;
   const supplied = Buffer.from(String(req.get('X-Folio-Manager-Token') || ''));
   const expected = Buffer.from(FOLIO_MANAGER_TOKEN);
@@ -296,12 +299,12 @@ app.post('/logout', requireCsrf, (req, res) => {
   res.redirect('/login');
 });
 
-function isInside(root, target) {
+function isInside(root: string, target: string): boolean {
   const relative = path.relative(root, target);
   return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
-async function normalizeSourcePath(value) {
+async function normalizeSourcePath(value: unknown): Promise<string> {
   const input = String(value || '').trim();
   if (!input || input.length > MAX_SOURCE_PATH_LENGTH || !path.isAbsolute(input)) throw new Error('Enter a full path to an existing folder.');
   let realPath;
@@ -310,7 +313,8 @@ async function normalizeSourcePath(value) {
   try { stat = await fs.stat(realPath); } catch { throw new Error('That folder could not be opened.'); }
   if (!stat.isDirectory()) throw new Error('Choose an existing folder.');
   if (IS_PRODUCTION) {
-    let root;
+    if (!HOSTED_ROOT) throw new Error('The server image folder is unavailable.');
+    let root: string;
     try { root = await fs.realpath(HOSTED_ROOT); } catch { throw new Error('The server image folder is unavailable.'); }
     if (!isInside(root, realPath)) throw new Error('Choose a folder inside the configured server image folder.');
   }
@@ -341,7 +345,52 @@ function imageModifiedAtIso(modifiedNs: string | null | undefined): string {
   }
 }
 
-async function imageView(row: ImageRecordRow, q = '', category = '', offset = 0, sort = 'name', projectId = null, filterState = null) {
+interface ImageProjectChoice {
+  id: number;
+  name: string;
+  color: string;
+  already_added: boolean;
+}
+
+interface ImageView extends Record<string, unknown> {
+  id: number;
+  source_id: number;
+  projects?: ImageProjectChoice[];
+  has_available_projects?: boolean;
+  current_project_id?: number | null;
+  can_open_location?: boolean;
+  previous_url?: string;
+  previous_request_url?: string;
+  next_url?: string;
+  next_request_url?: string;
+}
+
+interface GalleryPageData extends Record<string, unknown> {
+  q: string;
+  category: string;
+  sort: GallerySortOrder;
+  offset: number;
+  images: ImageView[];
+  has_more: boolean;
+  filter_state: NormalizedGalleryFilters;
+}
+
+interface ImageNavigation {
+  previous_url: string;
+  previous_request_url: string;
+  next_url: string;
+  next_request_url: string;
+}
+
+async function imageView(
+  row: ImageRecordRow,
+  q = '',
+  category = '',
+  offset = 0,
+  sort: string = 'name',
+  projectId: number | null = null,
+  filterState: NormalizedGalleryFilters | null = null,
+): Promise<ImageView> {
   const filterParams = filterState ? serializeGalleryFilters(filterState) : {};
   return {
     id: Number(row.id),
@@ -386,7 +435,13 @@ async function scanSummary() {
   };
 }
 
-async function pageData(qValue: unknown = "", categoryValue: unknown = "", offsetValue: unknown = 0, sortValue: unknown = "", filterQuery: GalleryQuery = {}) {
+async function pageData(
+  qValue: unknown = "",
+  categoryValue: unknown = "",
+  offsetValue: unknown = 0,
+  sortValue: unknown = "",
+  filterQuery: GalleryQuery = {},
+): Promise<GalleryPageData> {
   const q = cleanFilter(qValue);
   let category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
@@ -404,7 +459,7 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
   const categoryCounts: Record<string, number> = {};
   let allCount = 0;
   let total = 0;
-  let images = [];
+  let images: ImageView[] = [];
   let hasMore = false;
 
   if (availableSources.length) {
@@ -491,7 +546,7 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
   const filterChips: Array<{ label: string; value: string; href: string; partial_href: string; colors?: string[] }> = [];
   const addFilterChip = (label: string, value: unknown, keys: string[], colors: string[] = []) => {
     if (!value) return;
-    const params = { ...baseQuery };
+    const params: Record<string, unknown> = { ...baseQuery };
     for (const key of keys) delete params[key];
     const chip: { label: string; value: string; href: string; partial_href: string; colors?: string[] } = {
       label,
@@ -603,11 +658,17 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
   };
 }
 
-function isHtmx(req) {
+function isHtmx(req: Request): boolean {
   return String(req.get('HX-Request') || '').toLowerCase() === 'true';
 }
 
-async function renderAppShell(res, req, page, region, options: Record<string, any> = {}) {
+async function renderAppShell(
+  res: Response,
+  req: Request,
+  page: Record<string, unknown>,
+  region: string,
+  options: Record<string, unknown> = {},
+) {
   const projectsSidebar = options.projects_sidebar || await app.locals.projectSidebarData?.() || { active: [], archived: [] };
   return res.render('index.html', {
     page,
@@ -622,7 +683,14 @@ async function renderAppShell(res, req, page, region, options: Record<string, an
   });
 }
 
-async function renderFullPage(res, page, inspector = '', openInspector = false, req, options = {}) {
+async function renderFullPage(
+  res: Response,
+  page: GalleryPageData,
+  inspector = '',
+  openInspector = false,
+  req: Request,
+  options: Record<string, unknown> = {},
+) {
   const region = nunjucks.render('gallery.html', { page });
   return renderAppShell(res, req, page, region, {
     ...options,
@@ -673,7 +741,12 @@ app.get('/gallery', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-async function renderSettings(req, res, next, section) {
+async function renderSettings(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  section: 'folders' | 'server',
+): Promise<void> {
   try {
     const partial = isHtmx(req);
     const page = partial ? null : await pageData();
@@ -715,12 +788,13 @@ if (CAN_RESTART_SERVER) {
     restartRequested = true;
     res.once('finish', () => {
       setTimeout(() => {
-        if (!httpServer) return process.exit(75);
-        httpServer.close(() => {
+        const server = httpServer;
+        if (!server) return process.exit(75);
+        server.close(() => {
           pool.end().catch(() => {}).finally(() => process.exit(75));
         });
-        httpServer.closeIdleConnections?.();
-        setTimeout(() => httpServer.closeAllConnections?.(), 2500).unref();
+        server.closeIdleConnections?.();
+        setTimeout(() => server.closeAllConnections?.(), 2500).unref();
         setTimeout(() => process.exit(75), 10000).unref();
       }, 250);
     });
@@ -738,7 +812,7 @@ if (!IS_PRODUCTION && process.platform === 'win32') {
     }
   });
 }
-function finishSourceAction(req, res, next) {
+function finishSourceAction(req: Request, res: Response, next: NextFunction) {
   if (isHtmx(req)) return renderSettings(req, res, next, 'folders');
   return res.redirect('/settings');
 }
@@ -827,13 +901,21 @@ async function findImage(imageId: number): Promise<GalleryImageRow | null> {
 }
 
 
-async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sortValue, projectId = null, filterState = null) {
+async function imageNavigation(
+  imageId: number,
+  qValue: unknown,
+  categoryValue: unknown,
+  offsetValue: unknown,
+  sortValue: unknown,
+  projectId: number | null = null,
+  filterState: NormalizedGalleryFilters | null = null,
+): Promise<ImageNavigation> {
   const q = cleanFilter(qValue);
   const category = cleanFilter(categoryValue);
   const sort = cleanSort(sortValue);
   const filters = filterState || normalizeGalleryFilters({});
-  const filterParams = serializeGalleryFilters(filters);
-  const detailLink = (id, offset = 0) => {
+  const filterParams: GalleryQuery = { ...serializeGalleryFilters(filters) };
+  const detailLink = (id: number, offset = 0): { href: string; request: string } => {
     const cleanParams = {
       q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '',
     };
@@ -863,7 +945,7 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     }
   }
 
-  const page = await pageData(q, category, offsetValue, sort, filters);
+  const page = await pageData(q, category, offsetValue, sort, filterParams);
   const index = page.images.findIndex((item) => item.id === imageId);
   if (index >= 0) {
     let previous = page.images[index - 1] || null;
@@ -871,12 +953,12 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
     let next = page.images[index + 1] || null;
     let nextOffset = page.offset;
     if (!previous && page.offset > 0) {
-      const previousPage = await pageData(page.q, page.category, page.offset - 1, page.sort, filters);
+      const previousPage = await pageData(page.q, page.category, page.offset - 1, page.sort, filterParams);
       previous = previousPage.images[0] || null;
       previousOffset = previousPage.offset;
     }
     if (!next && page.has_more) {
-      const nextPage = await pageData(page.q, page.category, page.offset + page.images.length, page.sort, filters);
+      const nextPage = await pageData(page.q, page.category, page.offset + page.images.length, page.sort, filterParams);
       next = nextPage.images[0] || null;
       nextOffset = nextPage.offset;
     }
@@ -930,7 +1012,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
     const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
-    const image: Record<string, any> = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
+    const image: ImageView = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
     Object.assign(image, await imageNavigation(image.id, page.q, page.category, page.offset, page.sort, projectId, page.filter_state));
     const [projectChoices] = await pool.execute<ProjectChoiceRow[]>(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
@@ -953,7 +1035,7 @@ app.get('/images/:imageId', async (req, res, next) => {
 
 registerProjectRoutes(app, { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell });
 
-async function safeSourceImage(row) {
+async function safeSourceImage(row: GalleryImageRow): Promise<string> {
   if (typeof row.relative_path !== 'string' || !row.relative_path || row.relative_path.includes('\\')) throw new Error('Invalid image path');
   const parts = row.relative_path.split('/');
   if (parts.some((part) => !part || part === '.' || part === '..')) throw new Error('Invalid image path');
@@ -961,6 +1043,7 @@ async function safeSourceImage(row) {
   if (!sourceRows.length || !sourceRows[0].visible) throw new Error('Source unavailable');
   const root = await fs.realpath(sourceRows[0].path);
   if (IS_PRODUCTION) {
+    if (!HOSTED_ROOT) throw new Error('The server image folder is unavailable.');
     const allowedRoot = await fs.realpath(HOSTED_ROOT);
     if (!isInside(allowedRoot, root)) throw new Error('Source is outside the server image folder');
   }
@@ -1091,7 +1174,7 @@ app.get('/media/:imageId', async (req, res, next) => {
 });
 
 app.use((_req, res) => res.status(404).send('Page not found.'));
-app.use((error, _req, res, _next) => {
+app.use((error: NodeJS.ErrnoException, _req: Request, res: Response, _next: NextFunction) => {
   console.error('Request failed:', error.code || error.message);
   if (res.headersSent) return;
   res.status(500).send('Local Design Library could not complete that request. Check the server log and settings.');

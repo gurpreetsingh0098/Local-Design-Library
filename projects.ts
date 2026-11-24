@@ -1,4 +1,6 @@
+import type { Application, NextFunction, Request, RequestHandler, Response } from 'express';
 import type { Pool, ResultSetHeader } from 'mysql2/promise';
+import type { ProjectSummary } from './types/domain.ts';
 import type {
   ImageRecordRow,
   ProjectArchiveStateRow,
@@ -10,6 +12,79 @@ import type {
   ProjectNextSortOrderRow,
   ProjectSidebarRow,
 } from './types/database.ts';
+
+type TemplateContext = Record<string, unknown>;
+type ProjectDetails = Pick<ProjectSummary, 'id' | 'name' | 'description' | 'color' | 'is_pinned' | 'is_archived'>;
+
+interface ProjectPageOptions {
+  pushUrl?: string;
+  message?: string;
+  error?: string;
+  createError?: string;
+  createName?: string;
+  createDescription?: string;
+  createColor?: string;
+  editName?: string;
+  editDescription?: string;
+  editColor?: string;
+  removedProjectId?: number;
+}
+
+interface ProjectSidebarGroups<T extends { is_archived: boolean } = ProjectSummary> {
+  active: T[];
+  archived: T[];
+}
+
+interface ProjectPageContext extends TemplateContext {
+  page: TemplateContext;
+  projects_sidebar: ProjectSidebarGroups;
+  csrf_token: string;
+  project_message: string;
+  project_error: string;
+  create_error: string;
+  create_name: string;
+  create_description: string;
+  create_color: string;
+  project: ProjectSummary | null;
+  edit_name: string;
+  edit_description: string;
+  edit_color: string;
+  project_images: TemplateContext[];
+  project_suggestions: TemplateContext[];
+  project_more_images: number;
+  project_hidden_images: number;
+}
+
+interface InspectorPickerOptions {
+  message?: string;
+  error?: boolean;
+}
+
+interface ProjectRouteDependencies {
+  pool: Pool;
+  PAGE_SIZE: number;
+  pageData: () => Promise<TemplateContext>;
+  imageView: (
+    row: ImageRecordRow,
+    q?: string,
+    category?: string,
+    offset?: number,
+    sort?: string,
+    projectId?: number | null,
+  ) => Promise<TemplateContext>;
+  findImage: (imageId: number) => Promise<ImageRecordRow | null>;
+  isHtmx: (req: Request) => boolean;
+  requireCsrf: RequestHandler;
+  csrfToken: (req: Request) => string;
+  nunjucks: Pick<typeof import('nunjucks'), 'render'>;
+  renderAppShell: (
+    res: Response,
+    req: Request,
+    page: TemplateContext,
+    region: string,
+    options?: Record<string, unknown>,
+  ) => Promise<unknown>;
+}
 
 const NAME_LIMIT = 100;
 const DESCRIPTION_LIMIT = 1000;
@@ -47,12 +122,12 @@ function submittedColor(body: Record<string, unknown>): string | null {
   return validateColor(body.color === 'custom' ? body.custom_color : body.color);
 }
 
-function imageSelectSql() {
+function imageSelectSql(): string {
   return 'SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension, ' +
     'i.size_bytes, i.modified_ns, i.width, i.height ';
 }
 
-function sidebarGroups(projects) {
+function sidebarGroups<T extends { is_archived: boolean }>(projects: T[]): ProjectSidebarGroups<T> {
   return {
     active: projects.filter((project) => !project.is_archived),
     archived: projects.filter((project) => project.is_archived),
@@ -71,11 +146,10 @@ function projectColorStylesheetRules(rows: Array<{ id: unknown; color: unknown }
   return rules.join('\n');
 }
 
-function registerProjectRoutes(app, deps) {
-  const pool: Pool = deps.pool;
-  const { PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell } = deps;
+function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies): void {
+  const { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell } = deps;
 
-  async function projectCards() {
+  async function projectCards(): Promise<ProjectSummary[]> {
     const [rows] = await pool.query<ProjectCardRow[]>(
       'SELECT p.id, p.name, p.description, p.color, p.is_pinned, p.is_archived, p.sort_order, ' +
       'COUNT(DISTINCT pi.image_id) AS image_count, COUNT(DISTINCT CASE WHEN s.visible = 1 THEN i.id END) AS available_image_count ' +
@@ -98,7 +172,7 @@ function registerProjectRoutes(app, deps) {
     }));
   }
 
-  async function projectImages(projectId) {
+  async function projectImages(projectId: number): Promise<TemplateContext[]> {
     const [rows] = await pool.execute<ImageRecordRow[]>(
       imageSelectSql() +
       'FROM project_images pi JOIN images i ON i.id = pi.image_id ' +
@@ -110,7 +184,7 @@ function registerProjectRoutes(app, deps) {
     return Promise.all(rows.map((row) => imageView(row, '', '', 0, 'name', projectId)));
   }
 
-  async function projectSuggestions(projectId) {
+  async function projectSuggestions(projectId: number): Promise<TemplateContext[]> {
     const [categoryRows] = await pool.execute<ProjectCategoryCountRow[]>(
       'SELECT i.category, COUNT(*) AS matches FROM project_images pi ' +
       'JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
@@ -119,12 +193,12 @@ function registerProjectRoutes(app, deps) {
       [projectId],
     );
     const categories = categoryRows.map((row) => row.category);
-    const findSuggestions = async (matchingCategories) => {
+    const findSuggestions = async (matchingCategories: string[]): Promise<TemplateContext[]> => {
       let sql = imageSelectSql() +
         'FROM images i JOIN sources s ON s.id = i.source_id ' +
         'WHERE s.visible = 1 AND NOT EXISTS ' +
         '(SELECT 1 FROM project_images pi WHERE pi.project_id = ? AND pi.image_id = i.id) ';
-      const values = [projectId];
+      const values: Array<string | number> = [projectId];
       if (matchingCategories.length) {
         sql += 'AND i.category IN (' + matchingCategories.map(() => '?').join(',') + ') ';
         values.push(...matchingCategories);
@@ -137,7 +211,7 @@ function registerProjectRoutes(app, deps) {
     return suggestions.length || !categories.length ? suggestions : findSuggestions([]);
   }
 
-  function renderSidebarList(projects, req, oob = false) {
+  function renderSidebarList(projects: ProjectSummary[], req: Request, oob = false): string {
     return nunjucks.render('project-sidebar-list.html', {
       projects_sidebar: sidebarGroups(projects),
       csrf_token: csrfToken(req),
@@ -145,10 +219,14 @@ function registerProjectRoutes(app, deps) {
     });
   }
 
-  async function projectPageContext(req, projectId, extra: Record<string, any> = {}) {
+  async function projectPageContext(
+    req: Request,
+    projectId: number | null,
+    extra: ProjectPageOptions = {},
+  ): Promise<ProjectPageContext | null> {
     const page = await pageData();
     const allProjects = await projectCards();
-    const context: Record<string, any> = {
+    const context: ProjectPageContext = {
       page,
       projects_sidebar: sidebarGroups(allProjects),
       csrf_token: csrfToken(req),
@@ -183,7 +261,13 @@ function registerProjectRoutes(app, deps) {
     return context;
   }
 
-  async function renderProjectPage(req, res, next, projectId = null, extra: Record<string, any> = {}) {
+  async function renderProjectPage(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    projectId: number | null = null,
+    extra: ProjectPageOptions = {},
+  ) {
     try {
       let context = await projectPageContext(req, projectId, extra);
       if (!context && extra.createError && projectId !== null) context = await projectPageContext(req, null, extra);
@@ -205,7 +289,12 @@ function registerProjectRoutes(app, deps) {
     }
   }
 
-  async function renderSidebarMutation(req, res, next, extra = {}) {
+  async function renderSidebarMutation(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    extra: ProjectPageOptions = {},
+  ) {
     try {
       if (!isHtmx(req)) return res.redirect('/');
       const allProjects = await projectCards();
@@ -229,7 +318,7 @@ function registerProjectRoutes(app, deps) {
       return next(error);
     }
   }
-  async function projectExists(projectId) {
+  async function projectExists(projectId: number): Promise<ProjectDetails | null> {
     const [rows] = await pool.execute<ProjectExistsRow[]>(
       'SELECT id, name, description, color, is_pinned, is_archived FROM projects WHERE id = ?',
       [projectId],
@@ -245,14 +334,25 @@ function registerProjectRoutes(app, deps) {
     };
   }
 
-  async function renderInspectorResult(res, req, projectId, message, error = false, refreshSidebar = false) {
+  async function renderInspectorResult(
+    res: Response,
+    req: Request,
+    projectId: number | null,
+    message: string,
+    error = false,
+    refreshSidebar = false,
+  ) {
     const project = projectId ? await projectExists(projectId) : null;
     let result = nunjucks.render('project-action-result.html', { project, message, error });
     if (refreshSidebar) result += renderSidebarList(await projectCards(), req, true);
     return res.set('Vary', 'HX-Request').send(result);
   }
 
-  async function inspectorProjectPickerMarkup(req, imageId, options: Record<string, any> = {}) {
+  async function inspectorProjectPickerMarkup(
+    req: Request,
+    imageId: number,
+    options: InspectorPickerOptions = {},
+  ): Promise<string> {
     const [rows] = await pool.execute<ProjectChoiceRow[]>(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
@@ -274,14 +374,22 @@ function registerProjectRoutes(app, deps) {
     });
   }
 
-  async function renderInspectorPickerSwap(res, req, imageId, message, error = false, refreshSidebar = false, affectedProjectId = null) {
+  async function renderInspectorPickerSwap(
+    res: Response,
+    req: Request,
+    imageId: number,
+    message: string,
+    error = false,
+    refreshSidebar = false,
+    affectedProjectId: number | null = null,
+  ) {
     let result = await inspectorProjectPickerMarkup(req, imageId, { message, error });
     if (refreshSidebar) result += renderSidebarList(await projectCards(), req, true);
     if (affectedProjectId) result += await renderActiveProjectPageOob(req, affectedProjectId);
     return res.set('Vary', 'HX-Request').send(result);
   }
 
-  async function renderActiveProjectPageOob(req, affectedProjectId) {
+  async function renderActiveProjectPageOob(req: Request, affectedProjectId: number): Promise<string> {
     const currentUrl = new URL(req.get('HX-Current-URL') || '/', 'http://127.0.0.1');
     const projectPageMatch = currentUrl.pathname.match(/^\/projects\/([0-9]+)\/?$/);
     const imageProjectId = currentUrl.pathname.startsWith('/images/')
@@ -298,7 +406,12 @@ function registerProjectRoutes(app, deps) {
     );
   }
 
-  async function renderInspectorPickerCreateResult(res, req, imageId, projectId) {
+  async function renderInspectorPickerCreateResult(
+    res: Response,
+    req: Request,
+    imageId: number,
+    projectId: number,
+  ) {
     const project = await projectExists(projectId);
     let result = nunjucks.render('project-action-result.html', {
       project,
@@ -314,7 +427,12 @@ function registerProjectRoutes(app, deps) {
     return res.set('Vary', 'HX-Request').send(result);
   }
 
-  async function createProject(name, description, color, imageId = null) {
+  async function createProject(
+    name: string,
+    description: string,
+    color: string,
+    imageId: number | null = null,
+  ): Promise<number> {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -387,7 +505,7 @@ function registerProjectRoutes(app, deps) {
           createColor: color || DEFAULT_COLOR,
         });
       }
-      const projectId = await createProject(nameResult.value, descriptionResult.value, color, imageId);
+      const projectId = await createProject(nameResult.value!, descriptionResult.value!, color!, imageId);
       if (fromInspector) {
         if (fromProjectPicker && imageId) {
           return renderInspectorPickerCreateResult(res, req, imageId, projectId);
@@ -467,7 +585,7 @@ function registerProjectRoutes(app, deps) {
       if (!await projectExists(projectId)) return res.sendStatus(404);
       await pool.execute(
         'UPDATE projects SET name = ?, description = ?, color = ? WHERE id = ?',
-        [nameResult.value, descriptionResult.value, color, projectId],
+        [nameResult.value!, descriptionResult.value!, color!, projectId],
       );
       return renderProjectPage(req, res, next, projectId, { message: 'Project details saved.' });
     } catch (error) {

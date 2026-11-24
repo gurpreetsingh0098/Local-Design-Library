@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noEmit": true
+  },
+  "include": [
+    "server.ts",
+    "types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "ui",
+    "client",
+    "tests"
+  ]
+}

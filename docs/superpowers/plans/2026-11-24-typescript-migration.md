@@ -90,7 +90,8 @@
 ### Task 4: Convert project routes and the Express application
 
 **Files:**
-- Modify: `projects.ts`, `windows-explorer.ts`, `server.ts`, `scripts/index-batch.ts`, `scripts/import-sqlite.ts`
+- Modify: `projects.ts`, `windows-explorer.ts`, `server.ts`, `scripts/index-batch.ts`, `scripts/import-sqlite.ts`, `types/session.ts`, `types/cookie-session.d.ts`, `types/database.ts`, `package.json`, `README.md`, `AGENTS.md`, `tests/typescript-migration.test.ts`
+- Create: `session.ts`, `tsconfig.projects.json`, `tsconfig.server-app.json`, `tsconfig.maintenance.json`
 - Modify: `Start.bat`, `.env.example` only if a documented runtime constraint needs changing
 - Test: project order, picker, Windows Explorer, import/index script and server contract tests.
 
@@ -98,12 +99,14 @@
 - Produces: typed Express route dependencies, request/session values, project DTOs, template context shapes and maintenance command entrypoints.
 - Consumes: Tasks 2–3.
 
-- [ ] Convert project routes and injected dependencies without changing URL, HTMX, response or template contracts.
-- [ ] Convert the main Express server and all internal imports to native ESM/TypeScript. Replace `__dirname` with an `import.meta.url`-derived base path.
-- [ ] Convert the Windows Explorer adapter and maintenance scripts; replace dynamic `require` and script-relative `__dirname` uses with explicit imports and module URLs.
-- [ ] Update package scripts, `Start.bat`, setup checks and README setup/deployment commands to run `server.ts`, `index-batch.ts` and `import-sqlite.ts` on Node 24.15+.
-- [ ] Preserve filesystem safety, authentication, CSRF, session, restart, indexing and data import behavior.
-- [ ] Run all server/domain tests and typecheck.
+- [x] Define the cookie-session payload and extract flash/CSRF helpers behind tested, typed contracts.
+- [x] Convert project routes and injected dependencies without changing URL, HTMX, response or template contracts; strictly check `projects.ts` with explicit Express, project DTO and template-context contracts.
+- [x] Keep the main Express server in native ESM TypeScript, use an `import.meta.url`-derived base path, and strictly type-check its request, response, session, middleware, page-data, navigation and lifecycle contracts.
+- [x] Keep the Windows Explorer adapter and maintenance scripts on explicit ESM imports and module URLs; strictly check their entrypoints, SQLite row validation and MySQL batch types.
+- [x] Wire the strict server and maintenance checks into the standard package typecheck while retaining the compatibility typechecks; verify the Node 24.15+ runtime guard and TypeScript startup commands.
+- [x] Preserve the existing authentication, CSRF, session, restart, source-path safety, indexing and SQLite import transaction/rollback contracts during the type migration.
+- [x] Run the full strict typecheck, regression suite and browser/React builds in CI.
+- [ ] Perform real MariaDB-backed startup, scan/index/import, Windows restart and file-picker smoke tests locally.
 
 ### Task 5: Convert browser controllers and preserve their public URLs
 
@@ -166,7 +169,7 @@
 - [x] Phase 1 tooling/runtime foundation is wired into CI and the generated-assets workflow.
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
 - [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; live MariaDB/Windows runtime smoke testing remains outstanding.
-- [ ] Phase 4 route/session/server contracts still need local Windows and MariaDB startup verification.
+- [ ] Phase 4 implementation is strictly checked across the session helpers, project routes, main Express server, Windows Explorer adapter, and index/SQLite maintenance entrypoints. CI regression/type/build checks pass; real MariaDB-backed startup/index/import and Windows restart/file-picker smoke tests remain outstanding.
 - [ ] Phase 5 browser controllers still need live desktop/mobile browser regression and visual review.
 - [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
 - [ ] Phase 7 full local deployment and browser verification remains outstanding.
@@ -175,7 +178,7 @@
 
 Expected green checks:
 - Locked dependency installation (`npm ci`).
-- TypeScript project checks for server, client and React, plus the strict domain project.
+- Strict domain, project-route, main server and maintenance TypeScript project checks, plus transitional compatibility checks for the broad server, client and React projects.
 - All existing Node behavior tests under TypeScript.
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.

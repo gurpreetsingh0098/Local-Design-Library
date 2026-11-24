@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noEmit": true
+  },
+  "include": [
+    "windows-explorer.ts",
+    "scripts/index-batch.ts",
+    "scripts/import-sqlite.ts",
+    "types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "ui",
+    "client",
+    "tests"
+  ]
+}
