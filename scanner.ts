@@ -6,6 +6,7 @@ import { pool, relativePathHash } from './database.ts';
 import { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } from './image-formats.ts';
 import type {
   ActiveScanRow,
+  IndexedImageInsertRow,
   LockAcquisitionRow,
   ScanCheckpointRow,
   ScanQueueInsertRow,
@@ -14,7 +15,7 @@ import type {
   SourceIdRow,
   SourcePathRow,
 } from './types/database.ts';
-import type { ImageDimensions, PreviewFailure } from './types/domain.ts';
+import type { ImageDimensions } from './types/domain.ts';
 import type { PreviewStatus } from './types/image.ts';
 
 const IMAGE_EXTENSIONS = new Set([...DISCOVERABLE_EXTENSIONS].map((extension) => '.' + extension));
