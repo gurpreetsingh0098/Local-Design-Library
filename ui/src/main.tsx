@@ -1,11 +1,12 @@
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
+import type { ComponentType } from "react";
 import { CategoryFilter } from "./components/category-filter";
 import { DensityControl } from "./components/density-control";
 import { SearchSubmit } from "./components/search-submit";
 import "./index.css";
 
-const mounted = new Map();
-const widgets = {
+const mounted = new Map<HTMLElement, Root>();
+const widgets: Record<string, ComponentType> = {
   "category-filter": CategoryFilter,
   "density-control": DensityControl,
   "search-submit": SearchSubmit,
@@ -19,7 +20,7 @@ function mountWidgets() {
     }
   }
 
-  document.querySelectorAll("[data-shadcn-widget]").forEach((element) => {
+  document.querySelectorAll<HTMLElement>("[data-shadcn-widget]").forEach((element) => {
     if (mounted.has(element)) return;
     const Component = widgets[element.dataset.shadcnWidget];
     if (!Component) return;

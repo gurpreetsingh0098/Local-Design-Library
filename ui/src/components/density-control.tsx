@@ -27,7 +27,7 @@ function DensityIcon({ value }: { value: GalleryDensity }) {
 function readDensity(): GalleryDensity {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (DENSITIES.some(({ value }) => value === saved)) return saved;
+    if (DENSITIES.some(({ value }) => value === saved)) return saved as GalleryDensity;
   } catch {}
   return "comfortable";
 }
@@ -36,20 +36,20 @@ export function DensityControl() {
   const [density, setDensity] = useState<GalleryDensity>(readDensity);
 
   useEffect(() => {
-    const toolbar = document.querySelector(".gallery-density[role=toolbar]");
+    const toolbar = document.querySelector<HTMLElement>(".gallery-density[role=toolbar]");
     if (!toolbar || "focusGroup" in HTMLElement.prototype) return;
-    const controls = Array.from(toolbar.querySelectorAll("button:not([disabled])"));
+    const controls = Array.from(toolbar.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
     if (!controls.length) return;
     let activeIndex = 0;
-    const setActive = (index) => {
+    const setActive = (index: number) => {
       activeIndex = index;
       controls.forEach((control, itemIndex) => { control.tabIndex = itemIndex === activeIndex ? 0 : -1; });
     };
-    const onFocusIn = (event) => {
-      const index = controls.indexOf(event.target);
+    const onFocusIn = (event: FocusEvent) => {
+      const index = controls.indexOf(event.target as HTMLButtonElement);
       if (index !== -1) setActive(index);
     };
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       let nextIndex;
       if (event.key === "Home") nextIndex = 0;
       else if (event.key === "End") nextIndex = controls.length - 1;
@@ -70,7 +70,7 @@ export function DensityControl() {
   }, []);
 
   useEffect(() => {
-    const grid = document.querySelector("#gallery-grid, [data-project-image-grid]");
+    const grid = document.querySelector<HTMLElement>("#gallery-grid, [data-project-image-grid]");
     if (grid) grid.dataset.density = density;
     try {
       localStorage.setItem(STORAGE_KEY, density);

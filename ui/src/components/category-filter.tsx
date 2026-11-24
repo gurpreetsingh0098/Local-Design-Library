@@ -6,12 +6,12 @@ export function CategoryFilter() {
   const [value, setValue] = useState("");
   const [hasMatches, setHasMatches] = useState(true);
 
-  function applyFilter(nextValue) {
+  function applyFilter(nextValue: string) {
     const query = nextValue.trim().toLocaleLowerCase();
     let found = false;
 
-    document.querySelectorAll(".category-link").forEach((link) => {
-      const label = link.querySelector(".category-name").textContent.trim().toLocaleLowerCase();
+    document.querySelectorAll<HTMLElement>(".category-link").forEach((link) => {
+      const label = link.querySelector<HTMLElement>(".category-name")?.textContent?.trim() || "".toLocaleLowerCase();
       const matches = label.includes(query);
       link.hidden = !matches;
       if (matches) found = true;
