@@ -6,6 +6,8 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const template = readFileSync(path.join(root, "views/source-manager.html"), "utf8");
+const server = readFileSync(path.join(root, "server.ts"), "utf8");
+const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
 
 test("unavailable library rows explain how to reconnect a folder", () => {
   assert.ok(template.includes("Check the path below and save to reconnect."));
@@ -24,4 +26,20 @@ test("the source manager names its primary action Add folder", () => {
 test("the source manager preserves its read-only warning and remove confirmation", () => {
   assert.ok(template.includes("The library only reads your folders."));
   assert.ok(template.includes("Files on disk will remain untouched."));
+});
+
+test("folder path validation stays beside the affected field and preserves the submitted path", () => {
+  assert.match(template, /<p id="add-folder-error"[^>]*role="alert"[^>]*data-source-form-error/);
+  assert.match(template, /<p id="source-path-error-\{\{ source\.id \}\}"[^>]*role="alert"[^>]*data-source-form-error/);
+  assert.ok(template.includes('aria-invalid="true"'));
+  assert.ok(template.includes("source_form_error.path"));
+  assert.ok(server.includes("sourceValidationMessage(error)"));
+  assert.doesNotMatch(server, /setFlash\(req,\s*error\.message,\s*'error'\)/);
+});
+
+test("source form feedback restores the Add folder dialog and focuses the invalid field", () => {
+  assert.ok(template.includes('data-reopen="true"'));
+  assert.ok(client.includes("function restoreSourceFormFeedback"));
+  assert.ok(client.includes("restoreSourceFormFeedback(sourceRoot)"));
+  assert.ok(client.includes("restoreSourceFormFeedback(document)"));
 });

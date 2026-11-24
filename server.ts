@@ -771,11 +771,30 @@ app.get('/gallery', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+type SourceFormError =
+  | { kind: 'add'; path: string; message: string }
+  | { kind: 'edit'; source_id: number; path: string; message: string };
+
+function sourceValidationMessage(error: unknown): string | null {
+  if (!error || typeof error !== 'object') return null;
+  const candidate = error as { code?: unknown; message?: unknown };
+  if (candidate.code === 'ER_DUP_ENTRY') return 'That folder is already in your library.';
+  const message = typeof candidate.message === 'string' ? candidate.message : '';
+  if (
+    message.startsWith('Enter ') ||
+    message.startsWith('That ') ||
+    message.startsWith('Choose ') ||
+    message === 'The server image folder is unavailable.'
+  ) return message;
+  return null;
+}
+
 async function renderSettings(
   req: Request,
   res: Response,
   next: NextFunction,
   section: 'folders' | 'server',
+  sourceFormError?: SourceFormError,
 ): Promise<void> {
   try {
     const partial = isHtmx(req);
@@ -789,6 +808,7 @@ async function renderSettings(
       server_port: PORT,
       can_restart_server: CAN_RESTART_SERVER,
       sources: section === 'folders' ? await sourceRecords() : [],
+      source_form_error: sourceFormError ?? null,
       flashes: section === 'folders' ? takeFlashes(req) : [],
       can_browse: !IS_PRODUCTION && process.platform === 'win32',
     };
@@ -842,32 +862,38 @@ if (!IS_PRODUCTION && process.platform === 'win32') {
     }
   });
 }
-function finishSourceAction(req: Request, res: Response, next: NextFunction) {
-  if (isHtmx(req)) return renderSettings(req, res, next, 'folders');
+function finishSourceAction(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  sourceFormError?: SourceFormError,
+) {
+  if (isHtmx(req) || sourceFormError) return renderSettings(req, res, next, 'folders', sourceFormError);
   return res.redirect('/settings');
 }
 
 app.post('/sources', requireCsrf, async (req, res, next) => {
+  const submittedPath = typeof req.body.path === 'string' ? req.body.path.slice(0, 4096) : '';
   try {
-    const sourcePath = await normalizeSourcePath(req.body.path);
+    const sourcePath = await normalizeSourcePath(submittedPath);
     const [result] = await pool.execute<ResultSetHeader>('INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)', [sourcePath, pathHash(sourcePath)]);
     await requestScan(result.insertId);
     setFlash(req, 'Folder added. Its images are being indexed.');
     scheduleLocalIndexing();
     return finishSourceAction(req, res, next);
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') setFlash(req, 'That folder is already in your library.', 'error');
-    else if (error.message?.startsWith('Enter ') || error.message?.startsWith('That ') || error.message?.startsWith('Choose ') || error.message === 'The server image folder is unavailable.') setFlash(req, error.message, 'error');
-    else return next(error);
-    return finishSourceAction(req, res, next);
+    const message = sourceValidationMessage(error);
+    if (message) return finishSourceAction(req, res, next, { kind: 'add', path: submittedPath, message });
+    return next(error);
   }
 });
 
 app.post('/sources/:sourceId/edit', requireCsrf, async (req, res, next) => {
+  const sourceId = Number(req.params.sourceId);
+  if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
+  const submittedPath = typeof req.body.path === 'string' ? req.body.path.slice(0, 4096) : '';
   try {
-    const sourceId = Number(req.params.sourceId);
-    if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
-    const sourcePath = await normalizeSourcePath(req.body.path);
+    const sourcePath = await normalizeSourcePath(submittedPath);
     const [rows] = await pool.execute<SourcePathVisibilityRow[]>('SELECT path, visible FROM sources WHERE id = ?', [sourceId]);
     if (!rows.length) return res.sendStatus(404);
     if (path.normalize(rows[0].path) !== path.normalize(sourcePath)) {
@@ -881,10 +907,9 @@ app.post('/sources/:sourceId/edit', requireCsrf, async (req, res, next) => {
     setFlash(req, rows[0].visible ? 'Folder path updated. Its images are being indexed.' : 'Folder path updated. Show it to add its images to the gallery.');
     return finishSourceAction(req, res, next);
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') setFlash(req, 'That folder is already in your library.', 'error');
-    else if (error.message?.startsWith('Enter ') || error.message?.startsWith('That ') || error.message?.startsWith('Choose ') || error.message === 'The server image folder is unavailable.') setFlash(req, error.message, 'error');
-    else return next(error);
-    return finishSourceAction(req, res, next);
+    const message = sourceValidationMessage(error);
+    if (message) return finishSourceAction(req, res, next, { kind: 'edit', source_id: sourceId, path: submittedPath, message });
+    return next(error);
   }
 });
 

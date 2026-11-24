@@ -34,9 +34,12 @@
           <input type="hidden" name="_csrf" value="{{ csrf_token }}">
           <label class="visually-hidden" for="source-path-{{ source.id }}">Folder path for {{ source.path }}</label>
           <div class="source-path-control">
-            <input id="source-path-{{ source.id }}" name="path" type="text" data-slot="input" value="{{ source.path }}" maxlength="4096" autocomplete="off" spellcheck="false" required>
+            <input id="source-path-{{ source.id }}" name="path" type="text" data-slot="input" value="{% if source_form_error and source_form_error.kind == 'edit' and source_form_error.source_id == source.id %}{{ source_form_error.path }}{% else %}{{ source.path }}{% endif %}" maxlength="4096" autocomplete="off" spellcheck="false" required{% if source_form_error and source_form_error.kind == 'edit' and source_form_error.source_id == source.id %} aria-invalid="true" aria-describedby="source-path-error-{{ source.id }}"{% endif %}>
             <button data-slot="button" data-variant="default" class="source-button source-button--primary" type="submit"><span class="material-symbols-outlined" aria-hidden="true">save</span><span>Save path</span></button>
           </div>
+          {% if source_form_error and source_form_error.kind == 'edit' and source_form_error.source_id == source.id %}
+          <p id="source-path-error-{{ source.id }}" class="source-form-error" role="alert" data-source-form-error>{{ source_form_error.message }}</p>
+          {% endif %}
         </form>
 
         <div class="source-row-actions">
@@ -59,7 +62,7 @@
     </div>
     {% endif %}
 
-  <dialog class="source-add-dialog" data-slot="dialog" id="add-folder-dialog" data-add-folder-dialog aria-labelledby="add-folder-heading" aria-describedby="add-folder-description">
+  <dialog class="source-add-dialog" data-slot="dialog" id="add-folder-dialog" data-add-folder-dialog aria-labelledby="add-folder-heading" aria-describedby="add-folder-description{% if source_form_error and source_form_error.kind == 'add' %} add-folder-error{% endif %}"{% if source_form_error and source_form_error.kind == 'add' %} data-reopen="true"{% endif %}>
     <div class="source-add-dialog-header">
       <div>
         <p class="source-dialog-kicker">Library sources</p>
@@ -87,7 +90,10 @@
       {% endif %}
       <div class="source-add-path">
         <label for="new-source-path">Folder path</label>
-        <input id="new-source-path" name="path" type="text" data-slot="input" maxlength="4096" placeholder="{{ 'Enter the full server folder path' if hosted else 'D:/Design References' }}" autocomplete="off" spellcheck="false" required autofocus>
+        <input id="new-source-path" name="path" type="text" data-slot="input" value="{{ source_form_error.path if source_form_error and source_form_error.kind == 'add' else '' }}" maxlength="4096" placeholder="{{ 'Enter the full server folder path' if hosted else 'D:/Design References' }}" autocomplete="off" spellcheck="false" required autofocus{% if source_form_error and source_form_error.kind == 'add' %} aria-invalid="true" aria-describedby="add-folder-error"{% endif %}>
+        {% if source_form_error and source_form_error.kind == 'add' %}
+        <p id="add-folder-error" class="source-form-error" role="alert" data-source-form-error>{{ source_form_error.message }}</p>
+        {% endif %}
       </div>
       {% if can_browse %}<p class="source-browse-status" data-browse-status role="status" aria-live="polite"></p>{% endif %}
       <div class="source-add-actions">

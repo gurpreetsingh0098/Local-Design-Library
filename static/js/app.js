@@ -402,6 +402,18 @@ import { inspectorPreviewState } from './inspector-preview.js';
                 link.removeAttribute("aria-current");
         });
     }
+    function restoreSourceFormFeedback(root) {
+        if (!root.querySelector("[data-source-form-error]"))
+            return;
+        const dialog = root.querySelector("[data-add-folder-dialog][data-reopen]");
+        if (dialog && !dialog.open) {
+            dialog.showModal();
+            notifications.pauseForDialog();
+        }
+        const field = root.querySelector('input[aria-invalid="true"]');
+        if (field)
+            window.requestAnimationFrame(() => field.focus({ preventScroll: true }));
+    }
     function bindCurrentPage() {
         const currentShell = document.getElementById("app-shell");
         if (currentShell && currentShell !== shell) {
@@ -1413,6 +1425,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         }
     });
     bindCurrentPage();
+    restoreSourceFormFeedback(document);
     restoreProjectEditor();
     document.addEventListener("click", async (event) => {
         const button = event.target instanceof Element ? event.target.closest("[data-browse-folder]") : null;
@@ -1561,6 +1574,8 @@ import { inspectorPreviewState } from './inspector-preview.js';
             refreshProjectColorStylesheet();
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
         notifications.processSources(sourceRoot);
+        if (target?.id === "settings-panel-content")
+            restoreSourceFormFeedback(sourceRoot);
         if (target?.id === "gallery-grid") {
             const seen = new Set();
             Array.from(target.children).forEach((tile) => {

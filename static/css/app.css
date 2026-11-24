@@ -784,6 +784,8 @@ html[data-mobile-navigation-open="true"] { overflow: hidden; }
 .source-add-path label { color: var(--ink-soft); font-size: 12px; font-weight: 500; }
 .source-browse-status { margin: -5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .source-browse-status:empty { display: none; }
+.source-form-error { margin: 0; color: var(--danger); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.source-add-form input[aria-invalid="true"], .source-path-control input[aria-invalid="true"] { border-color: var(--danger); }
 .source-add-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
 
 .source-list { display: grid; gap: 12px; }
