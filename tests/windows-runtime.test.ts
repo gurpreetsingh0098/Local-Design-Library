@@ -50,7 +50,7 @@ async function createLauncherSandbox(nodeVersion: string | null): Promise<{ root
   if (nodeVersion) {
     const nodeShim = [
       '@echo off',
-      'if \"%~1\"==\"-p\" (',
+      'if "%~1"=="-p" (',
       `  echo ${nodeVersion}`,
       '  exit /b 0',
       ')',
@@ -59,14 +59,14 @@ async function createLauncherSandbox(nodeVersion: string | null): Promise<{ root
     ].join(String.fromCharCode(13, 10));
     await writeFile(path.join(bin, 'node.cmd'), nodeShim);
   } else {
-    await writeFile(path.join(root, 'package.json'), '{ \"type\": \"module\" }');
+    await writeFile(path.join(root, 'package.json'), '{ "type": "module" }');
     const serverSource = [
-      \"import { appendFileSync, existsSync } from 'node:fs';\",
+      `import { appendFileSync, existsSync } from 'node:fs';`,
       'const marker = process.env.FOLIO_TEST_LAUNCH_MARKER;',
       'const firstRun = !existsSync(marker);',
-      \"const lineBreak = String.fromCharCode(10);\",
-      \"appendFileSync(marker, firstRun ? 'first' + lineBreak : 'second' + lineBreak);\",
-      \"process.stdout.write('APP_LAUNCH_REACHED' + lineBreak, () => process.exit(firstRun ? 75 : 1));\",
+      `const lineBreak = String.fromCharCode(10);`,
+      `appendFileSync(marker, firstRun ? 'first' + lineBreak : 'second' + lineBreak);`,
+      `process.stdout.write('APP_LAUNCH_REACHED' + lineBreak, () => process.exit(firstRun ? 75 : 1));`,
       '',
     ].join(String.fromCharCode(10));
     await writeFile(path.join(root, 'server.ts'), serverSource);
