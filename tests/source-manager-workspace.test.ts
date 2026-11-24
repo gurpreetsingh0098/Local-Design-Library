@@ -43,3 +43,9 @@ test("source form feedback restores the Add folder dialog and focuses the invali
   assert.ok(client.includes("restoreSourceFormFeedback(sourceRoot)"));
   assert.ok(client.includes("restoreSourceFormFeedback(document)"));
 });
+
+test("successful Add folder swaps restore focus to the replacement trigger", () => {
+  assert.ok(client.includes("pendingAddFolderFocusReturn"));
+  assert.ok(client.includes('sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]")?.focus({ preventScroll: true })'));
+  assert.ok(client.includes('if (target?.id === "settings-panel-content") restoreSourceFormFeedback(sourceRoot);'));
+});
