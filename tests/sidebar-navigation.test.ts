@@ -16,6 +16,7 @@ test('mobile sidebar trigger controls its drawer and the backdrop sits directly 
 
   assert.ok(shellStart >= 0, 'the application shell exists');
   assert.match(sidebar, /id="library-sidebar"/);
+  assert.match(sidebar, /data-sidebar-close/, 'the mobile drawer exposes its own close control');
   assert.match(trigger, /aria-controls="library-sidebar"/);
   assert.match(trigger, /aria-expanded="true"/);
   assert.match(
