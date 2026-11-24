@@ -214,6 +214,23 @@ test("GitHub verification checks whitespace and tracks every strict TypeScript p
   }
 });
 
+test("Folio Manager reinstalls exact locked dependencies before validating generated UI output", () => {
+  const manager = read("tools/FolioManager/FolioManager.cpp");
+  const install = manager.indexOf('auto install = RunNpm(L"ci --include=dev", 480000);');
+  const build = manager.indexOf('auto check = RunNpm(L"run check", 480000);');
+  const generatedCheck = manager.indexOf('RunGit({ L"status", L"--porcelain", L"--", L"static/ui" }');
+
+  assert.ok(install >= 0, "updates must install from package-lock.json");
+  assert.ok(build > install, "the app check/build must run after the clean dependency install");
+  assert.ok(generatedCheck > build, "generated UI synchronization must be checked after the build");
+  assert.equal(
+    manager.includes("bool dependenciesChanged"),
+    false,
+    "the updater must not trust an existing node_modules directory as proof of lockfile consistency",
+  );
+  assert.match(manager, /static\/ui \(" \+ Trim\(generated\.output\)/);
+});
+
 test("Folio Manager skips frontend builds only when every generated browser and UI asset exists", () => {
   const startup = read("Start.bat");
   const start = startup.indexOf("if defined FOLIO_MANAGER (");

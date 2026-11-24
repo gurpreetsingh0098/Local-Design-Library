@@ -1095,29 +1095,21 @@ Result UpdateFromGitHub() {
         if (!changed.success) {
             failure = L"Could not inspect updated files: " + changed.output;
         } else {
-            bool dependenciesChanged = false;
-            std::wistringstream files(changed.output);
-            std::wstring file;
-            while (std::getline(files, file)) {
-                file = Trim(file);
-                if (_wcsicmp(file.c_str(), L"package.json") == 0
-                    || _wcsicmp(file.c_str(), L"package-lock.json") == 0)
-                    dependenciesChanged = true;
-            }
-            const bool dependenciesMissing = !DirectoryExists(Join(g_settings.projectRoot, L"node_modules"))
-                || !FileExists(Join(g_settings.projectRoot, L"node_modules\\.bin\\vite.cmd"));
-            if (dependenciesChanged || dependenciesMissing) {
-                auto install = RunNpm(L"ci --include=dev", 480000);
-                if (!install.success) failure = L"Dependency installation failed: " + install.output;
-            }
+            // Always install from the lockfile before building. An existing node_modules
+            // directory does not prove that its packages match package-lock.json; stale
+            // local dependencies can otherwise rewrite the committed static/ui bundle.
+            auto install = RunNpm(L"ci --include=dev", 480000);
+            if (!install.success) failure = L"Dependency installation failed: " + install.output;
             if (failure.empty()) {
                 auto check = RunNpm(L"run check", 480000);
                 if (!check.success) failure = L"The application check/build failed: " + check.output;
             }
             if (failure.empty()) {
                 auto generated = RunGit({ L"status", L"--porcelain", L"--", L"static/ui" });
-                if (!generated.success || !Trim(generated.output).empty())
-                    failure = L"The UI build changed generated files under static/ui. The generated UI is not synchronized in the repository.";
+                if (!generated.success)
+                    failure = L"Could not verify generated UI files: " + generated.output;
+                else if (!Trim(generated.output).empty())
+                    failure = L"The UI build changed generated files under static/ui (" + Trim(generated.output) + L"). The generated UI is not synchronized in the repository.";
             }
             updateSucceeded = failure.empty();
         }
