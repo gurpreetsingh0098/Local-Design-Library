@@ -91,7 +91,7 @@
 
 **Files:**
 - Modify: `projects.ts`, `windows-explorer.ts`, `server.ts`, `scripts/index-batch.ts`, `scripts/import-sqlite.ts`, `types/session.ts`, `types/cookie-session.d.ts`, `types/database.ts`, `package.json`, `README.md`, `AGENTS.md`, `tests/typescript-migration.test.ts`
-- Create: `session.ts`, `tsconfig.projects.json`, `tsconfig.server-app.json`, `tsconfig.maintenance.json`
+- Create: `session.ts`, `tsconfig.projects.json`, `tsconfig.server-app.json`, `tsconfig.maintenance.json`, `.github/workflows/runtime-smoke.yml`, `tests/runtime-smoke.test.ts`, `tests/windows-runtime.test.ts`
 - Modify: `Start.bat`, `.env.example` only if a documented runtime constraint needs changing
 - Test: project order, picker, Windows Explorer, import/index script and server contract tests.
 
@@ -106,7 +106,9 @@
 - [x] Wire the strict server and maintenance checks into the standard package typecheck while retaining the compatibility typechecks; verify the Node 24.15+ runtime guard and TypeScript startup commands.
 - [x] Preserve the existing authentication, CSRF, session, restart, source-path safety, indexing and SQLite import transaction/rollback contracts during the type migration.
 - [x] Run the full strict typecheck, regression suite and browser/React builds in CI.
-- [ ] Perform real MariaDB-backed startup, scan/index/import, Windows restart and file-picker smoke tests locally.
+- [x] Add a disposable MariaDB CI smoke test for server startup/shutdown, source scanning, image indexing, palette extraction, inspector/media/thumbnail delivery, SQLite import success and rollback.
+- [x] Add Windows CI smoke tests for the `Start.bat` Node-version guard, supervised restart loop and Explorer selection handoff.
+- [ ] Manually verify the interactive Windows folder-picker dialog and a user-profile `Start.bat`/MariaDB startup on a real Windows desktop.
 
 ### Task 5: Convert browser controllers and preserve their public URLs
 
@@ -170,7 +172,7 @@
 - [x] Phase 1 tooling/runtime foundation is wired into CI and the generated-assets workflow.
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
 - [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; live MariaDB/Windows runtime smoke testing remains outstanding.
-- [ ] Phase 4 implementation is strictly checked across the session helpers, project routes, main Express server, Windows Explorer adapter, and index/SQLite maintenance entrypoints. CI regression/type/build checks pass; real MariaDB-backed startup/index/import and Windows restart/file-picker smoke tests remain outstanding.
+- [ ] Phase 4 backend typing and the repeatable MariaDB/Windows runtime smoke suites are implemented. The automated checks cover server startup/indexing/palette/HTTP delivery, SQLite import commit/rollback, `Start.bat` restart handling and Explorer handoff. The interactive folder picker and a full local Windows user-profile startup remain manual checks.
 - [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 126 tests pass, and generated browser/UI builds succeed.
 - [ ] Phase 5 live desktop/mobile browser behavior and visual regression remains a manual verification step.
 - [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
