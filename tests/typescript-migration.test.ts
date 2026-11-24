@@ -186,3 +186,16 @@ test("strict pipeline typechecking covers database, scanner, image formats and v
     assert.ok(config.include.includes(modulePath), "strict pipeline typecheck must include " + modulePath);
   }
 });
+
+test("database contracts preserve exact BIGINT values as strings", () => {
+  const database = read("database.ts");
+  const contracts = read("types/database.ts");
+
+  assert.match(database, /supportBigNumbers:\s*true/);
+  assert.match(database, /bigNumberStrings:\s*true/);
+  assert.doesNotMatch(database, /as unknown as SqlPool/);
+  assert.ok(contracts.includes("export type DatabaseBigInt = string;"));
+  assert.ok(contracts.includes("id: DatabaseBigInt;"));
+  assert.ok(contracts.includes("size_bytes: DatabaseBigInt;"));
+  assert.ok(contracts.includes("modified_ns: DatabaseBigInt;"));
+});
