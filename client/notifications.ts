@@ -1,3 +1,5 @@
+/// <reference path="./browser-globals.d.ts" />
+
 export type NotificationLevel = "progress" | "success" | "warning" | "error";
 
 interface NotificationToastRecord {
@@ -68,7 +70,7 @@ export function initNotifications(): NotificationController {
 
   function flushPendingNotificationToasts() {
     if (notificationPanelIsOpen() || document.querySelector("dialog[open]")) return;
-    notificationList?.querySelectorAll("[data-notification-toast-pending]").forEach((entry) => {
+    notificationList?.querySelectorAll<HTMLElement>("[data-notification-toast-pending]").forEach((entry) => {
       delete entry.dataset.notificationToastPending;
       if (entry.dataset.notificationAnnouncementPending) {
         delete entry.dataset.notificationAnnouncementPending;
@@ -152,10 +154,10 @@ export function initNotifications(): NotificationController {
   }
 
   function updateNotificationAges(): void {
-    document.querySelectorAll("[data-notification-age]").forEach((time) => {
+    document.querySelectorAll<HTMLElement>("[data-notification-age]").forEach((time) => {
       const timestamp = Number(time.dataset.createdAt);
       if (!timestamp) return;
-      const running = time.closest(".notification-entry")?.dataset.notificationLevel === "progress";
+      const running = time.closest<HTMLElement>(".notification-entry")?.dataset.notificationLevel === "progress";
       time.classList.toggle("notification-age--running", running);
       if (running) {
         time.removeAttribute("datetime");
@@ -260,7 +262,7 @@ export function initNotifications(): NotificationController {
       removeNotificationToast(id);
     }
     syncNotificationControls();
-    if (hadFocus) (adjacent?.querySelector("[data-notification-close]") || notificationToggle)?.focus();
+    if (hadFocus) (adjacent?.querySelector<HTMLElement>("[data-notification-close]") || notificationToggle)?.focus();
   }
 
   function notificationEntryFor(id: string): HTMLElement | null {
@@ -280,7 +282,7 @@ export function initNotifications(): NotificationController {
     source.classList.remove("notification-source");
     source.hidden = false;
     source.setAttribute("role", "listitem");
-    const age = source.querySelector("[data-notification-age]");
+    const age = source.querySelector<HTMLElement>("[data-notification-age]");
     if (age) age.dataset.createdAt = String(Number(createdAt) || Date.now());
     notificationStates.set(id, signature);
     if (existing) existing.replaceWith(source);
@@ -291,7 +293,7 @@ export function initNotifications(): NotificationController {
     else showNotificationToast(source, level);
     if (document.querySelector("dialog[open]")) source.dataset.notificationAnnouncementPending = "true";
     else announceNotification(message);
-    if (hadFocus) source.querySelector("[data-notification-close]")?.focus();
+    if (hadFocus) source.querySelector<HTMLElement>("[data-notification-close]")?.focus();
     return true;
   }
 
@@ -335,7 +337,7 @@ export function initNotifications(): NotificationController {
   function notifyNotification(id: string, level: NotificationLevel, message: string, createdAt = Date.now()): void {
     if (!notificationList) return;
     const previous = notificationEntryFor(id);
-    const previousStartedAt = Number(previous?.querySelector("[data-notification-age]")?.dataset.createdAt);
+    const previousStartedAt = Number(previous?.querySelector<HTMLElement>("[data-notification-age]")?.dataset.createdAt);
     const timestamp = level === "progress" && previous?.dataset.notificationLevel === "progress" && previousStartedAt
       ? previousStartedAt
       : Number(createdAt) || Date.now();
@@ -360,8 +362,8 @@ export function initNotifications(): NotificationController {
       ? root
       : root.querySelector?.("#content-region") || (root === document ? document.getElementById("content-region") : null);
     const indexing = contentRegion?.dataset.indexing === "true";
-    const progressSource = contentRegion?.querySelector("[data-scan-progress]");
-    const finalScanSource = contentRegion?.querySelector('[data-notification-source][data-notification-origin="scan"]');
+    const progressSource = contentRegion?.querySelector<HTMLElement>("[data-scan-progress]");
+    const finalScanSource = contentRegion?.querySelector<HTMLElement>('[data-notification-source][data-notification-origin="scan"]');
 
     if (indexing && progressSource) {
       if (!activeScanNotificationId) activeScanNotificationId = "scan-progress:" + crypto.randomUUID();
@@ -398,19 +400,19 @@ export function initNotifications(): NotificationController {
 
   notificationRegion?.addEventListener("toggle", syncNotificationControls);
   notificationToastStack?.addEventListener("pointerover", (event) => {
-    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    const toast = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-notification-toast]") : null;
     if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) pauseNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("pointerout", (event) => {
-    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    const toast = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-notification-toast]") : null;
     if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("focusin", (event) => {
-    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    const toast = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-notification-toast]") : null;
     if (toast) pauseNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("focusout", (event) => {
-    const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
+    const toast = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-notification-toast]") : null;
     if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToggle?.addEventListener("click", (event) => {
@@ -420,9 +422,9 @@ export function initNotifications(): NotificationController {
   });
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const closeButton = target?.closest("[data-notification-close]");
-    if (closeButton) dismissNotification(closeButton.closest(".notification-entry"));
-    if (target?.closest("[data-notification-clear-all]")) {
+    const closeButton = target?.closest<HTMLElement>("[data-notification-close]");
+    if (closeButton) dismissNotification(closeButton.closest<HTMLElement>(".notification-entry"));
+    if (target?.closest<HTMLElement>("[data-notification-clear-all]")) {
       notificationList?.replaceChildren();
       for (const id of notificationToasts.keys()) removeNotificationToast(id);
       syncNotificationControls();
