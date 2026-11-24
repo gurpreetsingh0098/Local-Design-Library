@@ -24,9 +24,10 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 ## GitHub workflow
 
 - Treat `main` as the stable branch. Implement features, fixes, and refactors on separate topic branches and submit pull requests to `main`.
-- Pull requests targeting `main` run the `CI` workflow, which installs the locked dependencies with `npm ci` and runs `npm run check`.
+- Pull requests targeting `main` run `CI` (`npm run check`) and `Runtime smoke tests` (ephemeral MariaDB integration plus Windows launcher/Explorer checks). Keep the live folder-picker UI as a manual Windows smoke test; the CI runner is not an interactive desktop.
 - Changes to application TypeScript, tests, browser/UI sources, build configuration or package manifests trigger `Verify and sync TypeScript assets`. It runs the full `npm run check` pipeline, then commits generated `static/js/`, `static/ui/` and the refreshed lockfile to the same branch when changed.
 - Review the generated UI synchronization commit as part of the pull request. A successful build is not a browser or behavior test.
+- Treat runtime smoke databases and generated image folders as disposable test data; never point the smoke test at a user's library or production database.
 - After merging, synchronize the local checkout with GitHub Desktop before starting the next task.
 
 ## Windows tray companion
