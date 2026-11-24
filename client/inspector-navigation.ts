@@ -7,6 +7,7 @@ export interface InspectorNavigationModifiers {
   shiftKey?: boolean;
   isComposing?: boolean;
   defaultPrevented?: boolean;
+  repeat?: boolean;
 }
 
 export function inspectorNavigationDirection(
@@ -19,7 +20,8 @@ export function inspectorNavigationDirection(
     modifiers.metaKey ||
     modifiers.shiftKey ||
     modifiers.isComposing ||
-    modifiers.defaultPrevented
+    modifiers.defaultPrevented ||
+    modifiers.repeat
   ) {
     return null;
   }
