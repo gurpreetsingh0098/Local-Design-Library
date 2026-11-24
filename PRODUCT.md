@@ -46,16 +46,17 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Create projects and edit their names, descriptions, and colors. Projects can be pinned, archived, restored, or removed through the custom confirmation dialog.
 - Add images from the inspector, project suggestions, and the project action flows. The inspector's project picker uses the same saved project colors as the sidebar and keeps its search and Create action visible while project results scroll. Successful add/remove actions are reflected by the membership icon and accessible action label; inline messages are reserved for errors. Suggestions use image categories already present in the project.
 - Reorder images in a project by dragging a card; the drop indicator marks one left-or-right insertion point. Removing a project or an image removes project links only and never changes source files.
+- Give empty project collections actionable recovery: active projects link to the library, archived projects explain that they must be restored before adding images, and hidden-library states link directly to Settings.
 - Show project names and their selected colors in the sidebar and project heading. Offer no color, preset swatches, and a custom hue-wheel swatch. A successful color save from Edit Details updates both locations immediately.
 - Keep the project collection count and density control in the project header area. The collection remains manually ordered, so it does not expose the library's file-sorting selector.
 - Provide project creation from the sidebar and from the image inspector. Show each project in the sidebar with its pin state, icon, and More options actions.
 
 ### Settings and notifications
 
-- Provide a dedicated Settings section with Libraries and Server options in a side navigation column and their controls in the content column.
+- Provide a dedicated Settings section with Libraries and Server options in a side navigation column and their controls in the content column. On narrow screens, use a compact two-destination switcher and keep folder/server actions comfortably reachable on touch devices.
 - Let the owner browse for a folder on Windows or enter a path, edit folder paths, hide or show folders, and remove folder entries. Folder changes update the index but never modify folder contents.
 - Show server mode and port. Local restart is available when launched through `Start.bat`; hosted apps are restarted through their hosting control panel.
-- Route status messages, toasts, and activity updates through the shared header notification system. Separate toast cards appear below the header, show age and a countdown, and remain in notification history after the toast expires. Running work stays visible with a spinner and elapsed time. Visible-folder scans show an indeterminate progress bar during discovery, then a measured processed/total bar for the current folder. Scan progress updates into its completion or warning result.
+- Route status messages, toasts, and activity updates through the shared header notification system. Separate toast cards appear below the header, show age and a countdown, and remain in notification history after the toast expires. Running work stays visible with a spinner and elapsed time. Visible-folder scans show an indeterminate progress bar during discovery, then a measured processed/total bar for the current folder. Scan progress updates into its completion or warning result. On touch surfaces, notification dismiss and Clear all actions use 44px hit areas.
 
 ## Operating modes and data
 

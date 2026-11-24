@@ -46,16 +46,33 @@
         {% endfor %}
       </div>
       {% if project_more_images %}<p class="project-footnote">Showing {{ project_images.length }} of {{ project.available_image_count }} available images in this project.</p>{% endif %}
-      {% if project_hidden_images %}<p class="project-footnote">{{ project_hidden_images }} image{% if project_hidden_images == 1 %} is{% else %}s are{% endif %} from hidden libraries. Show those libraries in Settings to bring them back here.</p>{% endif %}
+      {% if project_hidden_images %}<p class="project-footnote">{{ project_hidden_images }} image{% if project_hidden_images == 1 %} is{% else %}s are{% endif %} from hidden libraries. <a href="/settings" hx-get="/settings" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/settings">Open Settings</a> to bring them back here.</p>{% endif %}
       {% elif project_hidden_images %}
       <div class="project-empty-collection">
         <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
-        <div><h3>Images are in hidden libraries</h3><p>Show the connected libraries in Settings to see these project images again. The collection is preserved.</p></div>
+        <div>
+          <h3>Images are in hidden libraries</h3>
+          <p>Show connected libraries in Settings to make those images visible again. The collection is preserved.</p>
+          {% if project.is_archived %}<p>This project is archived. Restore it from More options before adding images.</p>{% endif %}
+          <div class="project-empty-actions">
+            <a class="source-button source-button--quiet project-empty-action" href="/settings" hx-get="/settings" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/settings"><span class="material-symbols-outlined" aria-hidden="true">settings</span><span>Open library settings</span></a>
+          </div>
+        </div>
       </div>
       {% else %}
       <div class="project-empty-collection">
         <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
-        <div><h3>This project is ready for images</h3><p>Open any image and choose <strong>Add</strong> to place it here.</p></div>
+        <div>
+          <h3>This project is ready for images</h3>
+          {% if project.is_archived %}
+          <p>This archived project is read-only. Restore it from More options to add images.</p>
+          {% else %}
+          <p>Browse your library, open an image, and choose <strong>Add</strong> to place it here.</p>
+          <div class="project-empty-actions">
+            <a class="source-button source-button--quiet project-empty-action" href="/" hx-get="/gallery" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/"><span class="material-symbols-outlined" aria-hidden="true">photo_library</span><span>Browse library</span></a>
+          </div>
+          {% endif %}
+        </div>
       </div>
       {% endif %}
     </section>

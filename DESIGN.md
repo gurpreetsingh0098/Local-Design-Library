@@ -162,7 +162,7 @@ Category pages use the same page width, heading/count alignment, filter controls
 
 Show all projects in the sidebar instead of a separate projects index page. Use a compact project heading with its color-coded title, optional description, pinned/archive state, and More options beside the title. The shared options popover opens below its trigger and flips only to avoid viewport overflow. The Change color submenu stays tethered to its row, opens beside the parent options panel, and flips or drops below when space requires. Use the existing button-group semantics; do not claim ARIA menu behavior without implementing its keyboard contract. Use the same circular hue-wheel swatch for Custom in Edit Details and the Change color submenu; keep the native color input accessible beneath the wheel. A successful Edit Details save refreshes the project title and sidebar colors immediately.
 
-Project images use the same saved Roomy, Balanced, and Compact density choices. Users can drag from anywhere on a card; show only one nearest, equidistant left/right insertion target. Do not add a drag handle or move-up/move-down buttons. Suggestions use existing project categories and provide a clear Add action. Removing a project or project image affects project links only.
+Project images use the same saved Roomy, Balanced, and Compact density choices. Users can drag from anywhere on a card; show only one nearest, equidistant left/right insertion target. Do not add a drag handle or move-up/move-down buttons. Suggestions use existing project categories and provide a clear Add action. Removing a project or project image affects project links only. Empty active collections link back to the library; archived empty collections explain the restore requirement; hidden-library empty states and populated-collection notes link directly to Settings. Keep project image removal and suggestion actions at least 44px on touch surfaces.
 
 ### Image inspector
 
@@ -173,17 +173,18 @@ If a thumbnail request fails after the inspector is shown, replace only the prev
 
 ### Settings
 
-Use a dedicated page with a left section column and right content column. Libraries includes add/browse, edit, hide/show, and remove controls. Server shows mode and port and offers a local restart only when `Start.bat` enables it; hosted restarts belong to the host panel. Use the shared custom confirmation dialog for destructive or disruptive actions.
+Use a dedicated page with a left section column and right content column. Libraries includes add/browse, edit, hide/show, and remove controls. Server shows mode and port and offers a local restart only when `Start.bat` enables it; hosted restarts belong to the host panel. On narrow screens, present Libraries and Server as a two-destination switcher and stack the restart action beneath its description. Keep folder and server controls at least 44px high on touch surfaces. Use the shared custom confirmation dialog for destructive or disruptive actions.
 
 ### Notifications
 
-Use one notification system for scan progress, scan results, folder changes, project actions, server restart, and other user-facing status messages. Separate toast cards appear below the header with a countdown bar; successful toasts expire after about 5.5 seconds, warnings and errors after about 9 seconds. Expired cards stay in history until dismissed or cleared. Running processes remain visible with a spinner and elapsed time. Folder scans show an indeterminate bar while discovering files, then a measured processed/total bar for the current folder. Keep progress labels accessible, update the existing notification entry, and respect reduced-motion preferences. Distinct events may stack; repeated updates for one process reuse its notification entry. Do not show a second notification block inside page content. Keep form-submission errors beside the affected form and blocking confirmations in a dialog.
+Use one notification system for scan progress, scan results, folder changes, project actions, server restart, and other user-facing status messages. Separate toast cards appear below the header with a countdown bar; successful toasts expire after about 5.5 seconds, warnings and errors after about 9 seconds. Expired cards stay in history until dismissed or cleared. Running processes remain visible with a spinner and elapsed time. Folder scans show an indeterminate bar while discovering files, then a measured processed/total bar for the current folder. Keep progress labels accessible, update the existing notification entry, and respect reduced-motion preferences. Distinct events may stack; repeated updates for one process reuse its notification entry. On touch surfaces, increase dismiss and Clear all controls to 44px and reserve the larger close-control column so messages remain readable. Do not show a second notification block inside page content. Keep form-submission errors beside the affected form and blocking confirmations in a dialog.
 
 ## Components and icon rules
 
 - Use the existing shadcn-style button variants: default, destructive, outline, secondary, ghost, and link. Standard controls are around 36px tall; icon-only controls need accessible names and tooltips where appropriate.
 - Inputs use shared border, placeholder, disabled, and focus styles. The global search is 44px tall.
 - Badges and filter chips stay concise and use the neutral accent-wash surface.
+- On touch surfaces, shared dialog action and close controls use 44px hit areas. Project color choices stay comfortably tappable, with a larger custom hue-wheel control and no change to saved color values.
 - Gallery and project cards keep the image as the focus; captions remain compact and readable.
 - Use locally hosted Material Symbols for navigation, status, actions, projects, categories, and file types. Use CSS gradients for the multicolor custom project hue wheel. Mark decorative icons as hidden from assistive technology.
 

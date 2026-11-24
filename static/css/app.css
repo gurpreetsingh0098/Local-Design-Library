@@ -829,8 +829,6 @@ html[data-mobile-navigation-open="true"] { overflow: hidden; }
 /* Settings uses its own section navigation and a focused options column. */
 .settings-layout { display: grid; grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); align-items: start; gap: clamp(16px, 2vw, 24px); width: 100%; }
 .settings-section-nav { position: sticky; top: 86px; display: grid; align-content: start; gap: 3px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.settings-section-label { margin: 6px 9px 4px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.settings-section-label--spaced { margin-top: 16px; }
 .settings-section-link { display: flex; min-height: 40px; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 13px; text-decoration: none; transition: background-color 150ms ease-out, color 150ms ease-out; }
 .settings-section-link > .material-symbols-outlined:not(.settings-section-arrow) { font-size: 19px; flex: 0 0 19px; }
 .settings-section-arrow { margin-left: auto; font-size: 16px; opacity: .65; }
@@ -848,7 +846,9 @@ html[data-mobile-navigation-open="true"] { overflow: hidden; }
 .settings-server-facts dd { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--ink); font-size: 13px; font-weight: 550; }
 @media (max-width: 760px) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .settings-section-nav { position: static; }
+  .settings-section-nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-section-link { min-height: 44px; justify-content: center; }
+  .settings-section-arrow { display: none; }
 }
 .server-status-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--success); }
 .server-restart-option { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
@@ -862,6 +862,13 @@ html[data-mobile-navigation-open="true"] { overflow: hidden; }
 .server-restart-status { grid-column: 1 / -1; max-width: 34ch; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; text-align: right; }
 .server-restart-status:empty { display: none; }
 .server-restart-unavailable { grid-column: 2 / -1; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+@media (max-width: 620px) {
+  .server-restart-option { grid-template-columns: 42px minmax(0, 1fr); }
+  .server-restart-form { grid-column: 1 / -1; justify-items: stretch; }
+  .server-restart-button { width: 100%; justify-content: center; }
+  .server-restart-status { max-width: none; text-align: left; }
+  .server-restart-unavailable { grid-column: 1 / -1; }
+}
 
 .project-kicker { margin: 0 0 6px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
 .project-title-lockup { min-width: 0; flex: 1; }
@@ -898,6 +905,11 @@ html[data-mobile-navigation-open="true"] { overflow: hidden; }
 .project-image-card.is-drop-target--before::after, .project-image-card.is-drop-target--after::after { position: absolute; z-index: 5; top: 8px; bottom: 8px; left: calc(var(--project-image-gap, 14px) / -2); width: 4px; border-radius: 999px; background: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); content: ""; pointer-events: none; transform: translateX(-50%); }
 .project-image-card.is-drop-target--after::after { right: calc(var(--project-image-gap, 14px) / -2); left: auto; transform: translateX(50%); }
 .project-footnote { margin: 13px 0 0; color: var(--muted); font-size: 12px; }
+.project-footnote a { color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.project-footnote a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.project-empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.project-empty-action { min-height: 38px; text-decoration: none; }
+.project-empty-action .material-symbols-outlined { font-size: 18px; }
 .project-suggestion-card > form { padding: 0 10px 10px; }
 .project-suggestion-add { display: flex; width: 100%; min-height: 36px; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink-soft); font-size: 12px; font-weight: 550; cursor: pointer; }
 .project-suggestion-add:hover { border-color: var(--line-strong); background: var(--accent-wash); color: var(--ink); }
@@ -2326,4 +2338,28 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .inspector-dialog { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
   .inspector-preview { padding: 10px; }
   .inspector-details { flex: 0 0 44%; gap: 14px; padding: 14px 16px 18px; }
+}
+
+
+@media (hover: none) {
+  .project-image-remove { width: 44px; height: 44px; }
+  .project-suggestion-add { min-height: 44px; }
+  .project-empty-action { min-height: 44px; }
+  .settings-section-link { min-height: 44px; }
+  .source-add-trigger { min-height: 44px; }
+  .source-path-control input[data-slot="input"] { min-height: 44px; }
+  .source-path-control .source-button { min-height: 44px; }
+  .source-row-actions .source-button { min-height: 44px; }
+  .source-browse-option .source-button { min-height: 44px; }
+  .source-add-actions .source-button { min-height: 44px; }
+  .server-restart-button { min-height: 44px; }
+  .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) 44px; }
+  .notification-close { width: 44px; height: 44px; }
+  .notification-clear-all { min-height: 44px; }
+  .app-dialog-actions .source-button { min-height: 44px; }
+  .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: 44px; height: 44px; }
+  .project-color-option { min-height: 44px; }
+  .project-color-custom-control { width: 36px; height: 36px; }
+  .project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }
+  .project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }
 }
