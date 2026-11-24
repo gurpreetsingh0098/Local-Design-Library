@@ -11,6 +11,7 @@ export function CategoryFilter() {
     let found = false;
 
     document.querySelectorAll<HTMLElement>(".category-link").forEach((link) => {
+      // Normalize labels the same way as the search query so matching stays case-insensitive.
       const label = (link.querySelector<HTMLElement>(".category-name")?.textContent ?? "").trim().toLocaleLowerCase();
       const matches = label.includes(query);
       link.hidden = !matches;
