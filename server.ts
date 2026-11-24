@@ -254,7 +254,7 @@ app.use((req, res, next) => {
 
 app.get('/project-colors.css', async (_req, res, next) => {
   try {
-    const [rows] = await pool.query('SELECT id, color FROM projects');
+    const [rows] = await pool.query<Array<{ id: unknown; color: unknown }>>('SELECT id, color FROM projects');
     res.type('text/css').set('Cache-Control', 'no-store').send(projectColorStylesheetRules(rows));
   } catch (error) {
     next(error);
@@ -300,7 +300,7 @@ async function normalizeSourcePath(value) {
   return realPath;
 }
 
-async function sourceRecords() {
+async function sourceRecords(): Promise<Array<Record<string, any>>> {
   const [rows] = await pool.query(
     `SELECT s.id, s.path, s.visible, COUNT(i.id) AS image_count
      FROM sources s LEFT JOIN images i ON i.source_id = s.id
@@ -407,7 +407,7 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
       const ids = selectedSources.map((source) => source.id);
       const marks = ids.map(() => "?").join(",");
       const conditions = [`i.source_id IN (${marks})`];
-      const values = [...ids];
+      const values: Array<string | number> = [...ids];
       if (category) {
         conditions.push("i.category = ?");
         values.push(category);
@@ -476,7 +476,7 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
     if (!value) return;
     const params = { ...baseQuery };
     for (const key of keys) delete params[key];
-    const chip = {
+    const chip: { label: string; value: string; href: string; partial_href: string; colors?: string[] } = {
       label,
       value: String(value),
       href: queryHref("/", cleanQuery),
@@ -880,7 +880,7 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
   };
   const ids = activeSources.map((source) => source.id);
   const conditions = ['i.source_id IN (' + ids.map(() => '?').join(',') + ')'];
-  const values = [...ids];
+  const values: Array<string | number> = [...ids];
   if (category) { conditions.push('i.category = ?'); values.push(category); }
   const imageSearch = q ? buildImageSearch(q) : null;
   if (imageSearch) { conditions.push(imageSearch.condition); values.push(...imageSearch.whereValues); }

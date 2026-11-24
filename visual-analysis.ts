@@ -197,7 +197,7 @@ async function analyseOneImage(connection: any, image: any): Promise<boolean> {
     const imagePath = await imagePathFor(image.source_path, image.relative_path);
     const stat = await fs.stat(imagePath, { bigint: true });
     if (stat.size.toString() !== String(image.size_bytes) || stat.mtimeNs.toString() !== String(image.modified_ns)) {
-      const changed = new Error('Image changed after the last library scan.');
+      const changed = new Error('Image changed after the last library scan.') as Error & { code: string };
       changed.code = 'SOURCE_CHANGED';
       throw changed;
     }
@@ -205,7 +205,7 @@ async function analyseOneImage(connection: any, image: any): Promise<boolean> {
     const sample = await createColorSample(imagePath);
     const palette = extractPaletteFromPixels(sample);
     if (!palette.length) {
-      const empty = new Error('No visible pixels were present.');
+      const empty = new Error('No visible pixels were present.') as Error & { code: string };
       empty.code = 'ANALYSIS_EMPTY';
       throw empty;
     }

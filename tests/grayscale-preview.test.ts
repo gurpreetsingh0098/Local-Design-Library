@@ -26,7 +26,7 @@ test("grayscale shortcut ignores repeats and modified key combinations", () => {
 });
 
 test("grayscale shortcut does not activate while typing in editable controls", () => {
-  const editableTarget = { closest: () => ({}) };
+  const editableTarget: unknown = { closest: () => ({}) };
   assert.equal(isEditableTarget(editableTarget), true);
   assert.equal(shouldStartQuickView({
     key: "g", repeat: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
@@ -35,6 +35,6 @@ test("grayscale shortcut does not activate while typing in editable controls", (
 });
 
 test("non-editable targets are not treated as text inputs", () => {
-  assert.equal(isEditableTarget({ closest: () => null }), false);
+  assert.equal(isEditableTarget({ closest: () => null } as unknown), false);
   assert.equal(isEditableTarget(null), false);
 });

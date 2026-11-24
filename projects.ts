@@ -238,7 +238,7 @@ function registerProjectRoutes(app, deps) {
     return res.set('Vary', 'HX-Request').send(result);
   }
 
-  async function inspectorProjectPickerMarkup(req, imageId, options = {}) {
+  async function inspectorProjectPickerMarkup(req, imageId, options: Record<string, any> = {}) {
     const [rows] = await pool.execute(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +

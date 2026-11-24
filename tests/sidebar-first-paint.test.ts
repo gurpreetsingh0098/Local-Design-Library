@@ -22,7 +22,7 @@ function initialSidebarState(storedValue, shouldThrow = false) {
   };
 
   vm.runInNewContext(read('static/js/sidebar-state.js'), sandbox);
-  return documentElement.dataset.sidebarCollapsed;
+  return (documentElement as { dataset: Record<string, string> }).dataset.sidebarCollapsed;
 }
 
 test('saved sidebar state is available before the application CSS is parsed', () => {

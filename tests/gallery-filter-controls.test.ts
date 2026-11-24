@@ -32,7 +32,7 @@ function initialDensity(savedValue, shouldThrow = false) {
     },
   };
   vm.runInNewContext(read('static/js/gallery-density-state.js'), sandbox);
-  return documentElement.dataset.galleryDensity;
+  return (documentElement as { dataset: Record<string, string> }).dataset.galleryDensity;
 }
 
 test('the advanced filter form does not duplicate its own exact-format checkbox values', () => {

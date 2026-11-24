@@ -3,8 +3,9 @@
   const STORAGE_KEY = "folio.grayscale-preview.v1";
   const EDITABLE_TARGETS = "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox']";
 
-  function isEditableTarget(target: EventTarget | null): boolean {
-    return target instanceof Element && Boolean(target.closest(EDITABLE_TARGETS));
+  function isEditableTarget(target: unknown): boolean {
+    return Boolean(target && typeof (target as { closest?: (selector: string) => unknown }).closest === "function"
+      && (target as { closest: (selector: string) => unknown }).closest(EDITABLE_TARGETS));
   }
 
   function shouldStartQuickView(event: { key: string; repeat: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; target: unknown }): boolean {
