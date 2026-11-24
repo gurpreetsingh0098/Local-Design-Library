@@ -4,9 +4,9 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-5-inline-source-errors` — keeping Add folder and Save path validation errors beside their fields, preserving entered paths, and restoring focus after re-render.
+**Current execution:** `fix/folio-phase-5-project-editor-submit-guard` — prevent duplicate project create/edit submissions by disabling the submit button during the in-flight HTMX request.
 
-**Latest merged slice:** PR #101 (`13abb08`) clarified unavailable-folder recovery copy and renamed the primary action to Add folder.
+**Latest merged slice:** PR #103 (`ac824de`) restores keyboard focus after the project editor closes, including a fallback when HTMX replaces its original trigger.
 
 ## Delivery strategy
 
