@@ -1,0 +1,80 @@
+name: Runtime smoke tests
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mariadb:
+    name: MariaDB server, indexing and SQLite import
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: folio-smoke
+          MARIADB_ROOT_HOST: '%'
+          MARIADB_DATABASE: folio_smoke_bootstrap
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Start app, index an image, build its palette, serve previews and test SQLite commit/rollback
+        run: node --test tests/runtime-smoke.test.ts
+        env:
+          FOLIO_RUNTIME_SMOKE: '1'
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: root
+          DB_PASSWORD: folio-smoke
+
+  windows:
+    name: Windows launcher and Explorer integration
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Strictly type-check Windows and maintenance entrypoints
+        run: npm run typecheck:maintenance
+
+      - name: Verify launcher version gate, supervised restart loop and Explorer handoff
+        run: node --test tests/windows-explorer.test.ts tests/windows-runtime.test.ts
