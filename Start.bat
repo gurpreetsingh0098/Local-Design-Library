@@ -14,7 +14,7 @@ if not exist ".env" (
   echo Created .env. Check the database settings before continuing.
 )
 
-if exist "node_modules\.bin\vite.cmd" if exist "node_modules\@tailwindcss\vite\package.json" if exist "node_modules\react\package.json" if exist "node_modules\react-dom\package.json" goto packages_ready
+if exist "node_modules\.bin\vite.cmd" if exist "node_modules\typescript\package.json" if exist "node_modules\@tailwindcss\vite\package.json" if exist "node_modules\react\package.json" if exist "node_modules\react-dom\package.json" goto packages_ready
 echo Installing the app's Node.js packages. Internet access is needed once.
 call npm install --include=dev
 if errorlevel 1 goto setup_failed
@@ -24,7 +24,7 @@ if defined FOLIO_MANAGER (
   if exist "static\ui\app.js" if exist "static\ui\app.css" goto ui_ready
 )
 echo Building the Folio interface...
-call npm run build:ui
+call npm run build
 if errorlevel 1 goto ui_build_failed
 :ui_ready
 
@@ -33,7 +33,7 @@ if errorlevel 1 goto database_failed
 
 :run_server
 set "FOLIO_SUPERVISED=1"
-node server.js
+node server.ts
 if %errorlevel%==75 goto run_server
 if errorlevel 1 (
   echo Local Design Library stopped. Check the database settings and server log above.

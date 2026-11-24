@@ -6,6 +6,11 @@ on:
       - "**"
     paths:
       - "ui/src/**"
+      - "client/**"
+      - "types/**"
+      - "tsconfig.client.json"
+      - "tsconfig.server.json"
+      - "ui/tsconfig.json"
       - "ui/vite.config.mjs"
       - "package.json"
       - "package-lock.json"
@@ -35,23 +40,26 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Refresh the lockfile for changed package manifests
+        run: npm install --package-lock-only --ignore-scripts
+
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Build generated UI
-        run: npm run build:ui
+      - name: Build generated browser and React assets
+        run: npm run build
 
       - name: Commit generated UI when it changed
         shell: bash
         run: |
-          git add -- static/ui/
+          git add -- package-lock.json static/js/ static/ui/
 
           if git diff --cached --quiet; then
-            echo "Generated UI is already up to date."
+            echo "Generated TypeScript assets are already up to date."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync generated UI build"
+          git commit -m "chore: sync generated TypeScript assets"
           git push origin "HEAD:${GITHUB_REF_NAME}"
