@@ -505,7 +505,7 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
           createColor: color || DEFAULT_COLOR,
         });
       }
-      const projectId = await createProject(nameResult.value, descriptionResult.value, color, imageId);
+      const projectId = await createProject(nameResult.value!, descriptionResult.value!, color!, imageId);
       if (fromInspector) {
         if (fromProjectPicker && imageId) {
           return renderInspectorPickerCreateResult(res, req, imageId, projectId);
@@ -585,7 +585,7 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
       if (!await projectExists(projectId)) return res.sendStatus(404);
       await pool.execute(
         'UPDATE projects SET name = ?, description = ?, color = ? WHERE id = ?',
-        [nameResult.value, descriptionResult.value, color, projectId],
+        [nameResult.value!, descriptionResult.value!, color!, projectId],
       );
       return renderProjectPage(req, res, next, projectId, { message: 'Project details saved.' });
     } catch (error) {
