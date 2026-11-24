@@ -1,18 +1,11 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
-const os = require('node:os');
-const path = require('node:path');
-const sharp = require('sharp');
-const {
-  createColorSample,
-  getFormatInfo,
-  isDiscoverableExtension,
-  mimeTypeForExtension,
-  previewFailureState,
-} = require('../image-formats');
+import { createColorSample, getFormatInfo, isDiscoverableExtension, mimeTypeForExtension, previewFailureState, } from '../image-formats.ts';
+import { assertSafeSvg } from '../image-formats.ts';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import sharp from 'sharp';
 
 test('registers the new vector, print and Illustrator extensions', () => {
   for (const extension of ['svg', 'svgz', 'tif', 'tiff', 'ai', 'ait', 'bmp', 'dib', 'rle']) {
@@ -41,11 +34,11 @@ test('known decoder failures are recorded without changing file discovery', () =
 
 test('allows local SVG fragments and embedded raster data only', () => {
   const safe = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g"/></defs><rect fill="url(#g)"/><image href="data:image/png;base64,AAAA"/></svg>');
-  assert.doesNotThrow(() => require('../image-formats').assertSafeSvg(safe));
+  assert.doesNotThrow(() => assertSafeSvg(safe));
 });
 
 test('rejects active SVG content and external resource references', () => {
-  const { assertSafeSvg } = require('../image-formats');
+
   assert.throws(() => assertSafeSvg(Buffer.from('<svg><script>alert(1)</script></svg>')), /active/i);
   assert.throws(() => assertSafeSvg(Buffer.from('<svg><image href="https://example.com/image.png"/></svg>')), /external/i);
   assert.throws(() => assertSafeSvg(Buffer.from('<!DOCTYPE svg [<!ENTITY x "y">]><svg/>')), /active/i);

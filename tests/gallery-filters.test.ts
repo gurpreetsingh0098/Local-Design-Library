@@ -1,8 +1,13 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('../gallery-filters');
+import { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from '../gallery-filters.ts';
+import { DEFAULT_GALLERY_COLOR_PALETTE } from '../gallery-filters.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 test('normalizes repeated values and removes duplicates', () => {
   const f = normalizeGalleryFilters({ orientation:'landscape', ratio_preset:'16:9', file_type:['raster','vector','raster'], format:['png','webp','exe'], source_id:['2','1','2'] }, [1,2,3]);
   assert.equal(f.orientation,'landscape'); assert.equal(f.ratioPreset,'16:9');
@@ -140,7 +145,7 @@ test('quick-filter serialization preserves only controls outside the advanced fi
 
 
 test('provides a fixed set of valid predefined gallery colour swatches', () => {
-  const { DEFAULT_GALLERY_COLOR_PALETTE } = require('../gallery-filters');
+
   assert.equal(DEFAULT_GALLERY_COLOR_PALETTE.length, 12);
   assert.ok(DEFAULT_GALLERY_COLOR_PALETTE.every((value) => /^#[0-9A-F]{6}$/.test(value)));
   assert.equal(new Set(DEFAULT_GALLERY_COLOR_PALETTE).size, DEFAULT_GALLERY_COLOR_PALETTE.length);
@@ -148,8 +153,8 @@ test('provides a fixed set of valid predefined gallery colour swatches', () => {
 
 
 test('renders gallery colour swatches with CSP-safe SVG fill attributes', () => {
-  const { readFileSync } = require('node:fs');
-  const { join } = require('node:path');
+
+
   const galleryTemplate = readFileSync(join(__dirname, '../views/gallery.html'), 'utf8');
   const controlsScript = readFileSync(join(__dirname, '../static/js/gallery-controls.js'), 'utf8');
 
@@ -165,8 +170,8 @@ test('renders gallery colour swatches with CSP-safe SVG fill attributes', () => 
 });
 
 test('gallery select controls define consistent chevron spacing', () => {
-  const { readFileSync } = require('node:fs');
-  const { join } = require('node:path');
+
+
   const css = readFileSync(join(__dirname, '../static/css/app.css'), 'utf8');
   assert.match(css, /\.gallery-filter-section select,[\s\S]*?padding-right:\s*36px/);
   assert.match(css, /background-position:\s*right 12px center/);
@@ -174,8 +179,8 @@ test('gallery select controls define consistent chevron spacing', () => {
 
 
 test('reinitializes colour picker controls from the live document after HTMX outerHTML swaps', () => {
-  const { readFileSync } = require('node:fs');
-  const { join } = require('node:path');
+
+
   const controlsScript = readFileSync(join(__dirname, '../static/js/gallery-controls.js'), 'utf8');
 
   assert.match(controlsScript, /document\.addEventListener\(["']htmx:afterSwap["'],\s*\(\)\s*=>/);

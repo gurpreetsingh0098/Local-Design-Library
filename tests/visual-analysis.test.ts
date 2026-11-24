@@ -1,13 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
-  bucketForOklab,
-  extractPaletteFromPixels,
-  oklabToHex,
-  srgbToOklab,
-} = require('../visual-analysis');
+import { bucketForOklab, extractPaletteFromPixels, oklabToHex, srgbToOklab, } from '../visual-analysis.ts';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 
 function rgbaSample(pixels) {
   return {
