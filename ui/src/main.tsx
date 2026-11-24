@@ -22,7 +22,9 @@ function mountWidgets() {
 
   document.querySelectorAll<HTMLElement>("[data-shadcn-widget]").forEach((element) => {
     if (mounted.has(element)) return;
-    const Component = widgets[element.dataset.shadcnWidget];
+    const widgetName = element.dataset.shadcnWidget;
+    if (!widgetName) return;
+    const Component = widgets[widgetName];
     if (!Component) return;
     const root = createRoot(element);
     mounted.set(element, root);
