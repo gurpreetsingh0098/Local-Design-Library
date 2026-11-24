@@ -1,15 +1,26 @@
 import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspector-geometry.js';
 
+interface NotificationToastRecord {
+  element: HTMLElement;
+  duration: number;
+  remaining: number;
+  startedAt: number;
+  timer: number | null;
+  persistent: boolean;
+}
+type NotificationLevel = "progress" | "success" | "warning" | "error";
+type InspectorPoint = { x: number; y: number };
+
 (() => {
-  let shell = document.getElementById("app-shell");
+  const shell = document.getElementById("app-shell");
   if (!shell) return;
 
   let dialog = document.getElementById("inspector") as HTMLDialogElement | null;
   let inspectorOpenedViaHtmx = false;
-  let inspectorBackgroundUrl = null;
-  let inspectorViewerUrl = null;
-  let pendingInspectorNavigationUrl = null;
-  let inspectorNavPointer = null;
+  let inspectorBackgroundUrl: string | null = null;
+  let inspectorViewerUrl: string | null = null;
+  let pendingInspectorNavigationUrl: string | null = null;
+  let inspectorNavPointer: InspectorPoint | null = null;
   let searchInput = document.getElementById("global-search");
   let categoryInput = document.getElementById("search-category");
   let sortInput = document.getElementById("search-sort");
@@ -47,10 +58,10 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     event.stopPropagation();
   }, true);
 
-  let savedTheme = null;
-  let savedProjectsExpanded = null;
-  let pendingProjectPinId = null;
-  let projectColorCloseTimer = null;
+  let savedTheme: string | null = null;
+  let savedProjectsExpanded: string | null = null;
+  let pendingProjectPinId: string | null = null;
+  let projectColorCloseTimer: number | null = null;
   try {
     savedTheme = localStorage.getItem("local-design-library-theme");
     savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
@@ -65,9 +76,9 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   const notificationToastStack = document.getElementById("notification-toast-stack");
   const projectColorStylesheet = document.getElementById("project-color-stylesheet");
   const notificationAnnouncer = document.getElementById("notification-announcer");
-  const notificationStates = new Map<string, any>();
-  const notificationToasts = new Map<string, any>();
-  let activeScanNotificationId = null;
+  const notificationStates = new Map<string, string>();
+  const notificationToasts = new Map<string, NotificationToastRecord>();
+  let activeScanNotificationId: string | null = null;
   let notificationPanelOpenState = false;
   const hasPopover = typeof notificationRegion?.showPopover === "function";
   const hasToastPopover = typeof notificationToastStack?.showPopover === "function";
@@ -166,7 +177,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     galleryMasonryFrames.delete(grid);
   }
 
-  function setNotificationToastStackVisible(visible) {
+  function setNotificationToastStackVisible(visible: boolean): void {
     if (!notificationToastStack) return;
     const shouldOpen = Boolean(visible) && !notificationPanelIsOpen() && !document.querySelector("dialog[open]");
     notificationToastStack.dataset.open = String(shouldOpen);
@@ -231,7 +242,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  function setNotificationPanel(open) {
+  function setNotificationPanel(open: boolean): void {
     if (!notificationRegion) return;
     notificationRegion.dataset.open = String(open);
     if (hasPopover) {
@@ -242,7 +253,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     syncNotificationControls();
   }
 
-  function relativeNotificationAge(timestamp) {
+  function relativeNotificationAge(timestamp: number): string {
     const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
     if (seconds < 10) return "Just now";
     if (seconds < 60) return relativeTimeFormatter.format(-seconds, "second");
@@ -254,7 +265,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return relativeTimeFormatter.format(-Math.floor(seconds / 31557600), "year");
   }
 
-  function elapsedNotificationDuration(timestamp) {
+  function elapsedNotificationDuration(timestamp: number): string {
     const totalSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -266,7 +277,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return seconds + "s";
   }
 
-  function updateNotificationAges() {
+  function updateNotificationAges(): void {
     document.querySelectorAll("[data-notification-age]").forEach((time) => {
       const timestamp = Number(time.dataset.createdAt);
       if (!timestamp) return;
@@ -284,7 +295,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     });
   }
 
-  function announceNotification(message) {
+  function announceNotification(message: string): void {
     if (typeof document.ariaNotify === "function") {
       document.ariaNotify(message, { priority: "normal" });
     } else if (notificationAnnouncer) {
@@ -293,7 +304,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  function removeNotificationToast(id) {
+  function removeNotificationToast(id: string): void {
     const record = notificationToasts.get(id);
     if (record && record.timer !== null) window.clearTimeout(record.timer);
     record?.element.remove();
@@ -301,7 +312,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (!notificationToastStack?.children.length) setNotificationToastStackVisible(false);
   }
 
-  function pauseNotificationToast(id) {
+  function pauseNotificationToast(id: string): void {
     const record = notificationToasts.get(id);
     if (!record || record.persistent || record.timer === null) return;
     window.clearTimeout(record.timer);
@@ -311,7 +322,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (record.remaining <= 0) removeNotificationToast(id);
   }
 
-  function resumeNotificationToast(id) {
+  function resumeNotificationToast(id: string): void {
     const record = notificationToasts.get(id);
     if (!record || record.persistent || record.timer !== null || notificationPanelIsOpen() || document.querySelector("dialog[open]")) return;
     if (record.remaining <= 0) { removeNotificationToast(id); return; }
@@ -328,7 +339,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     for (const id of notificationToasts.keys()) resumeNotificationToast(id);
   }
 
-  function showNotificationToast(entry, level) {
+  function showNotificationToast(entry: HTMLElement, level: NotificationLevel): void {
     const id = entry.dataset.notificationId;
     removeNotificationToast(id);
     if (!notificationToastStack || notificationPanelIsOpen()) return;
@@ -337,7 +348,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       return;
     }
     delete entry.dataset.notificationToastPending;
-    const toast = entry.cloneNode(true);
+    const toast = entry.cloneNode(true) as HTMLElement;
     toast.classList.remove("notification-source");
     toast.classList.add("notification-toast");
     toast.dataset.notificationToast = "true";
@@ -359,7 +370,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     resumeNotificationToast(id);
   }
 
-  function dismissNotification(entry) {
+  function dismissNotification(entry: HTMLElement | null): void {
     if (!entry || !notificationList) return;
     const id = entry.dataset.notificationId;
     const hadFocus = entry.contains(document.activeElement);
@@ -380,11 +391,12 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return (Array.from(notificationList?.children || []) as HTMLElement[]).find((entry) => entry.dataset.notificationId === id) || null;
   }
 
-  function notificationSignature(level, message) {
+  function notificationSignature(level: NotificationLevel, message: string): string {
     return level + "\u0000" + message;
   }
 
-  function publishNotification(source, id, level, message, createdAt = Date.now()) {
+  function publishNotification(source: HTMLElement, id: string, level: NotificationLevel, message: string, createdAt = Date.now()): boolean {
+    if (!notificationList) { source.remove(); return false; }
     const signature = notificationSignature(level, message);
     if (notificationStates.get(id) === signature) { source.remove(); return false; }
     const existing = notificationEntryFor(id);
@@ -410,7 +422,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return true;
   }
 
-  function createNotificationSource(id, level, message) {
+  function createNotificationSource(id: string, level: NotificationLevel, message: string): HTMLElement {
     const icons = { progress: "sync", success: "check_circle", warning: "warning", error: "error" };
     const entry = document.createElement("article");
     entry.className = "notification-entry notification-source notification--" + level;
@@ -447,7 +459,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return entry;
   }
 
-  function notifyNotification(id, level, message, createdAt = Date.now()) {
+  function notifyNotification(id: string, level: NotificationLevel, message: string, createdAt = Date.now()): void {
     if (!notificationList) return;
     const previous = notificationEntryFor(id);
     const previousStartedAt = Number(previous?.querySelector("[data-notification-age]")?.dataset.createdAt);
@@ -457,7 +469,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     publishNotification(createNotificationSource(id, level, message), id, level, message, timestamp);
   }
 
-  function updateNotificationEntry(entry, level, message, createdAt = Date.now()) {
+  function updateNotificationEntry(entry: HTMLElement | null, level: NotificationLevel, message: string, createdAt = Date.now()): void {
     if (!entry) return;
     notifyNotification(entry.dataset.notificationId, level, message, createdAt);
   }
@@ -468,7 +480,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     activeScanNotificationId = null;
   }
 
-  function processNotificationSources(root: Document | HTMLElement = document) {
+  function processNotificationSources(root: Document | HTMLElement = document): void {
     if (!notificationRegion || !notificationList) return;
     const contentRegion = root instanceof Element && root.id === "content-region"
       ? root
