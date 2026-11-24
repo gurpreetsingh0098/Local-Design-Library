@@ -11,6 +11,10 @@
     </header>
 
     <div class="gallery-toolbar">
+      <form class="gallery-filter-state-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
+        <input type="hidden" name="q" value="{{ page.q }}">
+        <input type="hidden" name="category" value="{{ page.category }}">
+        <input type="hidden" name="sort" value="{{ page.sort }}">
       <div class="gallery-filter-controls" role="group" aria-label="Gallery filters">
         <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
           <summary class="gallery-filter-trigger" aria-label="Filter by orientation">
@@ -19,16 +23,8 @@
             {% if page.filter_state.orientation %}<span class="gallery-filter-count">1</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
-            <input type="hidden" name="q" value="{{ page.q }}">
-            <input type="hidden" name="category" value="{{ page.category }}">
-            <input type="hidden" name="sort" value="{{ page.sort }}">
-            {% for input in page.filter_hidden_inputs %}
-            {% if input.name != "orientation" %}
-            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
-            {% endif %}
-            {% endfor %}
-            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
+          <div class="gallery-filter-form gallery-filter-form--compact">
+<div class="gallery-filter-scroll gallery-filter-scroll--compact">
               <fieldset class="gallery-filter-section">
                 <legend>Orientation</legend>
                 <div class="gallery-orientation-options" role="radiogroup" aria-label="Image orientation">
@@ -49,7 +45,7 @@
               
               <button class="source-button source-button--primary" type="submit">Apply</button>
             </footer>
-          </form>
+          </div>
         </details>
 
         <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
@@ -59,16 +55,8 @@
             {% if page.filter_state.fileTypes.length %}<span class="gallery-filter-count">{{ page.filter_state.fileTypes.length }}</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--compact" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
-            <input type="hidden" name="q" value="{{ page.q }}">
-            <input type="hidden" name="category" value="{{ page.category }}">
-            <input type="hidden" name="sort" value="{{ page.sort }}">
-            {% for input in page.filter_hidden_inputs %}
-            {% if input.name != "file_type" %}
-            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
-            {% endif %}
-            {% endfor %}
-            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
+          <div class="gallery-filter-form gallery-filter-form--compact">
+<div class="gallery-filter-scroll gallery-filter-scroll--compact">
               <fieldset class="gallery-filter-section">
                 <legend>File type</legend>
                 <div class="gallery-filter-options">
@@ -86,7 +74,7 @@
               
               <button class="source-button source-button--primary" type="submit">Apply</button>
             </footer>
-          </form>
+          </div>
         </details>
 
         <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
@@ -96,16 +84,8 @@
             {% if page.filter_state.colors.length %}<span class="gallery-filter-count">{{ page.filter_state.colors.length }}</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--colour" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
-            <input type="hidden" name="q" value="{{ page.q }}">
-            <input type="hidden" name="category" value="{{ page.category }}">
-            <input type="hidden" name="sort" value="{{ page.sort }}">
-            {% for input in page.filter_hidden_inputs %}
-            {% if input.name != "color" and input.name != "color_match" and input.name != "color_tolerance" %}
-            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
-            {% endif %}
-            {% endfor %}
-            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
+          <div class="gallery-filter-form gallery-filter-form--colour">
+<div class="gallery-filter-scroll gallery-filter-scroll--compact">
               <fieldset class="gallery-filter-section gallery-filter-section--colour">
                 <legend>Palette colours</legend>
                 <div class="gallery-color-picker" data-gallery-color-picker>
@@ -177,7 +157,7 @@
               
               <button class="source-button source-button--primary" type="submit">Apply</button>
             </footer>
-          </form>
+          </div>
         </details>
 
         <details class="gallery-filter-disclosure" data-auto-dismiss{% if page.filter_errors.length %} open{% endif %}>
@@ -187,29 +167,8 @@
             {% if page.advanced_filter_count %}<span class="gallery-filter-count">{{ page.advanced_filter_count }}</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <form class="gallery-filter-form gallery-filter-form--advanced" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
-            <input type="hidden" name="q" value="{{ page.q }}">
-            <input type="hidden" name="category" value="{{ page.category }}">
-            <input type="hidden" name="sort" value="{{ page.sort }}">
-            {% for input in page.filter_hidden_inputs %}
-            {% if input.name != "format"
-              and input.name != "ratio_preset"
-              and input.name != "ratio_min"
-              and input.name != "ratio_max"
-              and input.name != "min_width"
-              and input.name != "max_width"
-              and input.name != "min_height"
-              and input.name != "max_height"
-              and input.name != "min_size_mb"
-              and input.name != "max_size_mb"
-              and input.name != "modified_from"
-              and input.name != "modified_to"
-              and input.name != "source_id" %}
-            <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
-            {% endif %}
-            {% endfor %}
-
-            <div class="gallery-filter-scroll">
+          <div class="gallery-filter-form gallery-filter-form--advanced">
+<div class="gallery-filter-scroll">
               <div class="gallery-filter-grid">
                 <fieldset class="gallery-filter-section">
                   <legend>Aspect ratio and dimensions</legend>
@@ -284,10 +243,11 @@
               <a href="{{ page.clear_advanced_filters_href }}" hx-get="{{ page.clear_advanced_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false">Clear filters</a>
               <button class="source-button source-button--primary" type="submit">Apply filters</button>
             </footer>
-          </form>
+          </div>
         </details>
       </div>
 
+      </form>
       <div class="gallery-toolbar-actions">
         <form class="gallery-sort-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="change" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false">
           <input type="hidden" name="q" value="{{ page.q }}">
