@@ -430,14 +430,19 @@ bool LoadSettings() {
     return true;
 }
 
+std::wstring ProjectFolderProblem(const std::wstring& path) {
+    if (path.empty()) return L"No project folder is configured.";
+    if (!DirectoryExists(path)) return L"The folder does not exist or cannot be accessed.";
+    if (!FileExists(Join(path, L"Start.bat"))) return L"Start.bat is missing.";
+    if (!FileExists(Join(path, L"server.js"))) return L"server.js is missing.";
+    if (!FileExists(Join(path, L"package.json"))) return L"package.json is missing.";
+    if (GetFileAttributesW(Join(path, L".git").c_str()) == INVALID_FILE_ATTRIBUTES)
+        return L"The .git directory or worktree file is missing.";
+    return L"";
+}
+
 bool IsProjectFolder(const std::wstring& path) {
-    if (!DirectoryExists(path)) return false;
-    const std::wstring gitPath = Join(path, L".git");
-    const DWORD gitAttributes = GetFileAttributesW(gitPath.c_str());
-    return FileExists(Join(path, L"Start.bat"))
-        && FileExists(Join(path, L"server.js"))
-        && FileExists(Join(path, L"package.json"))
-        && gitAttributes != INVALID_FILE_ATTRIBUTES;
+    return ProjectFolderProblem(path).empty();
 }
 
 std::wstring BrowseForFolder(const std::wstring& initialPath) {
@@ -894,8 +899,11 @@ bool LauncherRunning() {
 Result StopFolio();
 
 Result StartFolio() {
-    if (!IsProjectFolder(g_settings.projectRoot))
-        return { false, L"The configured Folio project folder is unavailable. Use Change project folder to select the Git checkout." };
+    const std::wstring folderProblem = ProjectFolderProblem(g_settings.projectRoot);
+    if (!folderProblem.empty())
+        return { false, L"Configured project folder is unavailable: " + folderProblem
+            + L"\nPath: " + (g_settings.projectRoot.empty() ? L"(not set)" : g_settings.projectRoot)
+            + L"\nUse Change project folder to select the Git checkout." };
 
     g_port = ReadPort();
     Status status = GetStatus();
@@ -1214,10 +1222,32 @@ void ChangeProjectFolder() {
             L"Folder not recognized", MB_ICONWARNING | MB_OK);
         return;
     }
-    g_settings.projectRoot = FullPath(selected);
-    SaveSettings();
+    const std::wstring previousRoot = g_settings.projectRoot;
+    const std::wstring selectedRoot = FullPath(selected);
+    g_settings.projectRoot = selectedRoot;
+    if (!SaveSettings()) {
+        g_settings.projectRoot = previousRoot;
+        MessageBoxW(g_window,
+            L"Folio Manager could not save the selected project folder. The previous folder setting has been kept. Check the manager log and settings folder permissions.",
+            L"Could not save project folder", MB_ICONERROR | MB_OK);
+        Log(L"Could not persist selected project folder: " + selectedRoot);
+        return;
+    }
+
+    std::wstring savedSettings;
+    if (!ReadTextUtf8(g_settingsPath, savedSettings)
+        || !SamePath(JsonStringProperty(savedSettings, L"ProjectRoot"), selectedRoot)) {
+        g_settings.projectRoot = previousRoot;
+        MessageBoxW(g_window,
+            L"The selected folder could not be verified in settings.json. The previous folder setting has been kept.",
+            L"Project folder was not saved", MB_ICONERROR | MB_OK);
+        Log(L"Project folder settings read-back verification failed for: " + selectedRoot);
+        return;
+    }
+
+    Log(L"Project folder saved and verified: " + selectedRoot);
     g_port = ReadPort();
-    Notify(L"Folio Manager", L"Project folder saved. Restart Folio Manager to apply it to an already-running server.");
+    Notify(L"Folio Manager", L"Project folder saved and verified: " + selectedRoot);
 }
 
 void RunStartAction() {
@@ -1529,7 +1559,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             return 0;
         }
         g_settings.projectRoot = FullPath(selected);
-        SaveSettings();
+        if (!SaveSettings()) {
+            Log(L"Could not save project folder selected during first launch: " + g_settings.projectRoot);
+            MessageBoxW(nullptr, L"Folio Manager could not save the selected project folder. Check the manager log and settings folder permissions.",
+                L"Could not save project folder", MB_ICONERROR | MB_OK);
+            ReleaseMutex(g_mutex);
+            CloseHandle(g_mutex);
+            if (winsockReady) WSACleanup();
+            CoUninitialize();
+            return 1;
+        }
     }
 
     if (!RegisterWindowsStartup(g_settings.startWithWindows))

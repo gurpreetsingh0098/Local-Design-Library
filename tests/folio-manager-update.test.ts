@@ -30,3 +30,25 @@ test('Folio Manager update subprocesses are anchored to the configured checkout,
   assert.match(manager, /RunCommand\(shell, commandLine, g_settings\.projectRoot, timeoutMs\)/);
   assert.match(manager, /Log\(L"Started Folio launcher PID "[\s\S]*?g_settings\.projectRoot\)/);
 });
+
+test('Folio Manager reports the actual project-folder validation failure and path', async () => {
+  const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
+  assert.match(manager, /std::wstring ProjectFolderProblem\(/);
+  assert.match(manager, /Start\.bat is missing\./);
+  assert.match(manager, /server\.js is missing\./);
+  assert.match(manager, /package\.json is missing\./);
+  assert.match(manager, /The \.git directory or worktree file is missing\./);
+  assert.match(manager, /Path: /);
+});
+
+test('Folio Manager confirms project-folder settings are saved and readable before claiming success', async () => {
+  const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
+  const start = manager.indexOf('void ChangeProjectFolder()');
+  const end = manager.indexOf('\nvoid RunStartAction()', start);
+  assert.ok(start >= 0 && end > start);
+  const changeFolder = manager.slice(start, end);
+  assert.match(changeFolder, /if \(!SaveSettings\(\)\)/);
+  assert.match(changeFolder, /ReadTextUtf8\(g_settingsPath, savedSettings\)/);
+  assert.match(changeFolder, /Project folder saved and verified:/);
+  assert.match(changeFolder, /g_settings\.projectRoot = previousRoot/);
+});
