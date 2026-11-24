@@ -18,7 +18,7 @@ test('gallery filters are not restored from browser storage after a reload', () 
 });
 
 test('category links use clean browser hrefs and current in-page filter values for HTMX', () => {
-  const server = read('server.js');
+  const server = read('server.ts');
   const app = read('static/js/app.js');
   const view = read('views/index.html');
 
@@ -29,7 +29,7 @@ test('category links use clean browser hrefs and current in-page filter values f
 });
 
 test('filter and sort responses update the address bar with a filter-free canonical URL', () => {
-  const server = read('server.js');
+  const server = read('server.ts');
   const app = read('static/js/app.js');
   const gallery = read('views/gallery.html');
   const index = read('views/index.html');
@@ -49,14 +49,14 @@ test('filter and sort responses update the address bar with a filter-free canoni
 });
 
 test('full page requests ignore legacy filter query parameters', () => {
-  const server = read('server.js');
+  const server = read('server.ts');
 
   assert.match(server, /pageData\(req\.query\.q, req\.query\.category, 0, req\.query\.sort, isHtmx\(req\) \? req\.query : \{\}\)/);
   assert.match(server, /pageData\(req\.query\.q, req\.query\.category, req\.query\.offset, req\.query\.sort, isHtmx\(req\) \? req\.query : \{\}\)/);
 });
 
 test('image inspection keeps filter values in its request only, not its browser URL', () => {
-  const server = read('server.js');
+  const server = read('server.ts');
   const galleryItems = read('views/gallery_items.html');
   const inspector = read('views/inspector.html');
 

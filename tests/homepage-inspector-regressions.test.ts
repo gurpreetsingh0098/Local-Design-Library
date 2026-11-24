@@ -34,7 +34,7 @@ test('project picker opens below Add and only flips horizontally', () => {
 
 test('project picker suppresses success copy but retains actionable errors', () => {
   const template = read('views/inspector-project-picker-results.html');
-  const routes = read('projects.js');
+  const routes = read('projects.ts');
   assert.match(template, /\{% if error and message %\}/);
   assert.match(
     routes,
