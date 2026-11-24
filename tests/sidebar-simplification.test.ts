@@ -103,7 +103,8 @@ test('collapsed desktop navigation retains the expanded 40px row height', () => 
 
 test('Projects heading keeps its 28px height when labels and controls are hidden', () => {
   const css = read('static/css/app.css');
-  assert.match(css, /\.sidebar-projects-heading\s*\{[^}]*min-height:\s*28px/s);
+  assert.match(css, /--sidebar-action-size:\s*1\.75rem/);
+  assert.match(css, /\.sidebar-projects-heading\s*\{[^}]*min-height:\s*var\(--sidebar-action-size\)/s);
 
   const desktopStart = css.indexOf(':root[data-sidebar-collapsed="true"] .app-shell');
   const desktopEnd = css.indexOf('\n}\n\n.project-actions-menu {', desktopStart);
