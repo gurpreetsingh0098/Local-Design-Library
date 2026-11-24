@@ -103,6 +103,10 @@ test("Node runtime TypeScript is restricted to erasable syntax and browser outpu
   const server = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.server.json");
   const client = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.client.json");
 
+  assert.equal(server.compilerOptions.noUnusedLocals, true);
+  assert.equal(server.compilerOptions.noUnusedParameters, true);
+  assert.equal(client.compilerOptions.noUnusedLocals, true);
+  assert.equal(client.compilerOptions.noUnusedParameters, true);
   assert.equal(server.compilerOptions.erasableSyntaxOnly, true);
   assert.equal(server.compilerOptions.module, "NodeNext");
   assert.equal(server.compilerOptions.moduleResolution, "NodeNext");
@@ -151,6 +155,8 @@ test("React UI components are checked with strict implicit-any and nullability r
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.equal(config.compilerOptions.noUnusedLocals, true);
+  assert.equal(config.compilerOptions.noUnusedParameters, true);
   assert.equal(config.compilerOptions.jsx, "react-jsx");
   assert.ok(config.compilerOptions.noEmit);
   assert.ok(config.include.includes("src/**/*.ts"));

@@ -16,7 +16,9 @@
       "node"
     ],
     "forceConsistentCasingInFileNames": true,
-    "useUnknownInCatchVariables": false
+    "useUnknownInCatchVariables": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "include": [
     "*.ts",

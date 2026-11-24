@@ -344,12 +344,6 @@ export function initNotifications(): NotificationController {
     publishNotification(createNotificationSource(id, level, message), id, level, message, timestamp);
   }
 
-  function updateNotificationEntry(entry: HTMLElement | null, level: NotificationLevel, message: string, createdAt = Date.now()): void {
-    if (!entry) return;
-    const id = entry.dataset.notificationId;
-    if (id) notifyNotification(id, level, message, createdAt);
-  }
-
   function finishActiveScan() {
     if (!activeScanNotificationId) return;
     notifyNotification(activeScanNotificationId, "success", "Folder scan complete.");

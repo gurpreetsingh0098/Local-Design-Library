@@ -13,7 +13,9 @@
     "strictNullChecks": false,
     "skipLibCheck": true,
     "noEmitOnError": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "include": ["client/**/*.ts"]
 }

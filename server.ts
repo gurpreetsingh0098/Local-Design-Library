@@ -18,7 +18,7 @@ import { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRul
 import { requestScan, requestInitialScans, runOneBatch } from './scanner.ts';
 import { runOneVisualAnalysisBatch } from './visual-analysis.ts';
 import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } from './image-formats.ts';
-import { buildImageSearch, escapeLike } from './search.ts';
+import { buildImageSearch } from './search.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './gallery-filters.ts';
 import { revealFileInExplorer } from './windows-explorer.ts';
 import type { ResultSetHeader } from 'mysql2/promise';
