@@ -131,7 +131,7 @@ function registerProjectRoutes(app, deps) {
     });
   }
 
-  async function projectPageContext(req, projectId, extra = {}) {
+  async function projectPageContext(req, projectId, extra: Record<string, any> = {}) {
     const page = await pageData();
     const allProjects = await projectCards();
     const context = {
@@ -169,7 +169,7 @@ function registerProjectRoutes(app, deps) {
     return context;
   }
 
-  async function renderProjectPage(req, res, next, projectId = null, extra = {}) {
+  async function renderProjectPage(req, res, next, projectId = null, extra: Record<string, any> = {}) {
     try {
       let context = await projectPageContext(req, projectId, extra);
       if (!context && extra.createError && projectId !== null) context = await projectPageContext(req, null, extra);

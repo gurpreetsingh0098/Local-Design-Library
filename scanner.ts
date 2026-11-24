@@ -20,8 +20,8 @@ async function* walkImages(root: string, onProblem: (error: NodeJS.ErrnoExceptio
     let entries;
     try {
       entries = await fs.readdir(current, { withFileTypes: true });
-    } catch {
-      onProblem();
+    } catch (error) {
+      onProblem(error as NodeJS.ErrnoException, current);
       continue;
     }
     for (const entry of entries) {

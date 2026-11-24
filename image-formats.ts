@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
+type SharpInputOptions = NonNullable<Parameters<typeof sharp>[1]>;
 import { decodeBmp, parseBmpHeader } from './bmp-decoder.ts';
 
 const MAX_IMAGE_PIXELS = 50_000_000;
@@ -49,8 +50,8 @@ function mimeTypeForExtension(extension: string): string {
   return getFormatInfo(extension)?.mimeType || 'application/octet-stream';
 }
 
-function formatError(code, message) {
-  const error = new Error(message);
+function formatError(code: string, message: string): Error & { code: string } {
+  const error = new Error(message) as Error & { code: string };
   error.code = code;
   return error;
 }
@@ -62,7 +63,7 @@ function checkDimensions(width: number, height: number): void {
   }
 }
 
-function dimensionsFromMetadata(metadata: sharp.Metadata) {
+function dimensionsFromMetadata(metadata: import('sharp').Metadata) {
   const rotated = [5, 6, 7, 8].includes(metadata.orientation);
   const width = Math.max(0, Math.trunc(rotated ? metadata.height || 0 : metadata.width || 0));
   const height = Math.max(0, Math.trunc(rotated ? metadata.width || 0 : metadata.height || 0));
@@ -149,7 +150,8 @@ async function readIllustratorPdf(filePath) {
 
 function previewFailureState(error: unknown, extension: string) {
   const ext = normalizeExtension(extension);
-  if (error?.code === 'PREVIEW_UNSUPPORTED' || ext === 'ai' || ext === 'ait') {
+  const code = (error as { code?: string } | null)?.code;
+  if (code === 'PREVIEW_UNSUPPORTED' || ext === 'ai' || ext === 'ait') {
     return {
       status: 'unsupported',
       message: ext === 'ai' || ext === 'ait'
@@ -157,10 +159,10 @@ function previewFailureState(error: unknown, extension: string) {
         : 'This file type does not have an available preview renderer.',
     };
   }
-  if (error?.code === 'PREVIEW_LIMIT') {
+  if (code === 'PREVIEW_LIMIT') {
     return { status: 'failed', message: 'This file exceeds the preview size or dimension limit.' };
   }
-  if (error?.code === 'UNSAFE_VECTOR') {
+  if (code === 'UNSAFE_VECTOR') {
     return { status: 'failed', message: 'This SVG contains external or active content and was not rendered.' };
   }
   return { status: 'failed', message: 'Folio could not generate a preview for this file.' };
@@ -191,8 +193,8 @@ async function inspectForIndex(filePath: string, extension: string) {
     return { ...dimensions, previewStatus: 'pending', previewError: '' };
   }
 
-  let input = filePath;
-  let options = { failOn: 'none', limitInputPixels: MAX_IMAGE_PIXELS };
+  let input: string | Buffer = filePath;
+  let options: SharpInputOptions = { failOn: 'none', limitInputPixels: MAX_IMAGE_PIXELS };
   if (info.renderer === 'svg' || info.renderer === 'svgz') {
     input = await readSvgBuffer(filePath, info.renderer === 'svgz');
     options = { ...options, density: 96 };
@@ -221,12 +223,12 @@ async function createThumbnail(sourceFile: string, targetFile: string) {
     const decoded = decodeBmp(await fs.readFile(sourceFile));
     checkDimensions(decoded.width, decoded.height);
     image = sharp(decoded.data, {
-      raw: { width: decoded.width, height: decoded.height, channels: decoded.channels },
+      raw: { width: decoded.width, height: decoded.height, channels: decoded.channels as 3 | 4 },
       limitInputPixels: MAX_IMAGE_PIXELS,
     });
   } else if (info.renderer === 'svg' || info.renderer === 'svgz') {
     const svg = await readSvgBuffer(sourceFile, info.renderer === 'svgz');
-    const svgOptions = { failOn: 'none', density: 96, limitInputPixels: MAX_IMAGE_PIXELS };
+    const svgOptions: SharpInputOptions = { failOn: 'none', density: 96, limitInputPixels: MAX_IMAGE_PIXELS };
     const svgMetadata = await sharp(svg, svgOptions).metadata();
     const svgDimensions = dimensionsFromMetadata(svgMetadata);
     if (!svgDimensions.width || !svgDimensions.height) {
@@ -275,7 +277,7 @@ async function createColorSample(sourceFile: string) {
     const decoded = decodeBmp(await fs.readFile(sourceFile));
     checkDimensions(decoded.width, decoded.height);
     image = sharp(decoded.data, {
-      raw: { width: decoded.width, height: decoded.height, channels: decoded.channels },
+      raw: { width: decoded.width, height: decoded.height, channels: decoded.channels as 3 | 4 },
       limitInputPixels: MAX_IMAGE_PIXELS,
     });
   } else if (info.renderer === 'svg' || info.renderer === 'svgz') {

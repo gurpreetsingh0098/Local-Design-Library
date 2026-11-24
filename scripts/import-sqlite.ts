@@ -31,7 +31,7 @@ async function importCatalog() {
       for (const source of sources) {
         await connection.execute(
           'INSERT INTO sources (id, path, path_hash, visible) VALUES (?, ?, ?, ?)',
-          [source.id, source.path, pathHash(source.path), Number(source.visible)],
+          [source.id, source.path, pathHash(String(source.path)), Number(source.visible)],
         );
       }
 
@@ -42,7 +42,7 @@ async function importCatalog() {
           row.id,
           row.source_id,
           row.relative_path,
-          relativePathHash(row.relative_path),
+          relativePathHash(String(row.relative_path)),
           row.file_name,
           row.category,
           row.extension,

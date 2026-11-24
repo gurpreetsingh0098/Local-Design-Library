@@ -158,11 +158,12 @@ function extractPaletteFromPixels(sample, maxColors = MAX_PALETTE_COLORS) {
 }
 
 function safeAnalysisError(error: unknown): string {
-  if (error?.code === 'UNSAFE_VECTOR') return 'This vector file contains active or external content.';
-  if (error?.code === 'INVALID_VECTOR') return 'This vector file is invalid.';
-  if (error?.code === 'PREVIEW_LIMIT') return 'The file exceeds the visual-analysis safety limit.';
-  if (error?.code === 'PREVIEW_UNSUPPORTED') return 'No compatible renderer is available for this file.';
-  if (error?.code === 'ANALYSIS_EMPTY') return 'The file did not contain visible pixels to analyse.';
+  const code = (error as { code?: string } | null)?.code;
+  if (code === 'UNSAFE_VECTOR') return 'This vector file contains active or external content.';
+  if (code === 'INVALID_VECTOR') return 'This vector file is invalid.';
+  if (code === 'PREVIEW_LIMIT') return 'The file exceeds the visual-analysis safety limit.';
+  if (code === 'PREVIEW_UNSUPPORTED') return 'No compatible renderer is available for this file.';
+  if (code === 'ANALYSIS_EMPTY') return 'The file did not contain visible pixels to analyse.';
   return 'Folio could not decode this file for colour analysis.';
 }
 
@@ -180,7 +181,7 @@ async function hasPendingVisualAnalysis(connection: any): Promise<boolean> {
   return rows.length > 0;
 }
 
-async function analyseOneImage(connection: any, image: any): Promise<void> {
+async function analyseOneImage(connection: any, image: any): Promise<boolean> {
   await connection.execute(
     'INSERT INTO image_visual_analysis ' +
     '(image_id, source_modified_ns, source_size_bytes, analysis_version, status, analyzed_at, last_error) ' +

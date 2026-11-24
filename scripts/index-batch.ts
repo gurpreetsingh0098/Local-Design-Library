@@ -15,7 +15,7 @@ import { runOneVisualAnalysisBatch } from '../visual-analysis.ts';
       : ' No visual-analysis batch was available.';
     console.log(indexed + analysed + (more ? ' More background work is queued for the next scheduled run.' : ' Background processing is up to date.'));
   } catch (error) {
-    console.error('Background batch failed:', error.message);
+    console.error('Background batch failed:', error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   } finally {
     await pool.end().catch(() => {});
