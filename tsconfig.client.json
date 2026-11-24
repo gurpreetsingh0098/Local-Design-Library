@@ -6,14 +6,22 @@
     "moduleDetection": "legacy",
     "rootDir": "client",
     "outDir": "static/js",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "types": [],
     "strict": true,
     "noImplicitAny": false,
     "strictNullChecks": false,
     "skipLibCheck": true,
     "noEmitOnError": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
-  "include": ["client/**/*.ts"]
+  "include": [
+    "client/**/*.ts"
+  ]
 }
