@@ -898,6 +898,11 @@ html[data-mobile-navigation-open="true"] { overflow: hidden; }
 .project-image-card.is-drop-target--before::after, .project-image-card.is-drop-target--after::after { position: absolute; z-index: 5; top: 8px; bottom: 8px; left: calc(var(--project-image-gap, 14px) / -2); width: 4px; border-radius: 999px; background: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); content: ""; pointer-events: none; transform: translateX(-50%); }
 .project-image-card.is-drop-target--after::after { right: calc(var(--project-image-gap, 14px) / -2); left: auto; transform: translateX(50%); }
 .project-footnote { margin: 13px 0 0; color: var(--muted); font-size: 12px; }
+.project-footnote a { color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.project-footnote a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.project-empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.project-empty-action { min-height: 38px; text-decoration: none; }
+.project-empty-action .material-symbols-outlined { font-size: 18px; }
 .project-suggestion-card > form { padding: 0 10px 10px; }
 .project-suggestion-add { display: flex; width: 100%; min-height: 36px; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink-soft); font-size: 12px; font-weight: 550; cursor: pointer; }
 .project-suggestion-add:hover { border-color: var(--line-strong); background: var(--accent-wash); color: var(--ink); }
@@ -2326,4 +2331,11 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .inspector-dialog { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
   .inspector-preview { padding: 10px; }
   .inspector-details { flex: 0 0 44%; gap: 14px; padding: 14px 16px 18px; }
+}
+
+
+@media (hover: none) {
+  .project-image-remove { width: 44px; height: 44px; }
+  .project-suggestion-add { min-height: 44px; }
+  .project-empty-action { min-height: 44px; }
 }

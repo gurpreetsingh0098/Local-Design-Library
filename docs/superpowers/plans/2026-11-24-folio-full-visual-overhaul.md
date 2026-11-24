@@ -1,10 +1,10 @@
 # Folio full visual overhaul implementation plan
 
-**Status:** Approved — Phases 1 (#93), 2 (#94), and 3 (#95) merged; Phase 4 in progress
+**Status:** Approved — Phases 1 (#93), 2 (#94), 3 (#95), and 4 (#97, including #98 and #99) merged; Phase 5 in progress
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-4-inspector-keyboard-navigation` — completing keyboard-accessible previous/next image navigation.
+**Current execution:** `design/folio-phase-5-project-recovery` — clarifying empty, archived, and hidden-library project recovery states.
 
 ## Delivery strategy
 
@@ -168,7 +168,8 @@ The design specification is the source of truth. If implementation reveals a con
 ### Tasks
 
 1. Refine project headers, descriptions, image counts, More options, project cards, suggestions, and drag insertion affordances.
-2. Use project colours as consistent identity markers in the sidebar, headings, and inspector picker.
+2. Make empty, archived, and hidden-library project states actionable: link active empty collections to the library, link hidden-library recovery to Settings, and explain the restore requirement for archived projects.
+3. Use project colours as consistent identity markers in the sidebar, headings, and inspector picker.
 3. Refine settings navigation, library source rows, folder dialogs, server mode/port presentation, and local restart action.
 4. Refine notification toasts, history, scan progress, warning/error/success states, and empty history.
 5. Refine shared dialogs, confirmation patterns, form errors, popovers, tooltips, and disabled/loading states.
@@ -178,6 +179,7 @@ The design specification is the source of truth. If implementation reveals a con
 ### Behavior invariants to test
 
 - Project create/edit/rename/description/colour/pin/archive/restore/remove and image membership remain intact.
+- Empty active projects, archived empty projects, and hidden-library collections show accurate recovery guidance with direct navigation where useful.
 - Project colour remains available through the custom hue-wheel and existing presets.
 - Reorder remains drag-from-anywhere and uses one nearest left/right insertion target; no drag handle or move buttons are introduced.
 - Suggestions remain based on image categories already present in the project.
