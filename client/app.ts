@@ -10,7 +10,7 @@ interface NotificationToastRecord {
 }
 type NotificationLevel = "progress" | "success" | "warning" | "error";
 type InspectorPoint = { x: number; y: number };
-type InspectorZoomAction = number | string;
+type InspectorZoomAction = number | "in" | "out" | "reset";
 interface InspectorPanDrag {
   pointerId: number;
   startX: number;
@@ -1586,7 +1586,9 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     const zoomControl = target?.closest("[data-inspector-zoom]");
     if (zoomControl) {
       const zoomAction = zoomControl.dataset.inspectorZoom;
-      if (zoomAction) setInspectorZoom(zoomAction);
+      if (zoomAction === "in" || zoomAction === "out" || zoomAction === "reset") {
+        setInspectorZoom(zoomAction);
+      }
       return;
     }
     if (target?.closest("[data-close-inspector]")) closeInspector();
