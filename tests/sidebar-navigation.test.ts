@@ -45,6 +45,8 @@ test('mobile drawer makes the workspace inert while open and restores focus to i
   const app = read('client/app.ts');
 
   assert.match(app, /mainColumn\.inert\s*=\s*mobileOpen/);
+  assert.match(app, /sidebar = document\.getElementById\("library-sidebar"\)/);
+  assert.match(app, /mainColumn = document\.querySelector<HTMLElement>\("\.main-column"\)/);
   assert.match(app, /data-mobile-navigation-open/);
   assert.match(app, /function setMobileSidebarOpen\(open: boolean\)/);
   assert.match(app, /sidebarButton\?\.focus\(\)/);
