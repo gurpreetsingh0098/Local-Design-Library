@@ -10936,7 +10936,7 @@ function Tt() {
 	function i(e) {
 		let n = e.trim().toLocaleLowerCase(), i = !1;
 		document.querySelectorAll(".category-link").forEach((e) => {
-			let t = (e.querySelector(".category-name")?.textContent?.trim() || "".toLocaleLowerCase()).includes(n);
+			let t = (e.querySelector(".category-name")?.textContent ?? "").trim().toLocaleLowerCase().includes(n);
 			e.hidden = !t, t && (i = !0);
 		}), t(e), r(i);
 	}
