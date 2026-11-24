@@ -138,7 +138,7 @@
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
     </header>
-    <form class="project-editor-form" action="/projects" method="post" hx-post="/projects" hx-target="#content-region" hx-swap="outerHTML" aria-labelledby="project-editor-title" data-project-editor-form>
+    <form class="project-editor-form" action="/projects" method="post" hx-post="/projects" hx-target="#content-region" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']" aria-labelledby="project-editor-title" data-project-editor-form>
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="image_id" value="" data-project-editor-image-id>
       <input type="hidden" name="from_inspector" value="" data-project-editor-from-inspector>
