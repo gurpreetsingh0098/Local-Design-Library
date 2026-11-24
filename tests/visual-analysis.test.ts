@@ -12,13 +12,15 @@ function rgbaSample(pixels) {
 }
 
 test('converts primary sRGB colours to stable OKLab values and back', () => {
-  for (const [red, green, blue, expected] of [
+  const primaryColors: Array<[number, number, number, string]> = [
     [255, 0, 0, '#FF0000'],
     [0, 255, 0, '#00FF00'],
     [0, 0, 255, '#0000FF'],
     [255, 255, 255, '#FFFFFF'],
     [0, 0, 0, '#000000'],
-  ]) {
+  ];
+
+  for (const [red, green, blue, expected] of primaryColors) {
     assert.equal(oklabToHex(srgbToOklab(red, green, blue)), expected);
   }
 });
