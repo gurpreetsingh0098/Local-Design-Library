@@ -17,6 +17,22 @@ import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTyp
 import { buildImageSearch, escapeLike } from './search.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './gallery-filters.ts';
 import { revealFileInExplorer } from './windows-explorer.ts';
+import type { ResultSetHeader } from 'mysql2/promise';
+import type {
+  GalleryCategoryCountRow,
+  GalleryImageRow,
+  ImageIdRow,
+  ProjectChoiceRow,
+  ProjectColorRow,
+  ProjectImageIdRow,
+  ScanCountRow,
+  ScanNoticeRow,
+  SourceCountRow,
+  SourcePathVisibilityRow,
+  SourceRecord,
+  SourceSummaryRow,
+  SourceVisibilityRow,
+} from './types/database.ts';
 import type { GalleryFileType, GalleryQuery } from './types/domain.ts';
 
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -254,7 +270,7 @@ app.use((req, res, next) => {
 
 app.get('/project-colors.css', async (_req, res, next) => {
   try {
-    const [rows] = await pool.query<Array<{ id: unknown; color: unknown }>>('SELECT id, color FROM projects');
+    const [rows] = await pool.query<ProjectColorRow[]>('SELECT id, color FROM projects');
     res.type('text/css').set('Cache-Control', 'no-store').send(projectColorStylesheetRules(rows));
   } catch (error) {
     next(error);
@@ -300,8 +316,8 @@ async function normalizeSourcePath(value) {
   return realPath;
 }
 
-async function sourceRecords(): Promise<Array<Record<string, any>>> {
-  const [rows] = await pool.query(
+async function sourceRecords(): Promise<SourceRecord[]> {
+  const [rows] = await pool.query<SourceSummaryRow[]>(
     `SELECT s.id, s.path, s.visible, COUNT(i.id) AS image_count
      FROM sources s LEFT JOIN images i ON i.source_id = s.id
      GROUP BY s.id ORDER BY s.id`,
@@ -354,9 +370,9 @@ async function imageView(row, q = '', category = '', offset = 0, sort = 'name', 
 }
 
 async function scanSummary() {
-  const [all] = await pool.query("SELECT COUNT(*) AS running FROM scan_state WHERE status IN ('pending','running')");
-  const [warnings] = await pool.query("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS warning_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'complete' AND st.warning = 1 AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
-  const [errors] = await pool.query("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS error_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'error' AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
+  const [all] = await pool.query<ScanCountRow[]>("SELECT COUNT(*) AS running FROM scan_state WHERE status IN ('pending','running')");
+  const [warnings] = await pool.query<ScanNoticeRow[]>("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS warning_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'complete' AND st.warning = 1 AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
+  const [errors] = await pool.query<ScanNoticeRow[]>("SELECT st.scan_id, st.last_error, UNIX_TIMESTAMP(st.updated_at) * 1000 AS error_at FROM scan_state st JOIN sources s ON s.id = st.source_id WHERE st.status = 'error' AND s.visible = 1 ORDER BY st.updated_at DESC LIMIT 1");
   return {
     indexing: Number(all[0].running) > 0,
     warning: warnings.length > 0,
@@ -393,7 +409,7 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
   if (availableSources.length) {
     const allIds = availableSources.map((source) => source.id);
     const allMarks = allIds.map(() => "?").join(",");
-    const [categoryRows] = await pool.execute(
+    const [categoryRows] = await pool.execute<GalleryCategoryCountRow[]>(
       `SELECT category, COUNT(*) AS count FROM images
        WHERE source_id IN (${allMarks})
        GROUP BY category ORDER BY category COLLATE utf8mb4_unicode_ci`,
@@ -422,10 +438,10 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
       values.push(...filterWhere.values);
 
       const fromWhere = `FROM images i JOIN sources s ON s.id = i.source_id WHERE ${conditions.join(" AND ")}`;
-      const [countRows] = await pool.execute(`SELECT COUNT(*) AS count ${fromWhere}`, values);
+      const [countRows] = await pool.execute<SourceCountRow[]>(`SELECT COUNT(*) AS count ${fromWhere}`, values);
       total = Number(countRows[0].count);
       offset = Math.min(offset, Math.max(0, total - 1));
-      const [rows] = await pool.execute(
+      const [rows] = await pool.execute<GalleryImageRow[]>(
         `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
                 i.size_bytes, i.modified_ns, i.width, i.height, i.mime_type, i.preview_status, i.preview_error
          ${fromWhere}
@@ -729,7 +745,7 @@ function finishSourceAction(req, res, next) {
 app.post('/sources', requireCsrf, async (req, res, next) => {
   try {
     const sourcePath = await normalizeSourcePath(req.body.path);
-    const [result] = await pool.execute<{ insertId: number }>('INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)', [sourcePath, pathHash(sourcePath)]);
+    const [result] = await pool.execute<ResultSetHeader>('INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)', [sourcePath, pathHash(sourcePath)]);
     await requestScan(result.insertId);
     setFlash(req, 'Folder added. Its images are being indexed.');
     scheduleLocalIndexing();
@@ -747,7 +763,7 @@ app.post('/sources/:sourceId/edit', requireCsrf, async (req, res, next) => {
     const sourceId = Number(req.params.sourceId);
     if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
     const sourcePath = await normalizeSourcePath(req.body.path);
-    const [rows] = await pool.execute('SELECT path, visible FROM sources WHERE id = ?', [sourceId]);
+    const [rows] = await pool.execute<SourcePathVisibilityRow[]>('SELECT path, visible FROM sources WHERE id = ?', [sourceId]);
     if (!rows.length) return res.sendStatus(404);
     if (path.normalize(rows[0].path) !== path.normalize(sourcePath)) {
       await pool.execute('UPDATE sources SET path = ?, path_hash = ? WHERE id = ?', [sourcePath, pathHash(sourcePath), sourceId]);
@@ -771,7 +787,7 @@ app.post('/sources/:sourceId/visibility', requireCsrf, async (req, res, next) =>
   try {
     const sourceId = Number(req.params.sourceId);
     if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
-    const [rows] = await pool.execute('SELECT visible FROM sources WHERE id = ?', [sourceId]);
+    const [rows] = await pool.execute<SourceVisibilityRow[]>('SELECT visible FROM sources WHERE id = ?', [sourceId]);
     if (!rows.length) return res.sendStatus(404);
     const visible = !Boolean(rows[0].visible);
     await pool.execute('UPDATE sources SET visible = ? WHERE id = ?', [Number(visible), sourceId]);
@@ -792,7 +808,7 @@ app.post('/sources/:sourceId/remove', requireCsrf, async (req, res, next) => {
   try {
     const sourceId = Number(req.params.sourceId);
     if (!Number.isSafeInteger(sourceId) || sourceId < 1) return res.sendStatus(404);
-    const [result] = await pool.execute<{ affectedRows: number }>('DELETE FROM sources WHERE id = ?', [sourceId]);
+    const [result] = await pool.execute<ResultSetHeader>('DELETE FROM sources WHERE id = ?', [sourceId]);
     if (!result.affectedRows) return res.sendStatus(404);
     setFlash(req, 'Folder removed from the library. Its files remain untouched.');
     return finishSourceAction(req, res, next);
@@ -827,7 +843,7 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
   };
 
   if (projectId) {
-    const [projectRows] = await pool.execute(
+    const [projectRows] = await pool.execute<ProjectImageIdRow[]>(
       'SELECT pi.image_id FROM project_images pi JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
       'WHERE pi.project_id = ? AND s.visible = 1 ORDER BY pi.sort_order, pi.added_at DESC, pi.image_id DESC',
       [projectId],
@@ -887,7 +903,7 @@ async function imageNavigation(imageId, qValue, categoryValue, offsetValue, sort
   const filterWhere = buildGalleryFilterWhere(filters);
   conditions.push(...filterWhere.conditions);
   values.push(...filterWhere.values);
-  const [rows] = await pool.execute(
+  const [rows] = await pool.execute<ImageIdRow[]>(
     'SELECT i.id FROM images i JOIN sources s ON s.id = i.source_id WHERE ' + conditions.join(' AND ') + ' ORDER BY ' + SORT_ORDERS[sort],
     values,
   );
@@ -915,7 +931,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
     const image: Record<string, any> = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
     Object.assign(image, await imageNavigation(image.id, page.q, page.category, page.offset, page.sort, projectId, page.filter_state));
-    const [projectChoices] = await pool.execute(
+    const [projectChoices] = await pool.execute<ProjectChoiceRow[]>(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
       'WHERE p.is_archived = 0 ORDER BY ' + PROJECT_DISPLAY_ORDER,
@@ -940,7 +956,7 @@ async function safeSourceImage(row) {
   if (typeof row.relative_path !== 'string' || !row.relative_path || row.relative_path.includes('\\')) throw new Error('Invalid image path');
   const parts = row.relative_path.split('/');
   if (parts.some((part) => !part || part === '.' || part === '..')) throw new Error('Invalid image path');
-  const [sourceRows] = await pool.execute('SELECT path, visible FROM sources WHERE id = ?', [row.source_id]);
+  const [sourceRows] = await pool.execute<SourcePathVisibilityRow[]>('SELECT path, visible FROM sources WHERE id = ?', [row.source_id]);
   if (!sourceRows.length || !sourceRows[0].visible) throw new Error('Source unavailable');
   const root = await fs.realpath(sourceRows[0].path);
   if (IS_PRODUCTION) {
