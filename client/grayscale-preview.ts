@@ -22,9 +22,10 @@
     );
   }
 
-  function init() {
-    const button = document.querySelector<HTMLButtonElement>("[data-grayscale-toggle]");
-    if (!button) return;
+  function init(): void {
+    const buttonElement = document.querySelector<HTMLButtonElement>("[data-grayscale-toggle]");
+    if (!buttonElement) return;
+    const button: HTMLButtonElement = buttonElement;
 
     let enabled = false;
     let quickViewActive = false;
@@ -42,7 +43,7 @@
         : "Toggle grayscale · Hold G for quick preview";
     }
 
-    function setQuickView(active) {
+    function setQuickView(active: boolean): void {
       if (quickViewActive === active) return;
       quickViewActive = active;
       render();
