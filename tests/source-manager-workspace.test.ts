@@ -29,8 +29,8 @@ test("the source manager preserves its read-only warning and remove confirmation
 });
 
 test("folder path validation stays beside the affected field and preserves the submitted path", () => {
-  assert.ok(template.includes('id="add-folder-error" role="alert" data-source-form-error'));
-  assert.ok(template.includes('id="source-path-error-{{ source.id }}" role="alert" data-source-form-error'));
+  assert.match(template, /<p id="add-folder-error"[^>]*role="alert"[^>]*data-source-form-error/);
+  assert.match(template, /<p id="source-path-error-\{\{ source\.id \}\}"[^>]*role="alert"[^>]*data-source-form-error/);
   assert.ok(template.includes('aria-invalid="true"'));
   assert.ok(template.includes("source_form_error.path"));
   assert.ok(server.includes("sourceValidationMessage(error)"));
