@@ -126,7 +126,7 @@ test("Folio Manager skips frontend builds only when every generated browser and 
   ];
 
   for (const asset of requiredAssets) {
-    assert.ok(guard.includes(\`if exist "\${asset}"\`), \`Folio Manager startup must verify \${asset} before skipping the build\`);
+    assert.ok(guard.includes('if exist "' + asset + '"'), "Folio Manager startup must verify " + asset + " before skipping the build");
   }
 
   assert.match(guard, /goto ui_ready/i);
