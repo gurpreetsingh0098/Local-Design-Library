@@ -1,8 +1,12 @@
 import * as fs from 'node:fs/promises';
+import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
 import { pool } from './database.ts';
 import { imagePathFor } from './scanner.ts';
 import { createColorSample } from './image-formats.ts';
 import { bucketForOklab, oklabToHex, srgbToOklab } from './color-space.ts';
+import type { LockAcquisitionRow, PaletteColorInsertRow, VisualAnalysisCandidateRow } from './types/database.ts';
+import type { OklabColor } from './types/domain.ts';
+import type { ColorSample, PaletteColor, PixelSample } from './types/image.ts';
 
 const ANALYSIS_VERSION = 1;
 const MAX_PALETTE_COLORS = 5;
@@ -12,16 +16,19 @@ const ANALYSIS_BATCH_SIZE = Number.isFinite(configuredBatchSize)
   : 5;
 const ANALYSIS_LOCK = 'local-design-library-visual-analysis';
 const STALE_RUNNING_MINUTES = 15;
+type WeightedColorPoint = OklabColor & { weight: number; key: string };
+type WeightedColorCluster = OklabColor & { weight: number };
+
 const FAILED_RETRY_HOURS = 24;
 
-function labDistanceSquared(left, right) {
+function labDistanceSquared(left: OklabColor, right: OklabColor): number {
   const dl = left.l - right.l;
   const da = left.a - right.a;
   const db = left.b - right.b;
   return (dl * dl) + (da * da) + (db * db);
 }
 
-function colorBinsFromPixels(sample) {
+function colorBinsFromPixels(sample: PixelSample): { points: WeightedColorPoint[]; totalWeight: number } {
   if (!sample || !sample.data || !Number.isInteger(sample.channels)
       || sample.channels < 3 || !Number.isInteger(sample.width) || !Number.isInteger(sample.height)
       || sample.width < 1 || sample.height < 1) {
@@ -33,7 +40,7 @@ function colorBinsFromPixels(sample) {
     throw new RangeError('The pixel sample length does not match its dimensions.');
   }
 
-  const bins = new Map();
+  const bins = new Map<string, WeightedColorPoint>();
   let totalWeight = 0;
   for (let offset = 0; offset < sample.data.length; offset += sample.channels) {
     const alpha = sample.channels >= 4 ? sample.data[offset + 3] / 255 : 1;
@@ -57,7 +64,7 @@ function colorBinsFromPixels(sample) {
     totalWeight += alpha;
   }
 
-  const points = [];
+  const points: WeightedColorPoint[] = [];
   for (const bin of bins.values()) {
     points.push({
       l: bin.l / bin.weight,
@@ -71,15 +78,15 @@ function colorBinsFromPixels(sample) {
   return { points, totalWeight };
 }
 
-function extractPaletteFromPixels(sample, maxColors = MAX_PALETTE_COLORS) {
+function extractPaletteFromPixels(sample: PixelSample, maxColors = MAX_PALETTE_COLORS): PaletteColor[] {
   const { points, totalWeight } = colorBinsFromPixels(sample);
   if (!points.length || totalWeight <= 0) return [];
 
   const limit = Math.min(MAX_PALETTE_COLORS, Math.max(1, Math.trunc(maxColors)), points.length);
-  const centers = [{ l: points[0].l, a: points[0].a, b: points[0].b }];
+  const centers: OklabColor[] = [{ l: points[0].l, a: points[0].a, b: points[0].b }];
 
   while (centers.length < limit) {
-    let bestPoint = null;
+    let bestPoint: WeightedColorPoint | null = null;
     let bestDistance = 0;
     let bestScore = -1;
     for (const point of points) {
@@ -98,9 +105,9 @@ function extractPaletteFromPixels(sample, maxColors = MAX_PALETTE_COLORS) {
     centers.push({ l: bestPoint.l, a: bestPoint.a, b: bestPoint.b });
   }
 
-  let clusters = [];
+  let clusters: WeightedColorCluster[] = [];
   for (let iteration = 0; iteration < 12; iteration += 1) {
-    const sums = centers.map(() => ({ l: 0, a: 0, b: 0, weight: 0 }));
+    const sums: WeightedColorCluster[] = centers.map(() => ({ l: 0, a: 0, b: 0, weight: 0 }));
     for (const point of points) {
       let closest = 0;
       let distance = Infinity;
@@ -167,8 +174,8 @@ function safeAnalysisError(error: unknown): string {
   return 'Folio could not decode this file for colour analysis.';
 }
 
-async function hasPendingVisualAnalysis(connection: any): Promise<boolean> {
-  const [rows] = await connection.execute(
+async function hasPendingVisualAnalysis(connection: PoolConnection): Promise<boolean> {
+  const [rows] = await connection.execute<RowDataPacket[]>(
     'SELECT 1 FROM images i JOIN sources s ON s.id = i.source_id AND s.visible = 1 ' +
     'LEFT JOIN image_visual_analysis a ON a.image_id = i.id ' +
     'WHERE a.image_id IS NULL OR a.source_modified_ns <> i.modified_ns ' +
@@ -181,7 +188,7 @@ async function hasPendingVisualAnalysis(connection: any): Promise<boolean> {
   return rows.length > 0;
 }
 
-async function analyseOneImage(connection: any, image: any): Promise<boolean> {
+async function analyseOneImage(connection: PoolConnection, image: VisualAnalysisCandidateRow): Promise<boolean> {
   await connection.execute(
     'INSERT INTO image_visual_analysis ' +
     '(image_id, source_modified_ns, source_size_bytes, analysis_version, status, analyzed_at, last_error) ' +
@@ -210,7 +217,7 @@ async function analyseOneImage(connection: any, image: any): Promise<boolean> {
       throw empty;
     }
 
-    const rows = palette.map((color) => [
+    const rows: PaletteColorInsertRow[] = palette.map((color): PaletteColorInsertRow => [
       image.id, color.colorRank, color.colorHex, color.okL, color.okA,
       color.okB, color.coverageBp, color.bucketId,
     ]);
@@ -239,11 +246,11 @@ async function runOneVisualAnalysisBatch({ batchSize = ANALYSIS_BATCH_SIZE }: { 
   let locked = false;
   let processed = 0;
   try {
-    const [lockRows] = await connection.execute('SELECT GET_LOCK(?, 0) AS acquired', [ANALYSIS_LOCK]);
+    const [lockRows] = await connection.execute<LockAcquisitionRow[]>('SELECT GET_LOCK(?, 0) AS acquired', [ANALYSIS_LOCK]);
     locked = Number(lockRows[0]?.acquired) === 1;
     if (!locked) return { worked: false, more: true, processed: 0 };
 
-    const [images] = await connection.execute(
+    const [images] = await connection.execute<VisualAnalysisCandidateRow[]>(
       'SELECT i.id, i.relative_path, i.extension, i.size_bytes, i.modified_ns, s.path AS source_path ' +
       'FROM images i JOIN sources s ON s.id = i.source_id AND s.visible = 1 ' +
       'LEFT JOIN image_visual_analysis a ON a.image_id = i.id ' +

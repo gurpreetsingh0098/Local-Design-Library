@@ -1,8 +1,9 @@
 import { bucketForOklab, extractPaletteFromPixels, oklabToHex, srgbToOklab, } from '../visual-analysis.ts';
+import type { ColorSample } from '../types/image.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-function rgbaSample(pixels) {
+function rgbaSample(pixels: number[][]): ColorSample {
   return {
     data: Buffer.from(pixels.flat()),
     width: pixels.length,
@@ -23,6 +24,19 @@ test('converts primary sRGB colours to stable OKLab values and back', () => {
   for (const [red, green, blue, expected] of primaryColors) {
     assert.equal(oklabToHex(srgbToOklab(red, green, blue)), expected);
   }
+});
+
+test('accepts packed RGB samples as well as RGBA samples', () => {
+  const palette = extractPaletteFromPixels({
+    data: Buffer.from([255, 0, 0, 0, 255, 0]),
+    width: 2,
+    height: 1,
+    channels: 3,
+  });
+
+  assert.equal(palette.length, 2);
+  assert.deepEqual(palette.map((color) => color.colorHex).sort(), ['#00FF00', '#FF0000']);
+  assert.equal(palette.reduce((sum, color) => sum + color.coverageBp, 0), 10000);
 });
 
 test('ignores fully transparent pixels and weights partial alpha', () => {

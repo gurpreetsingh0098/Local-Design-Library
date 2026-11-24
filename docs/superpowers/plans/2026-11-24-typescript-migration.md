@@ -70,19 +70,22 @@
 ### Task 3: Convert data, image and background-processing modules
 
 **Files:**
-- Modify: `database.ts`, `image-formats.ts`, `scanner.ts`, `visual-analysis.ts`, `image-formats.ts`
+- Modify: `database.ts`, `image-formats.ts`, `scanner.ts`, `visual-analysis.ts`, `server.ts`, `projects.ts`
+- Create/modify: `types/database.ts`, `types/image.ts`, `tsconfig.domain.json`
 - Modify: relevant `tests/*.test.ts`
 
 **Interfaces:**
 - Produces: typed MySQL pool/connection usage, source and image row shapes, scanner batch results, image inspection/preview result types and visual-analysis batch results.
 - Consumes: the domain types from Task 2.
 
-- [ ] Type database rows at query call sites; distinguish numeric IDs from BIGINT values returned as strings and preserve exact byte/nanosecond handling.
-- [ ] Type scanner state and batch contracts without changing scan scheduling or source-path safety.
-- [ ] Type image format registry, metadata, preview failures and Sharp operations while preserving SVG safety checks and resource limits.
-- [ ] Type visual-analysis palette and persistence contracts.
-- [ ] Convert and update the related tests; verify BMP, formats, source scanning, palette analysis and database-query contracts.
-- [ ] Run the complete test suite and typecheck.
+- [x] Replace the hand-written `any`-based pool wrapper with the native mysql2 pool; type schema, project, gallery and source query rows plus write results at their SQL call sites.
+- [x] Distinguish numeric `INT` identifiers from `BIGINT`/`DECIMAL` values returned as exact strings; preserve byte sizes, image IDs and nanosecond timestamps.
+- [x] Type scanner connection, state rows, queue batches, image metadata and persistence tuples without changing scan scheduling or source-path safety.
+- [x] Type the image registry, Sharp metadata, dimensions, preview outcomes and colour samples while preserving SVG safety checks and resource limits; retain both RGB and RGBA palette inputs.
+- [x] Type visual-analysis candidate rows, palette clusters, result contracts and persistence tuples.
+- [x] Extend the strict domain project to the database/scanner/image/visual-analysis modules and add regression coverage for RGB palette extraction and BIGINT string configuration.
+- [x] Run the complete CI suite and generated-assets workflow; BMP, image-format, palette and TypeScript regression tests pass.
+- [ ] Perform the real MariaDB-backed scan/index/visual-analysis smoke test locally; the automated runner does not provide this environment.
 
 ### Task 4: Convert project routes and the Express application
 
@@ -162,7 +165,7 @@
 
 - [x] Phase 1 tooling/runtime foundation is wired into CI and the generated-assets workflow.
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
-- [ ] Phase 3 database/scanner/image-format modules still need dedicated type modelling and strict-boundary expansion.
+- [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; live MariaDB/Windows runtime smoke testing remains outstanding.
 - [ ] Phase 4 route/session/server contracts still need local Windows and MariaDB startup verification.
 - [ ] Phase 5 browser controllers still need live desktop/mobile browser regression and visual review.
 - [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.

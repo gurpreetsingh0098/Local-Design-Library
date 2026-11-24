@@ -172,3 +172,30 @@ test("Windows startup enforces the minimum Node version required for native Type
   assert.ok(startup.includes(":unsupported_node"));
   assert.ok(startup.includes("Node.js 24.15 or newer is required"));
 });
+
+test("strict pipeline typechecking covers database, scanner, image formats and visual analysis", () => {
+  const config = readJson<{ include: string[] }>("tsconfig.domain.json");
+  const requiredModules = [
+    "database.ts",
+    "scanner.ts",
+    "image-formats.ts",
+    "visual-analysis.ts",
+  ];
+
+  for (const modulePath of requiredModules) {
+    assert.ok(config.include.includes(modulePath), "strict pipeline typecheck must include " + modulePath);
+  }
+});
+
+test("database contracts preserve exact BIGINT values as strings", () => {
+  const database = read("database.ts");
+  const contracts = read("types/database.ts");
+
+  assert.match(database, /supportBigNumbers:\s*true/);
+  assert.match(database, /bigNumberStrings:\s*true/);
+  assert.doesNotMatch(database, /as unknown as SqlPool/);
+  assert.ok(contracts.includes("export type DatabaseBigInt = string;"));
+  assert.ok(contracts.includes("id: DatabaseBigInt;"));
+  assert.ok(contracts.includes("size_bytes: DatabaseBigInt;"));
+  assert.ok(contracts.includes("modified_ns: DatabaseBigInt;"));
+});

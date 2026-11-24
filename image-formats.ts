@@ -2,6 +2,9 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
+import type { Metadata } from 'sharp';
+import type { PreviewFailure, ImageDimensions } from './types/domain.ts';
+import type { ColorSample, ImageInspection } from './types/image.ts';
 type SharpInputOptions = NonNullable<Parameters<typeof sharp>[1]>;
 import { decodeBmp, parseBmpHeader } from './bmp-decoder.ts';
 
@@ -31,15 +34,18 @@ const FORMAT_REGISTRY = Object.freeze({
   ait: { mimeType: 'application/postscript', renderer: 'illustrator-pdf', preview: 'conditional' },
 });
 
-const DISCOVERABLE_EXTENSIONS = new Set(Object.keys(FORMAT_REGISTRY));
+type FormatExtension = keyof typeof FORMAT_REGISTRY;
+type FormatInfo = (typeof FORMAT_REGISTRY)[FormatExtension];
+
+const DISCOVERABLE_EXTENSIONS: ReadonlySet<string> = new Set(Object.keys(FORMAT_REGISTRY));
 
 function normalizeExtension(extension: string): string {
   return String(extension || '').trim().toLowerCase().replace(/^\./, '');
 }
 
-function getFormatInfo(extension: string) {
+function getFormatInfo(extension: string): FormatInfo | null {
   const key = normalizeExtension(extension);
-  return Object.hasOwn(FORMAT_REGISTRY, key) ? FORMAT_REGISTRY[key] : null;
+  return Object.hasOwn(FORMAT_REGISTRY, key) ? FORMAT_REGISTRY[key as FormatExtension] : null;
 }
 
 function isDiscoverableExtension(extension: string): boolean {
@@ -63,8 +69,8 @@ function checkDimensions(width: number, height: number): void {
   }
 }
 
-function dimensionsFromMetadata(metadata: import('sharp').Metadata) {
-  const rotated = [5, 6, 7, 8].includes(metadata.orientation);
+function dimensionsFromMetadata(metadata: Metadata): ImageDimensions {
+  const rotated = [5, 6, 7, 8].includes(metadata.orientation ?? 0);
   const width = Math.max(0, Math.trunc(rotated ? metadata.height || 0 : metadata.width || 0));
   const height = Math.max(0, Math.trunc(rotated ? metadata.width || 0 : metadata.height || 0));
   if (width && height) checkDimensions(width, height);
@@ -82,7 +88,7 @@ async function readPrefix(filePath: string, byteCount = 2048): Promise<Buffer> {
   }
 }
 
-async function readBmpDimensions(filePath: string) {
+async function readBmpDimensions(filePath: string): Promise<ImageDimensions> {
   const prefix = await readPrefix(filePath, 138);
   const header = parseBmpHeader(prefix);
   return { width: header.width, height: header.height };
@@ -135,7 +141,7 @@ function assertSafeSvg(buffer: Buffer): void {
   }
 }
 
-async function readIllustratorPdf(filePath) {
+async function readIllustratorPdf(filePath: string): Promise<Buffer> {
   const stat = await fs.stat(filePath);
   if (stat.size < 5 || stat.size > MAX_AI_SOURCE_BYTES) {
     throw formatError('PREVIEW_UNSUPPORTED', 'This Illustrator document is too large for the available PDF preview path.');
@@ -148,7 +154,7 @@ async function readIllustratorPdf(filePath) {
   return signature === 0 ? buffer : buffer.subarray(signature);
 }
 
-function previewFailureState(error: unknown, extension: string) {
+function previewFailureState(error: unknown, extension: string): PreviewFailure {
   const ext = normalizeExtension(extension);
   const code = (error as { code?: string } | null)?.code;
   if (code === 'PREVIEW_UNSUPPORTED' || ext === 'ai' || ext === 'ait') {
@@ -168,7 +174,7 @@ function previewFailureState(error: unknown, extension: string) {
   return { status: 'failed', message: 'Folio could not generate a preview for this file.' };
 }
 
-async function inspectForIndex(filePath: string, extension: string) {
+async function inspectForIndex(filePath: string, extension: string): Promise<ImageInspection> {
   const ext = normalizeExtension(extension);
   const info = getFormatInfo(ext);
   if (!info) throw formatError('UNSUPPORTED_FORMAT', 'The file extension is not registered.');
@@ -207,7 +213,7 @@ async function inspectForIndex(filePath: string, extension: string) {
   return { ...dimensions, previewStatus: 'pending', previewError: '' };
 }
 
-async function createThumbnail(sourceFile: string, targetFile: string) {
+async function createThumbnail(sourceFile: string, targetFile: string): Promise<void> {
   const ext = normalizeExtension(path.extname(sourceFile));
   const info = getFormatInfo(ext);
   if (!info || !info.preview) {
@@ -261,7 +267,7 @@ async function createThumbnail(sourceFile: string, targetFile: string) {
 }
 
 
-async function createColorSample(sourceFile: string) {
+async function createColorSample(sourceFile: string): Promise<ColorSample> {
   const ext = normalizeExtension(path.extname(sourceFile));
   const info = getFormatInfo(ext);
   if (!info || !info.preview) {
@@ -328,14 +334,15 @@ async function createColorSample(sourceFile: string) {
   };
 }
 
-function escapeXml(value) {
-  return String(value || '').replace(/[<>&"']/g, (character) => ({
+function escapeXml(value: unknown): string {
+  const entities: Record<string, string> = {
     '<': '&lt;',
     '>': '&gt;',
     '&': '&amp;',
     '"': '&quot;',
     "'": '&apos;',
-  })[character]);
+  };
+  return String(value || '').replace(/[<>&"']/g, (character) => entities[character] ?? character);
 }
 
 function renderUnavailablePreview(extension: string, message: string): Buffer {
