@@ -39,6 +39,8 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Let the user open the original file in a new tab. The original is still served from its source folder and remains unchanged.
 - Add the image to an existing project or create a project and add it in the same workflow.
 
+- If a thumbnail fails after the inspector opens, show an inline unavailable message while keeping file information and the original-file action available; disable zoom for that preview.
+
 ### Collect images in projects
 
 - Create projects and edit their names, descriptions, and colors. Projects can be pinned, archived, restored, or removed through the custom confirmation dialog.

@@ -1,5 +1,6 @@
 import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspector-geometry.js';
 import { initNotifications } from './notifications.js';
+import { inspectorPreviewState } from './inspector-preview.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
     if (!initialShell)
@@ -521,6 +522,26 @@ import { initNotifications } from './notifications.js';
         if (level)
             level.textContent = Math.round(zoom * 100) + "%";
     }
+    function showInspectorPreviewUnavailable(image, root) {
+        const viewport = image.closest("[data-inspector-viewport]");
+        if (!viewport || !image.isConnected)
+            return;
+        const notice = document.createElement("div");
+        notice.className = "inspector-preview-unavailable";
+        notice.setAttribute("role", "status");
+        const icon = document.createElement("span");
+        icon.className = "material-symbols-outlined";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "insert_drive_file";
+        const title = document.createElement("strong");
+        title.textContent = "Preview unavailable";
+        const description = document.createElement("p");
+        description.textContent = "The thumbnail could not be loaded. File details and the original image are still available.";
+        notice.append(icon, title, description);
+        image.replaceWith(notice);
+        viewport.setAttribute("aria-label", "Image preview unavailable.");
+        syncInspectorZoomControls(root);
+    }
     function enableInspectorZoom(root) {
         const image = root?.querySelector("[data-inspector-image]");
         const controls = root?.querySelector(".inspector-zoom-controls");
@@ -536,10 +557,16 @@ import { initNotifications } from './notifications.js';
             }
             syncInspectorZoomControls(root);
         };
-        if (image.complete)
+        const showFallback = () => showInspectorPreviewUnavailable(image, root);
+        const previewState = inspectorPreviewState(image);
+        if (previewState === "available")
             enable();
-        else
+        else if (previewState === "failed")
+            showFallback();
+        else if (previewState === "loading") {
             image.addEventListener("load", enable, { once: true });
+            image.addEventListener("error", showFallback, { once: true });
+        }
         // Re-clamp the current pan when the viewer or its available image area resizes.
         if (viewport && typeof ResizeObserver !== "undefined" && viewport.dataset.panResizeBound !== "true") {
             viewport.dataset.panResizeBound = "true";
