@@ -62,9 +62,9 @@ test('browser controller entrypoints keep their public URLs and first-paint exec
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'static/js', name + '.js')));
   }
 
-  assert.match(read('client/app.ts'), /from ["']\\.\\/inspector-geometry\\.js["']/);
+  assert.ok(read('client/app.ts').includes("from './inspector-geometry.js'"));
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'static/js/inspector-geometry.js')));
-  assert.match(html, /src=["']\\/static\\/js\\/htmx\\.min\\.js["']/);
+  assert.ok(html.includes('src="/static/js/htmx.min.js"'));
 });
 
 test('sidebar state restores the saved collapsed preference', () => {
