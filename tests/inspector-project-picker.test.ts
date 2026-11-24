@@ -47,7 +47,7 @@ test('inspector picker exposes project IDs without inline colour styles', () => 
 
 test('desktop inspector content fills its dialog while the preview and details rail stay bounded', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(90dvh,\s*900px\)/s);
+  assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(94dvh,\s*1040px\)/s);
   assert.match(css, /\.inspector-content\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)/s);
   assert.match(css, /\.inspector-preview-shell\s*\{[^}]*height:\s*100%/s);
   assert.match(css, /\.inspector-content \{\s*grid-template-columns: 1fr;\s*\}/);
@@ -64,4 +64,27 @@ test('desktop inspector content wrapper fills the dialog below its fixed header'
     css,
     /\.inspector-dialog\[open\]\s*>\s*#inspector-content\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*0;[^}]*flex:\s*1 1 auto;/s,
   );
+});
+
+
+test('inspector preview uses an image-first dark viewing stage with a bounded information rail', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
+  assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(94dvh,\s*1040px\)/s);
+  assert.match(css, /\.inspector-content\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)[^}]*overflow:\s*hidden/s);
+  assert.match(css, /\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
+  assert.match(css, /\.inspector-preview\s*\{[^}]*background:\s*#090D13/s);
+  assert.match(css, /\.inspector-details\s*\{[^}]*background:\s*#191F29/s);
+});
+
+test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
+  const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
+  const viewerEnd = css.length;
+  const viewerRules = css.slice(viewerStart, viewerEnd);
+  const tabletRules = viewerRules.slice(viewerRules.indexOf('@media (max-width: 760px)'), viewerRules.indexOf('@media (max-width: 420px)'));
+  const phoneRules = viewerRules.slice(viewerRules.indexOf('@media (max-width: 420px)'));
+  assert.match(tabletRules, /\.inspector-dialog\s*\{[^}]*height:\s*calc\(100dvh - 12px\)/s);
+  assert.match(tabletRules, /\.inspector-content\s*\{[^}]*flex-direction:\s*column/s);
+  assert.match(tabletRules, /\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
+  assert.match(phoneRules, /\.inspector-dialog\s*\{[^}]*width:\s*100vw/s);
 });
