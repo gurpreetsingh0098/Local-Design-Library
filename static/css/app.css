@@ -1428,6 +1428,11 @@ a { color: inherit; text-underline-offset: 3px; }
   align-items: center;
   gap: 8px;
 }
+.gallery-filter-state-form {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .gallery-filter-form {
   display: flex;
   flex-direction: column;
