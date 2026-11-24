@@ -953,11 +953,26 @@ import { inspectorPreviewState } from './inspector-preview.js';
             });
         }
     }
+    let projectEditorReturnFocus = null;
+    const projectEditorDialog = document.getElementById("project-editor-dialog");
+    function restoreProjectEditorFocus() {
+        const trigger = projectEditorReturnFocus;
+        projectEditorReturnFocus = null;
+        window.requestAnimationFrame(() => {
+            if (trigger?.isConnected)
+                trigger.focus({ preventScroll: true });
+            else
+                document.querySelector("[data-open-project-create]")?.focus({ preventScroll: true });
+        });
+    }
+    projectEditorDialog?.addEventListener("close", restoreProjectEditorFocus);
     function openProjectEditor(trigger = null, initial = null) {
         const modal = document.getElementById("project-editor-dialog");
         const form = modal?.querySelector("[data-project-editor-form]");
         if (!modal || !form)
             return;
+        if (!modal.open && trigger)
+            projectEditorReturnFocus = trigger;
         const fields = {
             name: form.elements.namedItem("name"),
             description: form.elements.namedItem("description"),
