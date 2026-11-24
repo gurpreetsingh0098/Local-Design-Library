@@ -148,6 +148,7 @@ test("pure domain modules are checked with strict null and implicit-any rules", 
   assert.match(manifest.scripts["typecheck:domain"], /tsconfig\.domain\.json/);
   assert.match(manifest.scripts.typecheck, /npm run typecheck:domain/);
   assert.ok(config.include.includes("search.ts"));
+  assert.ok(config.include.includes("gallery-filters.ts"));
   assert.ok(config.include.includes("color-space.ts"));
   assert.ok(config.include.includes("bmp-decoder.ts"));
   assert.ok(config.include.includes("types/domain.ts"));
