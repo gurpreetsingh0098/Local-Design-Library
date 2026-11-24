@@ -90,8 +90,8 @@
 ### Task 4: Convert project routes and the Express application
 
 **Files:**
-- Modify: `projects.ts`, `windows-explorer.ts`, `server.ts`, `scripts/index-batch.ts`, `scripts/import-sqlite.ts`, `types/session.ts`, `types/cookie-session.d.ts`
-- Create: `session.ts`
+- Modify: `projects.ts`, `windows-explorer.ts`, `server.ts`, `scripts/index-batch.ts`, `scripts/import-sqlite.ts`, `types/session.ts`, `types/cookie-session.d.ts`, `package.json`, `tests/typescript-migration.test.ts`
+- Create: `session.ts`, `tsconfig.projects.json`
 - Modify: `Start.bat`, `.env.example` only if a documented runtime constraint needs changing
 - Test: project order, picker, Windows Explorer, import/index script and server contract tests.
 
@@ -100,7 +100,7 @@
 - Consumes: Tasks 2–3.
 
 - [x] Define the cookie-session payload and extract flash/CSRF helpers behind tested, typed contracts.
-- [ ] Convert project routes and injected dependencies without changing URL, HTMX, response or template contracts.
+- [x] Convert project routes and injected dependencies without changing URL, HTMX, response or template contracts; strictly check `projects.ts` with explicit Express, project DTO and template-context contracts.
 - [ ] Convert the main Express server and all internal imports to native ESM/TypeScript. Replace `__dirname` with an `import.meta.url`-derived base path.
 - [ ] Convert the Windows Explorer adapter and maintenance scripts; replace dynamic `require` and script-relative `__dirname` uses with explicit imports and module URLs.
 - [ ] Update package scripts, `Start.bat`, setup checks and README setup/deployment commands to run `server.ts`, `index-batch.ts` and `import-sqlite.ts` on Node 24.15+.
@@ -168,7 +168,7 @@
 - [x] Phase 1 tooling/runtime foundation is wired into CI and the generated-assets workflow.
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
 - [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; live MariaDB/Windows runtime smoke testing remains outstanding.
-- [ ] Phase 4 is in progress: cookie-session, flash, and CSRF contracts are typed and covered; project route dependencies, remaining server boundaries, maintenance commands, and local Windows/MariaDB startup verification remain.
+- [ ] Phase 4 is in progress: cookie-session, flash, and CSRF contracts are covered; `projects.ts` and its route/template contracts now pass a dedicated strict typecheck. The rest of the Express server, Windows Explorer adapter, maintenance commands, and local Windows/MariaDB startup verification remain.
 - [ ] Phase 5 browser controllers still need live desktop/mobile browser regression and visual review.
 - [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
 - [ ] Phase 7 full local deployment and browser verification remains outstanding.
