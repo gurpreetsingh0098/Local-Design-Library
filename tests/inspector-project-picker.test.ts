@@ -78,8 +78,10 @@ test('inspector preview uses an image-first dark viewing stage with a bounded in
 
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  assert.match(css, /@media \(max-width:\s*760px\)\s*\{[^}]*\.inspector-dialog\s*\{[^}]*height:\s*calc\(100dvh - 12px\)/s);
-  assert.match(css, /@media \(max-width:\s*760px\)\s*\{[^}]*\.inspector-content\s*\{[^}]*flex-direction:\s*column/s);
-  assert.match(css, /@media \(max-width:\s*760px\)\s*\{[^}]*\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
-  assert.match(css, /@media \(max-width:\s*420px\)\s*\{[^}]*\.inspector-dialog\s*\{[^}]*width:\s*100vw/s);
+  const tabletRules = css.slice(css.indexOf('@media (max-width: 760px)', css.indexOf('/* Folio image inspector')), css.indexOf('@media (max-width: 420px)', css.indexOf('/* Folio image inspector')));
+  const phoneRules = css.slice(css.indexOf('@media (max-width: 420px)', css.indexOf('/* Folio image inspector')), css.indexOf('.inspector-preview[data-pan-enabled'));
+  assert.match(tabletRules, /\.inspector-dialog\s*\{[^}]*height:\s*calc\(100dvh - 12px\)/s);
+  assert.match(tabletRules, /\.inspector-content\s*\{[^}]*flex-direction:\s*column/s);
+  assert.match(tabletRules, /\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
+  assert.match(phoneRules, /\.inspector-dialog\s*\{[^}]*width:\s*100vw/s);
 });
