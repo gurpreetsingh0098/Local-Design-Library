@@ -10,7 +10,7 @@ interface NotificationToastRecord {
 }
 type NotificationLevel = "progress" | "success" | "warning" | "error";
 type InspectorPoint = { x: number; y: number };
-type InspectorZoomAction = number | "in" | "out" | "reset";
+type InspectorZoomAction = number | string;
 interface InspectorPanDrag {
   pointerId: number;
   startX: number;
@@ -805,7 +805,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     syncSettingsNavigation();
   }, true);
 
-  function syncInspectorNavigationVisibility(previewShell) {
+  function syncInspectorNavigationVisibility(previewShell: HTMLElement | null): void {
     if (!previewShell || !inspectorNavPointer) {
       if (previewShell) delete previewShell.dataset.navVisible;
       return;
@@ -842,15 +842,15 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     syncInspectorNavigationVisibility(dialog?.querySelector(".inspector-preview-shell"));
   });
 
-  function enableInspectorNavigation(root) {
+  function enableInspectorNavigation(root: HTMLElement | null): void {
     const previewShell = root?.querySelector(".inspector-preview-shell");
     if (!previewShell) return;
     syncInspectorNavigationVisibility(previewShell);
   }
 
-  function syncInspectorZoomControls(root) {
-    const viewport = root?.querySelector("[data-inspector-viewport]");
-    const image = viewport?.querySelector("[data-inspector-image]");
+  function syncInspectorZoomControls(root: HTMLElement | null): void {
+    const viewport = root?.querySelector<HTMLElement>("[data-inspector-viewport]");
+    const image = viewport?.querySelector<HTMLImageElement>("[data-inspector-image]");
     const available = Boolean(image?.naturalWidth && image?.naturalHeight);
     const zoom = Math.min(4, Math.max(1, Number(viewport?.dataset.zoom) || 1));
     const zoomIn = root?.querySelector('[data-inspector-zoom="in"]');
@@ -864,10 +864,10 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     if (level) level.textContent = Math.round(zoom * 100) + "%";
   }
 
-  function enableInspectorZoom(root) {
-    const image = root?.querySelector("[data-inspector-image]");
+  function enableInspectorZoom(root: HTMLElement | null): void {
+    const image = root?.querySelector<HTMLImageElement>("[data-inspector-image]");
     const controls = root?.querySelector(".inspector-zoom-controls");
-    const viewport = root?.querySelector("[data-inspector-viewport]");
+    const viewport = root?.querySelector<HTMLElement>("[data-inspector-viewport]");
     if (!image || !controls) return;
     enableInspectorPan(root);
     enableInspectorNavigation(root);
@@ -907,7 +907,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       viewport.dataset.wheelZoomBound = "true";
       let wheelRemainder = 0;
       let wheelDirection = 0;
-      viewport.addEventListener("wheel", (event) => {
+      viewport.addEventListener("wheel", (event: WheelEvent) => {
         if (!image.naturalWidth || !event.deltaY) return;
         event.preventDefault();
 
@@ -933,7 +933,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     }
   }
 
-  function inspectorViewportSpace(viewport) {
+  function inspectorViewportSpace(viewport: HTMLElement): { width: number; height: number } {
     const style = window.getComputedStyle(viewport);
     return {
       width: Math.max(1, viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
@@ -941,8 +941,13 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     };
   }
 
-  function applyInspectorPan(viewport, image, panX, panY) {
-    if (!viewport || !image) return { x: 0, y: 0, canPan: false };
+  function applyInspectorPan(
+    viewport: HTMLElement | null,
+    image: HTMLImageElement | null,
+    panX: number,
+    panY: number,
+  ): { x: number; y: number; maxX: number; maxY: number; canPan: boolean } {
+    if (!viewport || !image) return { x: 0, y: 0, maxX: 0, maxY: 0, canPan: false };
     const geometry = { clampPan, navigationSide, panLimits, preserveZoomAnchor };
     if (!geometry) return { x: 0, y: 0, canPan: false };
 
@@ -967,13 +972,13 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     return { ...clamped, canPan };
   }
 
-  function enableInspectorPan(root) {
-    const viewport = root?.querySelector("[data-inspector-viewport]");
+  function enableInspectorPan(root: HTMLElement | null): void {
+    const viewport = root?.querySelector<HTMLElement>("[data-inspector-viewport]");
     if (!viewport || viewport.dataset.panBound === "true") return;
     viewport.dataset.panBound = "true";
 
-    let drag = null;
-    const stop = (event) => {
+    let drag: InspectorPanDrag | null = null;
+    const stop = (event: PointerEvent): void => {
       if (!drag || drag.pointerId !== event.pointerId) return;
       const pointerId = drag.pointerId;
       drag = null;
@@ -981,7 +986,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       if (viewport.hasPointerCapture(pointerId)) viewport.releasePointerCapture(pointerId);
     };
 
-    viewport.addEventListener("pointerdown", (event) => {
+    viewport.addEventListener("pointerdown", (event: PointerEvent) => {
       if (viewport.dataset.panEnabled !== "true" || !event.isPrimary || event.button !== 0) return;
       if (event.target instanceof Element && event.target.closest("button, a, input, select, textarea")) return;
 
@@ -997,12 +1002,12 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       event.preventDefault();
     });
 
-    viewport.addEventListener("pointermove", (event) => {
+    viewport.addEventListener("pointermove", (event: PointerEvent) => {
       if (!drag || drag.pointerId !== event.pointerId) return;
       event.preventDefault();
       applyInspectorPan(
         viewport,
-        viewport.querySelector("[data-inspector-image]"),
+        viewport.querySelector<HTMLImageElement>("[data-inspector-image]"),
         drag.panX + event.clientX - drag.startX,
         drag.panY + event.clientY - drag.startY,
       );
@@ -1013,9 +1018,9 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     viewport.addEventListener("lostpointercapture", stop);
   }
 
-  function setInspectorZoom(action, pointerAnchor = null) {
+  function setInspectorZoom(action: InspectorZoomAction, pointerAnchor: InspectorPoint | null = null): void {
     const viewport = dialog?.querySelector("[data-inspector-viewport]");
-    const image = viewport?.querySelector("[data-inspector-image]");
+    const image = viewport?.querySelector<HTMLImageElement>("[data-inspector-image]");
     if (!viewport || !image?.naturalWidth) return;
 
     const current = Number(viewport.dataset.zoom) || 1;
