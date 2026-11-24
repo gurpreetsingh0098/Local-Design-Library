@@ -2,7 +2,7 @@
 version: 1
 slug: "views-index-html-legacy"
 primary_target: "views/index.html"
-related_targets: ["static/css/app.css","static/js/app.js","views/gallery.html","views/gallery_items.html","views/projects.html","views/project-actions-menu.html","views/source-manager.html","views/settings.html","views/inspector.html","ui/src"]
+related_targets: [".impeccable/surfaces/views-index-html.md","static/css/app.css","static/js/app.js","views/gallery.html","views/gallery_items.html","views/projects.html","views/project-actions-menu.html","views/source-manager.html","views/settings.html","views/inspector.html","ui/src"]
 ---
 
 # Local Design Library gallery and workspace
