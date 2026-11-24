@@ -145,10 +145,12 @@ test("pure domain modules are checked with strict null and implicit-any rules", 
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  assert.match(manifest.scripts["typecheck:domain"], /tsconfig\\.domain\\.json/);
+  assert.match(manifest.scripts["typecheck:domain"], /tsconfig\.domain\.json/);
   assert.match(manifest.scripts.typecheck, /npm run typecheck:domain/);
   assert.ok(config.include.includes("search.ts"));
   assert.ok(config.include.includes("color-space.ts"));
   assert.ok(config.include.includes("bmp-decoder.ts"));
   assert.ok(config.include.includes("types/domain.ts"));
+  const workflow = read(".github/workflows/sync-generated-ui.yml");
+  assert.match(workflow, /tsconfig\.domain\.json/);
 });
