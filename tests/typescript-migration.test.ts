@@ -48,7 +48,7 @@ test("project route types are checked strictly as part of the aggregate typechec
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
   assert.ok(config.include.includes("projects.ts"));
-  assert.match(manifest.scripts["typecheck:projects"], /tsconfig\\.projects\\.json/);
+  assert.ok(manifest.scripts["typecheck:projects"].includes("tsconfig.projects.json"));
   assert.match(manifest.scripts.typecheck, /npm run typecheck:projects/);
 });
 
