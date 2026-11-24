@@ -8,6 +8,7 @@
   },
   "include": [
     "search.ts",
+    "gallery-filters.ts",
     "color-space.ts",
     "bmp-decoder.ts",
     "types/domain.ts"
