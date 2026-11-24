@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v7
@@ -31,6 +33,10 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Check pull request diff formatting
+        if: github.event_name == 'pull_request'
+        run: git diff --check "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
 
       - name: Type-check, test and build all application assets
         run: npm run check
