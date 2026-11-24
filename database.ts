@@ -1,18 +1,5 @@
 import mysql from 'mysql2/promise';
-
-type SqlRow = Record<string, any>;
-type SqlConnection = {
-  query<T = SqlRow[]>(sql: string, values?: any): Promise<[T, any]>;
-  execute<T = SqlRow[]>(sql: string, values?: any): Promise<[T, any]>;
-  beginTransaction(): Promise<void>;
-  commit(): Promise<void>;
-  rollback(): Promise<void>;
-  release(): void;
-};
-type SqlPool = SqlConnection & {
-  getConnection(): Promise<SqlConnection>;
-  end(): Promise<void>;
-};
+import type { ColumnDefinitionRow, SourceCountRow } from './types/database.ts';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
@@ -30,7 +17,7 @@ const pool = mysql.createPool({
   bigNumberStrings: true,
   charset: 'utf8mb4',
   timezone: 'Z',
-}) as unknown as SqlPool;
+});
 
 function pathHash(value: string): string {
   const normalized = path.normalize(value);
@@ -75,7 +62,7 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
       CONSTRAINT images_source_fk FOREIGN KEY (source_id) REFERENCES sources(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
-  const [imageColumns] = await pool.query('SHOW COLUMNS FROM images');
+  const [imageColumns] = await pool.query<ColumnDefinitionRow[]>('SHOW COLUMNS FROM images');
   const imageColumnNames = new Set(imageColumns.map((column) => column.Field));
   const imageFormatSchemaChanged = !imageColumnNames.has('mime_type')
     || !imageColumnNames.has('preview_status')
@@ -104,7 +91,7 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
     'UNIQUE KEY projects_name (name), KEY projects_sort_order (sort_order, id)' +
     ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
   );
-  const [projectColumns] = await pool.query('SHOW COLUMNS FROM projects');
+  const [projectColumns] = await pool.query<ColumnDefinitionRow[]>('SHOW COLUMNS FROM projects');
   const projectColumnNames = new Set(projectColumns.map((column) => column.Field));
   if (!projectColumnNames.has('description')) {
     await pool.query("ALTER TABLE projects ADD COLUMN description VARCHAR(1000) NOT NULL DEFAULT '' AFTER name");
@@ -126,7 +113,7 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
     'CONSTRAINT project_images_image_fk FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE' +
     ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
   );
-  const [projectImageColumns] = await pool.query('SHOW COLUMNS FROM project_images');
+  const [projectImageColumns] = await pool.query<ColumnDefinitionRow[]>('SHOW COLUMNS FROM project_images');
   const projectImageColumnNames = new Set(projectImageColumns.map((column) => column.Field));
   if (!projectImageColumnNames.has('sort_order')) {
     await pool.query('ALTER TABLE project_images ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER image_id');
@@ -153,7 +140,7 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
       CONSTRAINT scan_state_source_fk FOREIGN KEY (source_id) REFERENCES sources(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
-  const [scanColumns] = await pool.query("SHOW COLUMNS FROM scan_state LIKE 'queue_built'");
+  const [scanColumns] = await pool.query<ColumnDefinitionRow[]>("SHOW COLUMNS FROM scan_state LIKE 'queue_built'");
   if (!scanColumns.length) {
     await pool.query('ALTER TABLE scan_state ADD COLUMN queue_built TINYINT(1) NOT NULL DEFAULT 0 AFTER processed');
   }
@@ -203,7 +190,7 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
     'PRIMARY KEY (image_id, color_rank), KEY palette_bucket_image (bucket_id, image_id), ' +
     'CONSTRAINT palette_color_image_fk FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE' +
     ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-  const [rows] = await pool.query('SELECT COUNT(*) AS count FROM sources');
+  const [rows] = await pool.query<SourceCountRow[]>('SELECT COUNT(*) AS count FROM sources');
   if (seedDefault && Number(rows[0].count) === 0) {
     const configuredRoot = process.env.IMAGE_ROOT || process.env.LIBRARY_ROOT || (process.env.NODE_ENV === 'production' ? '' : String.raw`D:\D Drive`);
     if (configuredRoot) {
