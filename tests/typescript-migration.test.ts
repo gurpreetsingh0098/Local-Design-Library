@@ -155,3 +155,10 @@ test("pure domain modules are checked with strict null and implicit-any rules", 
   const workflow = read(".github/workflows/sync-generated-ui.yml");
   assert.match(workflow, /tsconfig\.domain\.json/);
 });
+
+test("category search normalizes both category labels and queries before matching", () => {
+  const categoryFilter = read("ui/src/components/category-filter.tsx");
+
+  assert.match(categoryFilter, /const label = \\(link\\.querySelector<HTMLElement>\\("\\.category-name"\\)\\?\\.textContent \\?\\? ""\\)\\.trim\\(\\)\\.toLocaleLowerCase\\(\\);/);
+  assert.match(categoryFilter, /const query = nextValue\\.trim\\(\\)\\.toLocaleLowerCase\\(\\);/);
+});
