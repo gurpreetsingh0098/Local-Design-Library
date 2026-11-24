@@ -183,5 +183,5 @@ test('gallery cards retain reserved dimensions and first-image loading priority'
   const galleryItems = read('views/gallery_items.html');
   assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));
   assert.match(galleryItems, /loading="eager" fetchpriority="high"/);
-  assert.match(galleryItems, /loading="lazy" decoding="async"/);
+  assert.ok(galleryItems.includes('loading="lazy"{% endif %} decoding="async"'));
 });
