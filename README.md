@@ -15,7 +15,7 @@ The product is named **Local Design Library**; **Folio** is its logo and visual 
 
 ## Run on this PC
 
-Node.js 24.15 or newer and a local MySQL-compatible database are required. The server and maintenance scripts run directly from TypeScript; TypeScript and frontend build tools are development dependencies.
+Node.js 24.15 or newer and a local MySQL-compatible database are required. `Start.bat` checks the Node major/minor version before starting the native TypeScript server. The server and maintenance scripts run directly from TypeScript; TypeScript and frontend build tools are development dependencies.
 
 1. Install or start MySQL/MariaDB (XAMPP includes MariaDB). In phpMyAdmin or the database console, run `scripts/create-database.sql`.
 2. Copy `.env.example` to `.env` and set `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` for that database. The default image source is `D:\D Drive`.
@@ -33,7 +33,7 @@ Use `main` as the stable branch. Make changes on a separate feature, fix, or ref
 
 GitHub Actions provides two repository workflows:
 
-- **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`, which type-checks server, browser and React TypeScript, runs the TypeScript regression suite, compiles browser controllers to `static/js/`, and builds the React/Vite interface to `static/ui/`. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
+- **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`. This includes a strict (`noImplicitAny` and `strictNullChecks`) domain check for search, gallery filters, colour conversion and BMP decoding, the transitional server/browser/React typechecks, the TypeScript regression suite, browser-controller compilation to `static/js/`, and the React/Vite build to `static/ui/`. The broader server/browser/React projects are not yet fully strict; their legacy dynamic boundaries are being tightened in later phases. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
 - **Verify and sync TypeScript assets** runs on branch pushes that change application TypeScript, tests, browser/UI sources, build configuration or package manifests. It runs the complete `npm run check` pipeline before committing generated browser scripts under `static/js/`, React output under `static/ui/`, and the refreshed lockfile. Review this generated-output commit in the pull request.
 
 The generated-UI workflow requires GitHub Actions to be allowed to write repository contents. Its workflow-level permission is limited to `contents: write`; the CI workflow uses `contents: read`. The generated-UI workflow does not deploy the application.
