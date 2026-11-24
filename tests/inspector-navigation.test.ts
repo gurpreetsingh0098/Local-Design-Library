@@ -28,3 +28,21 @@ test('does not consume modified, composing, or already-handled keyboard events',
     assert.equal(inspectorNavigationDirection('ArrowRight', modifiers), null);
   }
 });
+
+
+test('keyboard navigation is discoverable and activates the existing HTMX links', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const directory = path.dirname(fileURLToPath(import.meta.url));
+  const app = fs.readFileSync(path.join(directory, '../client/app.ts'), 'utf8');
+  const template = fs.readFileSync(path.join(directory, '../views/inspector.html'), 'utf8');
+
+  assert.match(app, /inspectorNavigationDirection\(event\.key, event\)/);
+  assert.match(app, /if \(!dialog\?\.open\) return;/);
+  assert.match(app, /\.inspector-zoom-controls, \[data-inspector-project-picker\]/);
+  assert.match(app, /if \(!link\) return;\s*event\.preventDefault\(\);\s*link\.click\(\);/);
+  assert.match(template, /aria-keyshortcuts="ArrowLeft" aria-label="Previous image"/);
+  assert.match(template, /aria-keyshortcuts="ArrowRight" aria-label="Next image"/);
+  assert.match(template, /aria-keyshortcuts="ArrowLeft ArrowRight"/);
+});
