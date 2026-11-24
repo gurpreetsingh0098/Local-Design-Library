@@ -81,7 +81,7 @@ test('Folio brand remains at the top of the sidebar, outside the global header',
   const nav = sidebar.indexOf('<nav class="sidebar-nav"');
 
   assert.ok(brandRow >= 0 && nav > brandRow, 'brand row must precede sidebar navigation');
-  assert.match(sidebar, /<a class="brand" href="\\/" aria-label="Folio home">/);
+  assert.match(sidebar, /<a class="brand" href="\/" aria-label="Folio home">/);
   assert.match(sidebar, /brand-logo-full--light/);
   assert.match(sidebar, /brand-logo-full--dark/);
   assert.match(sidebar, /brand-logo-mark/);
