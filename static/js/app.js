@@ -5,9 +5,8 @@ import { initNotifications } from './notifications.js';
     if (!initialShell)
         return;
     let shell = initialShell;
-    const sidebar = document.getElementById("library-sidebar");
-    const mainColumn = document.querySelector(".main-column");
-    const sidebarBackdrop = document.querySelector("[data-sidebar-close]");
+    let sidebar = document.getElementById("library-sidebar");
+    let mainColumn = document.querySelector(".main-column");
     let dialog = document.getElementById("inspector");
     let inspectorOpenedViaHtmx = false;
     let inspectorBackgroundUrl = null;
@@ -182,13 +181,50 @@ import { initNotifications } from './notifications.js';
         updateSidebarLabel();
         if (open) {
             window.requestAnimationFrame(() => {
-                sidebar?.querySelector(".sidebar-nav a[href], .sidebar-nav button:not([disabled]), .sidebar-nav input:not([disabled])")?.focus();
+                if (!mobileQuery.matches || shell.dataset.sidebarOpen !== "true")
+                    return;
+                sidebar?.querySelector("[data-sidebar-close]:not([aria-hidden]), .sidebar-nav a[href], .sidebar-nav button:not([disabled]), .sidebar-nav input:not([disabled])")?.focus();
             });
         }
         else {
             sidebarButton?.focus();
         }
     }
+    document.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element))
+            return;
+        const themeControl = event.target.closest("[data-theme-toggle]");
+        if (themeControl instanceof HTMLButtonElement) {
+            themeButton = themeControl;
+            const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            document.documentElement.dataset.theme = next;
+            updateThemeLabel();
+            try {
+                localStorage.setItem("local-design-library-theme", next);
+            }
+            catch (_) { }
+            return;
+        }
+        const sidebarControl = event.target.closest("[data-sidebar-toggle]");
+        if (sidebarControl instanceof HTMLButtonElement) {
+            sidebarButton = sidebarControl;
+            if (mobileQuery.matches) {
+                setMobileSidebarOpen(shell.dataset.sidebarOpen !== "true");
+            }
+            else {
+                const next = document.documentElement.dataset.sidebarCollapsed !== "true";
+                document.documentElement.dataset.sidebarCollapsed = String(next);
+                try {
+                    localStorage.setItem("local-design-library-sidebar", String(next));
+                }
+                catch (_) { }
+                updateSidebarLabel();
+            }
+            return;
+        }
+        if (event.target.closest("[data-sidebar-close]"))
+            setMobileSidebarOpen(false);
+    });
     function currentGalleryFilterParams() {
         const form = document.querySelector("#content-region [data-gallery-state-form]");
         const params = new URLSearchParams();
@@ -353,8 +389,12 @@ import { initNotifications } from './notifications.js';
     }
     function bindCurrentPage() {
         const currentShell = document.getElementById("app-shell");
-        if (currentShell)
+        if (currentShell && currentShell !== shell) {
             shell = currentShell;
+            shell.dataset.sidebarOpen = "false";
+        }
+        sidebar = document.getElementById("library-sidebar");
+        mainColumn = document.querySelector(".main-column");
         dialog = document.getElementById("inspector");
         enableInspectorZoom(dialog);
         searchInput = document.getElementById("global-search");
@@ -363,39 +403,6 @@ import { initNotifications } from './notifications.js';
         themeButton = document.querySelector("[data-theme-toggle]");
         sidebarButton = document.querySelector("[data-sidebar-toggle]");
         syncProjectsNavigation();
-        if (themeButton && themeButton.dataset.bound !== "true") {
-            themeButton.dataset.bound = "true";
-            themeButton.addEventListener("click", () => {
-                const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-                document.documentElement.dataset.theme = next;
-                updateThemeLabel();
-                try {
-                    localStorage.setItem("local-design-library-theme", next);
-                }
-                catch (_) { }
-            });
-        }
-        if (sidebarButton && sidebarButton.dataset.bound !== "true") {
-            sidebarButton.dataset.bound = "true";
-            sidebarButton.addEventListener("click", () => {
-                if (mobileQuery.matches) {
-                    setMobileSidebarOpen(shell.dataset.sidebarOpen !== "true");
-                }
-                else {
-                    const next = document.documentElement.dataset.sidebarCollapsed !== "true";
-                    document.documentElement.dataset.sidebarCollapsed = String(next);
-                    try {
-                        localStorage.setItem("local-design-library-sidebar", String(next));
-                    }
-                    catch (_) { }
-                    updateSidebarLabel();
-                }
-            });
-        }
-        if (sidebarBackdrop && sidebarBackdrop.dataset.bound !== "true") {
-            sidebarBackdrop.dataset.bound = "true";
-            sidebarBackdrop.addEventListener("click", () => setMobileSidebarOpen(false));
-        }
         searchInput?.addEventListener("input", updateCategoryLinks);
         dialog?.addEventListener("cancel", (event) => {
             event.preventDefault();
