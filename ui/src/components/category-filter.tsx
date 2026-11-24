@@ -11,7 +11,7 @@ export function CategoryFilter() {
     let found = false;
 
     document.querySelectorAll<HTMLElement>(".category-link").forEach((link) => {
-      const label = link.querySelector<HTMLElement>(".category-name")?.textContent?.trim() || "".toLocaleLowerCase();
+      const label = (link.querySelector<HTMLElement>(".category-name")?.textContent ?? "").trim().toLocaleLowerCase();
       const matches = label.includes(query);
       link.hidden = !matches;
       if (matches) found = true;
