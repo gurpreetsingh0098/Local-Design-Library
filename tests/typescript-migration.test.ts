@@ -141,6 +141,23 @@ test("the Vite entry and React components use TSX while generated output stays u
   assert.equal(existsSync(path.join(root, "ui/src/components/density-control.jsx")), false);
 });
 
+test("React UI components are checked with strict implicit-any and nullability rules", () => {
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("ui/tsconfig.json");
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.equal(config.compilerOptions.jsx, "react-jsx");
+  assert.ok(config.compilerOptions.noEmit);
+  assert.ok(config.include.includes("src/**/*.ts"));
+  assert.ok(config.include.includes("src/**/*.tsx"));
+  assert.ok(manifest.scripts.typecheck.includes("ui/tsconfig.json"));
+});
+
 test("first-party server, script, and test sources no longer exist as JavaScript files", () => {
   const migrated = [
     "server.js", "windows-explorer.js", "search.js", "gallery-filters.js",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -6,7 +6,7 @@ export function CategoryFilter() {
   const [value, setValue] = useState("");
   const [hasMatches, setHasMatches] = useState(true);
 
-  function applyFilter(nextValue: string) {
+  function applyFilter(nextValue: string): void {
     const query = nextValue.trim().toLocaleLowerCase();
     let found = false;
 
@@ -31,7 +31,7 @@ export function CategoryFilter() {
           aria-controls="category-links"
           autoComplete="off"
           className="category-filter-input"
-          onChange={(event) => applyFilter(event.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => applyFilter(event.currentTarget.value)}
           placeholder="Filter categories"
           spellCheck="false"
           type="search"

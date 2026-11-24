@@ -6,13 +6,15 @@ import { SearchSubmit } from "./components/search-submit";
 import "./index.css";
 
 const mounted = new Map<HTMLElement, Root>();
-const widgets: Record<string, ComponentType> = {
+type WidgetComponent = ComponentType<Record<string, never>>;
+
+const widgets: Record<string, WidgetComponent> = {
   "category-filter": CategoryFilter,
   "density-control": DensityControl,
   "search-submit": SearchSubmit,
 };
 
-function mountWidgets() {
+function mountWidgets(): void {
   for (const [element, root] of mounted) {
     if (!element.isConnected) {
       root.unmount();
@@ -22,7 +24,9 @@ function mountWidgets() {
 
   document.querySelectorAll<HTMLElement>("[data-shadcn-widget]").forEach((element) => {
     if (mounted.has(element)) return;
-    const Component = widgets[element.dataset.shadcnWidget];
+    const widgetName = element.dataset.shadcnWidget;
+    if (!widgetName) return;
+    const Component = widgets[widgetName];
     if (!Component) return;
     const root = createRoot(element);
     mounted.set(element, root);
