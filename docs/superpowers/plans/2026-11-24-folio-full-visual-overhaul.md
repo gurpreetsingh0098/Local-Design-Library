@@ -4,7 +4,7 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-4-image-inspector` — implementing Phase 4 (image inspector and image navigation).
+**Current execution:** `design/folio-phase-4-inspector-keyboard-navigation` — completing Phase 4 keyboard-accessible previous/next navigation.
 
 ## Delivery strategy
 
@@ -140,6 +140,7 @@ The design specification is the source of truth. If implementation reveals a con
 
 ### Behavior invariants to test
 
+- Left and Right arrow keys navigate to the adjacent image when available, without hijacking editable fields or inspector controls.
 - Opening and closing the inspector restores the same gallery scroll position and history.
 - Previous/next follows the current result/filter/sort context.
 - Zoom in/out, Fit, scroll-to-zoom, and panning while zoomed continue to work.
