@@ -1095,21 +1095,15 @@ Result UpdateFromGitHub() {
         if (!changed.success) {
             failure = L"Could not inspect updated files: " + changed.output;
         } else {
-            // Always install from the lockfile before building. An existing node_modules
-            // directory does not prove that its packages match package-lock.json; stale
-            // local dependencies can otherwise rewrite the committed static/ui bundle.
+            // Install exact locked dependencies before validating the updated source.
             auto install = RunNpm(L"ci --include=dev", 480000);
             if (!install.success) failure = L"Dependency installation failed: " + install.output;
+            // The checked-in UI bundle is built and verified by CI on Windows.
+            // Rebuilding it on every user's machine can produce platform/toolchain
+            // differences and must not block an otherwise valid source update.
             if (failure.empty()) {
-                auto check = RunNpm(L"run check", 480000);
-                if (!check.success) failure = L"The application check/build failed: " + check.output;
-            }
-            if (failure.empty()) {
-                auto generated = RunGit({ L"status", L"--porcelain", L"--", L"static/ui" });
-                if (!generated.success)
-                    failure = L"Could not verify generated UI files: " + generated.output;
-                else if (!Trim(generated.output).empty())
-                    failure = L"The UI build changed generated files under static/ui (" + Trim(generated.output) + L"). The generated UI is not synchronized in the repository.";
+                auto check = RunNpm(L"run check:update", 480000);
+                if (!check.success) failure = L"The application type-checks or regression tests failed: " + check.output;
             }
             updateSucceeded = failure.empty();
         }

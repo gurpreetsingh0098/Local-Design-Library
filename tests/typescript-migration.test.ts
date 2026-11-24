@@ -214,21 +214,24 @@ test("GitHub verification checks whitespace and tracks every strict TypeScript p
   }
 });
 
-test("Folio Manager reinstalls exact locked dependencies before validating generated UI output", () => {
+test("Folio Manager installs locked dependencies and validates source without rebuilding generated UI", () => {
   const manager = read("tools/FolioManager/FolioManager.cpp");
   const install = manager.indexOf('auto install = RunNpm(L"ci --include=dev", 480000);');
-  const build = manager.indexOf('auto check = RunNpm(L"run check", 480000);');
-  const generatedCheck = manager.indexOf('RunGit({ L"status", L"--porcelain", L"--", L"static/ui" }');
+  const check = manager.indexOf('auto check = RunNpm(L"run check:update", 480000);');
 
   assert.ok(install >= 0, "updates must install from package-lock.json");
-  assert.ok(build > install, "the app check/build must run after the clean dependency install");
-  assert.ok(generatedCheck > build, "generated UI synchronization must be checked after the build");
+  assert.ok(check > install, "source validation must run after the clean dependency install");
   assert.equal(
     manager.includes("bool dependenciesChanged"),
     false,
     "the updater must not trust an existing node_modules directory as proof of lockfile consistency",
   );
-  assert.match(manager, /static\/ui \(" \+ Trim\(generated\.output\)/);
+  assert.equal(manager.includes('L"static/ui"'), false, "end-user updates must not rebuild or compare generated UI assets");
+  assert.equal(
+    read("package.json").includes('"check:update": "npm run typecheck && npm test"'),
+    true,
+    "update validation must type-check and test without running generated asset builds",
+  );
 });
 
 test("Folio Manager skips frontend builds only when every generated browser and UI asset exists", () => {

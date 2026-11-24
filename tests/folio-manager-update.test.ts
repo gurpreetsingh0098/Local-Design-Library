@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('Folio Manager validates source without rebuilding committed UI assets on the user machine', async () => {
+  const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
+  const packageJson = JSON.parse(await readFile(path.join(projectRoot, 'package.json'), 'utf8')) as {
+    scripts: Record<string, string>;
+  };
+  const updateStart = manager.indexOf('Result UpdateFromGitHub()');
+  const updateEnd = manager.indexOf('\nvoid Notify(', updateStart);
+  assert.ok(updateStart >= 0 && updateEnd > updateStart, 'update routine should be present');
+  const updateRoutine = manager.slice(updateStart, updateEnd);
+
+  assert.match(updateRoutine, /RunNpm\(L"run check:update"/);
+  assert.doesNotMatch(updateRoutine, /RunNpm\(L"run check"/);
+  assert.doesNotMatch(updateRoutine, /static\/ui|RunGit.*L"status".*static/);
+  assert.equal(packageJson.scripts['check:update'], 'npm run typecheck && npm test');
+  const windowsRuntime = await readFile(path.join(projectRoot, 'tests/windows-runtime.test.ts'), 'utf8');
+  assert.match(windowsRuntime, /FOLIO_RUN_EXPLORER_INTEGRATION !== '1'/);
+});
+
+test('Folio Manager update subprocesses are anchored to the configured checkout, not the shell current directory', async () => {
+  const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
+  assert.match(manager, /RunCommand\(executable, commandLine, g_settings\.projectRoot, timeoutMs, environment\)/);
+  assert.match(manager, /RunCommand\(shell, commandLine, g_settings\.projectRoot, timeoutMs\)/);
+  assert.match(manager, /Log\(L"Started Folio launcher PID "[\s\S]*?g_settings\.projectRoot\)/);
+});
