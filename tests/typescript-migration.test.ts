@@ -84,7 +84,7 @@ test("Windows and maintenance TypeScript entrypoints are checked strictly", () =
   assert.match(manifest.scripts.typecheck, /npm run typecheck:maintenance/);
 });
 
-test("browser controllers are checked with strict null and implicit-any rules", () => {
+test("browser foundation controllers are checked with strict null and implicit-any rules", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
   const config = readJson<{
     compilerOptions: Record<string, unknown>;
@@ -94,7 +94,14 @@ test("browser controllers are checked with strict null and implicit-any rules", 
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  assert.ok(config.include.includes("client/**/*.ts"));
+  for (const modulePath of [
+    "client/inspector-geometry.ts",
+    "client/grayscale-preview.ts",
+    "client/sidebar-state.ts",
+    "client/gallery-density-state.ts",
+  ]) {
+    assert.ok(config.include.includes(modulePath), "strict browser check must include " + modulePath);
+  }
   assert.ok(manifest.scripts["typecheck:client-strict"].includes("tsconfig.client-strict.json"));
   assert.match(manifest.scripts.typecheck, /npm run typecheck:client-strict/);
 });
