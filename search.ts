@@ -2,11 +2,11 @@ import type { ImageSearchResult } from './types/domain.ts';
 const NORMALIZED_FILE_NAME = "REPLACE(REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', ''), ' ', '')";
 const NORMALIZED_RELATIVE_PATH = "REPLACE(REPLACE(REPLACE(REPLACE(i.relative_path, '-', ''), '*', ''), '_', ''), ' ', '')";
 
-function normalizeSearchText(value) {
+function normalizeSearchText(value: unknown): string {
   return String(value ?? '').replace(/[\s*_-]+/g, '');
 }
 
-function escapeLike(value) {
+function escapeLike(value: unknown): string {
   return String(value).replaceAll('!', '!!').replaceAll('%', '!%').replaceAll('_', '!_');
 }
 
