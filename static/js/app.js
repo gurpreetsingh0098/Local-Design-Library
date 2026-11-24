@@ -1567,8 +1567,9 @@ function notificationLevelFromData(value) {
         const zoomControl = target?.closest("[data-inspector-zoom]");
         if (zoomControl) {
             const zoomAction = zoomControl.dataset.inspectorZoom;
-            if (zoomAction)
+            if (zoomAction === "in" || zoomAction === "out" || zoomAction === "reset") {
                 setInspectorZoom(zoomAction);
+            }
             return;
         }
         if (target?.closest("[data-close-inspector]"))
