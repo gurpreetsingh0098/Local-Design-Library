@@ -1,0 +1,228 @@
+# Folio full visual overhaul implementation plan
+
+**Status:** Proposed — blocked on approval of the companion design specification  
+**Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)  
+**Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
+
+## Delivery strategy
+
+Deliver the redesign in independently reviewable phases. Each implementation phase gets its own topic branch and pull request against main. Do not merge a phase or advance a dependent phase until the user approves the corresponding result. Keep source changes separate from generated output; the existing verification workflow must build and synchronize generated assets.
+
+The design specification is the source of truth. If implementation reveals a conflict between the visual direction and an existing behavior contract, preserve behavior and report the conflict rather than silently removing or changing it.
+
+## Phase 0 — Review and lock the design contract
+
+**Gate:** User approves the proposed design specification.
+
+- Resolve feedback on the Folio Studio visual direction, token palette, shell treatment, gallery, filter sheet, inspector, project workspace, settings, and responsive behavior.
+- Confirm that the existing Folio identity, architecture, and feature semantics remain the product contract.
+- Record any accepted changes in the specification before coding.
+- Do not start product UI implementation before this gate.
+
+**Exit criteria:** The specification is approved and is stable enough to implement without guessing at the visual direction.
+
+## Phase 1 — Baseline, design tokens, and visual foundations
+
+**Goal:** Establish a repeatable baseline and the new design-system foundation without changing product behavior.
+
+### Tasks
+
+1. Record the current main commit and inspect the existing stylesheet/token structure, sidebar markup, top bar, dialogs, popovers, and theme initialization.
+2. Establish reproducible checks for desktop, tablet, and mobile viewports; light and dark themes; and a representative library with enough images to exercise masonry and all density modes.
+3. Capture a baseline for:
+   - initial page request waterfall and blocking assets;
+   - CSS, JS, React UI, and icon-font transfer/compressed sizes;
+   - first meaningful gallery render and layout shift;
+   - first visible and below-the-fold image loading;
+   - search, filter application, inspector open/close/next, and project picker;
+   - relevant server timings and DB query counts for gallery and inspector routes.
+4. Create semantic light/dark CSS tokens for the approved Folio Studio palette, typography, spacing, radius, borders, elevation, focus, and status.
+5. Add shared CSS primitives for controls, surface layers, separators, page headings, metadata, interactive states, and reduced-motion behavior.
+6. Replace only the visual foundation first. Keep existing markup contracts and interaction state wherever possible.
+7. Audit icon glyph usage and compare the options for subsetting the current local Material Symbols font versus local SVGs. Do not add external assets.
+8. Update DESIGN.md and the two index surface briefs to describe the approved design system once the new foundation is in use.
+
+### Likely source areas
+
+- static/css/app.css and any focused theme/token stylesheet already used by the app;
+- views/index.html and shared shell partials;
+- existing theme initialization scripts/controllers;
+- relevant tests under tests/;
+- DESIGN.md and .impeccable/surfaces/.
+
+### Verification
+
+- Run focused CSS/markup and theme initialization tests where present.
+- Verify initial theme is applied before the main interface paints.
+- Check the required sidebar brand position, 40px navigation rows, 28px Projects heading, and fixed icon rail in both desktop states.
+- Run npm run check and the runtime smoke workflow for the PR.
+- Compare asset payloads and first-view behavior to the baseline.
+- Browser visual review is required before merging; CI passing is not a substitute.
+
+**Exit criteria:** The new visual system is in place, both themes work, shell geometry remains valid, and no key interaction or performance regression has been introduced.
+
+## Phase 2 — Application shell, search, and navigation
+
+**Goal:** Give Folio its new identity and make the main workspace easy to orient in.
+
+### Tasks
+
+1. Refine the sidebar surface, brand row, section labels, project rows, category search, status area, and Settings entry.
+2. Retain expanded/collapsed desktop geometry exactly where AGENTS.md requires it.
+3. Refine the sticky top bar, global search, menu toggle, theme control, grayscale control, and notification bell as one coherent utility system.
+4. Improve focus, hover, pressed, selected, disabled, and tooltip states.
+5. Keep the mobile drawer distinct from desktop collapse; it must always show the full Folio wordmark and labels.
+6. Preserve independent scrolling for sidebar navigation and main content.
+7. Validate short and long category/project names and large navigation counts.
+
+### Verification
+
+- Test desktop expanded and collapsed sidebar, including initial load and persisted collapsed preference.
+- Test mobile drawer opening, closing, focus return, full wordmark, and touch actions.
+- Test global search by mouse and keyboard, slash/Ctrl+K behavior, clear action, and navigation.
+- Test theme and grayscale controls independently.
+- Verify navigation remains usable with keyboard and touch.
+
+**Exit criteria:** Shell and navigation feel like one finished Folio product at desktop and mobile sizes without moving or breaking required controls.
+
+## Phase 3 — Library gallery, categories, filters, sort, and density
+
+**Goal:** Make the image library fast to scan and make filtering easier to understand.
+
+### Tasks
+
+1. Refine page heading, count, content width, toolbar, active-filter chip row, and masonry gallery.
+2. Improve image framing, whitespace, captions, category context, and density-specific spacing without reducing the image area.
+3. Introduce one coherent Filters panel presentation with grouped sections, clear dividers, validation, and a persistent Apply/Reset footer.
+4. Use an anchored desktop panel and full-height mobile sheet while preserving the current filter state model.
+5. Improve active-filter chips and Clear all hierarchy.
+6. Refine sorting and Roomy/Balanced/Compact controls.
+7. Keep loading priority for the first visible image, lazy loading for offscreen images, and reserved dimensions.
+8. Review empty library, hidden source, active scan, no results, unreadable image, and failed filter states.
+
+### Behavior invariants to test
+
+- OR within each filter group unless colour matching is explicitly in All mode; AND across groups.
+- Applying quick or advanced filters preserves all other active groups.
+- Updating a group changes only that group.
+- Applied filters carry across in-page category navigation, search, sort, pagination, and inspector previous/next.
+- Filter state is never written into the URL or browser storage; reload clears it.
+- More filters starts collapsed unless validation errors require it to open.
+- Density remains saved in this browser and is applied before first paint to library and project galleries.
+- Colour filter retains up to five HEX colours, Any/All mode, and current OKLab tolerance semantics.
+- Grayscale remains independent of theme and holds the existing temporary G-key behavior.
+
+### Verification
+
+- Run focused filter/gallery tests and the full npm run check.
+- Exercise all filter groups in combination, including empty and invalid values.
+- Test all density modes with a representative image set.
+- Review masonry and scroll behavior at desktop, tablet, and mobile breakpoints.
+- Compare gallery image loading and layout shift with the baseline.
+
+**Exit criteria:** The gallery is image-first, filters are understandable, and every established filter/density/grayscale contract passes.
+
+## Phase 4 — Image inspector and image navigation
+
+**Goal:** Make reference inspection immersive, immediate, and information-rich.
+
+### Tasks
+
+1. Rework the inspector preview stage, header, action rail, metadata grouping, and responsive layout.
+2. Preserve the image viewport's available height and independent desktop information-rail scrolling.
+3. Refine previous/next and close controls, zoom toolbar, Fit affordance, percentage, and project picker.
+4. Make resolution, file type, size, filesystem modification date, source folder, and relative path readable.
+5. Preserve the original-image open action and project create/add flow.
+6. Review image loading, large dimensions, transparent images, portrait/landscape images, and long filenames.
+7. Investigate and optimize the redundant inspector page-data queries only if source review and query evidence confirm a safe win. Preserve filter and navigation semantics.
+
+### Behavior invariants to test
+
+- Opening and closing the inspector restores the same gallery scroll position and history.
+- Previous/next follows the current result/filter/sort context.
+- Zoom in/out, Fit, scroll-to-zoom, and panning while zoomed continue to work.
+- Navigation controls and tooltips update for the currently displayed image.
+- Modification date continues to come from indexed filesystem modification time and is formatted in local time.
+- Project picker can extend beyond the inspector boundary and remains viewport-aware.
+- Add/create-project updates membership state and accessible labels; failures remain visible.
+- Open original continues to use the original file without modifying it.
+
+### Verification
+
+- Add/retain focused regression tests for navigation, scroll restoration, zoom, and project actions.
+- Run npm run check and runtime smoke tests.
+- Review inspector behavior at desktop, tablet, and mobile.
+- Compare open/next interaction and server query timings with the baseline.
+
+**Exit criteria:** The inspector is visually distinctive, image-centred, responsive, and behavior-preserving.
+
+## Phase 5 — Projects, settings, dialogs, and notifications
+
+**Goal:** Give the rest of the product the same level of craft without adding interaction complexity.
+
+### Tasks
+
+1. Refine project headers, descriptions, image counts, More options, project cards, suggestions, and drag insertion affordances.
+2. Use project colours as consistent identity markers in the sidebar, headings, and inspector picker.
+3. Refine settings navigation, library source rows, folder dialogs, server mode/port presentation, and local restart action.
+4. Refine notification toasts, history, scan progress, warning/error/success states, and empty history.
+5. Refine shared dialogs, confirmation patterns, form errors, popovers, tooltips, and disabled/loading states.
+6. Consolidate repeated styles into shared CSS primitives instead of introducing multiple one-off component patterns.
+7. Keep all activity/status updates in the existing notification system.
+
+### Behavior invariants to test
+
+- Project create/edit/rename/description/colour/pin/archive/restore/remove and image membership remain intact.
+- Project colour remains available through the custom hue-wheel and existing presets.
+- Reorder remains drag-from-anywhere and uses one nearest left/right insertion target; no drag handle or move buttons are introduced.
+- Suggestions remain based on image categories already present in the project.
+- Folder browse/manual entry/edit/hide/show/remove remain read-only with respect to source files.
+- Local restart remains available only through the existing launcher-enabled flow; hosted settings do not claim to restart the host.
+- Scan notification remains indeterminate during discovery, then measured for the current folder, and updates one notification entry through completion/failure.
+- Form errors remain beside the form; blocking confirmations use the shared dialog.
+
+### Verification
+
+- Run focused project, source-manager, notification, and dialog regression tests.
+- Run npm run check and runtime smoke tests.
+- Review long project names, many projects, archived projects, long paths, empty settings, scan in progress, errors, and notification history.
+- Check touch access to actions previously revealed on hover.
+
+**Exit criteria:** All secondary surfaces look coherent and every established capability remains usable.
+
+## Phase 6 — Responsive, accessibility, and performance hardening
+
+**Goal:** Remove inconsistencies and prove the new system is not slower or less accessible.
+
+### Tasks
+
+1. Review layouts at representative desktop, tablet, and mobile sizes, including mobile landscape.
+2. Review light and dark themes, high browser zoom, keyboard-only use, touch access, and reduced-motion preference.
+3. Verify focus order, focus restoration, modal focus management, accessible names, status announcements, and contrast.
+4. Consolidate obsolete CSS overrides and repeated selectors only after the new components are stable.
+5. Reassess critical-path CSS/JS, icon font subset, site-wide UI mounting, and route-specific loading using the Phase 1 baseline.
+6. Check first image priority, below-fold lazy loading, image dimensions, thumbnail caching, and layout stability.
+7. Investigate inspector/thumbnail query cost and use EXPLAIN or comparable DB evidence before changing indexes or query structure.
+8. Remove genuinely obsolete code only when references, runtime paths, tests, and generated outputs have been checked.
+9. Update PRODUCT.md, DESIGN.md, README.md where appropriate, AGENTS.md only for durable rules, and both index surface briefs.
+10. Review the entire PR diff, including CI-generated synchronization commits, for accidental generated/source drift.
+
+### Verification
+
+- Run npm run typecheck and npm run check.
+- Run CI runtime smoke tests for MariaDB and Windows launcher behavior.
+- Complete browser checks for every major screen in both themes and at all target sizes.
+- Exercise keyboard, touch, focus, reduced motion, and recovery states.
+- Compare the same performance measurements and conditions recorded in Phase 1; report actual observations, not assumptions.
+- Ensure no external fonts/icons/images were added to the critical path and no unnecessary runtime dependency was introduced.
+
+**Exit criteria:** The visual overhaul is consistent, accessible, responsive, passes project checks, and has no unjustified performance regression.
+
+## Phase delivery and review rules
+
+- Every phase starts from the latest main after the previous phase is reviewed/merged.
+- Use one isolated topic branch and one PR per phase; do not merge without explicit user instruction.
+- Keep PRs scoped to their stated phase. If a phase uncovers a required cross-phase behavior change, pause and update the spec rather than hiding it in a styling patch.
+- The repository CI and generated-asset synchronization workflow must both be reviewed. A passing build is not a browser or visual behavior test.
+- The local browser and the user's real library remain the final visual QA environment when available. Never point smoke tests at the user's production database or image library.
+- Report exactly which automated and manual checks ran. Do not claim Lighthouse, Core Web Vitals, accessibility, or cross-device results that were not actually measured.
