@@ -1,3 +1,5 @@
+import type { ImageRecordRow } from './types/database.ts';
+
 const NAME_LIMIT = 100;
 const DESCRIPTION_LIMIT = 1000;
 const DEFAULT_COLOR = 'none';
@@ -85,7 +87,7 @@ function registerProjectRoutes(app, deps) {
   }
 
   async function projectImages(projectId) {
-    const [rows] = await pool.execute(
+    const [rows] = await pool.execute<ImageRecordRow[]>(
       imageSelectSql() +
       'FROM project_images pi JOIN images i ON i.id = pi.image_id ' +
       'JOIN sources s ON s.id = i.source_id ' +
@@ -116,7 +118,7 @@ function registerProjectRoutes(app, deps) {
         values.push(...matchingCategories);
       }
       sql += 'ORDER BY i.modified_ns DESC, i.id DESC LIMIT 8';
-      const [rows] = await pool.execute(sql, values);
+      const [rows] = await pool.execute<ImageRecordRow[]>(sql, values);
       return Promise.all(rows.map((row) => imageView(row, '', '', 0, 'name', projectId)));
     };
     const suggestions = await findSuggestions(categories);
