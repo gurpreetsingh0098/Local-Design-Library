@@ -933,17 +933,10 @@ async function findImage(imageId: number): Promise<GalleryImageRow | null> {
 
 async function imageNavigation(
   imageId: number,
-  qValue: unknown,
-  categoryValue: unknown,
-  offsetValue: unknown,
-  sortValue: unknown,
+  page: GalleryPageData,
   projectId: number | null = null,
-  filterState: NormalizedGalleryFilters | null = null,
 ): Promise<ImageNavigation> {
-  const q = cleanFilter(qValue);
-  const category = cleanFilter(categoryValue);
-  const sort = cleanSort(sortValue);
-  const filters = filterState || normalizeGalleryFilters({});
+  const { q, category, sort, filter_state: filters } = page;
   const filterParams: GalleryQuery = { ...serializeGalleryFilters(filters) };
   const detailLink = (id: number, offset = 0): { href: string; request: string } => {
     const cleanParams = {
@@ -975,7 +968,6 @@ async function imageNavigation(
     }
   }
 
-  const page = await pageData(q, category, offsetValue, sort, filterParams);
   const index = page.images.findIndex((item) => item.id === imageId);
   if (index >= 0) {
     let previous = page.images[index - 1] || null;
@@ -1043,7 +1035,8 @@ app.get('/images/:imageId', async (req, res, next) => {
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
     const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
     const image: ImageView = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
-    Object.assign(image, await imageNavigation(image.id, page.q, page.category, page.offset, page.sort, projectId, page.filter_state));
+    // Reuse this normalized page for adjacent-image lookup; only boundary navigation loads another page.
+    Object.assign(image, await imageNavigation(image.id, page, projectId));
     const [projectChoices] = await pool.execute<ProjectChoiceRow[]>(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
