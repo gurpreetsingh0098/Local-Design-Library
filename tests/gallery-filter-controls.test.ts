@@ -62,13 +62,50 @@ test('every multiselect filter form excludes its own fields from preserved hidde
 
   const advanced = formMarkup(gallery, 'gallery-filter-form--advanced', 'format');
   const advancedFields = [
-    'orientation', 'file_type', 'format', 'ratio_preset', 'ratio_min', 'ratio_max',
+    'format', 'ratio_preset', 'ratio_min', 'ratio_max',
     'min_width', 'max_width', 'min_height', 'max_height', 'min_size_mb', 'max_size_mb',
-    'modified_from', 'modified_to', 'color', 'color_match', 'color_tolerance', 'source_id',
+    'modified_from', 'modified_to', 'source_id',
   ];
   for (const field of advancedFields) {
     assert.ok(hiddenFieldExclusions(advanced).includes(field), 'advanced form must not duplicate ' + field);
   }
+
+  for (const quickField of ['orientation', 'file_type', 'color', 'color_match', 'color_tolerance']) {
+    assert.ok(
+      !hiddenFieldExclusions(advanced).includes(quickField),
+      'advanced form must preserve the active quick filter ' + quickField,
+    );
+  }
+});
+
+test('quick filter forms preserve active More Filters selections', () => {
+  const gallery = read('views/gallery.html');
+  const advancedFields = [
+    'format', 'ratio_preset', 'ratio_min', 'ratio_max',
+    'min_width', 'max_width', 'min_height', 'max_height',
+    'min_size_mb', 'max_size_mb', 'modified_from', 'modified_to', 'source_id',
+  ];
+  const quickForms = [
+    ['gallery-filter-form--compact', 'orientation'],
+    ['gallery-filter-form--compact', 'file_type'],
+    ['gallery-filter-form--colour', 'color'],
+  ];
+
+  for (const [className, fieldName] of quickForms) {
+    const exclusions = hiddenFieldExclusions(formMarkup(gallery, className, fieldName));
+    for (const field of advancedFields) {
+      assert.ok(!exclusions.includes(field), className + ' must preserve the active More Filters value ' + field);
+    }
+  }
+});
+
+test('orientation filter uses a combined portrait-and-landscape icon', () => {
+  const gallery = read('views/gallery.html');
+  const orientationTrigger = formMarkup(gallery, 'gallery-filter-form--compact', 'orientation');
+  const summary = gallery.slice(gallery.indexOf('aria-label="Filter by orientation"'), gallery.indexOf('</summary>', gallery.indexOf('aria-label="Filter by orientation"')));
+
+  assert.match(summary, /material-symbols-outlined[^>]*>screen_rotation_alt<\/span>/);
+  assert.ok(orientationTrigger.includes('name="orientation"'));
 });
 
 test('the file-type badge reports how many file types are selected', () => {
