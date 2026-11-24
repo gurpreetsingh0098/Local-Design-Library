@@ -223,9 +223,9 @@ test("Folio Manager reinstalls exact locked dependencies before validating gener
   assert.ok(install >= 0, "updates must install from package-lock.json");
   assert.ok(build > install, "the app check/build must run after the clean dependency install");
   assert.ok(generatedCheck > build, "generated UI synchronization must be checked after the build");
-  assert.doesNotMatch(
-    manager.slice(manager.indexOf("bool dependenciesChanged"), build),
-    /dependenciesChanged|dependenciesMissing/,
+  assert.equal(
+    manager.includes("bool dependenciesChanged"),
+    false,
     "the updater must not trust an existing node_modules directory as proof of lockfile consistency",
   );
   assert.match(manager, /static\/ui \(" \+ Trim\(generated\.output\)/);
