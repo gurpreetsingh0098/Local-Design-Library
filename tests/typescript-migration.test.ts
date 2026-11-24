@@ -196,6 +196,24 @@ test("generated asset synchronization verifies the full check before committing 
   assert.match(workflow, /git add -- package-lock\.json static\/js\/ static\/ui\//);
 });
 
+test("GitHub verification checks whitespace and tracks every strict TypeScript project config", () => {
+  const ci = read(".github/workflows/ci.yml");
+  const assetSync = read(".github/workflows/sync-generated-ui.yml");
+  const strictProjects = [
+    "tsconfig.projects.json",
+    "tsconfig.server-app.json",
+    "tsconfig.maintenance.json",
+    "tsconfig.client-strict.json",
+    "ui/tsconfig.json",
+  ];
+
+  assert.ok(ci.includes("git diff --check"), "pull request CI must check diff whitespace");
+  assert.ok(assetSync.includes("git diff --check"), "branch asset verification must check diff whitespace");
+  for (const config of strictProjects) {
+    assert.ok(assetSync.includes(config), "asset verification must run when " + config + " changes");
+  }
+});
+
 test("Folio Manager skips frontend builds only when every generated browser and UI asset exists", () => {
   const startup = read("Start.bat");
   const start = startup.indexOf("if defined FOLIO_MANAGER (");
