@@ -78,6 +78,27 @@ test('every multiselect filter form excludes its own fields from preserved hidde
   }
 });
 
+test('quick filter forms preserve active More Filters selections', () => {
+  const gallery = read('views/gallery.html');
+  const advancedFields = [
+    'format', 'ratio_preset', 'ratio_min', 'ratio_max',
+    'min_width', 'max_width', 'min_height', 'max_height',
+    'min_size_mb', 'max_size_mb', 'modified_from', 'modified_to', 'source_id',
+  ];
+  const quickForms = [
+    ['gallery-filter-form--compact', 'orientation'],
+    ['gallery-filter-form--compact', 'file_type'],
+    ['gallery-filter-form--colour', 'color'],
+  ];
+
+  for (const [className, fieldName] of quickForms) {
+    const exclusions = hiddenFieldExclusions(formMarkup(gallery, className, fieldName));
+    for (const field of advancedFields) {
+      assert.ok(!exclusions.includes(field), className + ' must preserve the active More Filters value ' + field);
+    }
+  }
+});
+
 test('orientation filter uses a combined portrait-and-landscape icon', () => {
   const gallery = read('views/gallery.html');
   const orientationTrigger = formMarkup(gallery, 'gallery-filter-form--compact', 'orientation');
