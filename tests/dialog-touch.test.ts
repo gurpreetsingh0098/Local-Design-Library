@@ -25,7 +25,7 @@ test("project editor advertises a focus-return trigger for its close lifecycle",
   assert.ok(client.includes("function restoreProjectEditorFocus"));
   assert.ok(client.includes("projectEditorReturnFocus"));
   assert.ok(client.includes('projectEditorDialog?.addEventListener("close", restoreProjectEditorFocus)'));
-  assert.ok(client.includes("projectEditorReturnFocus?.isConnected"));
+  assert.ok(client.includes("trigger?.isConnected"));
   assert.ok(client.includes("projectEditorReturnFocus = null"));
   assert.ok(client.includes('document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true })'));
 });
