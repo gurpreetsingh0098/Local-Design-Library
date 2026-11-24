@@ -35,7 +35,8 @@ test('all quick and More filters submit one shared complete filter state', () =>
   const form = filterFormMarkup(gallery);
 
   assert.equal((gallery.match(/<form\b[^>]*gallery-filter-state-form/g) || []).length, 1);
-  assert.doesNotMatch(form, /<form\b/, 'filter controls must not contain nested independent forms');
+  const formContents = form.slice(form.indexOf('>') + 1, form.lastIndexOf('</form>'));
+  assert.doesNotMatch(formContents, /<form\b/, 'filter controls must not contain nested independent forms');
 
   for (const field of [
     'orientation', 'file_type', 'color', 'color_match', 'color_tolerance',
