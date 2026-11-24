@@ -10930,7 +10930,7 @@ var wt = _.forwardRef(function({ className: e, type: t = "text", ...n }, r) {
 		...n
 	});
 });
-// ui/src/components/category-filter.jsx
+// ui/src/components/category-filter.tsx
 function Tt() {
 	let [e, t] = (0, _.useState)(""), [n, r] = (0, _.useState)(!0);
 	function i(e) {
@@ -10979,7 +10979,7 @@ function Tt() {
 		children: "No matching categories."
 	})] });
 }
-// ui/src/components/density-control.jsx
+// ui/src/components/density-control.tsx
 var Et = "local-design-library-density", Dt = [
 	{
 		value: "roomy",
@@ -11178,7 +11178,7 @@ function Mt() {
 		}), /* @__PURE__ */ (0, M.jsx)("span", { children: "Search" })]
 	});
 }
-// ui/src/main.jsx
+// ui/src/main.tsx
 var Nt = /* @__PURE__ */ new Map(), Pt = {
 	"category-filter": Tt,
 	"density-control": jt,
