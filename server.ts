@@ -1035,6 +1035,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
     const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
     const image: ImageView = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
+    // Reuse this normalized page for adjacent-image lookup; only boundary navigation loads another page.
     Object.assign(image, await imageNavigation(image.id, page, projectId));
     const [projectChoices] = await pool.execute<ProjectChoiceRow[]>(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
