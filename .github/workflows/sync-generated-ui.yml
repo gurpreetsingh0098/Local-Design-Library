@@ -12,6 +12,7 @@ on:
       - "ui/src/**"
       - "types/**"
       - "tsconfig.client.json"
+      - "tsconfig.domain.json"
       - "tsconfig.server.json"
       - "ui/tsconfig.json"
       - "ui/vite.config.mjs"
