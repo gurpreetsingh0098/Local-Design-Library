@@ -9,7 +9,7 @@ const template = readFileSync(path.join(root, "views/source-manager.html"), "utf
 
 test("unavailable library rows explain how to reconnect a folder", () => {
   assert.ok(template.includes("Check the path below and save to reconnect."));
-  assert.match(template, /{% if not source\.available %}Folder unavailable — check the path below and save to reconnect\{% elif source\.visible %\}Shown in gallery/);
+  assert.match(template, /{% if not source\.available %}<span class="source-visibility source-visibility--recovery">Check the path below and save to reconnect\.<\/span>{% elif source\.visible %}/);
 });
 
 test("the source manager names its primary action Add folder", () => {
