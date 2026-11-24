@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -174,6 +174,16 @@ test("first-party server, script, and test sources no longer exist as JavaScript
   assert.ok(existsSync(path.join(root, "static/js/htmx.min.js")));
   assert.ok(existsSync(path.join(root, "static/js/app.js")));
   assert.ok(existsSync(path.join(root, "static/ui/app.js")));
+});
+
+test("first-party Node tests are kept as ESM TypeScript sources", () => {
+  const testFiles = readdirSync(path.join(root, "tests"));
+  const testSources = testFiles.filter((file) => file.endsWith(".test.ts"));
+  const legacyJavaScriptTests = testFiles.filter((file) => file.endsWith(".test.js") || file.endsWith(".test.jsx"));
+
+  assert.equal(legacyJavaScriptTests.length, 0, "first-party behavior tests must not remain JavaScript");
+  assert.ok(testSources.length > 0, "the Node test suite must contain TypeScript tests");
+  assert.equal(readJson<{ scripts: Record<string, string> }>("package.json").scripts.test, 'node --test "tests/*.test.ts"');
 });
 
 test("generated asset synchronization verifies the full check before committing outputs", () => {
