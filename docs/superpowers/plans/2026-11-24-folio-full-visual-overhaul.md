@@ -4,9 +4,9 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `fix/folio-phase-5-project-editor-submit-guard` — prevent duplicate project create/edit submissions by disabling the submit button during the in-flight HTMX request.
+**Current execution:** `fix/folio-phase-5-add-folder-focus-return` — restore keyboard focus to the replacement Add folder trigger after a successful settings-panel swap, while preserving invalid-path dialog recovery.
 
-**Latest merged slice:** PR #103 (`ac824de`) restores keyboard focus after the project editor closes, including a fallback when HTMX replaces its original trigger.
+**Latest merged slice:** PR #104 (`2a67954`) prevents duplicate project create/edit submissions by disabling the submit button during the in-flight HTMX request.
 
 ## Delivery strategy
 
