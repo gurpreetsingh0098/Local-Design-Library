@@ -68,13 +68,14 @@ test('filter panels do not mirror other filter groups through hidden-field exclu
 test('orientation retains the combined portrait-and-landscape icon in its group', () => {
   const gallery = read('views/gallery.html');
   const shapeGroup = gallery.slice(gallery.indexOf('<legend>Shape and dimensions</legend>'), gallery.indexOf('</fieldset>', gallery.indexOf('<legend>Shape and dimensions</legend>')));
-  assert.match(shapeGroup, /gallery-filter-field-label--icon[\\s\\S]*?screen_rotation_alt/);
+  assert.ok(shapeGroup.includes('gallery-filter-field-label--icon'));
+  assert.ok(shapeGroup.indexOf('gallery-filter-field-label--icon') < shapeGroup.indexOf('screen_rotation_alt'));
   assert.ok(shapeGroup.includes('name="orientation"'));
 });
 
 test('the Filters trigger reports the active filter group count', () => {
   const gallery = read('views/gallery.html');
-  assert.match(gallery, /{% if page\\.filter_count %}<span class="gallery-filter-count">{{ page\\.filter_count }}<\\/span>/);
+  assert.ok(gallery.includes('{% if page.filter_count %}<span class="gallery-filter-count">{{ page.filter_count }}</span>'));
 });
 
 test('saved density is initialized before stylesheets are parsed', () => {
@@ -173,14 +174,14 @@ test('unified filter panel has the mobile sheet and backdrop styles', () => {
 
 test('filter panel close controls close the disclosure and restore focus to its trigger', () => {
   const app = read('client/app.ts');
-  assert.match(app, /closest\\("\\[data-gallery-filter-close\\]"\\)/);
-  assert.match(app, /disclosure\\.open = false/);
-  assert.match(app, /querySelector<HTMLElement>\\(":scope > summary"\\)\\?\\.focus\\(\\)/);
+  assert.ok(app.includes('closest("[data-gallery-filter-close]")'));
+  assert.ok(app.includes('disclosure.open = false'));
+  assert.ok(app.includes('querySelector<HTMLElement>(":scope > summary")?.focus()'));
 });
 
 test('gallery cards retain reserved dimensions and first-image loading priority', () => {
   const galleryItems = read('views/gallery_items.html');
-  assert.match(galleryItems, /width="{{ image\\.width }}" height="{{ image\\.height }}"/);
+  assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));
   assert.match(galleryItems, /loading="eager" fetchpriority="high"/);
   assert.match(galleryItems, /loading="lazy" decoding="async"/);
 });
