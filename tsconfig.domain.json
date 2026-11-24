@@ -11,6 +11,10 @@
     "gallery-filters.ts",
     "color-space.ts",
     "bmp-decoder.ts",
-    "types/domain.ts"
+    "types/domain.ts",
+    "database.ts",
+    "scanner.ts",
+    "image-formats.ts",
+    "visual-analysis.ts"
   ]
 }
