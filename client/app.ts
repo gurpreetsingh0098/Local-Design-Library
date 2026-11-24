@@ -1,15 +1,70 @@
 import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspector-geometry.js';
 
+interface NotificationToastRecord {
+  element: HTMLElement;
+  duration: number;
+  remaining: number;
+  startedAt: number;
+  timer: number | null;
+  persistent: boolean;
+}
+type NotificationLevel = "progress" | "success" | "warning" | "error";
+type InspectorPoint = { x: number; y: number };
+type InspectorZoomAction = number | "in" | "out" | "reset";
+interface InspectorPanDrag {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  panX: number;
+  panY: number;
+}
+interface ProjectEditorValues {
+  id?: string;
+  name?: string;
+  description?: string;
+  color?: string;
+  error?: string;
+}
+interface ProjectDropTarget {
+  card: HTMLElement;
+  before: boolean;
+  markerX: number;
+}
+interface ProjectDragBase {
+  grid: HTMLElement;
+  card: HTMLElement;
+  original: HTMLElement[];
+  target: ProjectDropTarget | null;
+}
+interface PointerProjectDrag extends ProjectDragBase {
+  mode: "pointer";
+  pointerId: number;
+  startX: number;
+  startY: number;
+  didMove: boolean;
+}
+interface KeyboardProjectDrag extends ProjectDragBase {
+  mode: "keyboard";
+}
+type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
+
+function notificationLevelFromData(value: string | undefined): NotificationLevel {
+  return value === "progress" || value === "success" || value === "warning" || value === "error"
+    ? value
+    : "success";
+}
+
 (() => {
-  let shell = document.getElementById("app-shell");
-  if (!shell) return;
+  const initialShell = document.getElementById("app-shell");
+  if (!initialShell) return;
+  let shell: HTMLElement = initialShell;
 
   let dialog = document.getElementById("inspector") as HTMLDialogElement | null;
   let inspectorOpenedViaHtmx = false;
-  let inspectorBackgroundUrl = null;
-  let inspectorViewerUrl = null;
-  let pendingInspectorNavigationUrl = null;
-  let inspectorNavPointer = null;
+  let inspectorBackgroundUrl: string | null = null;
+  let inspectorViewerUrl: string | null = null;
+  let pendingInspectorNavigationUrl: string | null = null;
+  let inspectorNavPointer: InspectorPoint | null = null;
   let searchInput = document.getElementById("global-search");
   let categoryInput = document.getElementById("search-category");
   let sortInput = document.getElementById("search-sort");
@@ -47,10 +102,10 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     event.stopPropagation();
   }, true);
 
-  let savedTheme = null;
-  let savedProjectsExpanded = null;
-  let pendingProjectPinId = null;
-  let projectColorCloseTimer = null;
+  let savedTheme: string | null = null;
+  let savedProjectsExpanded: string | null = null;
+  let pendingProjectPinId: string | null = null;
+  let projectColorCloseTimer: number | null = null;
   try {
     savedTheme = localStorage.getItem("local-design-library-theme");
     savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
@@ -65,9 +120,9 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   const notificationToastStack = document.getElementById("notification-toast-stack");
   const projectColorStylesheet = document.getElementById("project-color-stylesheet");
   const notificationAnnouncer = document.getElementById("notification-announcer");
-  const notificationStates = new Map<string, any>();
-  const notificationToasts = new Map<string, any>();
-  let activeScanNotificationId = null;
+  const notificationStates = new Map<string, string>();
+  const notificationToasts = new Map<string, NotificationToastRecord>();
+  let activeScanNotificationId: string | null = null;
   let notificationPanelOpenState = false;
   const hasPopover = typeof notificationRegion?.showPopover === "function";
   const hasToastPopover = typeof notificationToastStack?.showPopover === "function";
@@ -156,7 +211,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     scheduleGalleryMasonryLayout(grid);
   }
 
-  function disconnectGalleryMasonry(grid: HTMLElement) {
+  function disconnectGalleryMasonry(grid: HTMLElement | null): void {
     if (!grid) return;
     galleryMasonryObservers.get(grid)?.disconnect();
     galleryMasonryObservers.delete(grid);
@@ -166,7 +221,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     galleryMasonryFrames.delete(grid);
   }
 
-  function setNotificationToastStackVisible(visible) {
+  function setNotificationToastStackVisible(visible: boolean): void {
     if (!notificationToastStack) return;
     const shouldOpen = Boolean(visible) && !notificationPanelIsOpen() && !document.querySelector("dialog[open]");
     notificationToastStack.dataset.open = String(shouldOpen);
@@ -187,7 +242,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
         delete entry.dataset.notificationAnnouncementPending;
         announceNotification(entry.querySelector(".notification-message")?.textContent.trim() || "");
       }
-      showNotificationToast(entry, entry.dataset.notificationLevel || "success");
+      showNotificationToast(entry, notificationLevelFromData(entry.dataset.notificationLevel));
     });
   }
 
@@ -200,8 +255,9 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (projectColorStylesheet) projectColorStylesheet.href = "/project-colors.css?v=" + Date.now();
   }
 
-  function notificationPanelIsOpen() {
-    return hasPopover ? notificationRegion.matches(":popover-open") : notificationRegion?.dataset.open === "true";
+  function notificationPanelIsOpen(): boolean {
+    if (!notificationRegion) return false;
+    return hasPopover ? notificationRegion.matches(":popover-open") : notificationRegion.dataset.open === "true";
   }
 
   function syncNotificationControls() {
@@ -231,7 +287,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  function setNotificationPanel(open) {
+  function setNotificationPanel(open: boolean): void {
     if (!notificationRegion) return;
     notificationRegion.dataset.open = String(open);
     if (hasPopover) {
@@ -242,7 +298,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     syncNotificationControls();
   }
 
-  function relativeNotificationAge(timestamp) {
+  function relativeNotificationAge(timestamp: number): string {
     const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
     if (seconds < 10) return "Just now";
     if (seconds < 60) return relativeTimeFormatter.format(-seconds, "second");
@@ -254,7 +310,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return relativeTimeFormatter.format(-Math.floor(seconds / 31557600), "year");
   }
 
-  function elapsedNotificationDuration(timestamp) {
+  function elapsedNotificationDuration(timestamp: number): string {
     const totalSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -266,7 +322,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return seconds + "s";
   }
 
-  function updateNotificationAges() {
+  function updateNotificationAges(): void {
     document.querySelectorAll("[data-notification-age]").forEach((time) => {
       const timestamp = Number(time.dataset.createdAt);
       if (!timestamp) return;
@@ -284,7 +340,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     });
   }
 
-  function announceNotification(message) {
+  function announceNotification(message: string): void {
     if (typeof document.ariaNotify === "function") {
       document.ariaNotify(message, { priority: "normal" });
     } else if (notificationAnnouncer) {
@@ -293,7 +349,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  function removeNotificationToast(id) {
+  function removeNotificationToast(id: string): void {
     const record = notificationToasts.get(id);
     if (record && record.timer !== null) window.clearTimeout(record.timer);
     record?.element.remove();
@@ -301,7 +357,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (!notificationToastStack?.children.length) setNotificationToastStackVisible(false);
   }
 
-  function pauseNotificationToast(id) {
+  function pauseNotificationToast(id: string): void {
     const record = notificationToasts.get(id);
     if (!record || record.persistent || record.timer === null) return;
     window.clearTimeout(record.timer);
@@ -311,7 +367,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (record.remaining <= 0) removeNotificationToast(id);
   }
 
-  function resumeNotificationToast(id) {
+  function resumeNotificationToast(id: string): void {
     const record = notificationToasts.get(id);
     if (!record || record.persistent || record.timer !== null || notificationPanelIsOpen() || document.querySelector("dialog[open]")) return;
     if (record.remaining <= 0) { removeNotificationToast(id); return; }
@@ -328,8 +384,9 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     for (const id of notificationToasts.keys()) resumeNotificationToast(id);
   }
 
-  function showNotificationToast(entry, level) {
-    const id = entry.dataset.notificationId;
+  function showNotificationToast(entry: HTMLElement, level: NotificationLevel): void {
+    const id = entry.dataset.notificationId || "";
+    if (!id) return;
     removeNotificationToast(id);
     if (!notificationToastStack || notificationPanelIsOpen()) return;
     if (document.querySelector("dialog[open]")) {
@@ -337,7 +394,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       return;
     }
     delete entry.dataset.notificationToastPending;
-    const toast = entry.cloneNode(true);
+    const toast = entry.cloneNode(true) as HTMLElement;
     toast.classList.remove("notification-source");
     toast.classList.add("notification-toast");
     toast.dataset.notificationToast = "true";
@@ -359,9 +416,10 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     resumeNotificationToast(id);
   }
 
-  function dismissNotification(entry) {
+  function dismissNotification(entry: HTMLElement | null): void {
     if (!entry || !notificationList) return;
-    const id = entry.dataset.notificationId;
+    const id = entry.dataset.notificationId || "";
+    if (!id) return;
     const hadFocus = entry.contains(document.activeElement);
     const adjacent = entry.nextElementSibling || entry.previousElementSibling;
     if (entry.hasAttribute("data-notification-toast")) {
@@ -380,11 +438,12 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return (Array.from(notificationList?.children || []) as HTMLElement[]).find((entry) => entry.dataset.notificationId === id) || null;
   }
 
-  function notificationSignature(level, message) {
+  function notificationSignature(level: NotificationLevel, message: string): string {
     return level + "\u0000" + message;
   }
 
-  function publishNotification(source, id, level, message, createdAt = Date.now()) {
+  function publishNotification(source: HTMLElement, id: string, level: NotificationLevel, message: string, createdAt = Date.now()): boolean {
+    if (!notificationList) { source.remove(); return false; }
     const signature = notificationSignature(level, message);
     if (notificationStates.get(id) === signature) { source.remove(); return false; }
     const existing = notificationEntryFor(id);
@@ -410,7 +469,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return true;
   }
 
-  function createNotificationSource(id, level, message) {
+  function createNotificationSource(id: string, level: NotificationLevel, message: string): HTMLElement {
     const icons = { progress: "sync", success: "check_circle", warning: "warning", error: "error" };
     const entry = document.createElement("article");
     entry.className = "notification-entry notification-source notification--" + level;
@@ -447,7 +506,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return entry;
   }
 
-  function notifyNotification(id, level, message, createdAt = Date.now()) {
+  function notifyNotification(id: string, level: NotificationLevel, message: string, createdAt = Date.now()): void {
     if (!notificationList) return;
     const previous = notificationEntryFor(id);
     const previousStartedAt = Number(previous?.querySelector("[data-notification-age]")?.dataset.createdAt);
@@ -457,9 +516,10 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     publishNotification(createNotificationSource(id, level, message), id, level, message, timestamp);
   }
 
-  function updateNotificationEntry(entry, level, message, createdAt = Date.now()) {
+  function updateNotificationEntry(entry: HTMLElement | null, level: NotificationLevel, message: string, createdAt = Date.now()): void {
     if (!entry) return;
-    notifyNotification(entry.dataset.notificationId, level, message, createdAt);
+    const id = entry.dataset.notificationId;
+    if (id) notifyNotification(id, level, message, createdAt);
   }
 
   function finishActiveScan() {
@@ -468,7 +528,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     activeScanNotificationId = null;
   }
 
-  function processNotificationSources(root: Document | HTMLElement = document) {
+  function processNotificationSources(root: Document | HTMLElement = document): void {
     if (!notificationRegion || !notificationList) return;
     const contentRegion = root instanceof Element && root.id === "content-region"
       ? root
@@ -489,7 +549,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
           const signature = notificationStates.get(activeScanNotificationId);
           notificationStates.delete(activeScanNotificationId);
           progress.dataset.notificationId = finalId;
-          notificationStates.set(finalId, signature);
+          if (signature !== undefined) notificationStates.set(finalId, signature);
         }
       } else {
         finishActiveScan();
@@ -497,13 +557,13 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       activeScanNotificationId = null;
     }
 
-    const sources = [];
-    if (root instanceof Element && root.matches("[data-notification-source]")) sources.push(root);
-    sources.push(...root.querySelectorAll("[data-notification-source]"));
+    const sources: HTMLElement[] = [];
+    if (root instanceof HTMLElement && root.matches("[data-notification-source]")) sources.push(root);
+    sources.push(...root.querySelectorAll<HTMLElement>("[data-notification-source]"));
     sources.forEach((source) => {
       const message = source.querySelector(".notification-message")?.textContent.trim();
       if (!message) { source.remove(); return; }
-      const level = source.dataset.notificationLevel || "success";
+      const level = notificationLevelFromData(source.dataset.notificationLevel);
       const id = source.dataset.notificationId || "notice:" + crypto.randomUUID();
       publishNotification(source, id, level, message, Number(source.dataset.notificationCreated) || Date.now());
     });
@@ -684,8 +744,9 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     });
   }
 
-  function bindCurrentPage() {
-    shell = document.getElementById("app-shell");
+  function bindCurrentPage(): void {
+    const currentShell = document.getElementById("app-shell");
+    if (currentShell) shell = currentShell;
     dialog = document.getElementById("inspector") as HTMLDialogElement | null;
     enableInspectorZoom(dialog);
     searchInput = document.getElementById("global-search");
@@ -751,7 +812,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       syncSettingsNavigation();
       return;
     }
-    if (inspectorOpenedViaHtmx && !dialog?.open && inspectorViewerUrl === currentUrl) {
+    if (inspectorOpenedViaHtmx && dialog && !dialog.open && inspectorViewerUrl === currentUrl) {
       // Forward back into the same viewer entry while its gallery is still
       // mounted. The inspector content is retained in the dialog.
       event.stopImmediatePropagation();
@@ -768,7 +829,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     syncSettingsNavigation();
   }, true);
 
-  function syncInspectorNavigationVisibility(previewShell) {
+  function syncInspectorNavigationVisibility(previewShell: HTMLElement | null): void {
     if (!previewShell || !inspectorNavPointer) {
       if (previewShell) delete previewShell.dataset.navVisible;
       return;
@@ -798,22 +859,22 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   window.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
     inspectorNavPointer = { x: event.clientX, y: event.clientY };
-    syncInspectorNavigationVisibility(dialog?.querySelector(".inspector-preview-shell"));
+    syncInspectorNavigationVisibility(dialog?.querySelector<HTMLElement>(".inspector-preview-shell") || null);
   });
   window.addEventListener("blur", () => {
     inspectorNavPointer = null;
-    syncInspectorNavigationVisibility(dialog?.querySelector(".inspector-preview-shell"));
+    syncInspectorNavigationVisibility(dialog?.querySelector<HTMLElement>(".inspector-preview-shell") || null);
   });
 
-  function enableInspectorNavigation(root) {
+  function enableInspectorNavigation(root: HTMLElement | null): void {
     const previewShell = root?.querySelector(".inspector-preview-shell");
     if (!previewShell) return;
     syncInspectorNavigationVisibility(previewShell);
   }
 
-  function syncInspectorZoomControls(root) {
-    const viewport = root?.querySelector("[data-inspector-viewport]");
-    const image = viewport?.querySelector("[data-inspector-image]");
+  function syncInspectorZoomControls(root: HTMLElement | null): void {
+    const viewport = root?.querySelector<HTMLElement>("[data-inspector-viewport]");
+    const image = viewport?.querySelector<HTMLImageElement>("[data-inspector-image]");
     const available = Boolean(image?.naturalWidth && image?.naturalHeight);
     const zoom = Math.min(4, Math.max(1, Number(viewport?.dataset.zoom) || 1));
     const zoomIn = root?.querySelector('[data-inspector-zoom="in"]');
@@ -827,10 +888,10 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (level) level.textContent = Math.round(zoom * 100) + "%";
   }
 
-  function enableInspectorZoom(root) {
-    const image = root?.querySelector("[data-inspector-image]");
+  function enableInspectorZoom(root: HTMLElement | null): void {
+    const image = root?.querySelector<HTMLImageElement>("[data-inspector-image]");
     const controls = root?.querySelector(".inspector-zoom-controls");
-    const viewport = root?.querySelector("[data-inspector-viewport]");
+    const viewport = root?.querySelector<HTMLElement>("[data-inspector-viewport]");
     if (!image || !controls) return;
     enableInspectorPan(root);
     enableInspectorNavigation(root);
@@ -870,7 +931,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       viewport.dataset.wheelZoomBound = "true";
       let wheelRemainder = 0;
       let wheelDirection = 0;
-      viewport.addEventListener("wheel", (event) => {
+      viewport.addEventListener("wheel", (event: WheelEvent) => {
         if (!image.naturalWidth || !event.deltaY) return;
         event.preventDefault();
 
@@ -896,7 +957,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  function inspectorViewportSpace(viewport) {
+  function inspectorViewportSpace(viewport: HTMLElement): { width: number; height: number } {
     const style = window.getComputedStyle(viewport);
     return {
       width: Math.max(1, viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
@@ -904,10 +965,15 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     };
   }
 
-  function applyInspectorPan(viewport, image, panX, panY) {
-    if (!viewport || !image) return { x: 0, y: 0, canPan: false };
+  function applyInspectorPan(
+    viewport: HTMLElement | null,
+    image: HTMLImageElement | null,
+    panX: number,
+    panY: number,
+  ): { x: number; y: number; maxX: number; maxY: number; canPan: boolean } {
+    if (!viewport || !image) return { x: 0, y: 0, maxX: 0, maxY: 0, canPan: false };
     const geometry = { clampPan, navigationSide, panLimits, preserveZoomAnchor };
-    if (!geometry) return { x: 0, y: 0, canPan: false };
+    if (!geometry) return { x: 0, y: 0, maxX: 0, maxY: 0, canPan: false };
 
     const zoom = Number(viewport.dataset.zoom) || 1;
     const space = inspectorViewportSpace(viewport);
@@ -930,13 +996,13 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return { ...clamped, canPan };
   }
 
-  function enableInspectorPan(root) {
-    const viewport = root?.querySelector("[data-inspector-viewport]");
+  function enableInspectorPan(root: HTMLElement | null): void {
+    const viewport = root?.querySelector<HTMLElement>("[data-inspector-viewport]");
     if (!viewport || viewport.dataset.panBound === "true") return;
     viewport.dataset.panBound = "true";
 
-    let drag = null;
-    const stop = (event) => {
+    let drag: InspectorPanDrag | null = null;
+    const stop = (event: PointerEvent): void => {
       if (!drag || drag.pointerId !== event.pointerId) return;
       const pointerId = drag.pointerId;
       drag = null;
@@ -944,7 +1010,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       if (viewport.hasPointerCapture(pointerId)) viewport.releasePointerCapture(pointerId);
     };
 
-    viewport.addEventListener("pointerdown", (event) => {
+    viewport.addEventListener("pointerdown", (event: PointerEvent) => {
       if (viewport.dataset.panEnabled !== "true" || !event.isPrimary || event.button !== 0) return;
       if (event.target instanceof Element && event.target.closest("button, a, input, select, textarea")) return;
 
@@ -960,12 +1026,12 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       event.preventDefault();
     });
 
-    viewport.addEventListener("pointermove", (event) => {
+    viewport.addEventListener("pointermove", (event: PointerEvent) => {
       if (!drag || drag.pointerId !== event.pointerId) return;
       event.preventDefault();
       applyInspectorPan(
         viewport,
-        viewport.querySelector("[data-inspector-image]"),
+        viewport.querySelector<HTMLImageElement>("[data-inspector-image]"),
         drag.panX + event.clientX - drag.startX,
         drag.panY + event.clientY - drag.startY,
       );
@@ -976,9 +1042,9 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     viewport.addEventListener("lostpointercapture", stop);
   }
 
-  function setInspectorZoom(action, pointerAnchor = null) {
+  function setInspectorZoom(action: InspectorZoomAction, pointerAnchor: InspectorPoint | null = null): void {
     const viewport = dialog?.querySelector("[data-inspector-viewport]");
-    const image = viewport?.querySelector("[data-inspector-image]");
+    const image = viewport?.querySelector<HTMLImageElement>("[data-inspector-image]");
     if (!viewport || !image?.naturalWidth) return;
 
     const current = Number(viewport.dataset.zoom) || 1;
@@ -999,13 +1065,14 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     const visibleTop = Math.max(clipTop, currentRect.top);
     const visibleRight = Math.min(clipRight, currentRect.right);
     const visibleBottom = Math.min(clipBottom, currentRect.bottom);
-    const hasPointerAnchor = Number.isFinite(pointerAnchor?.x) && Number.isFinite(pointerAnchor?.y);
-    const anchorClientX = hasPointerAnchor
+    const hasPointerAnchor = pointerAnchor !== null &&
+      Number.isFinite(pointerAnchor.x) && Number.isFinite(pointerAnchor.y);
+    const anchorClientX = hasPointerAnchor && pointerAnchor
       ? Math.min(clipRight, Math.max(clipLeft, pointerAnchor.x))
       : visibleRight > visibleLeft
         ? (visibleLeft + visibleRight) / 2
         : (clipLeft + clipRight) / 2;
-    const anchorClientY = hasPointerAnchor
+    const anchorClientY = hasPointerAnchor && pointerAnchor
       ? Math.min(clipBottom, Math.max(clipTop, pointerAnchor.y))
       : visibleBottom > visibleTop
         ? (visibleTop + visibleBottom) / 2
@@ -1061,37 +1128,37 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   });
 
 
-  function selectCustomProjectColor(event) {
+  function selectCustomProjectColor(event: Event): void {
     const input = event.target instanceof HTMLInputElement ? event.target.closest("[data-project-color-picker]") : null;
     if (!input) return;
-    const custom = input.form?.querySelector('input[name="color"][value="custom"]');
+    const custom = input.form?.querySelector<HTMLInputElement>('input[name="color"][value="custom"]');
     if (custom) custom.checked = true;
   }
   document.addEventListener("input", selectCustomProjectColor);
   document.addEventListener("change", selectCustomProjectColor);
 
-  function syncProjectCharacterCount(input) {
-    const output = input.parentElement?.querySelector("[data-project-character-count-output]");
+  function syncProjectCharacterCount(input: HTMLInputElement | HTMLTextAreaElement): void {
+    const output = input.parentElement?.querySelector<HTMLOutputElement>("[data-project-character-count-output]");
     if (output) output.textContent = input.value.length + "/" + input.maxLength;
   }
 
   document.addEventListener("input", (event) => {
     const input = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
-      ? event.target.closest("[data-project-character-count]")
+      ? event.target.closest<HTMLInputElement | HTMLTextAreaElement>("[data-project-character-count]")
       : null;
     if (input) syncProjectCharacterCount(input);
   });
 
-  function closeProjectActionPopovers() {
-    window.clearTimeout(projectColorCloseTimer);
+  function closeProjectActionPopovers(): void {
+    if (projectColorCloseTimer !== null) window.clearTimeout(projectColorCloseTimer);
     projectColorCloseTimer = null;
     document.querySelectorAll("[data-project-popover]").forEach((popover) => {
       if (popover.matches(":popover-open")) popover.hidePopover();
     });
   }
 
-  function scheduleProjectColorClose(trigger, panel) {
-    window.clearTimeout(projectColorCloseTimer);
+  function scheduleProjectColorClose(trigger: HTMLElement, panel: HTMLElement): void {
+    if (projectColorCloseTimer !== null) window.clearTimeout(projectColorCloseTimer);
     projectColorCloseTimer = window.setTimeout(() => {
       if (trigger.matches(":hover") || panel.matches(":hover") ||
           trigger === document.activeElement || panel.contains(document.activeElement)) return;
@@ -1105,9 +1172,10 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     const trigger = target?.closest(".project-change-color-trigger");
     const panel = target?.closest("[data-project-color-popover]");
     if (!trigger && !panel) return;
-    window.clearTimeout(projectColorCloseTimer);
+    if (projectColorCloseTimer !== null) window.clearTimeout(projectColorCloseTimer);
     if (trigger) {
-      const colorPanel = document.getElementById(trigger.getAttribute("aria-controls"));
+      const targetId = trigger.getAttribute("aria-controls");
+      const colorPanel = targetId ? document.getElementById(targetId) : null;
       if (colorPanel && !colorPanel.matches(":popover-open")) trigger.click();
     }
   });
@@ -1118,8 +1186,9 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     const trigger = target?.closest(".project-change-color-trigger");
     const panel = target?.closest("[data-project-color-popover]");
     if (!trigger && !panel) return;
-    const colorPanel = panel || document.getElementById(trigger.getAttribute("aria-controls"));
-    const colorTrigger = trigger || Array.from(document.querySelectorAll(".project-change-color-trigger"))
+    const targetId = trigger?.getAttribute("aria-controls");
+    const colorPanel = panel || (targetId ? document.getElementById(targetId) : null);
+    const colorTrigger = trigger || Array.from(document.querySelectorAll<HTMLElement>(".project-change-color-trigger"))
       .find((button) => button.getAttribute("aria-controls") === colorPanel?.id);
     const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
     if (!colorPanel || !colorTrigger ||
@@ -1132,7 +1201,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (!target?.closest("[data-project-actions]")) closeProjectActionPopovers();
   }, true);
 
-  function animateProjectPin(button) {
+  function animateProjectPin(button: HTMLElement | null | undefined): void {
     if (!button) return;
     button.classList.remove("is-toggling");
     void button.offsetWidth;
@@ -1147,6 +1216,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (!button) return;
 
     const toolbar = button.closest(".gallery-density");
+    if (!toolbar) return;
     const index = Array.from(toolbar.querySelectorAll(".density-button")).indexOf(button);
     const density = ["roomy", "comfortable", "compact"][index];
     if (density) document.documentElement.dataset.galleryDensity = density;
@@ -1155,7 +1225,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   document.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest("[data-project-pin-toggle]") : null;
     if (!button) return;
-    pendingProjectPinId = button.dataset.projectId;
+    pendingProjectPinId = button.dataset.projectId || null;
     animateProjectPin(button);
   }, true);
 
@@ -1198,7 +1268,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  function openProjectEditor(trigger = null, initial = null) {
+  function openProjectEditor(trigger: HTMLElement | null = null, initial: ProjectEditorValues | null = null): void {
     const modal = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
     const form = modal?.querySelector<HTMLFormElement>("[data-project-editor-form]");
     if (!modal || !form) return;
@@ -1211,6 +1281,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       fromInspector: form.querySelector<HTMLInputElement>("[data-project-editor-from-inspector]"),
       fromPicker: form.querySelector<HTMLInputElement>("[data-project-editor-from-picker]"),
     };
+    if (!fields.imageId || !fields.fromInspector || !fields.fromPicker) return;
     const projectId = trigger?.dataset.projectId || initial?.id || "";
     const inspectorImageId = trigger?.dataset.inspectorImageId || "";
     const isEdit = Boolean(projectId);
@@ -1219,7 +1290,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     form.reset();
     fields.name.value = trigger?.dataset.projectName || initial?.name || "";
     fields.description.value = trigger?.dataset.projectDescription || initial?.description || "";
-    form.querySelectorAll("[data-project-character-count]").forEach(syncProjectCharacterCount);
+    form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-project-character-count]").forEach(syncProjectCharacterCount);
     const color = trigger?.dataset.projectColor || initial?.color || "none";
     const focusCustomColor = trigger?.dataset.projectFocus === "color";
     const knownColor = Array.from(fields.color).some((option) => option.value === color);
@@ -1251,7 +1322,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     window.requestAnimationFrame(() => { focusTarget?.focus(); if (focusTarget === fields.name) focusTarget.select(); });
   }
 
-  function restoreProjectEditor() {
+  function restoreProjectEditor(): void {
     const content = document.getElementById("content-region");
     if (content?.dataset.projectEditorOpen !== "true") return;
     openProjectEditor(null, {
@@ -1294,7 +1365,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   });
 
-  function showInspectorProjectPickerMessage(picker, text) {
+  function showInspectorProjectPickerMessage(picker: HTMLElement | null, text: string): void {
     const results = picker?.querySelector("#inspector-project-picker-results");
     if (!results) return;
     let message = results.querySelector(".inspector-project-picker-message");
@@ -1308,14 +1379,14 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     message.textContent = text;
   }
 
-  function inspectorProjectContextId(urlValue) {
+  function inspectorProjectContextId(urlValue: string): string {
     const url = new URL(urlValue, window.location.origin);
     const projectPageMatch = url.pathname.match(/^\/projects\/([0-9]+)\/?$/);
     if (projectPageMatch) return projectPageMatch[1];
     return url.pathname.startsWith("/images/") ? url.searchParams.get("project_id") || "" : "";
   }
 
-  async function updateInspectorProjectMembership(button) {
+  async function updateInspectorProjectMembership(button: HTMLElement): Promise<void> {
     const picker = button.closest("[data-inspector-project-picker]");
     const imageId = button.dataset.imageId || "";
     const projectId = button.dataset.projectId || "";
@@ -1373,7 +1444,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       const updateCurrentPicker = Boolean(
         activePicker && activePicker.dataset.imageId === imageId && activeResults,
       );
-      if (updateCurrentPicker) activeResults.replaceWith(incomingResults);
+      if (updateCurrentPicker && activeResults) activeResults.replaceWith(incomingResults);
 
       const incomingSidebar = responseTemplate.content.querySelector("#project-sidebar-list");
       const currentSidebar = document.getElementById("project-sidebar-list");
@@ -1426,7 +1497,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  async function openFileLocation(button) {
+  async function openFileLocation(button: HTMLElement | null): Promise<void> {
     if (!button || button.disabled) return;
     const actionUrl = button.dataset.actionUrl || "";
     const csrfToken = button.dataset.csrfToken || "";
@@ -1514,7 +1585,10 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
     const zoomControl = target?.closest("[data-inspector-zoom]");
     if (zoomControl) {
-      setInspectorZoom(zoomControl.dataset.inspectorZoom);
+      const zoomAction = zoomControl.dataset.inspectorZoom;
+      if (zoomAction === "in" || zoomAction === "out" || zoomAction === "reset") {
+        setInspectorZoom(zoomAction);
+      }
       return;
     }
     if (target?.closest("[data-close-inspector]")) closeInspector();
@@ -1558,7 +1632,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       return;
     }
     const addDialog = target?.closest("[data-add-folder-dialog]");
-    if (target === addDialog && addDialog.open) addDialog.close();
+    if (addDialog && target === addDialog && addDialog.open) addDialog.close();
   });
 
   document.addEventListener("toggle", (event) => {
@@ -1835,19 +1909,19 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   notificationRegion?.addEventListener("toggle", syncNotificationControls);
   notificationToastStack?.addEventListener("pointerover", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) pauseNotificationToast(toast.dataset.notificationId);
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) pauseNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("pointerout", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId);
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("focusin", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast) pauseNotificationToast(toast.dataset.notificationId);
+    if (toast) pauseNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToastStack?.addEventListener("focusout", (event) => {
     const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId);
+    if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId || "");
   });
   notificationToggle?.addEventListener("click", (event) => {
     if (hasPopover) return;
@@ -1883,21 +1957,21 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   processNotificationSources(document);
   syncNotificationControls();
 
-  let pendingProjectDrag = null;
-  let activeProjectDrag = null;
+  let pendingProjectDrag: PointerProjectDrag | null = null;
+  let activeProjectDrag: ProjectDragState | null = null;
 
   function projectGridCards(grid: HTMLElement): HTMLElement[] {
     return Array.from(grid.querySelectorAll<HTMLElement>("[data-project-image-card]"));
   }
 
-  function clearProjectDropMarkers(grid) {
+  function clearProjectDropMarkers(grid: HTMLElement): void {
     grid.querySelectorAll("[data-drop-edge]").forEach((card) => {
       card.classList.remove("is-drop-target--before", "is-drop-target--after");
       delete card.dataset.dropEdge;
     });
   }
 
-  function restoreProjectDrag(state) {
+  function restoreProjectDrag(state: ProjectDragState): void {
     if (state.mode === "pointer" && state.didMove) state.card.dataset.draggedAt = String(Date.now());
     clearProjectDropMarkers(state.grid);
     state.grid.classList.remove("is-dragging");
@@ -1907,23 +1981,26 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     activeProjectDrag = null;
   }
 
-  function moveProjectCard(state, index) {
+  function moveProjectCard(state: ProjectDragState, index: number): void {
     const cards: HTMLElement[] = projectGridCards(state.grid).filter((card) => card !== state.card);
     const targetIndex = Math.max(0, Math.min(index, cards.length));
     if (cards[targetIndex]) state.grid.insertBefore(state.card, cards[targetIndex]);
     else state.grid.append(state.card);
   }
 
-  async function saveProjectImageOrder(state) {
+  async function saveProjectImageOrder(state: ProjectDragState): Promise<void> {
     const grid = state.grid;
     const ids = projectGridCards(grid).map((card) => Number(card.dataset.imageId));
     if (ids.length < 2 || ids.every((id, index) => id === Number(state.original[index]?.dataset.imageId))) return;
     grid.dataset.savingOrder = "true";
     try {
-      const response = await fetch(grid.dataset.reorderUrl, {
+      const reorderUrl = grid.dataset.reorderUrl || "";
+      const csrfToken = grid.dataset.csrf || "";
+      if (!reorderUrl || !csrfToken) throw new Error("Image order could not be saved because the project form has expired.");
+      const response = await fetch(reorderUrl, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "HX-Request": "true", "HX-Current-URL": location.href },
-        body: new URLSearchParams({ _csrf: grid.dataset.csrf, image_ids: JSON.stringify(ids) }),
+        body: new URLSearchParams({ _csrf: csrfToken, image_ids: JSON.stringify(ids) }),
         credentials: "same-origin",
       });
       if (!response.ok) {
@@ -1940,7 +2017,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     }
   }
 
-  function finishProjectDrag(state, cancel = false) {
+  function finishProjectDrag(state: ProjectDragState, cancel = false): void {
     if (activeProjectDrag !== state) return;
     if (cancel) { restoreProjectDrag(state); announceNotification("Image order change canceled."); return; }
     clearProjectDropMarkers(state.grid);
@@ -1950,12 +2027,12 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     void saveProjectImageOrder(state);
   }
 
-  function projectDropTarget(state, x, y) {
+  function projectDropTarget(state: ProjectDragState, x: number, y: number): ProjectDropTarget | null {
     const candidates = projectGridCards(state.grid).filter((card) => card !== state.card);
     clearProjectDropMarkers(state.grid);
     if (!candidates.length) return null;
     const gap = parseFloat(getComputedStyle(state.grid).columnGap) || 0;
-    let nearest = null;
+    let nearest: ProjectDropTarget | null = null;
     let distance = Infinity;
     for (let index = 0; index <= candidates.length; index++) {
       const before = index < candidates.length;
@@ -1980,7 +2057,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     return nearest;
   }
 
-  function startProjectPointerDrag(state, event) {
+  function startProjectPointerDrag(state: PointerProjectDrag, event: PointerEvent): void {
     pendingProjectDrag = null;
     activeProjectDrag = state;
     state.didMove = true;
@@ -2061,10 +2138,11 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       finishProjectDrag(state, true);
       return;
     }
-    if (!state && focusedCard && gridReady(card.closest("[data-project-image-grid]")) && (event.key === " " || event.key === "Enter")) {
+    const cardGrid = card?.closest<HTMLElement>("[data-project-image-grid]") || null;
+    if (!state && card && focusedCard && gridReady(cardGrid) && (event.key === " " || event.key === "Enter")) {
       event.preventDefault();
-      const grid = card.closest("[data-project-image-grid]");
-      state = { grid, card, original: projectGridCards(grid), mode: "keyboard" };
+      const grid = cardGrid;
+      state = { grid, card, original: projectGridCards(grid), mode: "keyboard", target: null };
       activeProjectDrag = state;
       grid.classList.add("is-dragging");
       card.classList.add("is-drag-source");
@@ -2089,12 +2167,12 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     announceNotification("Image moved to position " + position + " of " + cards.length + ".");
   });
 
-  function gridReady(grid) { return Boolean(grid && grid.dataset.savingOrder !== "true"); }
+  function gridReady(grid: HTMLElement | null): grid is HTMLElement { return Boolean(grid && grid.dataset.savingOrder !== "true"); }
 
-  let galleryRefreshTimer = null;
+  let galleryRefreshTimer: number | null = null;
   let galleryRefreshInFlight = false;
 
-  function updateGalleryResults(current, incoming) {
+  function updateGalleryResults(current: HTMLElement, incoming: HTMLElement): void {
     const currentCount = current.querySelector(".result-count strong");
     const incomingCount = incoming.querySelector(".result-count strong");
     if (currentCount && incomingCount) currentCount.textContent = incomingCount.textContent;
@@ -2123,13 +2201,14 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       if (incoming.dataset.indexing !== "true") currentResults.replaceWith(incomingResults.cloneNode(true));
       return;
     }
+    if (!currentGrid || !incomingGrid) return;
 
     const known = new Set((Array.from(currentGrid.children) as HTMLElement[]).map((tile) => tile.dataset.imageId));
     const nextTiles = Array.from(incomingGrid.children) as HTMLElement[];
     nextTiles.forEach((nextTile, index) => {
       const id = nextTile.dataset.imageId;
       if (!id || known.has(id)) return;
-      let anchor = null;
+      let anchor: HTMLElement | null = null;
       for (let i = index + 1; i < nextTiles.length; i++) {
         const nextId = nextTiles[i].dataset.imageId;
         if (nextId && known.has(nextId)) {
@@ -2138,7 +2217,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
         }
       }
       if (!anchor) anchor = (currentGrid.children[nextTiles.length] as HTMLElement | undefined) || null;
-      const tile = nextTile.cloneNode(true);
+      const tile = nextTile.cloneNode(true) as HTMLElement;
       currentGrid.insertBefore(tile, anchor);
       known.add(id);
       window.htmx?.process(tile);
@@ -2154,15 +2233,15 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     setupGalleryMasonry(currentGrid);
   }
 
-  function scheduleGalleryRefresh(delay = 2000) {
-    window.clearTimeout(galleryRefreshTimer);
+  function scheduleGalleryRefresh(delay = 2000): void {
+    if (galleryRefreshTimer !== null) window.clearTimeout(galleryRefreshTimer);
     const region = document.getElementById("content-region");
     if (region?.dataset.indexing !== "true" || !region.dataset.refreshHref) return;
     const href = region.dataset.refreshHref;
     galleryRefreshTimer = window.setTimeout(() => refreshGallery(href), delay);
   }
 
-  async function refreshGallery(href) {
+  async function refreshGallery(href: string): Promise<void> {
     if (galleryRefreshInFlight) {
       scheduleGalleryRefresh(500);
       return;

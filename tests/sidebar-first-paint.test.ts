@@ -35,6 +35,38 @@ test('saved sidebar state is available before the application CSS is parsed', ()
   assert.doesNotMatch(html.slice(stateScript, html.indexOf('>', stateScript)), /\bdefer\b/);
 });
 
+test('browser controller entrypoints keep their public URLs and first-paint execution order', () => {
+  const html = read('views/index.html');
+  const bootstraps = ['sidebar-state', 'gallery-density-state'];
+  const firstStylesheet = html.indexOf('<link rel="stylesheet"');
+
+  for (const name of bootstraps) {
+    const scriptStart = html.indexOf(`/static/js/${name}.js`);
+    assert.ok(scriptStart >= 0, name + ' bootstrap keeps its public script URL');
+    assert.ok(scriptStart < firstStylesheet, name + ' runs before stylesheets');
+    const openingTagStart = html.lastIndexOf('<script', scriptStart);
+    const openingTagEnd = html.indexOf('>', scriptStart);
+    const openingTag = html.slice(openingTagStart, openingTagEnd + 1);
+    assert.doesNotMatch(openingTag, /type=["']module["']/);
+    assert.doesNotMatch(openingTag, /\bdefer\b/);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'static/js', name + '.js')));
+  }
+
+  for (const name of ['gallery-controls', 'grayscale-preview', 'app']) {
+    const scriptStart = html.indexOf(`/static/js/${name}.js`);
+    assert.ok(scriptStart >= 0, name + ' keeps its public script URL');
+    const openingTagStart = html.lastIndexOf('<script', scriptStart);
+    const openingTagEnd = html.indexOf('>', scriptStart);
+    const openingTag = html.slice(openingTagStart, openingTagEnd + 1);
+    assert.match(openingTag, /type="module"/);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'static/js', name + '.js')));
+  }
+
+  assert.ok(read('client/app.ts').includes("from './inspector-geometry.js'"));
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'static/js/inspector-geometry.js')));
+  assert.ok(html.includes('src="/static/js/htmx.min.js"'));
+});
+
 test('sidebar state restores the saved collapsed preference', () => {
   assert.equal(initialSidebarState('true'), 'true');
   assert.equal(initialSidebarState('false'), 'false');

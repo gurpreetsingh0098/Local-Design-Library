@@ -17,9 +17,10 @@ function shouldStartQuickView(event) {
         !isEditableTarget(event.target));
 }
 function init() {
-    const button = document.querySelector("[data-grayscale-toggle]");
-    if (!button)
+    const buttonElement = document.querySelector("[data-grayscale-toggle]");
+    if (!buttonElement)
         return;
+    const button = buttonElement;
     let enabled = false;
     let quickViewActive = false;
     try {
