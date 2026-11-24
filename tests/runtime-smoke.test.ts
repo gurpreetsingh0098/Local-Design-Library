@@ -335,7 +335,10 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       childEnvironment(databases.rollback),
     );
     assert.equal(rolledBack.code, 1, rolledBack.stdout + rolledBack.stderr);
-    const rollbackPool = createPool({ host, port, user, password, database: databases.rollback });
+    const rollbackPool = createPool({
+      host, port, user, password, database: databases.rollback,
+      supportBigNumbers: true, bigNumberStrings: true,
+    });
     pools.push(rollbackPool);
     const [remainingSources] = await rollbackPool.query<Array<RowDataPacket & { count: string }>>(
       'SELECT COUNT(*) AS count FROM sources',
