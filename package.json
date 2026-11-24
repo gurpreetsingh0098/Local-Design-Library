@@ -15,6 +15,7 @@
     "build:ui": "vite build --config ui/vite.config.mjs",
     "build": "npm run build:client && npm run build:ui",
     "check": "npm run typecheck && npm run build:client && npm test && npm run build:ui",
+    "check:update": "npm run typecheck && npm test",
     "typecheck:projects": "tsc --noEmit -p tsconfig.projects.json",
     "typecheck:server-app": "tsc --noEmit -p tsconfig.server-app.json",
     "typecheck:maintenance": "tsc --noEmit -p tsconfig.maintenance.json",
