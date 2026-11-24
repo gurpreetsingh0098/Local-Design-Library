@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.client.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noEmit": true
+  },
+  "include": [
+    "client/inspector-geometry.ts",
+    "client/grayscale-preview.ts",
+    "client/sidebar-state.ts",
+    "client/gallery-density-state.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "static",
+    "tests",
+    "ui"
+  ]
+}
