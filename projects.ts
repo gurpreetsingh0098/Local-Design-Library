@@ -473,7 +473,7 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
     })));
   };
 
-  app.get('/projects', (req, res) => res.redirect('/'));
+  app.get('/projects', (_req, res) => res.redirect('/'));
   app.get('/projects/:projectId', (req, res, next) => {
     const projectId = parseId(req.params.projectId);
     if (!projectId) return res.sendStatus(404);
@@ -740,9 +740,6 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
           'DELETE FROM project_images WHERE project_id = ? AND image_id = ?',
           [projectId, imageId],
         );
-        const message = result.affectedRows
-          ? 'Removed from ' + project.name + '.'
-          : 'This image is not in ' + project.name + '.';
         return renderInspectorPickerSwap(
           res, req, imageId, '', false, Boolean(result.affectedRows),
           result.affectedRows ? projectId : null,
