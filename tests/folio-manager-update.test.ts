@@ -35,10 +35,22 @@ test('Folio Manager reports the actual project-folder validation failure and pat
   const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
   assert.match(manager, /std::wstring ProjectFolderProblem\(/);
   assert.match(manager, /Start\.bat is missing\./);
-  assert.match(manager, /server\.js is missing\./);
+  assert.match(manager, /server\.ts is missing\./);
   assert.match(manager, /package\.json is missing\./);
+  assert.match(manager, /FileExists\(Join\(path, L"server\.ts"\)\)/);
+  assert.doesNotMatch(manager, /server\.js/);
   assert.match(manager, /The \.git directory or worktree file is missing\./);
   assert.match(manager, /Path: /);
+});
+
+test('Folio Manager recognizes the current TypeScript checkout layout', async () => {
+  const [manager, server] = await Promise.all([
+    readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8'),
+    readFile(path.join(projectRoot, 'server.ts'), 'utf8'),
+  ]);
+  assert.ok(server.length > 0, 'server.ts must exist at the repository root');
+  assert.match(manager, /FileExists\(Join\(path, L"server\.ts"\)\)/);
+  assert.doesNotMatch(manager, /server\.js/);
 });
 
 test('Folio Manager confirms project-folder settings are saved and readable before claiming success', async () => {
