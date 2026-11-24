@@ -90,6 +90,17 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     event.stopPropagation();
   }, true);
 
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const closeControl = target.closest("[data-gallery-filter-close]");
+    if (!closeControl) return;
+    const disclosure = closeControl.closest("details.gallery-filter-disclosure--panel");
+    if (!(disclosure instanceof HTMLDetailsElement)) return;
+    disclosure.open = false;
+    disclosure.querySelector<HTMLElement>(":scope > summary")?.focus();
+  });
+
   let savedProjectsExpanded: string | null = null;
   let pendingProjectPinId: string | null = null;
   let projectColorCloseTimer: number | null = null;

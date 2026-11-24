@@ -48,8 +48,8 @@ test('all quick and More filters submit one shared complete filter state', () =>
   }
 
   const applyButtons = Array.from(form.matchAll(/<button\b[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/g));
-  assert.equal(applyButtons.length, 4, 'each filter panel keeps its own Apply action');
-  assert.equal((form.match(/type="submit" formnovalidate/g) || []).length, 4, 'every Apply action must bypass unrelated custom HEX editor validation');
+  assert.equal(applyButtons.length, 1, 'the unified panel has one Apply action');
+  assert.equal((form.match(/type="submit" formnovalidate/g) || []).length, 1, 'Apply bypasses unrelated custom HEX editor validation');
   assert.match(form, /name="q"/);
   assert.match(form, /name="category"/);
   assert.match(form, /name="sort"/);
@@ -65,17 +65,16 @@ test('filter panels do not mirror other filter groups through hidden-field exclu
   assert.doesNotMatch(form, /<input type="hidden" name="(?:orientation|file_type|format|ratio_preset|min_width|max_width|min_height|max_height|min_size_mb|max_size_mb|modified_from|modified_to|source_id)"/);
 });
 
-test('orientation filter uses a combined portrait-and-landscape icon', () => {
+test('orientation retains the combined portrait-and-landscape icon in its group', () => {
   const gallery = read('views/gallery.html');
-  const summary = gallery.slice(gallery.indexOf('aria-label="Filter by orientation"'), gallery.indexOf('</summary>', gallery.indexOf('aria-label="Filter by orientation"')));
-
-  assert.match(summary, /material-symbols-outlined[^>]*>screen_rotation_alt<\/span>/);
-  assert.ok(gallery.includes('name="orientation"'));
+  const shapeGroup = gallery.slice(gallery.indexOf('<legend>Shape and dimensions</legend>'), gallery.indexOf('</fieldset>', gallery.indexOf('<legend>Shape and dimensions</legend>')));
+  assert.match(shapeGroup, /gallery-filter-field-label--icon[\\s\\S]*?screen_rotation_alt/);
+  assert.ok(shapeGroup.includes('name="orientation"'));
 });
 
-test('the file-type badge reports how many file types are selected', () => {
+test('the Filters trigger reports the active filter group count', () => {
   const gallery = read('views/gallery.html');
-  assert.match(gallery, /{% if page\.filter_state\.fileTypes\.length %}<span class="gallery-filter-count">{{ page\.filter_state\.fileTypes\.length }}<\/span>/);
+  assert.match(gallery, /{% if page\\.filter_count %}<span class="gallery-filter-count">{{ page\\.filter_count }}<\\/span>/);
 });
 
 test('saved density is initialized before stylesheets are parsed', () => {
@@ -124,6 +123,8 @@ test('filter and toolbar controls share polished interactive states', () => {
   const css = read('static/css/app.css');
   assert.match(css, /\.gallery-filter-state-form\s*\{[^}]*display:\s*flex[^}]*min-width:\s*0/);
   assert.match(css, /\.gallery-filter-trigger:focus-visible/);
+  assert.match(css, /\.gallery-filter-backdrop/);
+  assert.match(css, /\.gallery-filter-form--panel/);
   assert.match(css, /\.gallery-filter-check:has\(input:checked\)/);
   assert.match(css, /\.gallery-filter-check:focus-within/);
   assert.match(css, /\.density-button\[aria-pressed="true"\]/);
@@ -168,4 +169,18 @@ test('unified filter panel has the mobile sheet and backdrop styles', () => {
   assert.ok(css.includes('.gallery-filter-disclosure--panel[open]'));
   assert.ok(css.includes('.gallery-filter-form--panel'));
   assert.ok(css.includes('position: fixed'));
+});
+
+test('filter panel close controls close the disclosure and restore focus to its trigger', () => {
+  const app = read('client/app.ts');
+  assert.match(app, /closest\\("\\[data-gallery-filter-close\\]"\\)/);
+  assert.match(app, /disclosure\\.open = false/);
+  assert.match(app, /querySelector<HTMLElement>\\(":scope > summary"\\)\\?\\.focus\\(\\)/);
+});
+
+test('gallery cards retain reserved dimensions and first-image loading priority', () => {
+  const galleryItems = read('views/gallery_items.html');
+  assert.match(galleryItems, /width="{{ image\\.width }}" height="{{ image\\.height }}"/);
+  assert.match(galleryItems, /loading="eager" fetchpriority="high"/);
+  assert.match(galleryItems, /loading="lazy" decoding="async"/);
 });

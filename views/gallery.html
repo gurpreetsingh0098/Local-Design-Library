@@ -15,19 +15,30 @@
         <input type="hidden" name="q" value="{{ page.q }}">
         <input type="hidden" name="category" value="{{ page.category }}">
         <input type="hidden" name="sort" value="{{ page.sort }}">
+      
       <div class="gallery-filter-controls" role="group" aria-label="Gallery filters">
-        <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
-          <summary class="gallery-filter-trigger" aria-label="Filter by orientation">
-            <span class="material-symbols-outlined" aria-hidden="true">screen_rotation_alt</span>
-            <span>Orientation</span>
-            {% if page.filter_state.orientation %}<span class="gallery-filter-count">1</span>{% endif %}
+        <details class="gallery-filter-disclosure gallery-filter-disclosure--panel" data-auto-dismiss{% if page.filter_errors.length %} open{% endif %}>
+          <summary class="gallery-filter-trigger" aria-label="Open library filters">
+            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+            <span>Filters</span>
+            {% if page.filter_count %}<span class="gallery-filter-count">{{ page.filter_count }}</span>{% endif %}
             <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
           </summary>
-          <div class="gallery-filter-form gallery-filter-form--compact">
-            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
-              <fieldset class="gallery-filter-section">
-                <legend>Orientation</legend>
-                <div class="gallery-orientation-options" role="radiogroup" aria-label="Image orientation">
+          <button class="gallery-filter-backdrop" type="button" data-gallery-filter-close aria-label="Close filters"></button>
+          <div class="gallery-filter-form gallery-filter-form--panel">
+            <header class="gallery-filter-panel-header">
+              <div><h2>Filters</h2><p>Refine the references in this view.</p></div>
+              <button class="icon-button gallery-filter-panel-close" type="button" data-gallery-filter-close aria-label="Close filters" title="Close filters">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </header>
+            <div class="gallery-filter-scroll gallery-filter-scroll--panel">
+              <div class="gallery-filter-grid gallery-filter-grid--panel">
+                <fieldset class="gallery-filter-section gallery-filter-section--shape">
+                  <legend>Shape and dimensions</legend>
+                  <div class="gallery-filter-subgroup">
+                    <span class="gallery-filter-field-label gallery-filter-field-label--icon"><span class="material-symbols-outlined" aria-hidden="true">screen_rotation_alt</span>Orientation</span>
+                    <div class="gallery-orientation-options" role="radiogroup" aria-label="Image orientation">
                   <label class="gallery-orientation-option">
                     <input type="radio" name="orientation" value=""{% if not page.filter_state.orientation %} checked{% endif %}>
                     <span>Any</span>
@@ -39,56 +50,35 @@
                   </label>
                   {% endfor %}
                 </div>
-              </fieldset>
-            </div>
-            <footer class="gallery-filter-actions gallery-filter-actions--compact">
               
-              <button class="source-button source-button--primary" type="submit" formnovalidate>Apply</button>
-            </footer>
-          </div>
-        </details>
-
-        <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
-          <summary class="gallery-filter-trigger" aria-label="Filter by file type">
-            <span class="material-symbols-outlined" aria-hidden="true">insert_drive_file</span>
-            <span>File type</span>
-            {% if page.filter_state.fileTypes.length %}<span class="gallery-filter-count">{{ page.filter_state.fileTypes.length }}</span>{% endif %}
-            <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
-          </summary>
-          <div class="gallery-filter-form gallery-filter-form--compact">
-            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
-              <fieldset class="gallery-filter-section">
-                <legend>File type</legend>
-                <div class="gallery-filter-options">
-                  {% for option in page.filter_type_options %}
-                  <label class="gallery-filter-check">
-                    <input type="checkbox" name="file_type" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
-                    {{ option.label }}
-                  </label>
-                  {% endfor %}
-                </div>
+                  </div>
+                  <div class="gallery-filter-subgroup">
+                    <span class="gallery-filter-field-label">Aspect ratio and dimensions</span>
+                    <label for="gallery-filter-ratio">Aspect ratio preset</label>
+                  <select id="gallery-filter-ratio" name="ratio_preset">
+                    <option value="">Any aspect ratio</option>
+                    {% for option in page.ratio_options %}
+                    <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value }}</option>
+                    {% endfor %}
+                  </select>
+                  <div class="gallery-filter-pair">
+                    <label>Custom ratio minimum<input type="number" name="ratio_min" min="0.001" step="0.001" value="{{ page.filter_state.ratioMin }}" placeholder="e.g. 1.2"></label>
+                    <label>Maximum<input type="number" name="ratio_max" min="0.001" step="0.001" value="{{ page.filter_state.ratioMax }}" placeholder="e.g. 1.8"></label>
+                  </div>
+                  <div class="gallery-filter-pair">
+                    <label>Minimum width (px)<input type="number" name="min_width" min="1" max="1000000" step="1" value="{{ page.filter_state.minWidth or '' }}"></label>
+                    <label>Maximum width (px)<input type="number" name="max_width" min="1" max="1000000" step="1" value="{{ page.filter_state.maxWidth or '' }}"></label>
+                  </div>
+                  <div class="gallery-filter-pair">
+                    <label>Minimum height (px)<input type="number" name="min_height" min="1" max="1000000" step="1" value="{{ page.filter_state.minHeight or '' }}"></label>
+                    <label>Maximum height (px)<input type="number" name="max_height" min="1" max="1000000" step="1" value="{{ page.filter_state.maxHeight or '' }}"></label>
+                  </div>
                 
-              </fieldset>
-            </div>
-            <footer class="gallery-filter-actions gallery-filter-actions--compact">
-              
-              <button class="source-button source-button--primary" type="submit" formnovalidate>Apply</button>
-            </footer>
-          </div>
-        </details>
-
-        <details class="gallery-filter-disclosure gallery-filter-disclosure--compact" data-auto-dismiss>
-          <summary class="gallery-filter-trigger" aria-label="Filter by colour">
-            <span class="material-symbols-outlined" aria-hidden="true">palette</span>
-            <span>Colour</span>
-            {% if page.filter_state.colors.length %}<span class="gallery-filter-count">{{ page.filter_state.colors.length }}</span>{% endif %}
-            <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
-          </summary>
-          <div class="gallery-filter-form gallery-filter-form--colour">
-            <div class="gallery-filter-scroll gallery-filter-scroll--compact">
-              <fieldset class="gallery-filter-section gallery-filter-section--colour">
-                <legend>Palette colours</legend>
-                <div class="gallery-color-picker" data-gallery-color-picker>
+                  </div>
+                </fieldset>
+                <fieldset class="gallery-filter-section gallery-filter-section--colour">
+                  <legend>Colour</legend>
+                  <div class="gallery-color-picker" data-gallery-color-picker>
                   <div class="gallery-color-selection-header">
                     <span>Selected colours</span>
                     <span class="gallery-color-selection-count"><strong data-gallery-color-count>{{ page.filter_state.colors.length }}</strong><span>/ 5</span></span>
@@ -151,58 +141,34 @@
                     </span>
                   </label>
                 </div>
-              </fieldset>
-            </div>
-            <footer class="gallery-filter-actions gallery-filter-actions--compact">
               
-              <button class="source-button source-button--primary" type="submit" formnovalidate>Apply</button>
-            </footer>
-          </div>
-        </details>
-
-        <details class="gallery-filter-disclosure" data-auto-dismiss{% if page.filter_errors.length %} open{% endif %}>
-          <summary class="gallery-filter-trigger" aria-label="Open more gallery filters">
-            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-            <span>More filters</span>
-            {% if page.advanced_filter_count %}<span class="gallery-filter-count">{{ page.advanced_filter_count }}</span>{% endif %}
-            <span class="material-symbols-outlined gallery-filter-chevron" aria-hidden="true">expand_more</span>
-          </summary>
-          <div class="gallery-filter-form gallery-filter-form--advanced">
-            <div class="gallery-filter-scroll">
-              <div class="gallery-filter-grid">
-                <fieldset class="gallery-filter-section">
-                  <legend>Aspect ratio and dimensions</legend>
-                  <label for="gallery-filter-ratio">Aspect ratio preset</label>
-                  <select id="gallery-filter-ratio" name="ratio_preset">
-                    <option value="">Any aspect ratio</option>
-                    {% for option in page.ratio_options %}
-                    <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.value }}</option>
-                    {% endfor %}
-                  </select>
-                  <div class="gallery-filter-pair">
-                    <label>Custom ratio minimum<input type="number" name="ratio_min" min="0.001" step="0.001" value="{{ page.filter_state.ratioMin }}" placeholder="e.g. 1.2"></label>
-                    <label>Maximum<input type="number" name="ratio_max" min="0.001" step="0.001" value="{{ page.filter_state.ratioMax }}" placeholder="e.g. 1.8"></label>
-                  </div>
-                  <div class="gallery-filter-pair">
-                    <label>Minimum width (px)<input type="number" name="min_width" min="1" max="1000000" step="1" value="{{ page.filter_state.minWidth or '' }}"></label>
-                    <label>Maximum width (px)<input type="number" name="max_width" min="1" max="1000000" step="1" value="{{ page.filter_state.maxWidth or '' }}"></label>
-                  </div>
-                  <div class="gallery-filter-pair">
-                    <label>Minimum height (px)<input type="number" name="min_height" min="1" max="1000000" step="1" value="{{ page.filter_state.minHeight or '' }}"></label>
-                    <label>Maximum height (px)<input type="number" name="max_height" min="1" max="1000000" step="1" value="{{ page.filter_state.maxHeight or '' }}"></label>
-                  </div>
                 </fieldset>
-
-                <fieldset class="gallery-filter-section">
-                  <legend>Exact file format</legend>
-                  <span class="gallery-filter-field-label">Choose specific extensions</span>
+                <fieldset class="gallery-filter-section gallery-filter-section--file-type">
+                  <legend>File type and format</legend>
+                  <div class="gallery-filter-subgroup">
+                    <span class="gallery-filter-field-label">File type</span>
+                    <div class="gallery-filter-options">
+                  {% for option in page.filter_type_options %}
+                  <label class="gallery-filter-check">
+                    <input type="checkbox" name="file_type" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+                    {{ option.label }}
+                  </label>
+                  {% endfor %}
+                </div>
+                
+              
+                  </div>
+                  <div class="gallery-filter-subgroup">
+                    <span class="gallery-filter-field-label">Specific format</span>
+                    
                   <div class="gallery-filter-options gallery-filter-options--formats">
                     {% for option in page.format_options %}
                     <label class="gallery-filter-check"><input type="checkbox" name="format" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.value }}</label>
                     {% endfor %}
                   </div>
+                
+                  </div>
                 </fieldset>
-
                 <fieldset class="gallery-filter-section">
                   <legend>File size and modified date</legend>
                   <div class="gallery-filter-pair">
@@ -215,8 +181,7 @@
                   </div>
                   <p class="gallery-filter-help">Dates use UTC calendar days; the end date is included.</p>
                 </fieldset>
-
-                <fieldset class="gallery-filter-section">
+                <fieldset class="gallery-filter-section gallery-filter-section--sources">
                   <legend>Source folders</legend>
                   {% if page.source_filter_options.length %}
                   <div class="gallery-filter-options gallery-filter-options--sources">
@@ -232,15 +197,14 @@
                   {% endif %}
                 </fieldset>
               </div>
-
               {% if page.filter_errors.length %}
               <div class="gallery-filter-errors" role="status">
                 {% for error in page.filter_errors %}<p>{{ error }}</p>{% endfor %}
               </div>
               {% endif %}
             </div>
-            <footer class="gallery-filter-actions">
-              <a href="{{ page.clear_advanced_filters_href }}" hx-get="{{ page.clear_advanced_filters_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false">Clear filters</a>
+            <footer class="gallery-filter-actions gallery-filter-actions--panel">
+              <a class="gallery-filter-reset" href="{{ page.clear_filter_groups_href }}" hx-get="{{ page.clear_filter_groups_partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false">Reset</a>
               <button class="source-button source-button--primary" type="submit" formnovalidate>Apply filters</button>
             </footer>
           </div>
