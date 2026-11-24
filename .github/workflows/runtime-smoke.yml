@@ -23,6 +23,7 @@ jobs:
         image: mariadb:11.4
         env:
           MARIADB_ROOT_PASSWORD: folio-smoke
+          MARIADB_ROOT_HOST: '%'
           MARIADB_DATABASE: folio_smoke_bootstrap
         ports:
           - 3306:3306
