@@ -8,11 +8,11 @@ import "./index.css";
 const mounted = new Map<HTMLElement, Root>();
 type WidgetComponent = ComponentType<Record<string, never>>;
 
-const widgets = {
+const widgets: Record<string, WidgetComponent> = {
   "category-filter": CategoryFilter,
   "density-control": DensityControl,
   "search-submit": SearchSubmit,
-} satisfies Record<string, WidgetComponent>;
+};
 
 function mountWidgets(): void {
   for (const [element, root] of mounted) {
