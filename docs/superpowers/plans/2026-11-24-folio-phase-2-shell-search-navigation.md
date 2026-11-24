@@ -1,6 +1,6 @@
 # Folio Phase 2 — Shell, search, and navigation implementation plan
 
-> **For agentic workers:** Use the existing Superpowers TDD and verification workflow. This phase is implemented on its own topic branch and reviewed independently from the merged Phase 1 foundation.
+> **For agentic workers:** Use the existing Superpowers TDD and verification workflow. This phase was implemented on its own topic branch and merged independently after Phase 1.
 
 **Goal:** Finish the Folio Studio application shell and responsive navigation without changing gallery, filter, project, inspector, or server behavior.
 
@@ -42,9 +42,9 @@
 - [x] Implement the Nunjucks shell and mobile drawer state.
 - [x] Implement the Folio utility group and responsive CSS refinements.
 - [x] Run the full `npm run check` and review generated asset synchronization.
-- [ ] Run GitHub Runtime smoke tests.
+- [x] Run GitHub Runtime smoke tests (MariaDB/indexing/SQLite and Windows launcher/Explorer passed).
 - [x] Review the final source/generated diff.
-- [x] Open a separate PR to `main` (#94); leave it unmerged for user review.
+- [x] Open a separate PR to `main` (#94); merged into `main` on 2026-11-24.
 
 ## Exit criteria
 

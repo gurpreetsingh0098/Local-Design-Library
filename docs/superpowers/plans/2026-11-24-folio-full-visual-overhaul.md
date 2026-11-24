@@ -1,10 +1,10 @@
 # Folio full visual overhaul implementation plan
 
-**Status:** Approved — Phase 1 merged as PR #93; Phase 2 review PR #94 open
+**Status:** Approved — Phases 1 (#93) and 2 (#94) merged; Phase 3 in progress
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-2-shell-navigation` — Phase 2 implementation submitted for review in PR #94.
+**Current execution:** `design/folio-phase-3-gallery-filters-density` — implementing Phase 3 (gallery, categories, filters, sort and density).
 
 ## Delivery strategy
 
