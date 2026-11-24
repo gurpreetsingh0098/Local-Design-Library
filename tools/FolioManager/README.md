@@ -10,7 +10,7 @@ Folio Manager is a small, native Win32 system-tray companion for the local Node.
 - Leaves MariaDB running when the website is stopped or the manager exits.
 - Updates only a clean local \`main\` checkout whose \`origin\` points to \`gurpreetsingh0098/Local-Design-Library\`.
 - Uses the machine's existing Git credential manager; no GitHub token is embedded in the executable.
-- Always reinstalls exact dependencies from the lockfile with `npm ci --include=dev` before update validation, then runs `npm run check`.
+- Always reinstalls exact dependencies from the lockfile with `npm ci --include=dev` before update validation, then runs `npm run check:update` (strict type checks and regression tests only). The committed browser/UI bundles are generated and verified by Windows CI; the end-user updater does not rebuild them.
 - Rolls back the checkout if update validation fails or the updated website cannot start.
 - Keeps settings and logs under the per-user installation directory.
 
