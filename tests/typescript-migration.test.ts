@@ -97,6 +97,7 @@ test("browser foundation controllers are checked with strict null and implicit-a
   for (const modulePath of [
     "client/inspector-geometry.ts",
     "client/grayscale-preview.ts",
+    "client/gallery-controls.ts",
     "client/sidebar-state.ts",
     "client/gallery-density-state.ts",
   ]) {
