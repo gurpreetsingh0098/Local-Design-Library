@@ -131,3 +131,24 @@ test("Folio Manager skips frontend builds only when every generated browser and 
 
   assert.match(guard, /goto ui_ready/i);
 });
+
+test("pure domain modules are checked with strict null and implicit-any rules", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const configPath = path.join(root, "tsconfig.domain.json");
+
+  assert.ok(existsSync(configPath), "the strict domain TypeScript project must exist");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.domain.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.match(manifest.scripts["typecheck:domain"], /tsconfig\\.domain\\.json/);
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:domain/);
+  assert.ok(config.include.includes("search.ts"));
+  assert.ok(config.include.includes("color-space.ts"));
+  assert.ok(config.include.includes("bmp-decoder.ts"));
+  assert.ok(config.include.includes("types/domain.ts"));
+});
