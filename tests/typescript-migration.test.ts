@@ -162,3 +162,13 @@ test("category search normalizes both category labels and queries before matchin
   assert.ok(categoryFilter.includes('const label = (link.querySelector<HTMLElement>(".category-name")?.textContent ?? "").trim().toLocaleLowerCase();'));
   assert.ok(categoryFilter.includes('const query = nextValue.trim().toLocaleLowerCase();'));
 });
+
+test("Windows startup enforces the minimum Node version required for native TypeScript", () => {
+  const startup = read("Start.bat");
+
+  assert.ok(startup.includes(`for /f "tokens=1,2 delims=." %%A in ('node -p "process.versions.node"') do (`));
+  assert.ok(startup.includes("if %%A LSS 24 goto unsupported_node"));
+  assert.ok(startup.includes("if %%A EQU 24 if %%B LSS 15 goto unsupported_node"));
+  assert.ok(startup.includes(":unsupported_node"));
+  assert.ok(startup.includes("Node.js 24.15 or newer is required"));
+});
