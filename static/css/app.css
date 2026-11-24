@@ -114,7 +114,7 @@ body {
   color: var(--ink);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
-  transition: background-color 180ms ease-out, color 180ms ease-out;
+  transition: background-color var(--motion-standard) var(--ease-standard), color var(--motion-standard) var(--ease-standard);
 }
 
 ::selection { background: var(--accent); color: var(--accent-ink); }
