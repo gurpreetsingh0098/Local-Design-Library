@@ -184,3 +184,52 @@ export interface SourceRecord {
   available: boolean;
 }
 
+export interface ProjectCardRow extends RowDataPacket {
+  id: number;
+  name: string;
+  description: string;
+  color: string;
+  is_pinned: number;
+  is_archived: number;
+  sort_order: number;
+  image_count: DatabaseBigInt;
+  available_image_count: DatabaseBigInt;
+}
+
+export interface ProjectCategoryCountRow extends RowDataPacket {
+  category: string;
+  matches: DatabaseBigInt;
+}
+
+export interface ProjectExistsRow extends RowDataPacket {
+  id: number;
+  name: string;
+  description: string;
+  color: string;
+  is_pinned: number;
+  is_archived: number;
+}
+
+export interface ProjectNextSortOrderRow extends RowDataPacket {
+  next_order: number;
+}
+
+export interface ProjectSidebarRow extends RowDataPacket {
+  id: number;
+  name: string;
+  description: string;
+  color: string;
+  is_pinned: number;
+  is_archived: number;
+}
+
+export interface ProjectArchiveStateRow extends RowDataPacket {
+  is_archived: number;
+}
+
+export interface ProjectImageOrderRow extends RowDataPacket {
+  image_id: DatabaseBigInt;
+  sort_order: number;
+  visible: number;
+}
+
