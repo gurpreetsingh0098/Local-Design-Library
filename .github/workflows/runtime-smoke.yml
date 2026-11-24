@@ -73,6 +73,14 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Verify the committed React UI bundle is reproducible on Windows
+        shell: pwsh
+        run: |
+          npm run build:ui
+          if ($LASTEXITCODE -ne 0) { throw "The React UI production build failed." }
+          git diff --no-ext-diff -- static/ui
+          if ($LASTEXITCODE -ne 0) { throw "The Windows UI build differs from the committed static/ui bundle." }
+
       - name: Strictly type-check Windows and maintenance entrypoints
         run: npm run typecheck:maintenance
 
