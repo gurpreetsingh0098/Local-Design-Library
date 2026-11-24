@@ -812,7 +812,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       syncSettingsNavigation();
       return;
     }
-    if (inspectorOpenedViaHtmx && dialog && !dialog.open && inspectorViewerUrl === currentUrl) {
+    if (inspectorOpenedViaHtmx && (!dialog || !dialog.open) && inspectorViewerUrl === currentUrl) {
       // Forward back into the same viewer entry while its gallery is still
       // mounted. The inspector content is retained in the dialog.
       event.stopImmediatePropagation();
