@@ -48,8 +48,8 @@ test('all quick and More filters submit one shared complete filter state', () =>
   }
 
   const applyButtons = Array.from(form.matchAll(/<button\b[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/g));
-  assert.equal(applyButtons.length, 4, 'each filter panel keeps its own Apply action');
-  assert.equal((form.match(/type="submit" formnovalidate/g) || []).length, 4, 'every Apply action must bypass unrelated custom HEX editor validation');
+  assert.equal(applyButtons.length, 1, 'the unified panel has one Apply action');
+  assert.equal((form.match(/type="submit" formnovalidate/g) || []).length, 1, 'Apply bypasses unrelated custom HEX editor validation');
   assert.match(form, /name="q"/);
   assert.match(form, /name="category"/);
   assert.match(form, /name="sort"/);
@@ -65,17 +65,17 @@ test('filter panels do not mirror other filter groups through hidden-field exclu
   assert.doesNotMatch(form, /<input type="hidden" name="(?:orientation|file_type|format|ratio_preset|min_width|max_width|min_height|max_height|min_size_mb|max_size_mb|modified_from|modified_to|source_id)"/);
 });
 
-test('orientation filter uses a combined portrait-and-landscape icon', () => {
+test('orientation retains the combined portrait-and-landscape icon in its group', () => {
   const gallery = read('views/gallery.html');
-  const summary = gallery.slice(gallery.indexOf('aria-label="Filter by orientation"'), gallery.indexOf('</summary>', gallery.indexOf('aria-label="Filter by orientation"')));
-
-  assert.match(summary, /material-symbols-outlined[^>]*>screen_rotation_alt<\/span>/);
-  assert.ok(gallery.includes('name="orientation"'));
+  const shapeGroup = gallery.slice(gallery.indexOf('<legend>Shape and dimensions</legend>'), gallery.indexOf('</fieldset>', gallery.indexOf('<legend>Shape and dimensions</legend>')));
+  assert.ok(shapeGroup.includes('gallery-filter-field-label--icon'));
+  assert.ok(shapeGroup.indexOf('gallery-filter-field-label--icon') < shapeGroup.indexOf('screen_rotation_alt'));
+  assert.ok(shapeGroup.includes('name="orientation"'));
 });
 
-test('the file-type badge reports how many file types are selected', () => {
+test('the Filters trigger reports the active filter group count', () => {
   const gallery = read('views/gallery.html');
-  assert.match(gallery, /{% if page\.filter_state\.fileTypes\.length %}<span class="gallery-filter-count">{{ page\.filter_state\.fileTypes\.length }}<\/span>/);
+  assert.ok(gallery.includes('{% if page.filter_count %}<span class="gallery-filter-count">{{ page.filter_count }}</span>'));
 });
 
 test('saved density is initialized before stylesheets are parsed', () => {
@@ -124,8 +124,64 @@ test('filter and toolbar controls share polished interactive states', () => {
   const css = read('static/css/app.css');
   assert.match(css, /\.gallery-filter-state-form\s*\{[^}]*display:\s*flex[^}]*min-width:\s*0/);
   assert.match(css, /\.gallery-filter-trigger:focus-visible/);
+  assert.match(css, /\.gallery-filter-backdrop/);
+  assert.match(css, /\.gallery-filter-form--panel/);
   assert.match(css, /\.gallery-filter-check:has\(input:checked\)/);
   assert.match(css, /\.gallery-filter-check:focus-within/);
   assert.match(css, /\.density-button\[aria-pressed="true"\]/);
   assert.match(css, /\.gallery-sort-form select:hover/);
+});
+
+
+test('gallery filters share one grouped panel and one persistent Apply/Reset footer', () => {
+  const gallery = read('views/gallery.html');
+  const form = filterFormMarkup(gallery);
+  const disclosures = form.match(/<details/g) || [];
+  assert.equal(disclosures.length, 1, 'all filter groups belong to one disclosure');
+
+  assert.match(form, /gallery-filter-disclosure--panel/);
+  assert.match(form, /aria-label="Open library filters"/);
+  assert.match(form, /class="gallery-filter-form gallery-filter-form--panel"/);
+  for (const legend of [
+    'Shape and dimensions',
+    'Colour',
+    'File type and format',
+    'File size and modified date',
+    'Source folders',
+  ]) {
+    assert.ok(form.includes('<legend>' + legend + '</legend>'), 'panel includes ' + legend);
+  }
+
+  const applyButtons = form.match(/<button[^>]*type="submit"/g) || [];
+  assert.equal(applyButtons.length, 1, 'the panel has exactly one Apply action');
+  assert.match(form, /class="gallery-filter-reset"/);
+  assert.equal((form.match(/data-gallery-filter-close/g) || []).length, 2, 'mobile backdrop and panel close action are present');
+});
+
+test('filter panel reset clears filter groups while retaining search, category and sorting', () => {
+  const server = read('server.ts');
+  assert.ok(server.includes('clear_filter_groups_href: queryHref("/", { q, category, sort: sortParam })'));
+  assert.ok(server.includes('clear_filter_groups_partial_href: queryHref("/gallery", { q, category, sort: sortParam })'));
+});
+
+test('unified filter panel has the mobile sheet and backdrop styles', () => {
+  const css = read('static/css/app.css');
+  assert.ok(css.includes('.gallery-filter-backdrop'));
+  assert.ok(css.includes('.gallery-filter-disclosure--panel[open]'));
+  assert.ok(css.includes('.gallery-filter-form--panel'));
+  assert.ok(css.includes('position: fixed'));
+});
+
+test('filter panel close controls close the disclosure and restore focus to its trigger', () => {
+  const app = read('client/app.ts');
+  assert.ok(app.includes('closest("[data-gallery-filter-close]")'));
+  assert.ok(app.includes('disclosure.open = false'));
+  assert.ok(app.includes('querySelector<HTMLElement>(":scope > summary")?.focus()'));
+});
+
+test('gallery cards retain reserved dimensions and first-image loading priority', () => {
+  const galleryItems = read('views/gallery_items.html');
+  assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));
+  assert.match(galleryItems, /loading="eager" fetchpriority="high"/);
+  assert.ok(galleryItems.includes('loading="lazy"{% endif %} decoding="async"'));
 });

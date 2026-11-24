@@ -661,6 +661,8 @@ async function pageData(
     clear_filters_partial_href: queryHref("/gallery", { sort: sortParam }),
     clear_advanced_filters_href: queryHref("/", cleanQuery),
     clear_advanced_filters_partial_href: queryHref("/gallery", { q, category, sort: sortParam, ...serializeQuickGalleryFilters(filters) }),
+    clear_filter_groups_href: queryHref("/", { q, category, sort: sortParam }),
+    clear_filter_groups_partial_href: queryHref("/gallery", { q, category, sort: sortParam }),
     source_available: selectedSources.length > 0,
     source_configured: sources.length > 0,
     source_label: availableSources.map((source) => source.path).join(" · "),
