@@ -1,3 +1,4 @@
+import type { Pool } from 'mysql2/promise';
 import type { ImageRecordRow } from './types/database.ts';
 
 const NAME_LIMIT = 100;
@@ -61,7 +62,8 @@ function projectColorStylesheetRules(rows: Array<{ id: unknown; color: unknown }
 }
 
 function registerProjectRoutes(app, deps) {
-  const { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell } = deps;
+  const pool: Pool = deps.pool;
+  const { PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell } = deps;
 
   async function projectCards() {
     const [rows] = await pool.query(
