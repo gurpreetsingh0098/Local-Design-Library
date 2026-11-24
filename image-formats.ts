@@ -70,7 +70,7 @@ function checkDimensions(width: number, height: number): void {
 }
 
 function dimensionsFromMetadata(metadata: Metadata): ImageDimensions {
-  const rotated = [5, 6, 7, 8].includes(metadata.orientation);
+  const rotated = [5, 6, 7, 8].includes(metadata.orientation ?? 0);
   const width = Math.max(0, Math.trunc(rotated ? metadata.height || 0 : metadata.width || 0));
   const height = Math.max(0, Math.trunc(rotated ? metadata.width || 0 : metadata.height || 0));
   if (width && height) checkDimensions(width, height);
@@ -335,13 +335,14 @@ async function createColorSample(sourceFile: string): Promise<ColorSample> {
 }
 
 function escapeXml(value: unknown): string {
-  return String(value || '').replace(/[<>&"']/g, (character) => ({
+  const entities: Record<string, string> = {
     '<': '&lt;',
     '>': '&gt;',
     '&': '&amp;',
     '"': '&quot;',
     "'": '&apos;',
-  })[character]);
+  };
+  return String(value || '').replace(/[<>&"']/g, (character) => entities[character] ?? character);
 }
 
 function renderUnavailablePreview(extension: string, message: string): Buffer {
