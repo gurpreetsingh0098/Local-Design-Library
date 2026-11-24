@@ -130,13 +130,14 @@
 - [x] Run browser-controller unit/regression tests, the strict client typecheck, the aggregate typecheck and generated client/UI builds.
 - [ ] Perform live desktop/mobile browser behavior and visual regression on a real browser session.
 
-### Task 6: Convert the React component layer to TSX
+### Task 6: Strictly type the React component layer
 
 **Files:**
-- Rename: `ui/src/main.jsx` to `main.tsx`
-- Rename: `ui/src/components/**/*.jsx` to `.tsx`
-- Rename: `ui/src/lib/utils.js` to `utils.ts`
-- Modify: `ui/vite.config.mjs`, `ui/src/**`, `ui/tsconfig.json`, tests only where they assert source paths, generated `static/ui/`
+- Modify: `ui/tsconfig.json`, `ui/src/main.tsx`, `ui/src/components/category-filter.tsx`, `ui/src/components/density-control.tsx`, `tests/typescript-migration.test.ts`
+- Verify existing typed controls: `ui/src/components/search-submit.tsx`, `ui/src/components/ui/button.tsx`, `ui/src/components/ui/input.tsx`, `ui/src/lib/utils.ts`
+- Generate: `static/ui/app.js`, `static/ui/app.css` through the existing Vite/asset-sync workflow
+
+The React source was already TSX before this phase; no source renaming or Vite entrypoint migration was needed.
 
 **Interfaces:**
 - Produces: typed component props, event callbacks, forwarded input refs and density state.
