@@ -7,6 +7,14 @@
   const COLOR_PATTERN = /^#?([0-9a-f]{6})$/i;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
+  function isSvgPreviewElement(element: Element): element is SVGSVGElement {
+    return element.namespaceURI === SVG_NS && element.localName === "svg";
+  }
+
+  function isSvgRectElement(element: Element): element is SVGRectElement {
+    return element.namespaceURI === SVG_NS && element.localName === "rect";
+  }
+
   function normalizeColor(value: unknown): string {
     const match = String(value || "").trim().match(COLOR_PATTERN);
     return match ? "#" + match[1].toUpperCase() : "";
@@ -70,7 +78,8 @@
     const customSwatches = picker.querySelector<HTMLElement>("[data-gallery-custom-swatches]");
     const nativeInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-native]");
     const hexInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-hex]");
-    const preview = picker.querySelector("[data-gallery-color-preview]") as SVGSVGElement | null;
+    const previewCandidate = picker.querySelector("[data-gallery-color-preview]");
+    const preview = previewCandidate && isSvgPreviewElement(previewCandidate) ? previewCandidate : null;
     const clearButton = picker.querySelector<HTMLButtonElement>("[data-gallery-color-clear]");
     const addButton = picker.querySelector<HTMLButtonElement>("[data-gallery-color-add]");
     const status = picker.querySelector<HTMLElement>("[data-gallery-color-status]");
@@ -88,7 +97,8 @@
 
     const updatePreview = (value: unknown): void => {
       const color = normalizeColor(value) || "#808080";
-      const rect = preview.querySelector("rect") as SVGRectElement | null;
+      const rectCandidate = preview.querySelector("rect");
+      const rect = rectCandidate && isSvgRectElement(rectCandidate) ? rectCandidate : null;
       if (!rect) {
         const svg = createColorSvg(color, "gallery-color-preview-fill");
         if (svg) preview.replaceChildren(svg);
