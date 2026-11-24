@@ -1,6 +1,10 @@
 declare global {
   interface Window { htmx?: any }
 
+  interface ParentNode {
+    querySelector<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
+    querySelectorAll<T extends HTMLElement = HTMLElement>(selectors: string): NodeListOf<T>;
+  }
   interface Document {
     querySelector<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
     querySelectorAll<T extends HTMLElement = HTMLElement>(selectors: string): NodeListOf<T>;
@@ -10,14 +14,14 @@ declare global {
     querySelector<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
     querySelectorAll<T extends HTMLElement = HTMLElement>(selectors: string): NodeListOf<T>;
     closest<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
-    dataset: DOMStringMap;
-    hidden: boolean;
-    disabled: boolean;
+  }
+  interface HTMLElement {
     value: string;
     href: string;
-    title: string;
-    dateTime: string;
+    hidden: boolean;
+    disabled: boolean;
     open: boolean;
+    dateTime: string;
     naturalWidth: number;
     offsetWidth: number;
     offsetHeight: number;
@@ -25,7 +29,6 @@ declare global {
     action: string;
     elements: HTMLFormControlsCollection;
     form: HTMLFormElement | null;
-    style: CSSStyleDeclaration;
     showModal(): void;
     close(returnValue?: string): void;
     showPopover(): void;
@@ -33,7 +36,6 @@ declare global {
     reset(): void;
     select(): void;
     click(): void;
-    focus(options?: FocusOptions): void;
   }
   interface Event { detail: any }
 }

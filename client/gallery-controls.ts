@@ -313,7 +313,7 @@
   }
 
   function initColorPickers(root: Document | Element = document) {
-    if (root instanceof Element && root.matches("[data-gallery-color-picker]")) initColorPicker(root);
+    if (root instanceof HTMLElement && root.matches("[data-gallery-color-picker]")) initColorPicker(root);
     root.querySelectorAll?.("[data-gallery-color-picker]").forEach(initColorPicker);
   }
 

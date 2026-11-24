@@ -16,7 +16,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   let themeButton = document.querySelector("[data-theme-toggle]");
   let sidebarButton = document.querySelector("[data-sidebar-toggle]");
   const mobileQuery = window.matchMedia("(max-width: 760px)");
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   const galleryFilterParameterNames = [
     "orientation", "ratio_preset", "ratio_min", "ratio_max",
     "min_width", "max_width", "min_height", "max_height",
@@ -81,7 +81,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
   const inspectorDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-  function formatInspectorDates(root) {
+  function formatInspectorDates(root: Document | HTMLElement) {
     if (!root) return;
     const elements = [];
     if (root instanceof Element && root.matches("[data-local-date]")) elements.push(root);
@@ -468,7 +468,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     activeScanNotificationId = null;
   }
 
-  function processNotificationSources(root: Document | Element = document) {
+  function processNotificationSources(root: Document | HTMLElement = document) {
     if (!notificationRegion || !notificationList) return;
     const contentRegion = root instanceof Element && root.id === "content-region"
       ? root
@@ -686,7 +686,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
 
   function bindCurrentPage() {
     shell = document.getElementById("app-shell");
-    dialog = document.getElementById("inspector");
+    dialog = document.getElementById("inspector") as HTMLDialogElement | null;
     enableInspectorZoom(dialog);
     searchInput = document.getElementById("global-search");
     categoryInput = document.getElementById("search-category");
@@ -1779,8 +1779,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
     processNotificationSources(sourceRoot);
     if (target?.id === "gallery-grid") {
-      const seen = new Set();
-      Array.from(target.children).forEach((tile) => {
+      const seen = new Set<string>();
+      (Array.from(target.children) as HTMLElement[]).forEach((tile) => {
         const id = tile.dataset.imageId;
         if (id && seen.has(id)) tile.remove();
         else if (id) seen.add(id);
@@ -1807,7 +1807,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (event.detail.target?.id === "project-sidebar-list") {
       syncProjectsNavigation();
       if (pendingProjectPinId) {
-        const button = Array.from(event.detail.target.querySelectorAll("[data-project-pin-toggle]")).find((item) => item.dataset.projectId === pendingProjectPinId);
+        const button = (Array.from(event.detail.target.querySelectorAll("[data-project-pin-toggle]") as NodeListOf<HTMLElement>)).find((item) => item.dataset.projectId === pendingProjectPinId);
         animateProjectPin(button);
         pendingProjectPinId = null;
       }
@@ -1886,8 +1886,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   let pendingProjectDrag = null;
   let activeProjectDrag = null;
 
-  function projectGridCards(grid) {
-    return Array.from(grid.querySelectorAll("[data-project-image-card]"));
+  function projectGridCards(grid: HTMLElement): HTMLElement[] {
+    return Array.from(grid.querySelectorAll<HTMLElement>("[data-project-image-card]"));
   }
 
   function clearProjectDropMarkers(grid) {
@@ -1908,7 +1908,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   }
 
   function moveProjectCard(state, index) {
-    const cards = projectGridCards(state.grid).filter((card) => card !== state.card);
+    const cards: HTMLElement[] = projectGridCards(state.grid).filter((card) => card !== state.card);
     const targetIndex = Math.max(0, Math.min(index, cards.length));
     if (cards[targetIndex]) state.grid.insertBefore(state.card, cards[targetIndex]);
     else state.grid.append(state.card);
@@ -2124,8 +2124,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       return;
     }
 
-    const known = new Set(Array.from(currentGrid.children, (tile) => tile.dataset.imageId));
-    const nextTiles = Array.from(incomingGrid.children);
+    const known = new Set((Array.from(currentGrid.children) as HTMLElement[]).map((tile) => tile.dataset.imageId));
+    const nextTiles = Array.from(incomingGrid.children) as HTMLElement[];
     nextTiles.forEach((nextTile, index) => {
       const id = nextTile.dataset.imageId;
       if (!id || known.has(id)) return;
@@ -2133,11 +2133,11 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       for (let i = index + 1; i < nextTiles.length; i++) {
         const nextId = nextTiles[i].dataset.imageId;
         if (nextId && known.has(nextId)) {
-          anchor = Array.from(currentGrid.children).find((tile) => tile.dataset.imageId === nextId) || null;
+          anchor = (Array.from(currentGrid.children) as HTMLElement[]).find((tile) => tile.dataset.imageId === nextId) || null;
           if (anchor) break;
         }
       }
-      if (!anchor) anchor = currentGrid.children[nextTiles.length] || null;
+      if (!anchor) anchor = (currentGrid.children[nextTiles.length] as HTMLElement | undefined) || null;
       const tile = nextTile.cloneNode(true);
       currentGrid.insertBefore(tile, anchor);
       known.add(id);
