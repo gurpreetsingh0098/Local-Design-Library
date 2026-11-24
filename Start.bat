@@ -21,7 +21,7 @@ if errorlevel 1 goto setup_failed
 :packages_ready
 
 if defined FOLIO_MANAGER (
-  if exist "static\ui\app.js" if exist "static\ui\app.css" goto ui_ready
+  if exist "static\js\app.js" if exist "static\js\gallery-controls.js" if exist "static\js\gallery-density-state.js" if exist "static\js\grayscale-preview.js" if exist "static\js\inspector-geometry.js" if exist "static\js\sidebar-state.js" if exist "static\ui\app.js" if exist "static\ui\app.css" goto ui_ready
 )
 echo Building the Folio interface...
 call npm run build
