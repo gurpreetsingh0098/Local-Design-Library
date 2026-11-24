@@ -81,8 +81,8 @@ jobs:
           git diff --no-ext-diff -- static/ui
           if ($LASTEXITCODE -ne 0) { throw "The Windows UI build differs from the committed static/ui bundle." }
 
-      - name: Strictly type-check Windows and maintenance entrypoints
-        run: npm run typecheck:maintenance
+      - name: Run the exact Folio Manager update validation on Windows
+        run: npm run check:update
 
       - name: Verify launcher version gate, supervised restart loop and Explorer handoff
         run: node --test tests/windows-explorer.test.ts tests/windows-runtime.test.ts
