@@ -15,6 +15,11 @@ export interface SourceCountRow extends RowDataPacket {
   count: DatabaseBigInt;
 }
 
+export interface CatalogCountsRow extends RowDataPacket {
+  sources: DatabaseBigInt;
+  images: DatabaseBigInt;
+}
+
 export interface SourcePathRow extends RowDataPacket {
   path: string;
 }
