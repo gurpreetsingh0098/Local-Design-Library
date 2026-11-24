@@ -47,7 +47,7 @@ test('mobile drawer makes the workspace inert while open and restores focus to i
   assert.match(app, /data-mobile-navigation-open/);
   assert.match(app, /function setMobileSidebarOpen\(open: boolean\)/);
   assert.match(app, /sidebarButton\?\.focus\(\)/);
-  assert.match(app, /sidebarBackdrop\?\.addEventListener\("click"/);
+  assert.match(app, /sidebarBackdrop\.addEventListener\("click"/);
   assert.match(app, /event\.key !== "Escape"/);
 });
 
