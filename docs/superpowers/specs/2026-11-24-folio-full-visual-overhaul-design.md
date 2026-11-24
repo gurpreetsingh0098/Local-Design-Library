@@ -1,6 +1,6 @@
 # Folio full visual overhaul
 
-**Status:** Proposed design — Approach B selected; awaiting specification review  
+**Status:** Approved — Approach B / Folio Studio, approved 2026-11-24  
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803 (2026-11-24)  
 **Product:** Local Design Library  
 **Visual brand:** Folio

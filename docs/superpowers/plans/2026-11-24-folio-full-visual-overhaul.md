@@ -1,8 +1,10 @@
 # Folio full visual overhaul implementation plan
 
-**Status:** Proposed — blocked on approval of the companion design specification  
+**Status:** Approved — Phase 1 merged as PR #93; Phase 2 in progress  
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)  
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
+
+**Current execution:** `design/folio-phase-2-shell-navigation` — Phase 2 branch and review PR are being prepared.
 
 ## Delivery strategy
 
