@@ -1,9 +1,5 @@
 import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspector-geometry.js';
-function notificationLevelFromData(value) {
-    return value === "progress" || value === "success" || value === "warning" || value === "error"
-        ? value
-        : "success";
-}
+import { initNotifications } from './notifications.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
     if (!initialShell)
@@ -61,29 +57,8 @@ function notificationLevelFromData(value) {
         savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
     }
     catch (_) { }
-    let notificationToggle = document.querySelector("[data-notification-toggle]");
-    const notificationRegion = document.getElementById("notification-region");
-    const notificationList = notificationRegion?.querySelector("[data-notification-list]");
-    const notificationCount = document.querySelector("[data-notification-count]");
-    const notificationEmpty = notificationRegion?.querySelector("[data-notification-empty]");
-    const notificationClearAll = notificationRegion?.querySelector("[data-notification-clear-all]");
-    const notificationToastStack = document.getElementById("notification-toast-stack");
     const projectColorStylesheet = document.getElementById("project-color-stylesheet");
-    const notificationAnnouncer = document.getElementById("notification-announcer");
-    const notificationStates = new Map();
-    const notificationToasts = new Map();
-    let activeScanNotificationId = null;
-    let notificationPanelOpenState = false;
-    const hasPopover = typeof notificationRegion?.showPopover === "function";
-    const hasToastPopover = typeof notificationToastStack?.showPopover === "function";
-    if (notificationToastStack) {
-        notificationToastStack.dataset.open = "false";
-        if (!hasToastPopover) {
-            notificationToastStack.removeAttribute("popover");
-            notificationToastStack.hidden = true;
-        }
-    }
-    const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+    const notifications = initNotifications();
     const inspectorDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
     function formatInspectorDates(root) {
         if (!root)
@@ -100,8 +75,6 @@ function notificationLevelFromData(value) {
         });
     }
     formatInspectorDates(document);
-    if (notificationRegion && !hasPopover)
-        notificationRegion.removeAttribute("popover");
     // CSS columns fill each vertical column before moving to the next one.
     // Use row-flowing CSS Grid instead, measuring each card and spanning enough
     // small grid tracks to retain the masonry appearance without reordering the
@@ -169,396 +142,9 @@ function notificationLevelFromData(value) {
             window.cancelAnimationFrame(frame);
         galleryMasonryFrames.delete(grid);
     }
-    function setNotificationToastStackVisible(visible) {
-        if (!notificationToastStack)
-            return;
-        const shouldOpen = Boolean(visible) && !notificationPanelIsOpen() && !document.querySelector("dialog[open]");
-        notificationToastStack.dataset.open = String(shouldOpen);
-        if (hasToastPopover) {
-            const isOpen = notificationToastStack.matches(":popover-open");
-            if (shouldOpen && !isOpen)
-                notificationToastStack.showPopover();
-            else if (!shouldOpen && isOpen)
-                notificationToastStack.hidePopover();
-        }
-        else {
-            notificationToastStack.hidden = !shouldOpen;
-        }
-    }
-    function flushPendingNotificationToasts() {
-        if (notificationPanelIsOpen() || document.querySelector("dialog[open]"))
-            return;
-        notificationList?.querySelectorAll("[data-notification-toast-pending]").forEach((entry) => {
-            delete entry.dataset.notificationToastPending;
-            if (entry.dataset.notificationAnnouncementPending) {
-                delete entry.dataset.notificationAnnouncementPending;
-                announceNotification(entry.querySelector(".notification-message")?.textContent.trim() || "");
-            }
-            showNotificationToast(entry, notificationLevelFromData(entry.dataset.notificationLevel));
-        });
-    }
-    function pauseNotificationsForDialog() {
-        pauseAllNotificationToasts();
-        setNotificationToastStackVisible(false);
-    }
     function refreshProjectColorStylesheet() {
         if (projectColorStylesheet)
             projectColorStylesheet.href = "/project-colors.css?v=" + Date.now();
-    }
-    function notificationPanelIsOpen() {
-        if (!notificationRegion)
-            return false;
-        return hasPopover ? notificationRegion.matches(":popover-open") : notificationRegion.dataset.open === "true";
-    }
-    function syncNotificationControls() {
-        if (!notificationRegion)
-            return;
-        const panelOpen = notificationPanelIsOpen();
-        document.body.dataset.notificationPanelOpen = String(panelOpen);
-        const count = notificationList?.children.length || 0;
-        if (notificationCount) {
-            notificationCount.textContent = count > 9 ? "9+" : String(count);
-            notificationCount.hidden = count === 0;
-        }
-        notificationRegion.dataset.open = String(panelOpen);
-        notificationToggle?.setAttribute("aria-expanded", String(panelOpen));
-        notificationToggle?.setAttribute("aria-label", count ? "Notifications, " + count + (count === 1 ? " notice" : " notices") : "Notifications");
-        if (notificationClearAll)
-            notificationClearAll.disabled = count === 0;
-        if (notificationEmpty)
-            notificationEmpty.hidden = count !== 0;
-        if (panelOpen !== notificationPanelOpenState) {
-            notificationPanelOpenState = panelOpen;
-            if (panelOpen) {
-                pauseAllNotificationToasts();
-                setNotificationToastStackVisible(false);
-            }
-            else {
-                resumeAllNotificationToasts();
-                setNotificationToastStackVisible(Boolean(notificationToastStack?.children.length));
-                flushPendingNotificationToasts();
-            }
-        }
-    }
-    function setNotificationPanel(open) {
-        if (!notificationRegion)
-            return;
-        notificationRegion.dataset.open = String(open);
-        if (hasPopover) {
-            const current = notificationRegion.matches(":popover-open");
-            if (open && !current)
-                notificationRegion.showPopover();
-            else if (!open && current)
-                notificationRegion.hidePopover();
-        }
-        syncNotificationControls();
-    }
-    function relativeNotificationAge(timestamp) {
-        const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-        if (seconds < 10)
-            return "Just now";
-        if (seconds < 60)
-            return relativeTimeFormatter.format(-seconds, "second");
-        if (seconds < 3600)
-            return relativeTimeFormatter.format(-Math.floor(seconds / 60), "minute");
-        if (seconds < 86400)
-            return relativeTimeFormatter.format(-Math.floor(seconds / 3600), "hour");
-        if (seconds < 604800)
-            return relativeTimeFormatter.format(-Math.floor(seconds / 86400), "day");
-        if (seconds < 2629800)
-            return relativeTimeFormatter.format(-Math.floor(seconds / 604800), "week");
-        if (seconds < 31557600)
-            return relativeTimeFormatter.format(-Math.floor(seconds / 2629800), "month");
-        return relativeTimeFormatter.format(-Math.floor(seconds / 31557600), "year");
-    }
-    function elapsedNotificationDuration(timestamp) {
-        const totalSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-        const days = Math.floor(totalSeconds / 86400);
-        const hours = Math.floor((totalSeconds % 86400) / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-        if (days)
-            return days + "d " + hours + "h";
-        if (hours)
-            return hours + "h " + minutes + "m";
-        if (minutes)
-            return minutes + "m " + seconds + "s";
-        return seconds + "s";
-    }
-    function updateNotificationAges() {
-        document.querySelectorAll("[data-notification-age]").forEach((time) => {
-            const timestamp = Number(time.dataset.createdAt);
-            if (!timestamp)
-                return;
-            const running = time.closest(".notification-entry")?.dataset.notificationLevel === "progress";
-            time.classList.toggle("notification-age--running", running);
-            if (running) {
-                time.removeAttribute("datetime");
-                time.title = "Started " + new Date(timestamp).toLocaleString();
-                time.textContent = "Running for " + elapsedNotificationDuration(timestamp);
-                return;
-            }
-            time.dateTime = new Date(timestamp).toISOString();
-            time.title = new Date(timestamp).toLocaleString();
-            time.textContent = relativeNotificationAge(timestamp);
-        });
-    }
-    function announceNotification(message) {
-        if (typeof document.ariaNotify === "function") {
-            document.ariaNotify(message, { priority: "normal" });
-        }
-        else if (notificationAnnouncer) {
-            notificationAnnouncer.textContent = "";
-            window.requestAnimationFrame(() => { notificationAnnouncer.textContent = message; });
-        }
-    }
-    function removeNotificationToast(id) {
-        const record = notificationToasts.get(id);
-        if (record && record.timer !== null)
-            window.clearTimeout(record.timer);
-        record?.element.remove();
-        notificationToasts.delete(id);
-        if (!notificationToastStack?.children.length)
-            setNotificationToastStackVisible(false);
-    }
-    function pauseNotificationToast(id) {
-        const record = notificationToasts.get(id);
-        if (!record || record.persistent || record.timer === null)
-            return;
-        window.clearTimeout(record.timer);
-        record.timer = null;
-        record.remaining = Math.max(0, record.remaining - (Date.now() - record.startedAt));
-        record.element.classList.add("notification-toast--paused");
-        if (record.remaining <= 0)
-            removeNotificationToast(id);
-    }
-    function resumeNotificationToast(id) {
-        const record = notificationToasts.get(id);
-        if (!record || record.persistent || record.timer !== null || notificationPanelIsOpen() || document.querySelector("dialog[open]"))
-            return;
-        if (record.remaining <= 0) {
-            removeNotificationToast(id);
-            return;
-        }
-        record.startedAt = Date.now();
-        record.element.classList.remove("notification-toast--paused");
-        record.timer = window.setTimeout(() => removeNotificationToast(id), record.remaining);
-    }
-    function pauseAllNotificationToasts() {
-        for (const id of notificationToasts.keys())
-            pauseNotificationToast(id);
-    }
-    function resumeAllNotificationToasts() {
-        for (const id of notificationToasts.keys())
-            resumeNotificationToast(id);
-    }
-    function showNotificationToast(entry, level) {
-        const id = entry.dataset.notificationId || "";
-        if (!id)
-            return;
-        removeNotificationToast(id);
-        if (!notificationToastStack || notificationPanelIsOpen())
-            return;
-        if (document.querySelector("dialog[open]")) {
-            entry.dataset.notificationToastPending = "true";
-            return;
-        }
-        delete entry.dataset.notificationToastPending;
-        const toast = entry.cloneNode(true);
-        toast.classList.remove("notification-source");
-        toast.classList.add("notification-toast");
-        toast.dataset.notificationToast = "true";
-        toast.setAttribute("role", "group");
-        toast.setAttribute("aria-label", (level === "error" ? "Error" : level === "warning" ? "Warning" : "Status") + " notification");
-        if (level !== "progress") {
-            const duration = level === "error" || level === "warning" ? 9000 : 5500;
-            const countdown = document.createElement("span");
-            countdown.className = "notification-toast-countdown";
-            countdown.setAttribute("aria-hidden", "true");
-            toast.append(countdown);
-            notificationToasts.set(id, { element: toast, duration, remaining: duration, startedAt: 0, timer: null, persistent: false });
-        }
-        else {
-            toast.classList.add("notification-toast--persistent");
-            notificationToasts.set(id, { element: toast, duration: 0, remaining: 0, startedAt: 0, timer: null, persistent: true });
-        }
-        notificationToastStack.prepend(toast);
-        setNotificationToastStackVisible(true);
-        resumeNotificationToast(id);
-    }
-    function dismissNotification(entry) {
-        if (!entry || !notificationList)
-            return;
-        const id = entry.dataset.notificationId || "";
-        if (!id)
-            return;
-        const hadFocus = entry.contains(document.activeElement);
-        const adjacent = entry.nextElementSibling || entry.previousElementSibling;
-        if (entry.hasAttribute("data-notification-toast")) {
-            entry.remove();
-            removeNotificationToast(id);
-            notificationEntryFor(id)?.remove();
-        }
-        else {
-            entry.remove();
-            removeNotificationToast(id);
-        }
-        syncNotificationControls();
-        if (hadFocus)
-            (adjacent?.querySelector("[data-notification-close]") || notificationToggle)?.focus();
-    }
-    function notificationEntryFor(id) {
-        return Array.from(notificationList?.children || []).find((entry) => entry.dataset.notificationId === id) || null;
-    }
-    function notificationSignature(level, message) {
-        return level + "\u0000" + message;
-    }
-    function publishNotification(source, id, level, message, createdAt = Date.now()) {
-        if (!notificationList) {
-            source.remove();
-            return false;
-        }
-        const signature = notificationSignature(level, message);
-        if (notificationStates.get(id) === signature) {
-            source.remove();
-            return false;
-        }
-        const existing = notificationEntryFor(id);
-        const hadFocus = existing?.contains(document.activeElement);
-        source.dataset.notificationId = id;
-        source.dataset.notificationLevel = level;
-        source.removeAttribute("data-notification-source");
-        source.classList.remove("notification-source");
-        source.hidden = false;
-        source.setAttribute("role", "listitem");
-        const age = source.querySelector("[data-notification-age]");
-        if (age)
-            age.dataset.createdAt = String(Number(createdAt) || Date.now());
-        notificationStates.set(id, signature);
-        if (existing)
-            existing.replaceWith(source);
-        else
-            notificationList.prepend(source);
-        updateNotificationAges();
-        syncNotificationControls();
-        if (notificationPanelIsOpen())
-            removeNotificationToast(id);
-        else
-            showNotificationToast(source, level);
-        if (document.querySelector("dialog[open]"))
-            source.dataset.notificationAnnouncementPending = "true";
-        else
-            announceNotification(message);
-        if (hadFocus)
-            source.querySelector("[data-notification-close]")?.focus();
-        return true;
-    }
-    function createNotificationSource(id, level, message) {
-        const icons = { progress: "sync", success: "check_circle", warning: "warning", error: "error" };
-        const entry = document.createElement("article");
-        entry.className = "notification-entry notification-source notification--" + level;
-        entry.dataset.notificationId = id;
-        entry.dataset.notificationLevel = level;
-        const iconWrap = document.createElement("span");
-        iconWrap.className = "notification-icon";
-        iconWrap.setAttribute("aria-hidden", "true");
-        const icon = document.createElement("span");
-        icon.className = "material-symbols-outlined";
-        icon.textContent = icons[level] || "notifications";
-        iconWrap.append(icon);
-        const copy = document.createElement("div");
-        copy.className = "notification-copy";
-        const text = document.createElement("p");
-        text.className = "notification-message";
-        text.textContent = message;
-        const age = document.createElement("time");
-        age.className = "notification-age";
-        age.dataset.notificationAge = "";
-        age.dataset.createdAt = String(Date.now());
-        copy.append(text, age);
-        const close = document.createElement("button");
-        close.className = "notification-close";
-        close.type = "button";
-        close.setAttribute("aria-label", "Dismiss notification");
-        close.dataset.notificationClose = "";
-        const closeIcon = document.createElement("span");
-        closeIcon.className = "material-symbols-outlined";
-        closeIcon.setAttribute("aria-hidden", "true");
-        closeIcon.textContent = "close";
-        close.append(closeIcon);
-        entry.append(iconWrap, copy, close);
-        return entry;
-    }
-    function notifyNotification(id, level, message, createdAt = Date.now()) {
-        if (!notificationList)
-            return;
-        const previous = notificationEntryFor(id);
-        const previousStartedAt = Number(previous?.querySelector("[data-notification-age]")?.dataset.createdAt);
-        const timestamp = level === "progress" && previous?.dataset.notificationLevel === "progress" && previousStartedAt
-            ? previousStartedAt
-            : Number(createdAt) || Date.now();
-        publishNotification(createNotificationSource(id, level, message), id, level, message, timestamp);
-    }
-    function updateNotificationEntry(entry, level, message, createdAt = Date.now()) {
-        if (!entry)
-            return;
-        const id = entry.dataset.notificationId;
-        if (id)
-            notifyNotification(id, level, message, createdAt);
-    }
-    function finishActiveScan() {
-        if (!activeScanNotificationId)
-            return;
-        notifyNotification(activeScanNotificationId, "success", "Folder scan complete.");
-        activeScanNotificationId = null;
-    }
-    function processNotificationSources(root = document) {
-        if (!notificationRegion || !notificationList)
-            return;
-        const contentRegion = root instanceof Element && root.id === "content-region"
-            ? root
-            : root.querySelector?.("#content-region") || (root === document ? document.getElementById("content-region") : null);
-        const indexing = contentRegion?.dataset.indexing === "true";
-        const progressSource = contentRegion?.querySelector("[data-scan-progress]");
-        const finalScanSource = contentRegion?.querySelector('[data-notification-source][data-notification-origin="scan"]');
-        if (indexing && progressSource) {
-            if (!activeScanNotificationId)
-                activeScanNotificationId = "scan-progress:" + crypto.randomUUID();
-            progressSource.dataset.notificationId = activeScanNotificationId;
-        }
-        else if (activeScanNotificationId && contentRegion && !indexing) {
-            const finalId = finalScanSource?.dataset.notificationId;
-            if (finalScanSource && finalId && !notificationStates.has(finalId)) {
-                removeNotificationToast(activeScanNotificationId);
-                const progress = notificationEntryFor(activeScanNotificationId);
-                if (progress) {
-                    const signature = notificationStates.get(activeScanNotificationId);
-                    notificationStates.delete(activeScanNotificationId);
-                    progress.dataset.notificationId = finalId;
-                    if (signature !== undefined)
-                        notificationStates.set(finalId, signature);
-                }
-            }
-            else {
-                finishActiveScan();
-            }
-            activeScanNotificationId = null;
-        }
-        const sources = [];
-        if (root instanceof HTMLElement && root.matches("[data-notification-source]"))
-            sources.push(root);
-        sources.push(...root.querySelectorAll("[data-notification-source]"));
-        sources.forEach((source) => {
-            const message = source.querySelector(".notification-message")?.textContent.trim();
-            if (!message) {
-                source.remove();
-                return;
-            }
-            const level = notificationLevelFromData(source.dataset.notificationLevel);
-            const id = source.dataset.notificationId || "notice:" + crypto.randomUUID();
-            publishNotification(source, id, level, message, Number(source.dataset.notificationCreated) || Date.now());
-        });
-        syncNotificationControls();
     }
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
@@ -795,7 +381,7 @@ function notificationLevelFromData(value) {
             inspectorBackgroundUrl = null;
             inspectorViewerUrl = location.href;
             dialog.showModal();
-            pauseNotificationsForDialog();
+            notifications.pauseForDialog();
         }
     }
     // HTMX normally restores a full body snapshot on popstate. For an image
@@ -818,7 +404,7 @@ function notificationLevelFromData(value) {
             // mounted. The inspector content is retained in the dialog.
             event.stopImmediatePropagation();
             dialog.showModal();
-            pauseNotificationsForDialog();
+            notifications.pauseForDialog();
             return;
         }
         if (inspectorOpenedViaHtmx && currentUrl !== inspectorBackgroundUrl && currentUrl !== inspectorViewerUrl) {
@@ -1303,7 +889,7 @@ function notificationLevelFromData(value) {
         window.htmx?.process(form);
         if (!modal.open) {
             modal.showModal();
-            pauseNotificationsForDialog();
+            notifications.pauseForDialog();
         }
         const focusTarget = trigger?.dataset.projectFocus === "description" ? fields.description :
             trigger?.dataset.projectFocus === "color" ? fields.customColor : fields.name;
@@ -1607,7 +1193,7 @@ function notificationLevelFromData(value) {
             const addFolderDialog = document.getElementById("add-folder-dialog");
             if (addFolderDialog && !addFolderDialog.open) {
                 addFolderDialog.showModal();
-                pauseNotificationsForDialog();
+                notifications.pauseForDialog();
             }
             return;
         }
@@ -1658,7 +1244,7 @@ function notificationLevelFromData(value) {
             modal.addEventListener("close", () => resolve(modal.returnValue), { once: true });
             modal.returnValue = "";
             modal.showModal();
-            pauseNotificationsForDialog();
+            notifications.pauseForDialog();
         });
         pendingConfirmations.delete(form);
         if (result === "confirm" && form.isConnected) {
@@ -1681,7 +1267,7 @@ function notificationLevelFromData(value) {
         button.disabled = true;
         status.textContent = "Restarting server…";
         const restartNotificationId = "server-restart:" + crypto.randomUUID();
-        notifyNotification(restartNotificationId, "progress", "Restarting server…");
+        notifications.notify(restartNotificationId, "progress", "Restarting server…");
         try {
             const response = await fetch(form.action, {
                 method: "POST",
@@ -1693,7 +1279,7 @@ function notificationLevelFromData(value) {
             if (!response.ok)
                 throw new Error(result.error || "The server could not be restarted.");
             status.textContent = "Restarting. This page will reconnect automatically.";
-            notifyNotification(restartNotificationId, "progress", "Server restarting. This page will reconnect automatically.");
+            notifications.notify(restartNotificationId, "progress", "Server restarting. This page will reconnect automatically.");
             const deadline = Date.now() + 60000;
             const reconnect = async () => {
                 try {
@@ -1706,7 +1292,7 @@ function notificationLevelFromData(value) {
                 catch (_) { }
                 if (Date.now() >= deadline) {
                     status.textContent = "The server has not returned yet. Refresh the page in a moment.";
-                    notifyNotification(restartNotificationId, "error", status.textContent);
+                    notifications.notify(restartNotificationId, "error", status.textContent);
                     button.disabled = false;
                     return;
                 }
@@ -1716,7 +1302,7 @@ function notificationLevelFromData(value) {
         }
         catch (error) {
             status.textContent = error instanceof Error ? error.message : "The server could not be restarted.";
-            notifyNotification(restartNotificationId, "error", status.textContent);
+            notifications.notify(restartNotificationId, "error", status.textContent);
             button.disabled = false;
         }
     });
@@ -1856,7 +1442,7 @@ function notificationLevelFromData(value) {
             enableInspectorZoom(target);
             if (dialog && !dialog.open) {
                 dialog.showModal();
-                pauseNotificationsForDialog();
+                notifications.pauseForDialog();
             }
             if (dialog)
                 dialog.scrollTop = 0;
@@ -1868,7 +1454,7 @@ function notificationLevelFromData(value) {
         if (target?.id === "project-sidebar-list")
             refreshProjectColorStylesheet();
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
-        processNotificationSources(sourceRoot);
+        notifications.processSources(sourceRoot);
         if (target?.id === "gallery-grid") {
             const seen = new Set();
             Array.from(target.children).forEach((tile) => {
@@ -1905,7 +1491,7 @@ function notificationLevelFromData(value) {
                 pendingProjectPinId = null;
             }
         }
-        processNotificationSources(event.detail.target || document);
+        notifications.processSources(event.detail.target || document);
     });
     // HTMX restores cached body markup with fresh nodes, so reconnect page controls after back navigation.
     document.body.addEventListener("htmx:historyRestore", () => {
@@ -1918,69 +1504,19 @@ function notificationLevelFromData(value) {
         syncSettingsNavigation();
         updateThemeLabel();
         updateSidebarLabel();
-        processNotificationSources(document);
-        updateNotificationAges();
-        syncNotificationControls();
+        notifications.processSources(document);
+        notifications.updateAges();
+        notifications.syncControls();
         scheduleGalleryRefresh();
     });
     mobileQuery.addEventListener("change", updateSidebarLabel);
-    notificationRegion?.addEventListener("toggle", syncNotificationControls);
-    notificationToastStack?.addEventListener("pointerover", (event) => {
-        const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-        if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))
-            pauseNotificationToast(toast.dataset.notificationId || "");
-    });
-    notificationToastStack?.addEventListener("pointerout", (event) => {
-        const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-        if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))
-            resumeNotificationToast(toast.dataset.notificationId || "");
-    });
-    notificationToastStack?.addEventListener("focusin", (event) => {
-        const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-        if (toast)
-            pauseNotificationToast(toast.dataset.notificationId || "");
-    });
-    notificationToastStack?.addEventListener("focusout", (event) => {
-        const toast = event.target instanceof Element ? event.target.closest("[data-notification-toast]") : null;
-        if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))
-            resumeNotificationToast(toast.dataset.notificationId || "");
-    });
-    notificationToggle?.addEventListener("click", (event) => {
-        if (hasPopover)
-            return;
-        event.preventDefault();
-        setNotificationPanel(!notificationPanelIsOpen());
-    });
-    document.addEventListener("click", (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        const closeButton = target?.closest("[data-notification-close]");
-        if (closeButton)
-            dismissNotification(closeButton.closest(".notification-entry"));
-        if (target?.closest("[data-notification-clear-all]")) {
-            notificationList?.replaceChildren();
-            for (const id of notificationToasts.keys())
-                removeNotificationToast(id);
-            syncNotificationControls();
-            announceNotification("Notifications cleared.");
-        }
-    });
-    document.addEventListener("close", (event) => {
-        if (event.target instanceof HTMLDialogElement && !document.querySelector("dialog[open]")) {
-            resumeAllNotificationToasts();
-            setNotificationToastStackVisible(Boolean(notificationToastStack?.children.length));
-            flushPendingNotificationToasts();
-        }
-        processNotificationSources(document);
-        syncNotificationControls();
-    }, true);
-    updateNotificationAges();
-    window.setInterval(updateNotificationAges, 1000);
+    notifications.updateAges();
     updateThemeLabel();
     updateSidebarLabel();
     syncFiltersFromLocation();
     syncSettingsNavigation();
-    processNotificationSources(document);
-    syncNotificationControls();
+    notifications.processSources(document);
+    notifications.syncControls();
     let pendingProjectDrag = null;
     let activeProjectDrag = null;
     function projectGridCards(grid) {
@@ -2035,11 +1571,11 @@ function notificationLevelFromData(value) {
                 catch (_) { }
                 throw new Error(message);
             }
-            notifyNotification("project-reorder:" + crypto.randomUUID(), "success", "Moodboard order saved.");
+            notifications.notify("project-reorder:" + crypto.randomUUID(), "success", "Moodboard order saved.");
         }
         catch (error) {
             state.original.forEach((card) => grid.append(card));
-            notifyNotification("project-reorder:" + crypto.randomUUID(), "error", (error instanceof Error ? error.message : "Image order could not be saved.") + " Your previous arrangement was restored.");
+            notifications.notify("project-reorder:" + crypto.randomUUID(), "error", (error instanceof Error ? error.message : "Image order could not be saved.") + " Your previous arrangement was restored.");
         }
         finally {
             delete grid.dataset.savingOrder;
@@ -2050,7 +1586,7 @@ function notificationLevelFromData(value) {
             return;
         if (cancel) {
             restoreProjectDrag(state);
-            announceNotification("Image order change canceled.");
+            notifications.announce("Image order change canceled.");
             return;
         }
         clearProjectDropMarkers(state.grid);
@@ -2195,7 +1731,7 @@ function notificationLevelFromData(value) {
             activeProjectDrag = state;
             grid.classList.add("is-dragging");
             card.classList.add("is-drag-source");
-            announceNotification("Picked up image. Use the arrow keys to move it, Space to drop, or Escape to cancel.");
+            notifications.announce("Picked up image. Use the arrow keys to move it, Space to drop, or Escape to cancel.");
             return;
         }
         if (!state || state.mode !== "keyboard" || state.card !== card)
@@ -2224,7 +1760,7 @@ function notificationLevelFromData(value) {
         state.card.scrollIntoView({ block: "nearest", inline: "nearest" });
         state.card.focus({ preventScroll: true });
         const position = projectGridCards(state.grid).indexOf(state.card) + 1;
-        announceNotification("Image moved to position " + position + " of " + cards.length + ".");
+        notifications.announce("Image moved to position " + position + " of " + cards.length + ".");
     });
     function gridReady(grid) { return Boolean(grid && grid.dataset.savingOrder !== "true"); }
     let galleryRefreshTimer = null;
@@ -2322,7 +1858,7 @@ function notificationLevelFromData(value) {
                 currentStatus.replaceWith(nextStatus.cloneNode(true));
             current.dataset.indexing = incoming.dataset.indexing;
             current.dataset.refreshHref = incoming.dataset.refreshHref;
-            processNotificationSources(current);
+            notifications.processSources(current);
             updateGalleryResults(current, incoming);
             scheduleGalleryRefresh();
         }
