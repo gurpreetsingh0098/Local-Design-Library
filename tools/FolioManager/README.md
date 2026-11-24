@@ -12,6 +12,7 @@ Folio Manager is a small, native Win32 system-tray companion for the local Node.
 - Uses the machine's existing Git credential manager; no GitHub token is embedded in the executable.
 - Always reinstalls exact dependencies from the lockfile with `npm ci --include=dev` before update validation, then runs `npm run check:update` (strict type checks and regression tests only). The committed browser/UI bundles are generated and verified by Windows CI; the end-user updater does not rebuild them.
 - Rolls back the checkout if update validation fails or the updated website cannot start.
+- Runs the exact update-validation command in Windows CI before changes are considered verified. On a local failure, the tray message shows the exit code; use the tray menu's **View Logs** action for the full npm/type-check/test output at `%LOCALAPPDATA%\\Programs\\Folio Manager\\logs\\manager.log`.
 - Keeps settings and logs under the per-user installation directory.
 
 ## Installation and requirements
