@@ -1,23 +1,24 @@
-require('dotenv').config();
-const crypto = require('node:crypto');
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const { execFile } = require('node:child_process');
-const express = require('express');
-const nunjucks = require('nunjucks');
-const cookieSession = require('cookie-session');
-const helmet = require('helmet');
-const { rateLimit } = require('express-rate-limit');
-const { pool, initializeDatabase, pathHash } = require('./database');
-const { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } = require('./projects');
-const { requestScan, requestInitialScans, runOneBatch } = require('./scanner');
-const { runOneVisualAnalysisBatch } = require('./visual-analysis');
-const { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } = require('./image-formats');
-const { buildImageSearch, escapeLike } = require('./search');
-const { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } = require('./gallery-filters');
-const { revealFileInExplorer } = require('./windows-explorer');
+import 'dotenv/config';
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+import express from 'express';
+import nunjucks from 'nunjucks';
+import cookieSession from 'cookie-session';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import { pool, initializeDatabase, pathHash } from './database.ts';
+import { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } from './projects.ts';
+import { requestScan, requestInitialScans, runOneBatch } from './scanner.ts';
+import { runOneVisualAnalysisBatch } from './visual-analysis.ts';
+import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } from './image-formats.ts';
+import { buildImageSearch, escapeLike } from './search.ts';
+import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './gallery-filters.ts';
+import { revealFileInExplorer } from './windows-explorer.ts';
 
-const BASE_DIR = __dirname;
+const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
 const VIEWS_DIR = path.join(BASE_DIR, 'views');
 const PORT = Number(process.env.PORT || 5057);
@@ -81,15 +82,15 @@ app.use('/static', express.static(path.join(BASE_DIR, 'static'), { maxAge: IS_PR
 
 nunjucks.configure(VIEWS_DIR, { autoescape: true, express: app, noCache: !IS_PRODUCTION });
 
-function cleanFilter(value) {
+function cleanFilter(value: unknown): string {
   return String(value || '').trim().slice(0, MAX_FILTER_LENGTH);
 }
 
-function cleanSort(value) {
+function cleanSort(value: unknown): string {
   return typeof value === "string" && Object.hasOwn(SORT_ORDERS, value) ? value : "name";
 }
 
-function formatSize(size) {
+function formatSize(size: unknown): string {
   let value = Number(size || 0);
   for (const unit of ['B', 'KB', 'MB', 'GB', 'TB']) {
     if (value < 1024 || unit === 'TB') return unit === 'B' ? `${Math.round(value)} B` : `${(value).toFixed(1)} ${unit}`;
@@ -98,7 +99,7 @@ function formatSize(size) {
   return `${size} B`;
 }
 
-function queryHref(route, values) {
+function queryHref(route: string, values: Record<string, unknown>): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
     if (Array.isArray(value)) {
@@ -113,7 +114,7 @@ function queryHref(route, values) {
   return suffix ? `${route}?${suffix}` : route;
 }
 
-function setFlash(req, message, category = 'success') {
+function setFlash(req: any, message: string, category = 'success'): void {
   const flashes = Array.isArray(req.session.flashes) ? req.session.flashes : [];
   flashes.push({ id: crypto.randomUUID(), message, category, createdAt: Date.now() });
   req.session.flashes = flashes.slice(-4);

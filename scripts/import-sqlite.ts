@@ -1,9 +1,12 @@
-require('dotenv').config();
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { pool, initializeDatabase, pathHash, relativePathHash } = require('../database');
+import 'dotenv/config';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { pool, initializeDatabase, pathHash, relativePathHash } from '../database.ts';
 
-const sourcePath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'data', 'library.sqlite'));
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+const sourcePath = path.resolve(process.argv[2] || path.join(scriptDirectory, '..', 'data', 'library.sqlite'));
 const batchSize = 400;
 
 async function importCatalog() {
@@ -64,7 +67,7 @@ async function importCatalog() {
         await connection.execute(
           `INSERT INTO scan_state (source_id, scan_id, status) VALUES (?, ?, 'complete')
            ON DUPLICATE KEY UPDATE scan_id=VALUES(scan_id), status='complete', processed=0, warning=0, last_error=''`,
-          [source.id, require('node:crypto').randomUUID()],
+          [source.id, randomUUID()],
         );
       }
       await connection.commit();
