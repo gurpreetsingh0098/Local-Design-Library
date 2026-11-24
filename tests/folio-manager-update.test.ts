@@ -18,7 +18,7 @@ test('Folio Manager validates source without rebuilding committed UI assets on t
 
   assert.match(updateRoutine, /RunNpm\(L"run check:update"/);
   assert.doesNotMatch(updateRoutine, /RunNpm\(L"run check"/);
-  assert.doesNotMatch(updateRoutine, /static\/ui|generated UI files/);
+  assert.doesNotMatch(updateRoutine, /static\/ui|RunGit.*L"status".*static/);
   assert.equal(packageJson.scripts['check:update'], 'npm run typecheck && npm test');
 });
 
