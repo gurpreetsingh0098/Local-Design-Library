@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const template = readFileSync(path.join(root, "views/source-manager.html"), "utf8");
+
+test("unavailable library rows explain how to reconnect a folder", () => {
+  assert.ok(template.includes("Folder unavailable — check the path below and save to reconnect"));
+  assert.match(template, /{% if not source\.available %}Folder unavailable — check the path below and save to reconnect\{% elif source\.visible %\}Shown in gallery/);
+});
+
+test("the source manager names its primary action Add folder", () => {
+  assert.match(template, /class="[^"]*source-add-trigger[^"]*"[^>]*>[\s\S]*?<span>Add folder<\/span>/);
+});
+
+test("the source manager preserves its read-only warning and remove confirmation", () => {
+  assert.ok(template.includes("The library only reads your folders."));
+  assert.ok(template.includes("Files on disk will remain untouched."));
+});
