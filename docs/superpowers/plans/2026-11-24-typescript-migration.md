@@ -171,7 +171,7 @@
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
 - [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; live MariaDB/Windows runtime smoke testing remains outstanding.
 - [ ] Phase 4 implementation is strictly checked across the session helpers, project routes, main Express server, Windows Explorer adapter, and index/SQLite maintenance entrypoints. CI regression/type/build checks pass; real MariaDB-backed startup/index/import and Windows restart/file-picker smoke tests remain outstanding.
-- [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 125 tests pass, and generated browser/UI builds succeed.
+- [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 126 tests pass, and generated browser/UI builds succeed.
 - [ ] Phase 5 live desktop/mobile browser behavior and visual regression remains a manual verification step.
 - [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
 - [ ] Phase 7 full local deployment and browser verification remains outstanding.
@@ -181,7 +181,7 @@
 Expected green checks:
 - Locked dependency installation (`npm ci`).
 - Strict domain, project-route, main server, maintenance and all browser-controller TypeScript project checks, plus transitional compatibility checks for the broad server and React projects.
-- All existing Node behavior tests under TypeScript (currently 125 passing, including browser entrypoint and first-paint ordering regressions).
+- All existing Node behavior tests under TypeScript (currently 126 passing, including browser entrypoint and first-paint ordering regressions).
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.
 - Diff whitespace check and independent diff review.
