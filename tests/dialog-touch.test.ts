@@ -29,3 +29,12 @@ test("project editor advertises a focus-return trigger for its close lifecycle",
   assert.ok(client.includes("projectEditorReturnFocus = null"));
   assert.ok(client.includes('document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true })'));
 });
+
+test("project editor disables its submit action while the HTMX request is in flight", () => {
+  const template = readFileSync(path.join(root, "views/index.html"), "utf8");
+  const formStart = template.indexOf('<form class="project-editor-form"');
+  assert.notEqual(formStart, -1, "project editor form should exist");
+  const formEnd = template.indexOf(">", formStart);
+  const formAttributes = template.slice(formStart, formEnd);
+  assert.match(formAttributes, /hx-disabled-elt="find button\[type='submit'\]"/);
+});
