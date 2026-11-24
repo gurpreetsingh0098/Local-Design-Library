@@ -24,7 +24,7 @@ test("project editor advertises a focus-return trigger for its close lifecycle",
   const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
   assert.ok(client.includes("function restoreProjectEditorFocus"));
   assert.ok(client.includes("projectEditorReturnFocus"));
-  assert.ok(client.includes('modal.addEventListener("close", restoreProjectEditorFocus)'));
+  assert.ok(client.includes('projectEditorDialog?.addEventListener("close", restoreProjectEditorFocus)'));
   assert.ok(client.includes("projectEditorReturnFocus?.isConnected"));
   assert.ok(client.includes("projectEditorReturnFocus = null"));
   assert.ok(client.includes('document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true })'));
