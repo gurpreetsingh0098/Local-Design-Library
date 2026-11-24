@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const read = (relativePath) => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
+const read = (relativePath) => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8').replace(/\r\n/g, '\n');
 
 test('sidebar navigation sections share an unboxed surface with one section divider', () => {
   const css = read('static/css/app.css');
