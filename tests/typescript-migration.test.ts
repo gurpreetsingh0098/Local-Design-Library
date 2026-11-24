@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (relativePath: string): string => readFileSync(path.join(root, relativePath), "utf8");
+const readJson = <T>(relativePath: string): T => JSON.parse(read(relativePath)) as T;
+
+test("Node runs the server and maintenance commands from TypeScript on the supported runtime", () => {
+  const manifest = readJson<{
+    type?: string;
+    main?: string;
+    engines?: { node?: string };
+    scripts: Record<string, string>;
+  }>("package.json");
+
+  assert.equal(manifest.type, "module");
+  assert.equal(manifest.main, "server.ts");
+  assert.equal(manifest.engines?.node, ">=24.15");
+  assert.equal(manifest.scripts.start, "node server.ts");
+  assert.equal(manifest.scripts["index:batch"], "node scripts/index-batch.ts");
+  assert.equal(manifest.scripts["import:sqlite"], "node scripts/import-sqlite.ts");
+});
+
+test("the standard check command type-checks all three TypeScript projects before both production builds", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const check = manifest.scripts.check;
+
+  assert.match(manifest.scripts.typecheck, /tsconfig\.server\.json/);
+  assert.match(manifest.scripts.typecheck, /tsconfig\.client\.json/);
+  assert.match(manifest.scripts.typecheck, /ui\/tsconfig\.json/);
+  assert.match(check, /npm run typecheck/);
+  assert.match(check, /npm run build:client/);
+  assert.match(check, /npm test/);
+  assert.match(check, /npm run build:ui/);
+});
+
+test("Node runtime TypeScript is restricted to erasable syntax and browser output is emitted only on successful type checks", () => {
+  const server = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.server.json");
+  const client = readJson<{ compilerOptions: Record<string, unknown> }>("tsconfig.client.json");
+
+  assert.equal(server.compilerOptions.erasableSyntaxOnly, true);
+  assert.equal(server.compilerOptions.module, "NodeNext");
+  assert.equal(server.compilerOptions.moduleResolution, "NodeNext");
+  assert.equal(server.compilerOptions.allowImportingTsExtensions, true);
+  assert.equal(client.compilerOptions.noEmitOnError, true);
+  assert.equal(client.compilerOptions.outDir, "static/js");
+});
+
+test("early preference bootstraps remain classic blocking scripts ahead of stylesheets", () => {
+  const html = read("views/index.html");
+  const stylesheet = html.indexOf('<link rel="stylesheet"');
+  const sidebar = html.indexOf('<script src="/static/js/sidebar-state.js');
+  const density = html.indexOf('<script src="/static/js/gallery-density-state.js');
+
+  assert.ok(sidebar >= 0 && sidebar < stylesheet);
+  assert.ok(density >= 0 && density < stylesheet);
+  assert.doesNotMatch(html.slice(sidebar, html.indexOf(">", sidebar)), /type=/);
+  assert.doesNotMatch(html.slice(density, html.indexOf(">", density)), /type=/);
+  assert.match(html, /<script type="module" src="\/static\/js\/app\.js/);
+  assert.match(html, /<script type="module" src="\/static\/js\/gallery-controls\.js/);
+  assert.match(html, /<script type="module" src="\/static\/js\/grayscale-preview\.js/);
+  assert.doesNotMatch(html, /src="\/static\/js\/inspector-geometry\.js/);
+  assert.match(read("client/app.ts"), /from ['"]\.\/inspector-geometry\.js['"]/);
+});
+
+test("the Vite entry and React components use TSX while generated output stays under static/ui", () => {
+  const vite = read("ui/vite.config.mjs");
+  const uiConfig = readJson<{ compilerOptions: { jsx?: string; noEmit?: boolean } }>("ui/tsconfig.json");
+
+  assert.match(vite, /src\/main\.tsx/);
+  assert.equal(uiConfig.compilerOptions.jsx, "react-jsx");
+  assert.equal(uiConfig.compilerOptions.noEmit, true);
+  assert.ok(existsSync(path.join(root, "ui/src/main.tsx")));
+  assert.ok(existsSync(path.join(root, "ui/src/components/density-control.tsx")));
+  assert.equal(existsSync(path.join(root, "ui/src/main.jsx")), false);
+  assert.equal(existsSync(path.join(root, "ui/src/components/density-control.jsx")), false);
+});
+
+test("first-party server, script, and test sources no longer exist as JavaScript files", () => {
+  const migrated = [
+    "server.js", "windows-explorer.js", "search.js", "gallery-filters.js",
+    "color-space.js", "visual-analysis.js", "database.js", "scanner.js",
+    "projects.js", "image-formats.js", "bmp-decoder.js",
+    "scripts/index-batch.js", "scripts/import-sqlite.js",
+    "tests/search.test.js", "tests/gallery-filters.test.js",
+  ];
+
+  for (const relativePath of migrated) {
+    assert.equal(existsSync(path.join(root, relativePath)), false, relativePath);
+  }
+
+  assert.ok(existsSync(path.join(root, "static/js/htmx.min.js")));
+  assert.ok(existsSync(path.join(root, "static/js/app.js")));
+  assert.ok(existsSync(path.join(root, "static/ui/app.js")));
+});
+
+test("generated asset synchronization verifies the full check before committing outputs", () => {
+  const workflow = read(".github/workflows/sync-generated-ui.yml");
+  const verify = workflow.indexOf("run: npm run check");
+  const commit = workflow.indexOf('git commit -m "chore: sync generated TypeScript assets"');
+
+  assert.ok(verify >= 0);
+  assert.ok(commit > verify);
+  assert.match(workflow, /git add -- package-lock\.json static\/js\/ static\/ui\//);
+});
+
+test("Folio Manager skips frontend builds only when every generated browser and UI asset exists", () => {
+  const startup = read("Start.bat");
+  const start = startup.indexOf("if defined FOLIO_MANAGER (");
+  const end = startup.indexOf(")", start);
+  assert.ok(start >= 0 && end > start, "Folio Manager startup guard must exist");
+  const guard = startup.slice(start, end + 1);
+
+  const requiredAssets = [
+    "static\\js\\app.js",
+    "static\\js\\gallery-controls.js",
+    "static\\js\\gallery-density-state.js",
+    "static\\js\\grayscale-preview.js",
+    "static\\js\\inspector-geometry.js",
+    "static\\js\\sidebar-state.js",
+    "static\\ui\\app.js",
+    "static\\ui\\app.css",
+  ];
+
+  for (const asset of requiredAssets) {
+    assert.ok(guard.includes('if exist "' + asset + '"'), "Folio Manager startup must verify " + asset + " before skipping the build");
+  }
+
+  assert.match(guard, /goto ui_ready/i);
+});
+
+test("pure domain modules are checked with strict null and implicit-any rules", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+  const configPath = path.join(root, "tsconfig.domain.json");
+
+  assert.ok(existsSync(configPath), "the strict domain TypeScript project must exist");
+  const config = readJson<{
+    compilerOptions: Record<string, unknown>;
+    include: string[];
+  }>("tsconfig.domain.json");
+
+  assert.equal(config.compilerOptions.strict, true);
+  assert.equal(config.compilerOptions.noImplicitAny, true);
+  assert.equal(config.compilerOptions.strictNullChecks, true);
+  assert.match(manifest.scripts["typecheck:domain"], /tsconfig\.domain\.json/);
+  assert.match(manifest.scripts.typecheck, /npm run typecheck:domain/);
+  assert.ok(config.include.includes("search.ts"));
+  assert.ok(config.include.includes("gallery-filters.ts"));
+  assert.ok(config.include.includes("color-space.ts"));
+  assert.ok(config.include.includes("bmp-decoder.ts"));
+  assert.ok(config.include.includes("types/domain.ts"));
+  const workflow = read(".github/workflows/sync-generated-ui.yml");
+  assert.match(workflow, /tsconfig\.domain\.json/);
+});
+
+test("category search normalizes both category labels and queries before matching", () => {
+  const categoryFilter = read("ui/src/components/category-filter.tsx");
+
+  assert.ok(categoryFilter.includes('const label = (link.querySelector<HTMLElement>(".category-name")?.textContent ?? "").trim().toLocaleLowerCase();'));
+  assert.ok(categoryFilter.includes('const query = nextValue.trim().toLocaleLowerCase();'));
+});
+
+test("Windows startup enforces the minimum Node version required for native TypeScript", () => {
+  const startup = read("Start.bat");
+
+  assert.ok(startup.includes(`for /f "tokens=1,2 delims=." %%A in ('node -p "process.versions.node"') do (`));
+  assert.ok(startup.includes("if %%A LSS 24 goto unsupported_node"));
+  assert.ok(startup.includes("if %%A EQU 24 if %%B LSS 15 goto unsupported_node"));
+  assert.ok(startup.includes(":unsupported_node"));
+  assert.ok(startup.includes("Node.js 24.15 or newer is required"));
+});

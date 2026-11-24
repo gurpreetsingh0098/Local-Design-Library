@@ -16,7 +16,7 @@ export default defineConfig({
     cssCodeSplit: false,
     minify: true,
     lib: {
-      entry: resolve(uiRoot, "src/main.jsx"),
+      entry: resolve(uiRoot, "src/main.tsx"),
       formats: ["es"],
       fileName: () => "app.js",
       cssFileName: "app",

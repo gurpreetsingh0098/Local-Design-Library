@@ -1,11 +1,20 @@
-name: Sync generated UI
+name: Verify and sync TypeScript assets
 
 on:
   push:
     branches:
       - "**"
     paths:
+      - "*.ts"
+      - "scripts/**/*.ts"
+      - "tests/**/*.ts"
+      - "client/**"
       - "ui/src/**"
+      - "types/**"
+      - "tsconfig.client.json"
+      - "tsconfig.domain.json"
+      - "tsconfig.server.json"
+      - "ui/tsconfig.json"
       - "ui/vite.config.mjs"
       - "package.json"
       - "package-lock.json"
@@ -20,7 +29,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build and commit static/ui
+    name: Verify and sync application assets
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -35,23 +44,26 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Refresh the lockfile for changed package manifests
+        run: npm install --package-lock-only --ignore-scripts
+
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Build generated UI
-        run: npm run build:ui
+      - name: Run type checks, regression tests and production builds
+        run: npm run check
 
-      - name: Commit generated UI when it changed
+      - name: Commit generated TypeScript assets when changed
         shell: bash
         run: |
-          git add -- static/ui/
+          git add -- package-lock.json static/js/ static/ui/
 
           if git diff --cached --quiet; then
-            echo "Generated UI is already up to date."
+            echo "Generated TypeScript assets are already up to date."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync generated UI build"
+          git commit -m "chore: sync generated TypeScript assets"
           git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -13,7 +13,11 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 - Preserve current routes, template data contracts, and HTMX behavior unless the requested feature requires a change.
 - The image inspector's date is derived from the indexed filesystem modification timestamp (`modified_ns`); keep it formatted in the viewer's local timezone and preserve all existing zoom, Fit, pan, navigation, and project actions when refining its UI.
 - Node.js is the Local Design Library web-app runtime. The optional Windows tray companion under `tools/FolioManager/` is a separate .NET 10 WinForms utility; it does not host or replace the website. Do not add Rust, Cargo, or a Python fallback.
-- Treat files under `static/ui/` as generated Vite output; update `ui/src/` and run `npm run build:ui` when React UI source changes.
+- Treat application source as TypeScript: root `*.ts` files and `scripts/**/*.ts` contain server/runtime code; `client/**/*.ts` contains browser controllers; `ui/src/**/*.ts(x)` contains the React UI; `tests/**/*.test.ts` contains first-party Node tests.
+- Node.js 24.15+ executes server `.ts` files using native type stripping. Use erasable TypeScript syntax only (no enums, parameter properties, namespaces or decorators), and include explicit `.ts` extensions in relative ESM imports.
+- Keep `tsconfig.domain.json` strict with both `noImplicitAny` and `strictNullChecks` enabled for pure domain modules; expand this project as adjacent contracts are ready instead of weakening it. The server, browser, and React projects are still transitional until those two flags are enabled there too; do not describe the entire application as fully strict before then.
+- `Start.bat` must reject Node versions below 24.15 before attempting to run server TypeScript. Keep the `package.json` engine, README, and launcher guard aligned.
+- Treat `static/js/*.js` (except vendored `htmx.min.js`) and `static/ui/` as generated frontend assets. Update `client/` and run `npm run build:client` for browser scripts; update `ui/src/` and run `npm run build:ui` for React UI. Never hand-edit generated outputs.
 - Keep `.agents/`, `.codex/`, and shared `.impeccable/` project resources versioned. Keep browser profiles, local-only configuration, credentials, databases, image-library content, and generated build directories out of Git. Never hand-edit generated files under `static/ui/`.
 - Keep `.agents/`, `.codex/`, and shared `.impeccable/` project resources versioned. Do not commit machine-local configuration, browser profiles, credentials, or local application data.
 
@@ -21,7 +25,7 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 
 - Treat `main` as the stable branch. Implement features, fixes, and refactors on separate topic branches and submit pull requests to `main`.
 - Pull requests targeting `main` run the `CI` workflow, which installs the locked dependencies with `npm ci` and runs `npm run check`.
-- Changes to `ui/src/`, `ui/vite.config.mjs`, `package.json`, or `package-lock.json` trigger the `Sync generated UI` workflow. It runs `npm run build:ui` and commits changed output under `static/ui/` to the same branch.
+- Changes to application TypeScript, tests, browser/UI sources, build configuration or package manifests trigger `Verify and sync TypeScript assets`. It runs the full `npm run check` pipeline, then commits generated `static/js/`, `static/ui/` and the refreshed lockfile to the same branch when changed.
 - Review the generated UI synchronization commit as part of the pull request. A successful build is not a browser or behavior test.
 - After merging, synchronize the local checkout with GitHub Desktop before starting the next task.
 
@@ -35,7 +39,7 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 
 ## Verification
 
-- The project has no dedicated `test` script or automated browser suite. `npm run check` runs JavaScript syntax checks and builds the UI; it is not a behavior test suite.
+- `npm run typecheck` checks server modules and Node tests, browser controllers, and React components. `npm run check` runs type checking, compiles browser assets, executes the TypeScript regression suite, and builds the React/Vite UI. It does not replace live browser interaction or visual review.
 - After a behavior change, run the relevant existing check and inspect the affected flow in the app when browser access is available. For UI changes, include the relevant screen size, theme, keyboard, and recovery state in the review.
 - Add a focused regression test when the project has suitable test infrastructure for the behavior being changed. Report exactly which checks ran; do not claim unperformed browser or test verification.
 - Update `PRODUCT.md`, `DESIGN.md`, and this file in the same change when the product, interface, or project workflow rules change.

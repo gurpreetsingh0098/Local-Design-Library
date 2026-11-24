@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noEmit": true
+  },
+  "include": [
+    "search.ts",
+    "gallery-filters.ts",
+    "color-space.ts",
+    "bmp-decoder.ts",
+    "types/domain.ts"
+  ]
+}

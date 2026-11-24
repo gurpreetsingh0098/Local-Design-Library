@@ -1,6 +1,6 @@
 # Local Design Library
 
-A personal image browser for design references. The web server uses Node.js 24.15+, Express, Nunjucks, HTMX, MySQL/MariaDB, and Sharp. The interface uses shadcn/ui React components built with Vite and Tailwind CSS, while keeping the existing gallery routes and image catalog.
+A personal image browser for design references. The web server is authored in TypeScript and runs directly on Node.js 24.15+ using native type stripping, with Express, Nunjucks, HTMX, MySQL/MariaDB, and Sharp. The interface uses typed React/shadcn-style components built with Vite and Tailwind CSS, while keeping the existing gallery routes and image catalog.
 
 Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
 ## What Folio includes
@@ -15,14 +15,14 @@ The product is named **Local Design Library**; **Folio** is its logo and visual 
 
 ## Run on this PC
 
-Node.js 24.15 or newer and a local MySQL-compatible database are required. The project now runs on Node.js.
+Node.js 24.15 or newer and a local MySQL-compatible database are required. `Start.bat` checks the Node major/minor version before starting the native TypeScript server. The server and maintenance scripts run directly from TypeScript; TypeScript and frontend build tools are development dependencies.
 
 1. Install or start MySQL/MariaDB (XAMPP includes MariaDB). In phpMyAdmin or the database console, run `scripts/create-database.sql`.
 2. Copy `.env.example` to `.env` and set `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` for that database. The default image source is `D:\D Drive`.
 3. For a fresh migration, you can import an existing SQLite catalog by running `npm install`, then `npm run import:sqlite -- "data/library.sqlite"` **before the first app start**. The importer reads SQLite without modifying it and imports into an empty MySQL catalog. This PC's catalog has already been imported into MariaDB. If you skip import, the app builds a fresh catalog by scanning the configured image folders.
-4. Double-click `Start.bat`. It installs Node packages when required packages are missing, builds the shadcn interface, starts MariaDB in a hidden, loopback-only background process if needed, and opens `http://127.0.0.1:5057`. MariaDB can remain running until Windows shuts down; the next launch checks for it before starting another copy.
+4. Double-click `Start.bat`. It installs Node packages when required packages are missing, builds the TypeScript browser controllers and shadcn interface, starts MariaDB in a hidden, loopback-only background process if needed, and opens `http://127.0.0.1:5057`. MariaDB can remain running until Windows shuts down; the next launch checks for it before starting another copy.
 
-Start.bat keeps the local server available for Settings → Server → Restart server. The restart briefly pauses the web app and leaves MariaDB running. Launching node server.js directly does not enable the in-app restart.
+Start.bat keeps the local server available for Settings → Server → Restart server. The restart briefly pauses the web app and leaves MariaDB running. Launching `node server.ts` directly does not enable the in-app restart.
 
 
 
@@ -33,8 +33,8 @@ Use `main` as the stable branch. Make changes on a separate feature, fix, or ref
 
 GitHub Actions provides two repository workflows:
 
-- **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`, which performs the project's configured JavaScript syntax checks and builds the React/Vite interface. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
-- **Sync generated UI** runs when `ui/src/`, `ui/vite.config.mjs`, `package.json`, or `package-lock.json` changes on a branch. It runs `npm run build:ui` and commits changed generated files under `static/ui/` back to that same branch. Review this generated-output commit in the pull request.
+- **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`. This includes a strict (`noImplicitAny` and `strictNullChecks`) domain check for search, gallery filters, colour conversion and BMP decoding, the transitional server/browser/React typechecks, the TypeScript regression suite, browser-controller compilation to `static/js/`, and the React/Vite build to `static/ui/`. The broader server/browser/React projects are not yet fully strict; their legacy dynamic boundaries are being tightened in later phases. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
+- **Verify and sync TypeScript assets** runs on branch pushes that change application TypeScript, tests, browser/UI sources, build configuration or package manifests. It runs the complete `npm run check` pipeline before committing generated browser scripts under `static/js/`, React output under `static/ui/`, and the refreshed lockfile. Review this generated-output commit in the pull request.
 
 The generated-UI workflow requires GitHub Actions to be allowed to write repository contents. Its workflow-level permission is limited to `contents: write`; the CI workflow uses `contents: read`. The generated-UI workflow does not deploy the application.
 
@@ -51,7 +51,7 @@ The repository workflow `.github/workflows/folio-manager-build.yml` builds a nat
 
 ### First launch
 
-1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.js`, and `.git` folder are present.
+1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.ts`, and `.git` folder are present.
 2. Stop any website instance currently launched by the old `Start.bat` before handing control to Folio Manager. The tray manager will not take over or force-stop an externally launched instance.
 3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout. When you launch a newer `FolioManager.exe` downloaded from GitHub, it compares the new binary with the per-user installed copy and replaces it automatically before starting. If the older manager is already running, exit it from its tray menu and run the new EXE again.
 4. By default, the manager registers itself to start at the current Windows user's sign-in and starts Folio automatically. Both preferences can be changed from the tray menu.
@@ -61,7 +61,7 @@ The installed executable, `settings.json`, and logs are kept together under `%LO
 
 ### Update and recovery behavior
 
-Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, installs locked dependencies when the package manifests change or the local dependency folder is missing, runs `npm run check`, and confirms that `static/ui/` remains synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
+Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, installs locked dependencies when the package manifests change or the local dependency folder is missing, runs `npm run check`, and confirms that generated browser controllers under `static/js/` and the React bundle under `static/ui/` remain synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
 
 Stopping or exiting Folio Manager requests graceful website shutdown. If the server does not stop within the timeout, the manager can terminate only the verified `node.exe` process reported by its private local endpoint; it does not recursively kill the process tree. MariaDB remains running. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
 
@@ -86,10 +86,10 @@ Hostinger Unlimited currently supports Node.js web apps and Express. Choose Node
 
 The images on `D:\D Drive` do not travel with the website. Upload a separate private copy to the server and add folders inside `IMAGE_ROOT` through **Libraries**. The hosted app rejects folder paths outside that root. Keep database credentials and image files out of public web folders and deployment archives.
 
-Before uploading, run `npm run build:ui` and include the generated `static/ui` folder. Hostinger serves the built UI and does not need Vite or Tailwind at runtime. Do not upload `node_modules`, `.env`, or the local data directory in a ZIP; let Hostinger install server packages from `package-lock.json`. Hostinger stops an individual web request after 120 seconds and does not keep background workers running. Set up a scheduled Node.js cron job to run `scripts/index-batch.js` once per minute, with the environment file loaded, for example:
+Before uploading, run `npm run build` and include generated `static/js/` and `static/ui/` output. Browser controllers are emitted from `client/` TypeScript and React output from `ui/src/`; the host does not need TypeScript, Vite or Tailwind build tools at runtime. Do not upload `node_modules`, `.env`, or the local data directory in a ZIP; let Hostinger install server packages from `package-lock.json`. Hostinger stops an individual web request after 120 seconds and does not keep background workers running. Set up a scheduled Node.js cron job to run `scripts/index-batch.ts` once per minute, with the environment file loaded, for example:
 
 ```text
-node --env-file=/path/to/private/app.env /path/to/deployed/app/scripts/index-batch.js
+node --env-file=/path/to/private/app.env /path/to/deployed/app/scripts/index-batch.ts
 ```
 
 Each run indexes up to 250 images, then performs up to five bounded colour analyses, and exits. Continue the job until indexing and visual analysis are both up to date. The analysis worker stores derived OKLab palette metadata in MariaDB, retries transient failures after 24 hours, and never writes to source images. A scan enumerates the selected folders, so use an image root sized for the storage and processing limits of your hosting plan.
