@@ -10,7 +10,8 @@
     "client/inspector-geometry.ts",
     "client/grayscale-preview.ts",
     "client/sidebar-state.ts",
-    "client/gallery-density-state.ts"
+    "client/gallery-density-state.ts",
+    "client/gallery-controls.ts"
   ],
   "exclude": [
     "node_modules",
