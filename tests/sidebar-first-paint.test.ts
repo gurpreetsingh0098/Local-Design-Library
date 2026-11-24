@@ -53,8 +53,12 @@ test('browser controller entrypoints keep their public URLs and first-paint exec
   }
 
   for (const name of ['gallery-controls', 'grayscale-preview', 'app']) {
-    const pattern = new RegExp('<script\\\\b(?=[^>]*type=["\\\\']module["\\\\'])(?=[^>]*src=["\\\\']/static/js/' + name + '\\\\.js(?:\\\\?[^"\\\\']*)?["\\\\'])[^>]*>');
-    assert.match(html, pattern, name + ' is loaded from its stable module URL');
+    const scriptStart = html.indexOf(`/static/js/${name}.js`);
+    assert.ok(scriptStart >= 0, name + ' keeps its public script URL');
+    const openingTagStart = html.lastIndexOf('<script', scriptStart);
+    const openingTagEnd = html.indexOf('>', scriptStart);
+    const openingTag = html.slice(openingTagStart, openingTagEnd + 1);
+    assert.match(openingTag, /type="module"/);
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'static/js', name + '.js')));
   }
 
