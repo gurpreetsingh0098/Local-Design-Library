@@ -171,8 +171,8 @@
 
 - [x] Phase 1 tooling/runtime foundation is wired into CI and the generated-assets workflow.
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
-- [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; live MariaDB/Windows runtime smoke testing remains outstanding.
-- [ ] Phase 4 backend typing and the repeatable MariaDB/Windows runtime smoke suites are implemented. The automated checks cover server startup/indexing/palette/HTTP delivery, SQLite import commit/rollback, `Start.bat` restart handling and Explorer handoff. The interactive folder picker and a full local Windows user-profile startup remain manual checks.
+- [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; disposable MariaDB/Windows runtime smoke coverage was added and passed during Phase 4, with interactive desktop checks tracked separately.
+- [x] Phase 4 backend typing and the repeatable MariaDB/Windows runtime smoke suites are implemented. The automated checks cover server startup/indexing/palette/HTTP delivery, SQLite import commit/rollback, `Start.bat` restart handling and Explorer handoff. The interactive folder picker and a full local Windows user-profile startup remain manual checks.
 - [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 126 tests pass, and generated browser/UI builds succeed.
 - [ ] Phase 5 live desktop/mobile browser behavior and visual regression remains a manual verification step.
 - [ ] Phase 6 React UI still has transitional `noImplicitAny`/`strictNullChecks` settings.
