@@ -4,7 +4,7 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-5-project-recovery` — clarifying empty, archived, and hidden-library project recovery states.
+**Current execution:** `design/folio-phase-5-source-manager-recovery` — clarifying unavailable-folder recovery and the Add folder action in Settings.
 
 ## Delivery strategy
 
