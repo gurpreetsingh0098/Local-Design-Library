@@ -6,7 +6,7 @@ import { createColorSample } from './image-formats.ts';
 import { bucketForOklab, oklabToHex, srgbToOklab } from './color-space.ts';
 import type { LockAcquisitionRow, PaletteColorInsertRow, VisualAnalysisCandidateRow } from './types/database.ts';
 import type { OklabColor } from './types/domain.ts';
-import type { ColorSample, PaletteColor } from './types/image.ts';
+import type { ColorSample, PaletteColor, PixelSample } from './types/image.ts';
 
 const ANALYSIS_VERSION = 1;
 const MAX_PALETTE_COLORS = 5;
@@ -28,7 +28,7 @@ function labDistanceSquared(left: OklabColor, right: OklabColor): number {
   return (dl * dl) + (da * da) + (db * db);
 }
 
-function colorBinsFromPixels(sample: ColorSample): { points: WeightedColorPoint[]; totalWeight: number } {
+function colorBinsFromPixels(sample: PixelSample): { points: WeightedColorPoint[]; totalWeight: number } {
   if (!sample || !sample.data || !Number.isInteger(sample.channels)
       || sample.channels < 3 || !Number.isInteger(sample.width) || !Number.isInteger(sample.height)
       || sample.width < 1 || sample.height < 1) {
@@ -78,7 +78,7 @@ function colorBinsFromPixels(sample: ColorSample): { points: WeightedColorPoint[
   return { points, totalWeight };
 }
 
-function extractPaletteFromPixels(sample: ColorSample, maxColors = MAX_PALETTE_COLORS): PaletteColor[] {
+function extractPaletteFromPixels(sample: PixelSample, maxColors = MAX_PALETTE_COLORS): PaletteColor[] {
   const { points, totalWeight } = colorBinsFromPixels(sample);
   if (!points.length || totalWeight <= 0) return [];
 
