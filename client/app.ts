@@ -1002,10 +1002,24 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
   }
 
+
+  let projectEditorReturnFocus: HTMLElement | null = null;
+  const projectEditorDialog = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
+  function restoreProjectEditorFocus(): void {
+    const trigger = projectEditorReturnFocus;
+    projectEditorReturnFocus = null;
+    window.requestAnimationFrame(() => {
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true });
+    });
+  }
+  projectEditorDialog?.addEventListener("close", restoreProjectEditorFocus);
+
   function openProjectEditor(trigger: HTMLElement | null = null, initial: ProjectEditorValues | null = null): void {
     const modal = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
     const form = modal?.querySelector<HTMLFormElement>("[data-project-editor-form]");
     if (!modal || !form) return;
+    if (!modal.open && trigger) projectEditorReturnFocus = trigger;
     const fields = {
       name: form.elements.namedItem("name") as HTMLInputElement,
       description: form.elements.namedItem("description") as HTMLTextAreaElement,

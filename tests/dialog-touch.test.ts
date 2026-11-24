@@ -19,3 +19,13 @@ test("project color choices remain comfortably tappable in the editor dialog", (
   assert.ok(touchStyles.includes(".project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }"));
   assert.ok(touchStyles.includes('.project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }'));
 });
+
+test("project editor advertises a focus-return trigger for its close lifecycle", () => {
+  const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
+  assert.ok(client.includes("function restoreProjectEditorFocus"));
+  assert.ok(client.includes("projectEditorReturnFocus"));
+  assert.ok(client.includes('projectEditorDialog?.addEventListener("close", restoreProjectEditorFocus)'));
+  assert.ok(client.includes("trigger?.isConnected"));
+  assert.ok(client.includes("projectEditorReturnFocus = null"));
+  assert.ok(client.includes('document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true })'));
+});
