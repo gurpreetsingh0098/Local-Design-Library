@@ -7,10 +7,14 @@ export interface ImageInspection extends ImageDimensions {
   previewError: string;
 }
 
-export interface ColorSample {
+export interface PixelSample {
   data: Buffer;
   width: number;
   height: number;
+  channels: 3 | 4;
+}
+
+export interface ColorSample extends PixelSample {
   channels: 4;
 }
 
