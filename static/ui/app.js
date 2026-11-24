@@ -9042,7 +9042,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	}
 	n(), t.exports = h();
-})), _ = /* @__PURE__ */ c(f()), v = g();
+})), _ = /* @__PURE__ */ c(f(), 1), v = g();
 function y(e) {
 	var t, n, r = "";
 	if (typeof e == "string" || typeof e == "number") r += e;
@@ -10861,7 +10861,7 @@ var ee = (e) => typeof e == "boolean" ? `${e}` : e === 0 ? "0" : e, te = b, ne =
 		]
 	};
 });
-// ui/src/lib/utils.js
+// ui/src/lib/utils.ts
 function bt(...e) {
 	return yt(b(e));
 }
@@ -10920,7 +10920,7 @@ function Ct({ className: e, variant: t, size: n, type: r = "button", ...i }) {
 		...i
 	});
 }
-// ui/src/components/ui/input.jsx
+// ui/src/components/ui/input.tsx
 var wt = _.forwardRef(function({ className: e, type: t = "text", ...n }, r) {
 	return /* @__PURE__ */ (0, M.jsx)("input", {
 		"data-slot": "input",
@@ -10936,7 +10936,7 @@ function Tt() {
 	function i(e) {
 		let n = e.trim().toLocaleLowerCase(), i = !1;
 		document.querySelectorAll(".category-link").forEach((e) => {
-			let t = e.querySelector(".category-name").textContent.trim().toLocaleLowerCase().includes(n);
+			let t = (e.querySelector(".category-name")?.textContent?.trim() || "".toLocaleLowerCase()).includes(n);
 			e.hidden = !t, t && (i = !0);
 		}), t(e), r(i);
 	}
@@ -11166,7 +11166,7 @@ function jt() {
 		}, n))
 	});
 }
-// ui/src/components/search-submit.jsx
+// ui/src/components/search-submit.tsx
 function Mt() {
 	return /* @__PURE__ */ (0, M.jsxs)(Ct, {
 		className: "search-submit",
