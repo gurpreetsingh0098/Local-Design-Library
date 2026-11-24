@@ -9,21 +9,25 @@ const template = readFileSync(path.join(root, "views/projects.html"), "utf8");
 const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
 
 test("active empty projects offer a direct route back to the library", () => {
-  assert.match(template, /class="[^"]*\bproject-empty-action\b[^"]*"[^>]*href="\/"[^>]*hx-get="\/gallery"/);
-  assert.match(template, /Browse library/);
+  assert.ok(
+    template.includes('class="source-button source-button--quiet project-empty-action" href="/" hx-get="/gallery"'),
+    "active empty state should link to the gallery",
+  );
+  assert.ok(template.includes("Browse library"));
 });
 
 test("archived empty projects explain that they must be restored before adding images", () => {
-  assert.match(template, /This archived project is read-only/);
-  assert.match(template, /Restore it from More options to add images/);
+  assert.ok(template.includes("This archived project is read-only"));
+  assert.ok(template.includes("Restore it from More options to add images"));
 });
 
 test("hidden project images link directly to Settings for recovery", () => {
-  assert.match(template, /href="\/settings"[^>]*hx-get="\/settings"[^>]*hx-target="#content-region"/);
-  assert.match(template, /Show connected libraries in Settings/);
+  assert.ok(template.includes('href="/settings" hx-get="/settings" hx-target="#content-region"'));
+  assert.ok(template.includes("Show connected libraries in Settings"));
 });
 
 test("project image removal and suggestion actions meet touch target sizing", () => {
-  assert.match(css, /@media\s*\(hover:\s*none\)\s*\{[^}]*\.project-image-remove[^}]*width:\s*44px[^}]*height:\s*44px/s);
-  assert.match(css, /@media\s*\(hover:\s*none\)[\s\S]*?\.project-suggestion-add\s*\{[^}]*min-height:\s*44px/s);
+  const touchStyles = css.slice(css.lastIndexOf("@media (hover: none)"));
+  assert.ok(touchStyles.includes(".project-image-remove { width: 44px; height: 44px; }"));
+  assert.ok(touchStyles.includes(".project-suggestion-add { min-height: 44px; }"));
 });
