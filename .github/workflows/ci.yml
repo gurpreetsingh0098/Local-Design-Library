@@ -40,3 +40,6 @@ jobs:
 
       - name: Type-check, test and build all application assets
         run: npm run check
+
+      - name: Compare shipped asset payload with the Folio baseline
+        run: npm run perf:assets

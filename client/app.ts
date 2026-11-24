@@ -88,12 +88,10 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     event.stopPropagation();
   }, true);
 
-  let savedTheme: string | null = null;
   let savedProjectsExpanded: string | null = null;
   let pendingProjectPinId: string | null = null;
   let projectColorCloseTimer: number | null = null;
   try {
-    savedTheme = localStorage.getItem("local-design-library-theme");
     savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
   } catch (_) {}
 
@@ -189,14 +187,12 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (projectColorStylesheet) projectColorStylesheet.href = "/project-colors.css?v=" + Date.now();
   }
 
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
   shell.dataset.sidebarOpen = "false";
 
   function updateThemeLabel() {
     const dark = document.documentElement.dataset.theme === "dark";
     themeButton?.setAttribute("aria-label", dark ? "Switch to light appearance" : "Switch to dark appearance");
-    if (themeMeta) themeMeta.content = dark ? "#09090b" : "#ffffff";
+    if (themeMeta) themeMeta.content = dark ? "#11161E" : "#F4F3EF";
   }
 
   function updateSidebarLabel() {

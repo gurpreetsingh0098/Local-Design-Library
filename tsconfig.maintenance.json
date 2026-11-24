@@ -10,6 +10,7 @@
     "windows-explorer.ts",
     "scripts/index-batch.ts",
     "scripts/import-sqlite.ts",
+    "scripts/performance-assets.ts",
     "types/**/*.ts"
   ],
   "exclude": [
