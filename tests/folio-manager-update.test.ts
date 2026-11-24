@@ -20,6 +20,8 @@ test('Folio Manager validates source without rebuilding committed UI assets on t
   assert.doesNotMatch(updateRoutine, /RunNpm\(L"run check"/);
   assert.doesNotMatch(updateRoutine, /static\/ui|RunGit.*L"status".*static/);
   assert.equal(packageJson.scripts['check:update'], 'npm run typecheck && npm test');
+  const windowsRuntime = await readFile(path.join(projectRoot, 'tests/windows-runtime.test.ts'), 'utf8');
+  assert.match(windowsRuntime, /FOLIO_RUN_EXPLORER_INTEGRATION !== '1'/);
 });
 
 test('Folio Manager update subprocesses are anchored to the configured checkout, not the shell current directory', async () => {
