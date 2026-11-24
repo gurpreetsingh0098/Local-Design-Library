@@ -43,6 +43,16 @@ test('Folio Manager reports the actual project-folder validation failure and pat
   assert.match(manager, /Path: /);
 });
 
+test('Folio Manager recognizes the current TypeScript checkout layout', async () => {
+  const [manager, server] = await Promise.all([
+    readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8'),
+    readFile(path.join(projectRoot, 'server.ts'), 'utf8'),
+  ]);
+  assert.ok(server.length > 0, 'server.ts must exist at the repository root');
+  assert.match(manager, /FileExists\\(Join\\(path, L"server\\.ts"\\)\\)/);
+  assert.doesNotMatch(manager, /server\\.js/);
+});
+
 test('Folio Manager confirms project-folder settings are saved and readable before claiming success', async () => {
   const manager = await readFile(path.join(projectRoot, 'tools/FolioManager/FolioManager.cpp'), 'utf8');
   const start = manager.indexOf('void ChangeProjectFolder()');
