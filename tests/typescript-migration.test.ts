@@ -98,6 +98,8 @@ test("browser foundation controllers are checked with strict null and implicit-a
     "client/inspector-geometry.ts",
     "client/grayscale-preview.ts",
     "client/gallery-controls.ts",
+    "client/app.ts",
+    "client/browser-globals.d.ts",
     "client/sidebar-state.ts",
     "client/gallery-density-state.ts",
   ]) {
