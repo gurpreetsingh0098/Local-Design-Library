@@ -7,12 +7,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (relativePath) => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
 
-test('More filters stays collapsed for active filters and opens only to show validation errors', () => {
+test('the unified Filters panel stays closed for active filters and opens only for validation errors', () => {
   const gallery = read('views/gallery.html');
-  assert.match(
-    gallery,
-    /<details class="gallery-filter-disclosure" data-auto-dismiss\{% if page\.filter_errors\.length %\} open\{% endif %\}>/,
-  );
+  assert.ok(gallery.includes('<details class="gallery-filter-disclosure gallery-filter-disclosure--panel" data-auto-dismiss{% if page.filter_errors.length %} open{% endif %}>'));
   assert.doesNotMatch(gallery, /page\.advanced_filter_count or page\.filter_errors\.length/);
 });
 
