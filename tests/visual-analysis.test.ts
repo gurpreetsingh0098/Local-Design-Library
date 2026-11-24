@@ -1,8 +1,9 @@
 import { bucketForOklab, extractPaletteFromPixels, oklabToHex, srgbToOklab, } from '../visual-analysis.ts';
+import type { ColorSample } from '../types/image.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-function rgbaSample(pixels) {
+function rgbaSample(pixels: number[][]): ColorSample {
   return {
     data: Buffer.from(pixels.flat()),
     width: pixels.length,
