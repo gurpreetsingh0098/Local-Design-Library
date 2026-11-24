@@ -12,10 +12,15 @@ on:
       - "ui/src/**"
       - "types/**"
       - "tsconfig.client.json"
+      - "tsconfig.client-strict.json"
       - "tsconfig.domain.json"
+      - "tsconfig.projects.json"
+      - "tsconfig.server-app.json"
       - "tsconfig.server.json"
+      - "tsconfig.maintenance.json"
       - "ui/tsconfig.json"
       - "ui/vite.config.mjs"
+      - ".github/workflows/**"
       - "package.json"
       - "package-lock.json"
   workflow_dispatch:
@@ -37,6 +42,8 @@ jobs:
     steps:
       - name: Check out branch
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v7
@@ -53,10 +60,17 @@ jobs:
       - name: Run type checks, regression tests and production builds
         run: npm run check
 
+      - name: Check pushed diff formatting
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: git diff --check "$BEFORE...HEAD"
+
       - name: Commit generated TypeScript assets when changed
         shell: bash
         run: |
           git add -- package-lock.json static/js/ static/ui/
+          git diff --cached --check
 
           if git diff --cached --quiet; then
             echo "Generated TypeScript assets are already up to date."
