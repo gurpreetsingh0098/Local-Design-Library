@@ -120,6 +120,7 @@ test('density selection synchronizes the page-wide first-paint state without cha
 
 test('filter and toolbar controls share polished interactive states', () => {
   const css = read('static/css/app.css');
+  assert.match(css, /\.gallery-filter-state-form\s*\{[^}]*display:\s*flex[^}]*min-width:\s*0/);
   assert.match(css, /\.gallery-filter-trigger:focus-visible/);
   assert.match(css, /\.gallery-filter-check:has\(input:checked\)/);
   assert.match(css, /\.gallery-filter-check:focus-within/);
