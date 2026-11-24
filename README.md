@@ -31,14 +31,15 @@ Start.bat keeps the local server available for Settings → Server → Restart s
 
 Use `main` as the stable branch. Make changes on a separate feature, fix, or refactor branch and open a pull request to `main`.
 
-GitHub Actions provides two repository workflows:
+GitHub Actions provides three repository workflows:
 
 - **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`. This includes strict (`noImplicitAny` and `strictNullChecks`) checks for the domain/data pipeline, project routes, main Express application, maintenance entrypoints and all browser controllers under `client/`; compatibility typechecks for the broader server and React projects; the TypeScript regression suite; browser-controller compilation to `static/js/`; and the React/Vite build to `static/ui/`. The React UI still has transitional strictness settings; do not describe the entire application as fully strict. Run this check before merging and review the workflow result in the pull request's **Checks** tab.
+- **Runtime smoke tests** runs for pull requests targeting `main`. Its MariaDB job creates disposable databases and a temporary image folder, starts the actual Express server, verifies indexing, palette generation and image delivery, then exercises successful SQLite import and transaction rollback. Its Windows job checks the `Start.bat` Node-version guard, supervised restart loop and Explorer selection handoff on `windows-latest`. The runtime smoke test is deliberately separate from `npm run check`; run it from its dedicated workflow in the pull request's **Checks** tab.
 - **Verify and sync TypeScript assets** runs on branch pushes that change application TypeScript, tests, browser/UI sources, build configuration or package manifests. It runs the complete `npm run check` pipeline before committing generated browser scripts under `static/js/`, React output under `static/ui/`, and the refreshed lockfile. Review this generated-output commit in the pull request.
 
-The generated-UI workflow requires GitHub Actions to be allowed to write repository contents. Its workflow-level permission is limited to `contents: write`; the CI workflow uses `contents: read`. The generated-UI workflow does not deploy the application.
+The generated-UI workflow requires GitHub Actions to be allowed to write repository contents. Its workflow-level permission is limited to `contents: write`; the CI and runtime smoke workflows use `contents: read`. None of these workflows deploys the application.
 
-These workflows do not run MariaDB, inspect the local image library, or replace browser and behavior testing. After merging a pull request, use GitHub Desktop to **Fetch origin** and **Pull origin**, then test the application locally with its configured database and image folders.
+The MariaDB smoke job uses only temporary CI databases and generated test images; it does not access the local image library or production data. The Windows runner verifies the batch launcher and Explorer process handoff, but it does not automate the interactive folder-picker dialog. Complete that final desktop check locally. After merging a pull request, use GitHub Desktop to **Fetch origin** and **Pull origin**, then test the application locally with its configured database and image folders.
 
 
 ## Optional Windows tray manager
