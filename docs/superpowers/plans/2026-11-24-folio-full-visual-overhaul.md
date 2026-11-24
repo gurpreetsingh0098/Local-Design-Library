@@ -172,7 +172,7 @@ The design specification is the source of truth. If implementation reveals a con
 3. Use project colours as consistent identity markers in the sidebar, headings, and inspector picker.
 4. Refine settings navigation, library source rows, folder dialogs, server mode/port presentation, and local restart action, including the compact mobile switcher, stacked restart layout, and touch-sized controls.
 5. Refine notification toasts, history, scan progress, warning/error/success states, and empty history, including touch-sized dismissal and Clear all controls.
-6. Refine shared dialogs, confirmation patterns, form errors, popovers, tooltips, and disabled/loading states.
+6. Refine shared dialogs, confirmation patterns, form errors, popovers, tooltips, and disabled/loading states, including 44px touch actions and color-picker targets.
 7. Consolidate repeated styles into shared CSS primitives instead of introducing multiple one-off component patterns.
 8. Keep all activity/status updates in the existing notification system.
 
@@ -188,6 +188,7 @@ The design specification is the source of truth. If implementation reveals a con
 - Scan notification remains indeterminate during discovery, then measured for the current folder, and updates one notification entry through completion/failure.
 - Notification dismiss and Clear all actions keep 44px touch targets, with layout space reserved for the larger dismiss control.
 - Form errors remain beside the form; blocking confirmations use the shared dialog.
+- Dialog close/confirm actions and project color controls retain 44px touch targets.
 
 ### Verification
 

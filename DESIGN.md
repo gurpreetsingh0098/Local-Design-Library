@@ -184,6 +184,7 @@ Use one notification system for scan progress, scan results, folder changes, pro
 - Use the existing shadcn-style button variants: default, destructive, outline, secondary, ghost, and link. Standard controls are around 36px tall; icon-only controls need accessible names and tooltips where appropriate.
 - Inputs use shared border, placeholder, disabled, and focus styles. The global search is 44px tall.
 - Badges and filter chips stay concise and use the neutral accent-wash surface.
+- On touch surfaces, shared dialog action and close controls use 44px hit areas. Project color choices stay comfortably tappable, with a larger custom hue-wheel control and no change to saved color values.
 - Gallery and project cards keep the image as the focus; captions remain compact and readable.
 - Use locally hosted Material Symbols for navigation, status, actions, projects, categories, and file types. Use CSS gradients for the multicolor custom project hue wheel. Mark decorative icons as hidden from assistive technology.
 

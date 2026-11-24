@@ -2356,4 +2356,10 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) 44px; }
   .notification-close { width: 44px; height: 44px; }
   .notification-clear-all { min-height: 44px; }
+  .app-dialog-actions .source-button { min-height: 44px; }
+  .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: 44px; height: 44px; }
+  .project-color-option { min-height: 44px; }
+  .project-color-custom-control { width: 36px; height: 36px; }
+  .project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }
+  .project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }
 }
