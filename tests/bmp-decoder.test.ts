@@ -1,8 +1,8 @@
 'use strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { decodeBmp, parseBmpHeader } = require('../bmp-decoder');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { decodeBmp, parseBmpHeader } from '../bmp-decoder.ts';
 
 function makeHeader({ width, height, bitsPerPixel, compression = 0, colorsUsed = 0, pixelOffset = 54, dibSize = 40 }) {
   const headerSize = 14 + dibSize;

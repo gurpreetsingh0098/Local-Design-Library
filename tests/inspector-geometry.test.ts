@@ -1,8 +1,8 @@
 'use strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { clampPan, navigationSide, panLimits, preserveZoomAnchor } = require('../static/js/inspector-geometry');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from '../client/inspector-geometry.ts';
 
 test('calculates independent pan limits from the scaled image and viewport', () => {
   assert.deepEqual(panLimits(2000, 800, 500, 600), { x: 750, y: 100 });

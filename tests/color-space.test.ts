@@ -1,14 +1,8 @@
 'use strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
-  bucketForOklab,
-  hexToOklab,
-  normalizeHexColor,
-  oklabToHex,
-  srgbToOklab,
-} = require('../color-space');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bucketForOklab, hexToOklab, normalizeHexColor, oklabToHex, srgbToOklab, } from '../color-space.ts';
 
 test('normalizes six-digit HEX values and rejects other formats', () => {
   assert.equal(normalizeHexColor('ff00aA'), '#FF00AA');

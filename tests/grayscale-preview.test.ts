@@ -1,8 +1,8 @@
 "use strict";
 
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { isEditableTarget, shouldStartQuickView } = require("../static/js/grayscale-preview.js");
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { isEditableTarget, shouldStartQuickView } from '../client/grayscale-preview.ts';
 
 test("grayscale shortcut accepts G without modifiers", () => {
   assert.equal(shouldStartQuickView({
