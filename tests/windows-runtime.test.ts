@@ -25,13 +25,13 @@ interface BatchResult {
   stderr: string;
 }
 
-async function createLauncherSandbox(nodeVersion: string): Promise<{ root: string; marker: string; path: string }> {
+async function createLauncherSandbox(nodeVersion: string | null): Promise<{ root: string; marker: string; path: string }> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-launcher-smoke-'));
   const bin = path.join(root, 'shim-bin');
   await mkdir(bin, { recursive: true });
   await writeFile(path.join(root, 'Start.bat'), await readFile(path.join(projectRoot, 'Start.bat')));
-  await writeFile(path.join(root, 'Start-MariaDB.ps1'), 'exit 0\n');
-  await writeFile(path.join(root, '.env.example'), 'DB_HOST=127.0.0.1\n');
+  await writeFile(path.join(root, 'Start-MariaDB.ps1'), 'exit 0\\n');
+  await writeFile(path.join(root, '.env.example'), 'DB_HOST=127.0.0.1\\n');
 
   for (const relativePath of [
     'node_modules/.bin/vite.cmd',
@@ -47,28 +47,30 @@ async function createLauncherSandbox(nodeVersion: string): Promise<{ root: strin
   }
 
   const marker = path.join(root, 'server-launches.txt');
-  const nodeShim = [
-    '@echo off',
-    'if "%~1"=="-p" (',
-    `  echo ${nodeVersion}`,
-    '  exit /b 0',
-    ')',
-    'if "%~1"=="server.ts" (',
-    '  echo APP_LAUNCH_REACHED',
-    '  if not exist "%FOLIO_TEST_LAUNCH_MARKER%" (',
-    '    echo first>"%FOLIO_TEST_LAUNCH_MARKER%"',
-    '    exit /b 75',
-    '  )',
-    '  echo second>>"%FOLIO_TEST_LAUNCH_MARKER%"',
-    '  exit /b 1',
-    ')',
-    'exit /b 2',
-    '',
-  ].join('\r\n');
-  await writeFile(path.join(bin, 'node.cmd'), nodeShim);
+  if (nodeVersion) {
+    const nodeShim = [
+      '@echo off',
+      'if \"%~1\"==\"-p\" (',
+      `  echo ${nodeVersion}`,
+      '  exit /b 0',
+      ')',
+      'exit /b 2',
+      '',
+    ].join('\\\\r\\\\n');
+    await writeFile(path.join(bin, 'node.cmd'), nodeShim);
+  } else {
+    await writeFile(path.join(root, 'package.json'), '{ \"type\": \"module\" }\\n');
+    await writeFile(path.join(root, 'server.ts'), [
+      \"import { appendFileSync, existsSync } from 'node:fs';\",
+      'const marker = process.env.FOLIO_TEST_LAUNCH_MARKER;',
+      'const firstRun = !existsSync(marker);',
+      \"appendFileSync(marker, firstRun ? 'first\\\\n' : 'second\\\\n');\",
+      \"process.stdout.write('APP_LAUNCH_REACHED\\\\n', () => process.exit(firstRun ? 75 : 1));\",
+      '',
+    ].join('\\\\n'));
+  }
   return { root, marker, path: bin };
 }
-
 async function runStartBatch(
   sandbox: { root: string; marker: string; path: string },
 ): Promise<BatchResult> {
@@ -122,7 +124,7 @@ test('Start.bat restarts the supervised server after exit code 75', {
   skip: process.platform !== 'win32',
   timeout: 30_000,
 }, async () => {
-  const sandbox = await createLauncherSandbox('24.15.0');
+  const sandbox = await createLauncherSandbox(null);
   try {
     const result = await runStartBatch(sandbox);
     assert.equal(result.code, 1, result.stdout + result.stderr);
