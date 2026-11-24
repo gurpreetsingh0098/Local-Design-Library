@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const template = readFileSync(path.join(root, "views/source-manager.html"), "utf8");
 
 test("unavailable library rows explain how to reconnect a folder", () => {
-  assert.ok(template.includes("Folder unavailable — check the path below and save to reconnect"));
+  assert.ok(template.includes("Check the path below and save to reconnect."));
   assert.match(template, /{% if not source\.available %}Folder unavailable — check the path below and save to reconnect\{% elif source\.visible %\}Shown in gallery/);
 });
 
