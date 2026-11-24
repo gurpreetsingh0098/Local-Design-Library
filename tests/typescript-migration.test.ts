@@ -109,21 +109,24 @@ test("generated asset synchronization verifies the full check before committing 
 
 test("Folio Manager skips frontend builds only when every generated browser and UI asset exists", () => {
   const startup = read("Start.bat");
-  const guard = startup.match(/if defined FOLIO_MANAGER\\s*\\(([\\s\\S]*?)\\)/i)?.[1] || "";
+  const start = startup.indexOf("if defined FOLIO_MANAGER (");
+  const end = startup.indexOf(")", start);
+  assert.ok(start >= 0 && end > start, "Folio Manager startup guard must exist");
+  const guard = startup.slice(start, end + 1);
 
   const requiredAssets = [
-    "static\\\\js\\\\app.js",
-    "static\\\\js\\\\gallery-controls.js",
-    "static\\\\js\\\\gallery-density-state.js",
-    "static\\\\js\\\\grayscale-preview.js",
-    "static\\\\js\\\\inspector-geometry.js",
-    "static\\\\js\\\\sidebar-state.js",
-    "static\\\\ui\\\\app.js",
-    "static\\\\ui\\\\app.css",
+    "static\\js\\app.js",
+    "static\\js\\gallery-controls.js",
+    "static\\js\\gallery-density-state.js",
+    "static\\js\\grayscale-preview.js",
+    "static\\js\\inspector-geometry.js",
+    "static\\js\\sidebar-state.js",
+    "static\\ui\\app.js",
+    "static\\ui\\app.css",
   ];
 
   for (const asset of requiredAssets) {
-    assert.ok(guard.includes(`if exist "${asset}"`), `Folio Manager startup must verify ${asset} before skipping the build`);
+    assert.ok(guard.includes(\`if exist "\${asset}"\`), \`Folio Manager startup must verify \${asset} before skipping the build\`);
   }
 
   assert.match(guard, /goto ui_ready/i);
