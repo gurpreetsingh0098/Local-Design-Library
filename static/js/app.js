@@ -5,6 +5,9 @@ import { initNotifications } from './notifications.js';
     if (!initialShell)
         return;
     let shell = initialShell;
+    const sidebar = document.getElementById("library-sidebar");
+    const mainColumn = document.querySelector(".main-column");
+    const sidebarBackdrop = document.querySelector("[data-sidebar-close]");
     let dialog = document.getElementById("inspector");
     let inspectorOpenedViaHtmx = false;
     let inspectorBackgroundUrl = null;
@@ -147,20 +150,44 @@ import { initNotifications } from './notifications.js';
     shell.dataset.sidebarOpen = "false";
     function updateThemeLabel() {
         const dark = document.documentElement.dataset.theme === "dark";
-        themeButton?.setAttribute("aria-label", dark ? "Switch to light appearance" : "Switch to dark appearance");
+        const label = dark ? "Switch to light appearance" : "Switch to dark appearance";
+        themeButton?.setAttribute("aria-label", label);
+        themeButton?.setAttribute("aria-pressed", String(dark));
+        if (themeButton)
+            themeButton.title = label;
         if (themeMeta)
             themeMeta.content = dark ? "#11161E" : "#F4F3EF";
     }
     function updateSidebarLabel() {
-        if (!sidebarButton)
-            return;
-        const open = shell.dataset.sidebarOpen === "true";
+        const mobileOpen = mobileQuery.matches && shell.dataset.sidebarOpen === "true";
         const collapsed = document.documentElement.dataset.sidebarCollapsed === "true";
         const label = mobileQuery.matches
-            ? (open ? "Close navigation" : "Open navigation")
+            ? (mobileOpen ? "Close navigation" : "Open navigation")
             : (collapsed ? "Expand navigation" : "Collapse navigation");
-        sidebarButton.setAttribute("aria-label", label);
-        sidebarButton.title = label;
+        sidebarButton?.setAttribute("aria-controls", "library-sidebar");
+        sidebarButton?.setAttribute("aria-expanded", String(mobileQuery.matches ? mobileOpen : !collapsed));
+        sidebarButton?.setAttribute("aria-label", label);
+        if (sidebarButton)
+            sidebarButton.title = label;
+        if (mainColumn)
+            mainColumn.inert = mobileOpen;
+        document.documentElement.toggleAttribute("data-mobile-navigation-open", mobileOpen);
+        if (!mobileOpen && sidebar?.contains(document.activeElement))
+            sidebarButton?.focus();
+    }
+    function setMobileSidebarOpen(open) {
+        if (!mobileQuery.matches)
+            return;
+        shell.dataset.sidebarOpen = String(open);
+        updateSidebarLabel();
+        if (open) {
+            window.requestAnimationFrame(() => {
+                sidebar?.querySelector(".sidebar-nav a[href], .sidebar-nav button:not([disabled]), .sidebar-nav input:not([disabled])")?.focus();
+            });
+        }
+        else {
+            sidebarButton?.focus();
+        }
     }
     function currentGalleryFilterParams() {
         const form = document.querySelector("#content-region [data-gallery-state-form]");
@@ -336,33 +363,39 @@ import { initNotifications } from './notifications.js';
         themeButton = document.querySelector("[data-theme-toggle]");
         sidebarButton = document.querySelector("[data-sidebar-toggle]");
         syncProjectsNavigation();
-        themeButton?.addEventListener("click", () => {
-            const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-            document.documentElement.dataset.theme = next;
-            updateThemeLabel();
-            try {
-                localStorage.setItem("local-design-library-theme", next);
-            }
-            catch (_) { }
-        });
-        sidebarButton?.addEventListener("click", () => {
-            if (mobileQuery.matches) {
-                shell.dataset.sidebarOpen = shell.dataset.sidebarOpen !== "true" ? "true" : "false";
-            }
-            else {
-                const next = document.documentElement.dataset.sidebarCollapsed !== "true";
-                document.documentElement.dataset.sidebarCollapsed = String(next);
+        if (themeButton && themeButton.dataset.bound !== "true") {
+            themeButton.dataset.bound = "true";
+            themeButton.addEventListener("click", () => {
+                const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+                document.documentElement.dataset.theme = next;
+                updateThemeLabel();
                 try {
-                    localStorage.setItem("local-design-library-sidebar", String(next));
+                    localStorage.setItem("local-design-library-theme", next);
                 }
                 catch (_) { }
-            }
-            updateSidebarLabel();
-        });
-        document.querySelector("[data-sidebar-close]")?.addEventListener("click", () => {
-            shell.dataset.sidebarOpen = "false";
-            updateSidebarLabel();
-        });
+            });
+        }
+        if (sidebarButton && sidebarButton.dataset.bound !== "true") {
+            sidebarButton.dataset.bound = "true";
+            sidebarButton.addEventListener("click", () => {
+                if (mobileQuery.matches) {
+                    setMobileSidebarOpen(shell.dataset.sidebarOpen !== "true");
+                }
+                else {
+                    const next = document.documentElement.dataset.sidebarCollapsed !== "true";
+                    document.documentElement.dataset.sidebarCollapsed = String(next);
+                    try {
+                        localStorage.setItem("local-design-library-sidebar", String(next));
+                    }
+                    catch (_) { }
+                    updateSidebarLabel();
+                }
+            });
+        }
+        if (sidebarBackdrop && sidebarBackdrop.dataset.bound !== "true") {
+            sidebarBackdrop.dataset.bound = "true";
+            sidebarBackdrop.addEventListener("click", () => setMobileSidebarOpen(false));
+        }
         searchInput?.addEventListener("input", updateCategoryLinks);
         dialog?.addEventListener("cancel", (event) => {
             event.preventDefault();
@@ -666,17 +699,28 @@ import { initNotifications } from './notifications.js';
         }
     }
     document.addEventListener("keydown", (event) => {
-        if (!searchInput)
+        if (!searchInput || event.defaultPrevented || event.isComposing || event.repeat)
             return;
         const target = event.target;
         if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
             return;
-        const shortcut = (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === "/") || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k");
+        const shortcut = (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === "/") ||
+            ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k");
         if (!shortcut)
             return;
         event.preventDefault();
+        if (mobileQuery.matches && shell.dataset.sidebarOpen === "true")
+            setMobileSidebarOpen(false);
         searchInput.focus();
         searchInput.select();
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !mobileQuery.matches || shell.dataset.sidebarOpen !== "true")
+            return;
+        if (dialog?.open || document.querySelector("[popover]:popover-open"))
+            return;
+        event.preventDefault();
+        setMobileSidebarOpen(false);
     });
     function selectCustomProjectColor(event) {
         const input = event.target instanceof HTMLInputElement ? event.target.closest("[data-project-color-picker]") : null;
@@ -1505,7 +1549,11 @@ import { initNotifications } from './notifications.js';
         notifications.syncControls();
         scheduleGalleryRefresh();
     });
-    mobileQuery.addEventListener("change", updateSidebarLabel);
+    mobileQuery.addEventListener("change", () => {
+        if (!mobileQuery.matches)
+            shell.dataset.sidebarOpen = "false";
+        updateSidebarLabel();
+    });
     notifications.updateAges();
     updateThemeLabel();
     updateSidebarLabel();
