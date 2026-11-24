@@ -355,13 +355,6 @@ export function initNotifications() {
             : Number(createdAt) || Date.now();
         publishNotification(createNotificationSource(id, level, message), id, level, message, timestamp);
     }
-    function updateNotificationEntry(entry, level, message, createdAt = Date.now()) {
-        if (!entry)
-            return;
-        const id = entry.dataset.notificationId;
-        if (id)
-            notifyNotification(id, level, message, createdAt);
-    }
     function finishActiveScan() {
         if (!activeScanNotificationId)
             return;
