@@ -269,6 +269,10 @@ async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
 
     const [checkpointRows] = await connection.execute<ScanCheckpointRow[]>('SELECT queue_built FROM scan_state WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
     if (checkpointRows.length && !Number(checkpointRows[0].queue_built)) {
+      await connection.execute(
+        'UPDATE scan_state SET discovered = 0 WHERE source_id = ? AND scan_id = ? AND status = \'running\'',
+        [state.source_id, state.scan_id],
+      );
       await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
       await buildQueue(connection, state.source_id, state.scan_id, state.path);
       await connection.execute('UPDATE scan_state SET queue_built = 1 WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
