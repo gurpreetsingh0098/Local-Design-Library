@@ -38,11 +38,12 @@
 ## Implementation record
 
 - [x] Add first-paint-independent tests for drawer relationships, topbar utility grouping, keyboard safety, and desktop geometry.
-- [ ] Confirm RED against the original Phase 2 base commit.
-- [ ] Implement the Nunjucks shell and mobile drawer state.
-- [ ] Implement the Folio utility group and responsive CSS refinements.
-- [ ] Run the full `npm run check` and review generated asset synchronization.
-- [ ] Run GitHub Runtime smoke tests and review the final diff.
+- [x] Confirm RED against the original Phase 2 base commit.
+- [x] Implement the Nunjucks shell and mobile drawer state.
+- [x] Implement the Folio utility group and responsive CSS refinements.
+- [x] Run the full `npm run check` and review generated asset synchronization.
+- [ ] Run GitHub Runtime smoke tests.
+- [x] Review the final source/generated diff.
 - [ ] Open a separate PR to `main`; leave it unmerged for user review.
 
 ## Exit criteria
