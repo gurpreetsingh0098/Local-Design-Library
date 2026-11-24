@@ -1,15 +1,15 @@
 declare global {
   interface Window { htmx?: any }
 
-  // Most gallery and inspector controls are authored in Nunjucks templates.
-  // Their selectors are data-attribute based, so provide a typed HTMLElement
-  // default for dynamic selectors while preserving tag-specific overloads.
-  interface ParentNode {
-    querySelector<E extends Element = HTMLElement>(selectors: string): E | null;
-    querySelectorAll<E extends Element = HTMLElement>(selectors: string): NodeListOf<E>;
+  interface Document {
+    querySelector<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
+    querySelectorAll<T extends HTMLElement = HTMLElement>(selectors: string): NodeListOf<T>;
+    ariaNotify?(message: string, options?: { priority?: "high" | "normal" }): void;
   }
   interface Element {
-    closest<E extends Element = HTMLElement>(selectors: string): E | null;
+    querySelector<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
+    querySelectorAll<T extends HTMLElement = HTMLElement>(selectors: string): NodeListOf<T>;
+    closest<T extends HTMLElement = HTMLElement>(selectors: string): T | null;
     dataset: DOMStringMap;
     hidden: boolean;
     disabled: boolean;
@@ -17,7 +17,6 @@ declare global {
     href: string;
     title: string;
     dateTime: string;
-    content: string;
     open: boolean;
     naturalWidth: number;
     offsetWidth: number;
@@ -35,9 +34,6 @@ declare global {
     select(): void;
     click(): void;
     focus(options?: FocusOptions): void;
-  }
-  interface Document {
-    ariaNotify?(message: string, options?: { priority?: "high" | "normal" }): void;
   }
   interface Event { detail: any }
 }

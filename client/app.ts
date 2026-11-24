@@ -4,7 +4,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   let shell = document.getElementById("app-shell");
   if (!shell) return;
 
-  let dialog = document.getElementById("inspector");
+  let dialog = document.getElementById("inspector") as HTMLDialogElement | null;
   let inspectorOpenedViaHtmx = false;
   let inspectorBackgroundUrl = null;
   let inspectorViewerUrl = null;
@@ -102,7 +102,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   const galleryMasonryObservers = new WeakMap<HTMLElement, ResizeObserver>();
   const galleryMasonryFrames = new WeakMap<HTMLElement, number>();
 
-  function scheduleGalleryMasonryLayout(grid) {
+  function scheduleGalleryMasonryLayout(grid: HTMLElement) {
     if (!grid?.isConnected || galleryMasonryFrames.has(grid)) return;
 
     const frame = window.requestAnimationFrame(() => {
@@ -114,7 +114,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       const rowGap = Number.parseFloat(styles.rowGap) || 0;
       if (!Number.isFinite(trackHeight) || trackHeight <= 0) return;
 
-      Array.from(grid.children).forEach((tile) => {
+      (Array.from(grid.children) as HTMLElement[]).forEach((tile) => {
         if (!tile.classList.contains("image-tile")) return;
         const height = tile.getBoundingClientRect().height;
         if (!Number.isFinite(height) || height <= 0) return;
@@ -129,7 +129,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     galleryMasonryFrames.set(grid, frame);
   }
 
-  function setupGalleryMasonry(grid) {
+  function setupGalleryMasonry(grid: HTMLElement | null) {
     if (!grid) return;
     if (typeof ResizeObserver !== "function") {
       // The fallback is a normal row-major CSS Grid with natural row heights.
@@ -156,7 +156,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     scheduleGalleryMasonryLayout(grid);
   }
 
-  function disconnectGalleryMasonry(grid) {
+  function disconnectGalleryMasonry(grid: HTMLElement) {
     if (!grid) return;
     galleryMasonryObservers.get(grid)?.disconnect();
     galleryMasonryObservers.delete(grid);
@@ -468,7 +468,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     activeScanNotificationId = null;
   }
 
-  function processNotificationSources(root = document) {
+  function processNotificationSources(root: Document | Element = document) {
     if (!notificationRegion || !notificationList) return;
     const contentRegion = root instanceof Element && root.id === "content-region"
       ? root
@@ -532,7 +532,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
 
 
   function currentGalleryFilterParams() {
-    const form = document.querySelector("#content-region [data-gallery-state-form]");
+    const form = document.querySelector<HTMLFormElement>("#content-region [data-gallery-state-form]");
     const params = new URLSearchParams();
     if (!form) return params;
 
@@ -1177,7 +1177,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
     if (noResults) noResults.hidden = !rows.length || visible > 0;
   }
 
-  function setInspectorProjectPickerOpen(open, options = {}) {
+  function setInspectorProjectPickerOpen(open: boolean, options: { resetSearch?: boolean; focusSearch?: boolean } = {}) {
     const picker = document.querySelector("[data-inspector-project-picker]");
     const trigger = document.querySelector("[data-inspector-project-picker-toggle]");
     const search = picker?.querySelector("[data-inspector-project-search]");
@@ -1199,17 +1199,17 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
   }
 
   function openProjectEditor(trigger = null, initial = null) {
-    const modal = document.getElementById("project-editor-dialog");
-    const form = modal?.querySelector("[data-project-editor-form]");
+    const modal = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
+    const form = modal?.querySelector<HTMLFormElement>("[data-project-editor-form]");
     if (!modal || !form) return;
     const fields = {
-      name: form.elements.namedItem("name"),
-      description: form.elements.namedItem("description"),
-      color: form.elements.namedItem("color"),
-      customColor: form.elements.namedItem("custom_color"),
-      imageId: form.querySelector("[data-project-editor-image-id]"),
-      fromInspector: form.querySelector("[data-project-editor-from-inspector]"),
-      fromPicker: form.querySelector("[data-project-editor-from-picker]"),
+      name: form.elements.namedItem("name") as HTMLInputElement,
+      description: form.elements.namedItem("description") as HTMLTextAreaElement,
+      color: form.elements.namedItem("color") as HTMLSelectElement,
+      customColor: form.elements.namedItem("custom_color") as HTMLInputElement,
+      imageId: form.querySelector<HTMLInputElement>("[data-project-editor-image-id]"),
+      fromInspector: form.querySelector<HTMLInputElement>("[data-project-editor-from-inspector]"),
+      fromPicker: form.querySelector<HTMLInputElement>("[data-project-editor-from-picker]"),
     };
     const projectId = trigger?.dataset.projectId || initial?.id || "";
     const inspectorImageId = trigger?.dataset.inspectorImageId || "";
@@ -1246,7 +1246,7 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       modal.showModal();
       pauseNotificationsForDialog();
     }
-    const focusTarget = trigger?.dataset.projectFocus === "description" ? fields.description :
+    const focusTarget: HTMLInputElement | HTMLTextAreaElement = trigger?.dataset.projectFocus === "description" ? fields.description :
       trigger?.dataset.projectFocus === "color" ? fields.customColor : fields.name;
     window.requestAnimationFrame(() => { focusTarget?.focus(); if (focusTarget === fields.name) focusTarget.select(); });
   }
@@ -2177,8 +2177,8 @@ import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspe
       const current = document.getElementById("content-region");
       if (!incoming || !current || current.dataset.indexing !== "true" || current.dataset.refreshHref !== href) return;
 
-      const nextStatus = incoming.querySelector("#scan-status");
-      const currentStatus = current.querySelector("#scan-status");
+      const nextStatus = incoming.querySelector<HTMLElement>("#scan-status");
+      const currentStatus = current.querySelector<HTMLElement>("#scan-status");
       if (nextStatus && currentStatus) currentStatus.replaceWith(nextStatus.cloneNode(true));
       current.dataset.indexing = incoming.dataset.indexing;
       current.dataset.refreshHref = incoming.dataset.refreshHref;

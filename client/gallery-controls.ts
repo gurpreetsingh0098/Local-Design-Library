@@ -52,13 +52,13 @@
     }
   }
 
-  function getSelectedColors(selection) {
+  function getSelectedColors(selection: HTMLElement): string[] {
     return Array.from(selection.querySelectorAll("[data-gallery-selected-color]"))
       .map((input) => normalizeColor(input.value))
       .filter(Boolean);
   }
 
-  function initColorPicker(picker) {
+  function initColorPicker(picker: HTMLElement): void {
     if (!(picker instanceof HTMLElement) || picker.dataset.colorControlsReady === "true") return;
 
     const selection = picker.querySelector("[data-gallery-color-selection]");
