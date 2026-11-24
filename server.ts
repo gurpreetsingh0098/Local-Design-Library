@@ -17,7 +17,7 @@ import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTyp
 import { buildImageSearch, escapeLike } from './search.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './gallery-filters.ts';
 import { revealFileInExplorer } from './windows-explorer.ts';
-import type { GalleryQuery } from './types/domain.ts';
+import type { GalleryFileType, GalleryQuery } from './types/domain.ts';
 
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
@@ -514,7 +514,7 @@ async function pageData(qValue: unknown = "", categoryValue: unknown = "", offse
     addFilterChip("Source", sourceNames.join(", "), ["source_id"]);
   }
 
-  const filterTypeOptions = Object.keys(FILE_TYPES).map((value) => ({
+  const filterTypeOptions = (Object.keys(FILE_TYPES) as GalleryFileType[]).map((value) => ({
     value,
     label: value === "raster" ? "Raster images" : value === "vector" ? "Vector images" : "Illustrator files",
     selected: filters.fileTypes.includes(value),
