@@ -14,7 +14,9 @@ const ICON_TILES = {
   compact: [[1, 1, 5, 5], [8, 1, 5, 5], [15, 1, 5, 5], [1, 8, 5, 5], [8, 8, 5, 5], [15, 8, 5, 5], [1, 15, 5, 5], [8, 15, 5, 5], [15, 15, 5, 5]],
 };
 
-function DensityIcon({ value }: { value: GalleryDensity }) {
+interface DensityIconProps { value: GalleryDensity }
+
+function DensityIcon({ value }: DensityIconProps): JSX.Element {
   return (
     <svg className="density-icon" viewBox="0 0 21 21" fill="currentColor" aria-hidden="true">
       {ICON_TILES[value].map(([x, y, width, height]) => (
@@ -24,15 +26,19 @@ function DensityIcon({ value }: { value: GalleryDensity }) {
   );
 }
 
+function isGalleryDensity(value: string | null): value is GalleryDensity {
+  return value === "roomy" || value === "comfortable" || value === "compact";
+}
+
 function readDensity(): GalleryDensity {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (DENSITIES.some(({ value }) => value === saved)) return saved as GalleryDensity;
+    if (isGalleryDensity(saved)) return saved;
   } catch {}
   return "comfortable";
 }
 
-export function DensityControl() {
+export function DensityControl(): JSX.Element {
   const [density, setDensity] = useState<GalleryDensity>(readDensity);
 
   useEffect(() => {
@@ -41,16 +47,17 @@ export function DensityControl() {
     const controls = Array.from(toolbar.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
     if (!controls.length) return;
     let activeIndex = 0;
-    const setActive = (index: number) => {
+    const setActive = (index: number): void => {
       activeIndex = index;
       controls.forEach((control, itemIndex) => { control.tabIndex = itemIndex === activeIndex ? 0 : -1; });
     };
-    const onFocusIn = (event: FocusEvent) => {
-      const index = controls.indexOf(event.target as HTMLButtonElement);
+    const onFocusIn = (event: FocusEvent): void => {
+      if (!(event.target instanceof HTMLButtonElement)) return;
+      const index = controls.indexOf(event.target);
       if (index !== -1) setActive(index);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      let nextIndex;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      let nextIndex: number;
       if (event.key === "Home") nextIndex = 0;
       else if (event.key === "End") nextIndex = controls.length - 1;
       else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
