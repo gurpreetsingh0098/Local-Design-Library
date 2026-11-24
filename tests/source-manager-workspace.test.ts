@@ -34,7 +34,7 @@ test("folder path validation stays beside the affected field and preserves the s
   assert.ok(template.includes('aria-invalid="true"'));
   assert.ok(template.includes("source_form_error.path"));
   assert.ok(server.includes("sourceValidationMessage(error)"));
-  assert.doesNotMatch(server, /setFlash\\(req,\\s*error\\.message,\\s*'error'\\)/);
+  assert.doesNotMatch(server, /setFlash\(req,\s*error\.message,\s*'error'\)/);
 });
 
 test("source form feedback restores the Add folder dialog and focuses the invalid field", () => {

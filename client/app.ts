@@ -428,6 +428,17 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     });
   }
 
+  function restoreSourceFormFeedback(root: ParentNode): void {
+    if (!root.querySelector("[data-source-form-error]")) return;
+    const dialog = root.querySelector<HTMLDialogElement>("[data-add-folder-dialog][data-reopen]");
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      notifications.pauseForDialog();
+    }
+    const field = root.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
+    if (field) window.requestAnimationFrame(() => field.focus({ preventScroll: true }));
+  }
+
   function bindCurrentPage(): void {
     const currentShell = document.getElementById("app-shell");
     if (currentShell && currentShell !== shell) {
@@ -1440,6 +1451,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
   });
   bindCurrentPage();
+  restoreSourceFormFeedback(document);
   restoreProjectEditor();
   document.addEventListener("click", async (event) => {
     const button = event.target instanceof Element ? event.target.closest("[data-browse-folder]") : null;
@@ -1575,6 +1587,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (target?.id === "project-sidebar-list") refreshProjectColorStylesheet();
     const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
     notifications.processSources(sourceRoot);
+    if (target?.id === "settings-panel-content") restoreSourceFormFeedback(sourceRoot);
     if (target?.id === "gallery-grid") {
       const seen = new Set<string>();
       (Array.from(target.children) as HTMLElement[]).forEach((tile) => {

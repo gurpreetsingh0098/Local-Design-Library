@@ -4,7 +4,9 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `design/folio-phase-5-source-manager-recovery` — clarifying unavailable-folder recovery and the Add folder action in Settings.
+**Current execution:** `design/folio-phase-5-inline-source-errors` — keeping Add folder and Save path validation errors beside their fields, preserving entered paths, and restoring focus after re-render.
+
+**Latest merged slice:** PR #101 (`13abb08`) clarified unavailable-folder recovery copy and renamed the primary action to Add folder.
 
 ## Delivery strategy
 
