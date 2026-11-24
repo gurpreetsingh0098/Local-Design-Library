@@ -1103,17 +1103,17 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
   });
 
 
-  function selectCustomProjectColor(event) {
+  function selectCustomProjectColor(event: Event): void {
     const input = event.target instanceof HTMLInputElement ? event.target.closest("[data-project-color-picker]") : null;
     if (!input) return;
-    const custom = input.form?.querySelector('input[name="color"][value="custom"]');
+    const custom = input.form?.querySelector<HTMLInputElement>('input[name="color"][value="custom"]');
     if (custom) custom.checked = true;
   }
   document.addEventListener("input", selectCustomProjectColor);
   document.addEventListener("change", selectCustomProjectColor);
 
-  function syncProjectCharacterCount(input) {
-    const output = input.parentElement?.querySelector("[data-project-character-count-output]");
+  function syncProjectCharacterCount(input: HTMLInputElement | HTMLTextAreaElement): void {
+    const output = input.parentElement?.querySelector<HTMLOutputElement>("[data-project-character-count-output]");
     if (output) output.textContent = input.value.length + "/" + input.maxLength;
   }
 
@@ -1124,16 +1124,16 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     if (input) syncProjectCharacterCount(input);
   });
 
-  function closeProjectActionPopovers() {
-    window.clearTimeout(projectColorCloseTimer);
+  function closeProjectActionPopovers(): void {
+    if (projectColorCloseTimer !== null) window.clearTimeout(projectColorCloseTimer);
     projectColorCloseTimer = null;
     document.querySelectorAll("[data-project-popover]").forEach((popover) => {
       if (popover.matches(":popover-open")) popover.hidePopover();
     });
   }
 
-  function scheduleProjectColorClose(trigger, panel) {
-    window.clearTimeout(projectColorCloseTimer);
+  function scheduleProjectColorClose(trigger: HTMLElement, panel: HTMLElement): void {
+    if (projectColorCloseTimer !== null) window.clearTimeout(projectColorCloseTimer);
     projectColorCloseTimer = window.setTimeout(() => {
       if (trigger.matches(":hover") || panel.matches(":hover") ||
           trigger === document.activeElement || panel.contains(document.activeElement)) return;
@@ -1149,7 +1149,8 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     if (!trigger && !panel) return;
     window.clearTimeout(projectColorCloseTimer);
     if (trigger) {
-      const colorPanel = document.getElementById(trigger.getAttribute("aria-controls"));
+      const targetId = trigger.getAttribute("aria-controls");
+      const colorPanel = targetId ? document.getElementById(targetId) : null;
       if (colorPanel && !colorPanel.matches(":popover-open")) trigger.click();
     }
   });
@@ -1160,8 +1161,9 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     const trigger = target?.closest(".project-change-color-trigger");
     const panel = target?.closest("[data-project-color-popover]");
     if (!trigger && !panel) return;
-    const colorPanel = panel || document.getElementById(trigger.getAttribute("aria-controls"));
-    const colorTrigger = trigger || Array.from(document.querySelectorAll(".project-change-color-trigger"))
+    const targetId = trigger?.getAttribute("aria-controls");
+    const colorPanel = panel || (targetId ? document.getElementById(targetId) : null);
+    const colorTrigger = trigger || Array.from(document.querySelectorAll<HTMLElement>(".project-change-color-trigger"))
       .find((button) => button.getAttribute("aria-controls") === colorPanel?.id);
     const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
     if (!colorPanel || !colorTrigger ||
@@ -1174,7 +1176,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     if (!target?.closest("[data-project-actions]")) closeProjectActionPopovers();
   }, true);
 
-  function animateProjectPin(button) {
+  function animateProjectPin(button: HTMLElement | null | undefined): void {
     if (!button) return;
     button.classList.remove("is-toggling");
     void button.offsetWidth;
@@ -1189,6 +1191,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     if (!button) return;
 
     const toolbar = button.closest(".gallery-density");
+    if (!toolbar) return;
     const index = Array.from(toolbar.querySelectorAll(".density-button")).indexOf(button);
     const density = ["roomy", "comfortable", "compact"][index];
     if (density) document.documentElement.dataset.galleryDensity = density;
@@ -1197,7 +1200,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
   document.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest("[data-project-pin-toggle]") : null;
     if (!button) return;
-    pendingProjectPinId = button.dataset.projectId;
+    pendingProjectPinId = button.dataset.projectId || null;
     animateProjectPin(button);
   }, true);
 
@@ -1240,7 +1243,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     }
   }
 
-  function openProjectEditor(trigger = null, initial = null) {
+  function openProjectEditor(trigger: HTMLElement | null = null, initial: ProjectEditorValues | null = null): void {
     const modal = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
     const form = modal?.querySelector<HTMLFormElement>("[data-project-editor-form]");
     if (!modal || !form) return;
@@ -1253,6 +1256,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
       fromInspector: form.querySelector<HTMLInputElement>("[data-project-editor-from-inspector]"),
       fromPicker: form.querySelector<HTMLInputElement>("[data-project-editor-from-picker]"),
     };
+    if (!fields.imageId || !fields.fromInspector || !fields.fromPicker) return;
     const projectId = trigger?.dataset.projectId || initial?.id || "";
     const inspectorImageId = trigger?.dataset.inspectorImageId || "";
     const isEdit = Boolean(projectId);
@@ -1293,7 +1297,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     window.requestAnimationFrame(() => { focusTarget?.focus(); if (focusTarget === fields.name) focusTarget.select(); });
   }
 
-  function restoreProjectEditor() {
+  function restoreProjectEditor(): void {
     const content = document.getElementById("content-region");
     if (content?.dataset.projectEditorOpen !== "true") return;
     openProjectEditor(null, {
@@ -1336,7 +1340,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     }
   });
 
-  function showInspectorProjectPickerMessage(picker, text) {
+  function showInspectorProjectPickerMessage(picker: HTMLElement | null, text: string): void {
     const results = picker?.querySelector("#inspector-project-picker-results");
     if (!results) return;
     let message = results.querySelector(".inspector-project-picker-message");
@@ -1350,14 +1354,14 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     message.textContent = text;
   }
 
-  function inspectorProjectContextId(urlValue) {
+  function inspectorProjectContextId(urlValue: string): string {
     const url = new URL(urlValue, window.location.origin);
     const projectPageMatch = url.pathname.match(/^\/projects\/([0-9]+)\/?$/);
     if (projectPageMatch) return projectPageMatch[1];
     return url.pathname.startsWith("/images/") ? url.searchParams.get("project_id") || "" : "";
   }
 
-  async function updateInspectorProjectMembership(button) {
+  async function updateInspectorProjectMembership(button: HTMLElement): Promise<void> {
     const picker = button.closest("[data-inspector-project-picker]");
     const imageId = button.dataset.imageId || "";
     const projectId = button.dataset.projectId || "";
@@ -1468,7 +1472,7 @@ function notificationLevelFromData(value: string | undefined): NotificationLevel
     }
   }
 
-  async function openFileLocation(button) {
+  async function openFileLocation(button: HTMLElement | null): Promise<void> {
     if (!button || button.disabled) return;
     const actionUrl = button.dataset.actionUrl || "";
     const csrfToken = button.dataset.csrfToken || "";
