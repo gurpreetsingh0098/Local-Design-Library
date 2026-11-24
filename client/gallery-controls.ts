@@ -7,20 +7,20 @@
   const COLOR_PATTERN = /^#?([0-9a-f]{6})$/i;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  function normalizeColor(value) {
+  function normalizeColor(value: unknown): string {
     const match = String(value || "").trim().match(COLOR_PATTERN);
     return match ? "#" + match[1].toUpperCase() : "";
   }
 
-  function createColorSvg(value, className, viewBox = "0 0 26 26") {
+  function createColorSvg(value: unknown, className: string, viewBox = "0 0 26 26"): SVGSVGElement | null {
     const color = normalizeColor(value);
     if (!color) return null;
-    const svg = document.createElementNS(SVG_NS, "svg");
+    const svg = document.createElementNS(SVG_NS, "svg") as SVGSVGElement;
     svg.setAttribute("viewBox", viewBox);
     svg.setAttribute("aria-hidden", "true");
     if (className) svg.setAttribute("class", className);
     const [width, height] = viewBox.split(" ").slice(2).map(Number);
-    const rect = document.createElementNS(SVG_NS, "rect");
+    const rect = document.createElementNS(SVG_NS, "rect") as SVGRectElement;
     rect.setAttribute("x", "0.5");
     rect.setAttribute("y", "0.5");
     rect.setAttribute("width", String(Math.max(0, width - 1)));
@@ -31,18 +31,20 @@
     return svg;
   }
 
-  function loadCustomColors() {
+  function loadCustomColors(): string[] {
     try {
-      const saved = JSON.parse(window.localStorage.getItem(COLOR_STORAGE_KEY) || "[]");
-      return Array.isArray(saved)
-        ? Array.from(new Set(saved.map(normalizeColor).filter(Boolean))).slice(0, MAX_CUSTOM_SWATCHES)
-        : [];
+      const saved: unknown = JSON.parse(window.localStorage.getItem(COLOR_STORAGE_KEY) || "[]");
+      if (!Array.isArray(saved)) return [];
+      const colors = (saved as unknown[])
+        .map(normalizeColor)
+        .filter((color): color is string => color.length > 0);
+      return Array.from(new Set(colors)).slice(0, MAX_CUSTOM_SWATCHES);
     } catch {
       return [];
     }
   }
 
-  function saveCustomColors(colors, status) {
+  function saveCustomColors(colors: string[], status: HTMLElement | null): boolean {
     try {
       window.localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify(colors));
       return true;
@@ -53,7 +55,7 @@
   }
 
   function getSelectedColors(selection: HTMLElement): string[] {
-    return Array.from(selection.querySelectorAll("[data-gallery-selected-color]"))
+    return Array.from(selection.querySelectorAll<HTMLInputElement>("[data-gallery-selected-color]"))
       .map((input) => normalizeColor(input.value))
       .filter(Boolean);
   }
@@ -61,32 +63,32 @@
   function initColorPicker(picker: HTMLElement): void {
     if (!(picker instanceof HTMLElement) || picker.dataset.colorControlsReady === "true") return;
 
-    const selection = picker.querySelector("[data-gallery-color-selection]");
-    const selectedList = picker.querySelector("[data-gallery-selected-swatches]");
-    const selectedCount = picker.querySelector("[data-gallery-color-count]");
-    const customGroup = picker.querySelector("[data-gallery-custom-swatch-group]");
-    const customSwatches = picker.querySelector("[data-gallery-custom-swatches]");
-    const nativeInput = picker.querySelector("[data-gallery-color-native]");
-    const hexInput = picker.querySelector("[data-gallery-color-hex]");
-    const preview = picker.querySelector("[data-gallery-color-preview]");
-    const clearButton = picker.querySelector("[data-gallery-color-clear]");
-    const addButton = picker.querySelector("[data-gallery-color-add]");
-    const status = picker.querySelector("[data-gallery-color-status]");
-    const toleranceInput = picker.querySelector("[data-gallery-color-tolerance]");
-    const toleranceOutput = picker.querySelector("[data-gallery-color-tolerance-value]");
+    const selection = picker.querySelector<HTMLElement>("[data-gallery-color-selection]");
+    const selectedList = picker.querySelector<HTMLElement>("[data-gallery-selected-swatches]");
+    const selectedCount = picker.querySelector<HTMLElement>("[data-gallery-color-count]");
+    const customGroup = picker.querySelector<HTMLElement>("[data-gallery-custom-swatch-group]");
+    const customSwatches = picker.querySelector<HTMLElement>("[data-gallery-custom-swatches]");
+    const nativeInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-native]");
+    const hexInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-hex]");
+    const preview = picker.querySelector("[data-gallery-color-preview]") as SVGSVGElement | null;
+    const clearButton = picker.querySelector<HTMLButtonElement>("[data-gallery-color-clear]");
+    const addButton = picker.querySelector<HTMLButtonElement>("[data-gallery-color-add]");
+    const status = picker.querySelector<HTMLElement>("[data-gallery-color-status]");
+    const toleranceInput = picker.querySelector<HTMLInputElement>("[data-gallery-color-tolerance]");
+    const toleranceOutput = picker.querySelector<HTMLOutputElement>("[data-gallery-color-tolerance-value]");
 
     if (!selection || !selectedList || !customGroup || !customSwatches ||
         !nativeInput || !hexInput || !preview || !clearButton || !addButton) return;
     picker.dataset.colorControlsReady = "true";
 
-    const announce = (message) => {
+    const announce = (message: string): void => {
       if (status) status.textContent = message;
     };
-    const selectedInputs = () => Array.from(selection.querySelectorAll("[data-gallery-selected-color]"));
+    const selectedInputs = (): HTMLInputElement[] => Array.from(selection.querySelectorAll<HTMLInputElement>("[data-gallery-selected-color]"));
 
-    const updatePreview = (value) => {
+    const updatePreview = (value: unknown): void => {
       const color = normalizeColor(value) || "#808080";
-      let rect = preview.querySelector("rect");
+      const rect = preview.querySelector("rect") as SVGRectElement | null;
       if (!rect) {
         const svg = createColorSvg(color, "gallery-color-preview-fill");
         if (svg) preview.replaceChildren(svg);
@@ -95,7 +97,7 @@
       rect.setAttribute("fill", color);
     };
 
-    const renderSelectedColors = () => {
+    const renderSelectedColors = (): void => {
       const colors = getSelectedColors(selection);
       const selected = new Set(colors);
       picker.querySelectorAll("[data-gallery-color-swatch]").forEach((button) => {
@@ -122,7 +124,7 @@
       if (selectedCount) selectedCount.textContent = String(colors.length);
     };
 
-    const toggleSelectedColor = (value) => {
+    const toggleSelectedColor = (value: unknown): void => {
       const color = normalizeColor(value);
       if (!color) return;
       const existing = selectedInputs().find((input) => normalizeColor(input.value) === color);
@@ -146,7 +148,7 @@
       announce("");
     };
 
-    const renderCustomSwatches = () => {
+    const renderCustomSwatches = (): void => {
       const colors = loadCustomColors();
       customSwatches.replaceChildren();
       customGroup.hidden = colors.length === 0;
@@ -175,13 +177,13 @@
       renderSelectedColors();
     };
 
-    const updateAddButton = () => {
+    const updateAddButton = (): void => {
       const color = normalizeColor(hexInput.value);
       const alreadySaved = color && loadCustomColors().includes(color);
       addButton.disabled = !color || Boolean(alreadySaved);
     };
 
-    const syncFromHex = (normalize = false) => {
+    const syncFromHex = (normalize = false): void => {
       const raw = hexInput.value.trim();
       const color = normalizeColor(raw);
       if (!raw) {
@@ -203,7 +205,7 @@
       updateAddButton();
     };
 
-    const syncFromNativePicker = () => {
+    const syncFromNativePicker = (): void => {
       const color = normalizeColor(nativeInput.value) || "#808080";
       hexInput.value = color;
       hexInput.removeAttribute("aria-invalid");
@@ -211,7 +213,7 @@
       updateAddButton();
     };
 
-    const resetEditor = (focus = false) => {
+    const resetEditor = (focus = false): void => {
       hexInput.value = "";
       hexInput.removeAttribute("aria-invalid");
       nativeInput.value = "#808080";
@@ -226,7 +228,7 @@
     nativeInput.addEventListener("change", syncFromNativePicker);
 
     if (toleranceInput && toleranceOutput) {
-      const updateTolerance = () => {
+      const updateTolerance = (): void => {
         toleranceOutput.value = toleranceInput.value;
         toleranceOutput.textContent = toleranceInput.value;
       };
@@ -235,7 +237,7 @@
       updateTolerance();
     }
 
-    picker.addEventListener("click", (event) => {
+    picker.addEventListener("click", (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
 
@@ -312,12 +314,12 @@
     if (!hexInput.value.trim()) updatePreview("#808080");
   }
 
-  function initColorPickers(root: Document | Element = document) {
+  function initColorPickers(root: Document | Element = document): void {
     if (root instanceof HTMLElement && root.matches("[data-gallery-color-picker]")) initColorPicker(root);
     root.querySelectorAll?.("[data-gallery-color-picker]").forEach(initColorPicker);
   }
 
-  function init() {
+  function init(): void {
     // Remove the legacy saved-filter value once; filters now live only in the
     // current gallery markup and are never restored after a full page load.
     try { window.localStorage.removeItem("folio.gallery.last-gallery-state.v1"); } catch {}
