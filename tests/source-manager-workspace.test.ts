@@ -70,3 +70,25 @@ test("folder-management submissions disable each submit button while HTMX reques
   }
   assert.ok(css.includes(".source-button:disabled { cursor: wait; opacity: 0.65; }"));
 });
+
+test("successful source actions restore focus to the changed or nearest surviving folder", () => {
+  assert.ok(template.includes('<li class="source-row" data-slot="card" data-source-id="{{ source.id }}">'));
+
+  const forms = Array.from(template.matchAll(/<form\\b[^>]*>/g), ([markup]) => markup);
+  const actionForms = [
+    ["edit", forms.find((markup) => markup.includes('class="source-edit-form"'))],
+    ["visibility", forms.find((markup) => markup.includes('action="/sources/{{ source.id }}/visibility"'))],
+    ["remove", forms.find((markup) => markup.includes('action="/sources/{{ source.id }}/remove"'))],
+  ] as const;
+
+  for (const [action, markup] of actionForms) {
+    assert.ok(markup?.includes(`data-source-action="${action}"`), `${action} form should identify its focus-return action`);
+  }
+
+  assert.ok(client.includes("pendingSourceActionFocus"));
+  assert.ok(client.includes('sourceActionFocus.action === "edit"'));
+  assert.ok(client.includes('sourceActionFocus.action === "visibility"'));
+  assert.ok(client.includes('sourceRows[Math.min(sourceActionFocus.rowIndex, sourceRows.length - 1)]'));
+  assert.ok(client.includes('sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]")'));
+  assert.ok(client.includes('focusTarget?.focus({ preventScroll: true })'));
+});
