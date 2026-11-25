@@ -54,7 +54,7 @@ From PowerShell inside the repository, install them with:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-git-hooks.ps1
 ```
 
-The installer sets `core.hooksPath=.githooks` in this clone's local Git configuration only. It does not change global Git settings.
+The installer sets `core.hooksPath=.githooks` in this clone's local Git configuration only. It does not change global Git settings. If you use GitHub Desktop on Windows, update to version 3.6.5 or newer before relying on the pre-push hook; that release fixed a Windows stdin issue affecting pre-push hooks.
 
 - **Pre-commit:** checks staged changes with `git diff --cached --check` and blocks whitespace errors.
 - **Pre-push:** requires Node.js 24.15+, installed dependencies, and a passing `npm run check:update` (strict type checks plus the regression suite). It does not rebuild generated assets.
