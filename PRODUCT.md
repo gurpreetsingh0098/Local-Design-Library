@@ -49,7 +49,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 - Give empty project collections actionable recovery: active projects link to the library, archived projects explain that they must be restored before adding images, and hidden-library states link directly to Settings.
 - Show project names and their selected colors in the sidebar and project heading. Offer no color, preset swatches, and a custom hue-wheel swatch. A successful color save from Edit Details updates both locations immediately.
 - Keep the project collection count and density control in the project header area. The collection remains manually ordered, so it does not expose the library's file-sorting selector.
-- Provide project creation from the sidebar and from the image inspector. Show each project in the sidebar with its pin state, icon, and More options actions.
+- Provide project creation from the sidebar and from the image inspector. Show each project in the sidebar with its pin state, icon, and More options actions. When the project editor opens from an action popover, closing it returns focus to the outer visible invoker.
 
 ### Settings and notifications
 
