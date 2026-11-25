@@ -1,12 +1,12 @@
 # Folio full visual overhaul implementation plan
 
-**Status:** Approved — Phases 1 (#93), 2 (#94), 3 (#95), and 4 (#97, including #98 and #99) merged; Phase 5 in progress
+**Status:** Phases 1–4 merged; Phase 5 implementation slices #100–#110 merged; Phase 5 acceptance pending manual browser review
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `fix/notification-clear-focus` — return keyboard focus to the empty-history message when notification history is cleared.
+**Current execution:** Phase 5 acceptance review — source-level dialog/notification focus audit and automated verification are complete; manual browser QA remains outstanding.
 
-**Latest merged slice:** PR #109 (`e3fc42e`) restores focus after sidebar project pin, color, archive, restore, and remove actions refresh the project list.
+**Latest merged slice:** PR #110 (`832de69`) restores keyboard focus to the empty-history message after notification history is cleared, without stealing focus on pointer activation.
 
 ## Delivery strategy
 
@@ -205,6 +205,23 @@ The design specification is the source of truth. If implementation reveals a con
 - Check touch access to actions previously revealed on hover.
 
 **Exit criteria:** All secondary surfaces look coherent and every established capability remains usable.
+
+### Phase 5 acceptance status — source review
+
+The implementation slices #100–#110 are merged. Source inspection confirms that the shared confirmation dialog uses a native modal with Cancel initially focused; native close/Escape restores the invoking focus target; Confirm re-submits the original form so the existing source/project HTMX focus recovery applies. Notification toasts pause while any modal dialog is open and resume after the final dialog closes. Notification history uses a native auto popover, and Clear all now moves keyboard focus to its empty state without a pointer-triggered focus jump.
+
+Automated type checks, regression tests, production builds, generated-asset synchronization, and the Windows/MariaDB runtime smoke suite passed for the latest implementation slice. These checks do not replace browser interaction review.
+
+### Outstanding manual acceptance gate — required before Phase 5 exit
+
+- [ ] Desktop, tablet, mobile portrait, and mobile landscape layouts; no horizontal overflow with long project names, folder paths, and notification messages.
+- [ ] Light and dark themes, including dialog, popover, toast, disabled, and empty states.
+- [ ] Keyboard-only flow through project create/edit, nested project popovers, source add/edit/remove, confirmation Cancel/Escape/Confirm, notification history, notification dismissal, and Clear all.
+- [ ] Touch access to project/source/notification controls, including the 44px targets.
+- [ ] Reduced-motion preference and high browser zoom.
+- [ ] Long-running scan progress, completion, warning/error recovery, and toast pause/resume across dialogs.
+
+Do not mark Phase 5 complete or start Phase 6 until this gate has been reviewed in a real browser. Record any findings as focused fixes and re-run the relevant automated checks.
 
 ## Phase 6 — Responsive, accessibility, and performance hardening
 
