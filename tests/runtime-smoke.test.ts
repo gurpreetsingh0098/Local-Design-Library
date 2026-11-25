@@ -99,6 +99,20 @@ function waitForExit(child: ChildProcess, timeoutMs = 15_000): Promise<ChildResu
   });
 }
 
+async function waitForListeningPort(child: ChildProcess, logs: () => string): Promise<number> {
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    const match = logs().match(/Local Design Library is listening at http:\/\/127\.0\.0\.1:(\d+)\//);
+    const port = Number(match?.[1]);
+    if (port > 0) return port;
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`Server exited before reporting its listening port.\n${logs()}`);
+    }
+    await delay(250);
+  }
+  throw new Error(`Server did not report its listening port.\n${logs()}`);
+}
+
 async function waitForHealth(
   child: ChildProcess,
   url: string,
@@ -245,29 +259,11 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     }).png().toFile(imagePath);
     const originalImage = await fs.readFile(imagePath);
 
-    const portProbe = await import('node:net').then(({ createServer }) => new Promise<{ port: number; close: () => Promise<void> }>((resolve, reject) => {
-      const probe = createServer();
-      probe.once('error', reject);
-      probe.listen(0, '127.0.0.1', () => {
-        const address = probe.address();
-        if (!address || typeof address === 'string') {
-          probe.close();
-          reject(new Error('Could not reserve an ephemeral HTTP port.'));
-          return;
-        }
-        resolve({
-          port: address.port,
-          close: () => new Promise((done, fail) => probe.close((error) => error ? fail(error) : done())),
-        });
-      });
-    }));
-    await portProbe.close();
-
     server = spawnCaptured(process.execPath, ['server.ts'], {
       cwd: projectRoot,
       env: childEnvironment(databases.server, {
         NODE_ENV: 'development',
-        PORT: String(portProbe.port),
+        PORT: '0',
         LIBRARY_ROOT: sourceRoot,
         APP_DATA_DIR: appData,
         OPEN_BROWSER: 'false',
@@ -276,7 +272,8 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
         VISUAL_ANALYSIS_BATCH_SIZE: '5',
       }),
     });
-    const baseUrl = `http://127.0.0.1:${portProbe.port}`;
+    const port = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
+    const baseUrl = `http://127.0.0.1:${port}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
 
     const home = await fetch(baseUrl + '/');
