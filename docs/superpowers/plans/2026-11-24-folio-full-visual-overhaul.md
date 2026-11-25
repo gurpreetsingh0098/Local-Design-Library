@@ -4,9 +4,9 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `fix/folio-project-editor-popover-focus` — return focus to the outer visible popover invoker when the project editor opens from nested project actions.
+**Current execution:** `fix/folio-sidebar-project-action-focus` — return focus after sidebar project pin, color, archive, restore, and remove actions refresh the project list.
 
-**Latest merged slice:** PR #107 (`f769988`) restores focus after Save path, Hide/Show, and Remove replace the Settings panel.
+**Latest merged slice:** PR #108 (`5e8ea7f`) restores focus to the outer visible project popover trigger after the project editor closes.
 
 ## Delivery strategy
 
@@ -194,6 +194,7 @@ The design specification is the source of truth. If implementation reveals a con
 - Form errors remain beside the form; blocking confirmations use the shared dialog.
 - Dialog close/confirm actions and project color controls retain 44px touch targets.
 - Native project auto popovers retain Escape/light-dismiss focus behavior; project-editor close restores focus to the outer visible invoker when opened from nested popovers.
+- Sidebar pin/color/archive/restore actions restore focus to their refreshed control; archive and remove move focus to the nearest visible project row, then Create project when no rows remain.
 
 ### Verification
 
