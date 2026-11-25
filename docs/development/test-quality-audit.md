@@ -1,7 +1,7 @@
 # Folio test-quality audit
 
-**Status:** Initial inventory completed; Phase 3 improvements are in progress  
-**Repository baseline:** `main` at `56b560510072789cef228568f91af16bffbe99bc`  
+**Status:** Initial inventory completed; Phase 3 improvements are in progress
+**Repository baseline:** `main` at `56b560510072789cef228568f91af16bffbe99bc`
 **Scope:** Regression-test quality, platform coverage, and practical UI interaction coverage. This is a focused inventory, not a claim that every test or historical Actions run has been exhaustively classified.
 
 ## Test categories
