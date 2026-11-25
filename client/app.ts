@@ -1515,10 +1515,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       pendingInspectorNavigationUrl = null;
     }
     const form = event.detail.elt;
-    if (form instanceof HTMLFormElement) {
-      if (form.matches(".source-add-form")) pendingAddFolderFocusReturn = false;
-      if (form.dataset.sourceAction) pendingSourceActionFocus = null;
-    }
+    if (form instanceof HTMLFormElement && form.matches(".source-add-form")) pendingAddFolderFocusReturn = false;
+    if (form instanceof HTMLFormElement && form.dataset.sourceAction) pendingSourceActionFocus = null;
     const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
     if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
       pendingProjectPinId = null;
