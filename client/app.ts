@@ -1,5 +1,5 @@
 import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspector-geometry.js';
-import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameterNames, galleryFilterParamsFromFormData } from './gallery-filter-state.js';
+import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParamsFromFormData } from './gallery-filter-state.js';
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
