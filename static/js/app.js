@@ -1,4 +1,5 @@
 import { clampPan, navigationSide, panLimits, preserveZoomAnchor } from './inspector-geometry.js';
+import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameterNames, galleryFilterParamsFromFormData } from './gallery-filter-state.js';
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
@@ -24,12 +25,6 @@ import { inspectorPreviewState } from './inspector-preview.js';
     let sidebarButton = document.querySelector("[data-sidebar-toggle]");
     const mobileQuery = window.matchMedia("(max-width: 760px)");
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    const galleryFilterParameterNames = [
-        "orientation", "ratio_preset", "ratio_min", "ratio_max",
-        "min_width", "max_width", "min_height", "max_height",
-        "file_type", "format", "min_size_mb", "max_size_mb",
-        "modified_from", "modified_to", "source_id", "color", "color_match", "color_tolerance",
-    ];
     // Native dropdown convention: add data-auto-dismiss to <details> menus so all
     // of them close on an outside pointer press and restore focus on Escape.
     document.addEventListener("pointerdown", (event) => {
@@ -245,15 +240,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
     });
     function currentGalleryFilterParams() {
         const form = document.querySelector("#content-region [data-gallery-state-form]");
-        const params = new URLSearchParams();
-        if (!form)
-            return params;
-        new FormData(form).forEach((value, name) => {
-            const text = String(value);
-            if (galleryFilterParameterNames.includes(name) && text !== "")
-                params.append(name, text);
-        });
-        return params;
+        return galleryFilterParamsFromFormData(form ? new FormData(form) : null);
     }
     function updateCategoryLinks() {
         const current = new URL(location.href);
@@ -280,9 +267,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
                 full.searchParams.set("sort", sort);
                 partial.searchParams.set("sort", sort);
             }
-            for (const name of galleryFilterParameterNames) {
-                filterParams.getAll(name).forEach((value) => partial.searchParams.append(name, value));
-            }
+            appendGalleryFilterParams(partial.searchParams, filterParams);
             link.href = full.pathname + full.search;
             link.setAttribute("hx-get", partial.pathname + partial.search);
             link.setAttribute("hx-push-url", full.pathname + full.search);
@@ -345,9 +330,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const isImagePage = /^\/images\/\d+$/.test(location.pathname);
         if (!isGalleryPage && !isImagePage)
             return;
-        const target = new URL(location.href);
-        galleryFilterParameterNames.forEach((name) => target.searchParams.delete(name));
-        const targetPath = target.pathname + target.search + target.hash;
+        const targetPath = cleanGalleryLocation(new URL(location.href));
         if (location.pathname + location.search + location.hash !== targetPath) {
             history.replaceState(history.state, "", targetPath);
         }

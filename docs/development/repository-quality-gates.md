@@ -82,14 +82,15 @@ Use the next two development PRs as a measurement period. For each PR, record:
 
 Compare rates per PR and per distinct head commit, not just raw totals. Do not count cancellations or superseded attempts as test failures.
 
-## Phase 3 — Testing quality (planned)
+## Phase 3 — Testing quality (in progress)
 
-- Audit regression tests and classify behavioral tests versus source/template contract tests.
-- Replace brittle source-string assertions only when a more meaningful seam exists.
-- Improve Windows/Linux portability and identify true platform-specific coverage.
-- Add focused UI interaction coverage where an executable browser test environment is available.
-- Identify flaky, duplicate, slow, and low-value tests with evidence before changing or removing them.
-- Preserve strict TypeScript and all meaningful product behavior.
+The first behavior-oriented slice is implemented in PR #116: gallery filter-state handling now has a small pure module and tests for repeated form values, category-navigation context, canonical URL cleanup, and absent form state. The test-quality inventory and deferred browser-interaction coverage are recorded in [test-quality-audit.md](./test-quality-audit.md).
+
+- Keep pure behavior tests as the preferred seam for deterministic domain and state logic.
+- Retain source/template contract tests only where they protect a real cross-file invariant that cannot yet be observed through an executable interface.
+- Do not add a browser automation dependency solely to replace source assertions; evaluate the cost and value of a browser harness as a separate decision.
+- Preserve the Linux/MariaDB and Windows runtime checks while checking for genuine overlap and platform-specific value.
+- Do not remove tests or claim flakiness without run-history evidence.
 
 ## Phase 4 — ChatGPT development protocol (planned)
 
