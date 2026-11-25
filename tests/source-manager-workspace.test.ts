@@ -8,6 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const template = readFileSync(path.join(root, "views/source-manager.html"), "utf8");
 const server = readFileSync(path.join(root, "server.ts"), "utf8");
 const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
+const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
 
 test("unavailable library rows explain how to reconnect a folder", () => {
   assert.ok(template.includes("Check the path below and save to reconnect."));
@@ -52,4 +53,20 @@ test("successful Add folder swaps restore focus to the replacement trigger", () 
   assert.ok(client.includes('sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]")?.focus({ preventScroll: true })'));
   assert.ok(client.includes('restoreSourceFormFeedback(sourceRoot);'));
   assert.ok(client.includes('if (form instanceof HTMLFormElement && form.matches(".source-add-form")) pendingAddFolderFocusReturn = false;'));
+});
+
+test("folder-management submissions disable each submit button while HTMX requests are pending", () => {
+  const forms = Array.from(template.matchAll(/<form\b[^>]*>/g), ([markup]) => markup)
+    .filter((markup) =>
+      markup.includes('class="source-add-form"') ||
+      markup.includes('class="source-edit-form"') ||
+      markup.includes('action="/sources/{{ source.id }}/visibility"') ||
+      markup.includes('action="/sources/{{ source.id }}/remove"'),
+    );
+
+  assert.equal(forms.length, 4, "Add folder, Save path, Hide/Show, and Remove forms should be covered");
+  for (const form of forms) {
+    assert.match(form, /hx-disabled-elt="find button\[type='submit'\]"/);
+  }
+  assert.ok(css.includes(".source-button:disabled { cursor: wait; opacity: 0.65; }"));
 });
