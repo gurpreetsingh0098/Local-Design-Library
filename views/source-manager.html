@@ -30,7 +30,7 @@
           <span class="source-image-count">{{ source.image_count }} indexed</span>
         </div>
 
-        <form class="source-edit-form" action="/sources/{{ source.id }}/edit" method="post" hx-post="/sources/{{ source.id }}/edit" hx-target="#settings-panel-content" hx-swap="outerHTML">
+        <form class="source-edit-form" action="/sources/{{ source.id }}/edit" method="post" hx-post="/sources/{{ source.id }}/edit" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
           <input type="hidden" name="_csrf" value="{{ csrf_token }}">
           <label class="visually-hidden" for="source-path-{{ source.id }}">Folder path for {{ source.path }}</label>
           <div class="source-path-control">
@@ -43,11 +43,11 @@
         </form>
 
         <div class="source-row-actions">
-          <form action="/sources/{{ source.id }}/visibility" method="post" hx-post="/sources/{{ source.id }}/visibility" hx-target="#settings-panel-content" hx-swap="outerHTML">
+          <form action="/sources/{{ source.id }}/visibility" method="post" hx-post="/sources/{{ source.id }}/visibility" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
             <input type="hidden" name="_csrf" value="{{ csrf_token }}">
             <button data-slot="button" data-variant="outline" class="source-button source-button--quiet" type="submit"><span class="material-symbols-outlined" aria-hidden="true">{{ 'visibility_off' if source.visible else 'visibility' }}</span><span>{{ 'Hide folder' if source.visible else 'Show folder' }}</span></button>
           </form>
-          <form action="/sources/{{ source.id }}/remove" method="post" hx-post="/sources/{{ source.id }}/remove" hx-target="#settings-panel-content" hx-swap="outerHTML" data-app-confirm data-confirm-title="Remove this library?" data-confirm-message="This removes the folder and its indexed images from the library. Files on disk will remain untouched." data-confirm-label="Remove folder">
+          <form action="/sources/{{ source.id }}/remove" method="post" hx-post="/sources/{{ source.id }}/remove" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']" data-app-confirm data-confirm-title="Remove this library?" data-confirm-message="This removes the folder and its indexed images from the library. Files on disk will remain untouched." data-confirm-label="Remove folder">
             <input type="hidden" name="_csrf" value="{{ csrf_token }}">
             <button data-slot="button" data-variant="destructive" class="source-button source-button--remove" type="submit"><span class="material-symbols-outlined" aria-hidden="true">delete</span><span>Remove from library</span></button>
           </form>
@@ -73,7 +73,7 @@
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
     </div>
-    <form class="source-add-form" action="/sources" method="post" hx-post="/sources" hx-target="#settings-panel-content" hx-swap="outerHTML">
+    <form class="source-add-form" action="/sources" method="post" hx-post="/sources" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       {% if can_browse %}
       <div class="source-browse-option">
