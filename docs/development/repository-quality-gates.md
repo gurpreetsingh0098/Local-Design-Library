@@ -22,7 +22,7 @@ Install hooks for a local clone from PowerShell:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-git-hooks.ps1
 ```
 
-The installer writes only the clone-local Git setting `core.hooksPath=.githooks`. It refuses to overwrite a different existing hooks path.
+The installer writes only the clone-local Git setting `core.hooksPath=.githooks`. It refuses to overwrite a different existing hooks path. GitHub Desktop runs configured Git hooks; on Windows, use version 3.6.5 or newer because that release fixed a pre-push stdin issue.
 
 | Hook | Gate | Why it runs here |
 |---|---|---|
