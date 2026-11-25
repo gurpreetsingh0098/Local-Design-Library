@@ -108,6 +108,14 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   let savedProjectsExpanded: string | null = null;
   let pendingProjectPinId: string | null = null;
+  let pendingProjectSidebarFocus: {
+    action: "pin" | "color" | "archive" | "restore" | "remove";
+    projectId: string;
+    rowIndex: number;
+    archived: boolean;
+    archivedSectionOpen: boolean;
+    sidebarPin: boolean;
+  } | null = null;
   let projectColorCloseTimer: number | null = null;
   try {
     savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
@@ -938,6 +946,49 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (!target?.closest("[data-project-actions]")) closeProjectActionPopovers();
   }, true);
 
+  function restoreProjectSidebarActionFocus(root: HTMLElement): void {
+    const pending = pendingProjectSidebarFocus;
+    pendingProjectSidebarFocus = null;
+    if (!pending) return;
+
+    const archivedSection = root.querySelector<HTMLDetailsElement>("details.sidebar-archived-projects");
+    if (pending.archivedSectionOpen && archivedSection) archivedSection.open = true;
+
+    window.requestAnimationFrame(() => {
+      const rows = Array.from(root.querySelectorAll<HTMLElement>(".sidebar-project-row"));
+      const projectRow = rows.find((row) =>
+        row.querySelector<HTMLElement>("[data-project-sidebar-link]")?.dataset.projectId === pending.projectId
+      );
+      let focusTarget: HTMLElement | null = null;
+
+      if (pending.action === "remove" || pending.action === "archive" || !projectRow) {
+        const listSelector = pending.archived
+          ? ".sidebar-project-list--archived"
+          : ".sidebar-project-list:not(.sidebar-project-list--archived)";
+        const list = root.querySelector<HTMLElement>(listSelector);
+        const survivingRows = list
+          ? Array.from(list.children).filter((row): row is HTMLElement =>
+            row instanceof HTMLElement && row.matches(".sidebar-project-row")
+          )
+          : [];
+        const adjacentRow = survivingRows[Math.min(pending.rowIndex, survivingRows.length - 1)];
+        focusTarget = adjacentRow?.querySelector<HTMLElement>("[data-project-action-trigger]") ||
+          adjacentRow?.querySelector<HTMLElement>("[data-project-sidebar-link]") ||
+          archivedSection?.querySelector<HTMLElement>("summary") ||
+          rows[0]?.querySelector<HTMLElement>("[data-project-action-trigger]") ||
+          rows[0]?.querySelector<HTMLElement>("[data-project-sidebar-link]") ||
+          document.querySelector<HTMLElement>("[data-open-project-create]");
+      } else if (pending.action === "pin" && pending.sidebarPin) {
+        focusTarget = projectRow.querySelector<HTMLElement>("[data-project-pin-toggle]");
+      } else {
+        focusTarget = projectRow.querySelector<HTMLElement>("[data-project-action-trigger]") ||
+          projectRow.querySelector<HTMLElement>("[data-project-sidebar-link]");
+      }
+      if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true });
+    });
+  }
+
   function animateProjectPin(button: HTMLElement | null | undefined): void {
     if (!button) return;
     button.classList.remove("is-toggling");
@@ -1532,6 +1583,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       pendingInspectorNavigationUrl = null;
     }
     const form = event.detail.elt;
+    if (form instanceof HTMLFormElement && form.dataset.projectSidebarAction) pendingProjectSidebarFocus = null;
     if (form instanceof HTMLFormElement && form.matches(".source-add-form")) pendingAddFolderFocusReturn = false;
     if (form instanceof HTMLFormElement && form.dataset.sourceAction) pendingSourceActionFocus = null;
     const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
@@ -1571,6 +1623,27 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   });
 
   document.body.addEventListener("htmx:beforeRequest", (event) => {
+    const form = event.detail.elt;
+    if (form instanceof HTMLFormElement && form.dataset.projectSidebarAction) {
+      pendingProjectSidebarFocus = null;
+      const action = form.dataset.projectSidebarAction;
+      const root = form.closest<HTMLElement>("#project-sidebar-list");
+      const row = form.closest<HTMLElement>(".sidebar-project-row");
+      const list = row?.parentElement;
+      const projectId = form.dataset.projectId;
+      const rowIndex = row && list ? Array.from(list.children).indexOf(row) : -1;
+      if (root && row && list && projectId && rowIndex >= 0 &&
+          (action === "pin" || action === "color" || action === "archive" || action === "restore" || action === "remove")) {
+        pendingProjectSidebarFocus = {
+          action,
+          projectId,
+          rowIndex,
+          archived: list.classList.contains("sidebar-project-list--archived"),
+          archivedSectionOpen: root.querySelector<HTMLDetailsElement>("details.sidebar-archived-projects")?.open === true,
+          sidebarPin: form.classList.contains("sidebar-project-pin-form"),
+        };
+      }
+    }
     if (event.detail.target?.id !== "inspector-content") return;
     const trigger = event.detail.elt;
     if (trigger instanceof HTMLAnchorElement && trigger.hasAttribute("data-inspector-nav")) {
@@ -1699,6 +1772,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         animateProjectPin(button);
         pendingProjectPinId = null;
       }
+      const projectSidebar = document.getElementById("project-sidebar-list");
+      if (projectSidebar) restoreProjectSidebarActionFocus(projectSidebar);
     }
     notifications.processSources(event.detail.target || document);
   });

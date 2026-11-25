@@ -69,6 +69,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
     });
     let savedProjectsExpanded = null;
     let pendingProjectPinId = null;
+    let pendingProjectSidebarFocus = null;
     let projectColorCloseTimer = null;
     try {
         savedProjectsExpanded = localStorage.getItem("local-design-library-projects-expanded");
@@ -884,6 +885,47 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (!target?.closest("[data-project-actions]"))
             closeProjectActionPopovers();
     }, true);
+    function restoreProjectSidebarActionFocus(root) {
+        const pending = pendingProjectSidebarFocus;
+        pendingProjectSidebarFocus = null;
+        if (!pending)
+            return;
+        const archivedSection = root.querySelector("details.sidebar-archived-projects");
+        if (pending.archivedSectionOpen && archivedSection)
+            archivedSection.open = true;
+        window.requestAnimationFrame(() => {
+            const rows = Array.from(root.querySelectorAll(".sidebar-project-row"));
+            const projectRow = rows.find((row) => row.querySelector("[data-project-sidebar-link]")?.dataset.projectId === pending.projectId);
+            let focusTarget = null;
+            if (pending.action === "remove" || pending.action === "archive" || !projectRow) {
+                const listSelector = pending.archived
+                    ? ".sidebar-project-list--archived"
+                    : ".sidebar-project-list:not(.sidebar-project-list--archived)";
+                const list = root.querySelector(listSelector);
+                const survivingRows = list
+                    ? Array.from(list.children).filter((row) => row instanceof HTMLElement && row.matches(".sidebar-project-row"))
+                    : [];
+                const adjacentRow = survivingRows[Math.min(pending.rowIndex, survivingRows.length - 1)];
+                focusTarget = adjacentRow?.querySelector("[data-project-action-trigger]") ||
+                    adjacentRow?.querySelector("[data-project-sidebar-link]") ||
+                    archivedSection?.querySelector("summary") ||
+                    rows[0]?.querySelector("[data-project-action-trigger]") ||
+                    rows[0]?.querySelector("[data-project-sidebar-link]") ||
+                    document.querySelector("[data-open-project-create]");
+            }
+            else if (pending.action === "pin" && pending.sidebarPin) {
+                focusTarget = projectRow.querySelector("[data-project-pin-toggle]");
+            }
+            else {
+                focusTarget = projectRow.querySelector("[data-project-action-trigger]") ||
+                    projectRow.querySelector("[data-project-sidebar-link]");
+            }
+            if (focusTarget?.isConnected)
+                focusTarget.focus({ preventScroll: true });
+            else
+                document.querySelector("[data-open-project-create]")?.focus({ preventScroll: true });
+        });
+    }
     function animateProjectPin(button) {
         if (!button)
             return;
@@ -1510,6 +1552,8 @@ import { inspectorPreviewState } from './inspector-preview.js';
             pendingInspectorNavigationUrl = null;
         }
         const form = event.detail.elt;
+        if (form instanceof HTMLFormElement && form.dataset.projectSidebarAction)
+            pendingProjectSidebarFocus = null;
         if (form instanceof HTMLFormElement && form.matches(".source-add-form"))
             pendingAddFolderFocusReturn = false;
         if (form instanceof HTMLFormElement && form.dataset.sourceAction)
@@ -1553,6 +1597,27 @@ import { inspectorPreviewState } from './inspector-preview.js';
         }
     });
     document.body.addEventListener("htmx:beforeRequest", (event) => {
+        const form = event.detail.elt;
+        if (form instanceof HTMLFormElement && form.dataset.projectSidebarAction) {
+            pendingProjectSidebarFocus = null;
+            const action = form.dataset.projectSidebarAction;
+            const root = form.closest("#project-sidebar-list");
+            const row = form.closest(".sidebar-project-row");
+            const list = row?.parentElement;
+            const projectId = form.dataset.projectId;
+            const rowIndex = row && list ? Array.from(list.children).indexOf(row) : -1;
+            if (root && row && list && projectId && rowIndex >= 0 &&
+                (action === "pin" || action === "color" || action === "archive" || action === "restore" || action === "remove")) {
+                pendingProjectSidebarFocus = {
+                    action,
+                    projectId,
+                    rowIndex,
+                    archived: list.classList.contains("sidebar-project-list--archived"),
+                    archivedSectionOpen: root.querySelector("details.sidebar-archived-projects")?.open === true,
+                    sidebarPin: form.classList.contains("sidebar-project-pin-form"),
+                };
+            }
+        }
         if (event.detail.target?.id !== "inspector-content")
             return;
         const trigger = event.detail.elt;
@@ -1690,6 +1755,9 @@ import { inspectorPreviewState } from './inspector-preview.js';
                 animateProjectPin(button);
                 pendingProjectPinId = null;
             }
+            const projectSidebar = document.getElementById("project-sidebar-list");
+            if (projectSidebar)
+                restoreProjectSidebarActionFocus(projectSidebar);
         }
         notifications.processSources(event.detail.target || document);
     });
