@@ -74,7 +74,7 @@ test("folder-management submissions disable each submit button while HTMX reques
 test("successful source actions restore focus to the changed or nearest surviving folder", () => {
   assert.ok(template.includes('<li class="source-row" data-slot="card" data-source-id="{{ source.id }}">'));
 
-  const forms = Array.from(template.matchAll(/<form\\b[^>]*>/g), ([markup]) => markup);
+  const forms = Array.from(template.matchAll(/<form\b[^>]*>/g), ([markup]) => markup);
   const actionForms = [
     ["edit", forms.find((markup) => markup.includes('class="source-edit-form"'))],
     ["visibility", forms.find((markup) => markup.includes('action="/sources/{{ source.id }}/visibility"'))],
