@@ -42,6 +42,18 @@ For small, fully specified fixes, avoid ceremony but retain focused verification
 
 Before completion, review the diff for scope, regressions, data safety, accessibility and responsive states where relevant. Report what changed, which preferred skills materially informed the work, what checks ran, and what remains unverified.
 
+## ChatGPT Web + GitHub execution workflow
+
+This repository is commonly maintained through ChatGPT Web and the connected GitHub integration, not a local ChatGPT Desktop agent.
+
+- Treat GitHub as the shared working environment: inspect the current PR, branch head, changed files and existing checks before editing. Continue the existing phase rather than recreating work.
+- Do not assume access to the user's Windows filesystem, local terminal, local Git hooks, GitHub Desktop state or browser session. Never instruct that a local command was executed unless the user or an available execution environment actually ran it.
+- Make related changes together on the existing topic branch. Prefer one coherent commit for a logical set of edits over many tiny progress commits. Do not create a new branch or PR for every follow-up when the current phase already has one.
+- For frontend source changes, update source files and let the generated-assets workflow build and commit `static/js/` and `static/ui/`. Do not manually edit generated output or independently duplicate that build.
+- Let the pull-request CI workflow run the full `npm run check` gate and let Runtime smoke tests run their integration checks. Do not start redundant full checks in the generated-assets workflow.
+- After each PR update, inspect check-run conclusions and failed job logs. Diagnose the first meaningful failure, distinguish code defects from stale test expectations, infrastructure failures and cancelled/superseded runs, then make a targeted fix and inspect the new run.
+- Do not claim verification based only on a successful commit, a green build step, or a PR being mergeable. Report the exact checks that passed, failed, were cancelled or remain pending. Do not merge while required checks are failing or pending.
+
 ## Scope boundary
 
 These instructions apply to conversations inside this ChatGPT Project. A repository file or Project instruction cannot intercept every unrelated ChatGPT conversation across the account. For another Project, add the same instruction there if this workflow is desired.
