@@ -103,13 +103,14 @@ async function waitForListeningPort(child: ChildProcess, logs: () => string): Pr
   const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
     const match = logs().match(/Local Design Library is listening at http:\/\/127\.0\.0\.1:(\d+)\//);
-    if (match) return Number(match[1]);
+    const port = Number(match?.[1]);
+    if (port > 0) return port;
     if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error(`Server exited before reporting its listening port.\\n${logs()}`);
+      throw new Error(`Server exited before reporting its listening port.\n${logs()}`);
     }
     await delay(250);
   }
-  throw new Error(`Server did not report its listening port.\\n${logs()}`);
+  throw new Error(`Server did not report its listening port.\n${logs()}`);
 }
 
 async function waitForHealth(
