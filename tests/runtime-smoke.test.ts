@@ -229,7 +229,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
   const dbPort = Number(process.env.DB_PORT || 3306);
   const user = process.env.DB_USER || 'root';
   const password = process.env.DB_PASSWORD || '';
-  const admin = await createConnection({ host, port, user, password });
+  const admin = await createConnection({ host, port: dbPort, user, password });
   const databases = {
     server: databaseName('server'),
     import: databaseName('import'),
@@ -324,7 +324,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     assert.match(imported.stdout, /The SQLite file was opened read-only/);
     assert.equal(createHash('sha256').update(await fs.readFile(importSqlite)).digest('hex'), importDigest);
 
-    const importedPool = createPool({ host, port, user, password, database: databases.import, supportBigNumbers: true, bigNumberStrings: true });
+    const importedPool = createPool({ host, port: dbPort, user, password, database: databases.import, supportBigNumbers: true, bigNumberStrings: true });
     pools.push(importedPool);
     const [importedRows] = await importedPool.execute<ImportImageRow[]>(
       'SELECT id, file_name, size_bytes, modified_ns FROM images WHERE id = 42',
@@ -346,7 +346,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     );
     assert.equal(rolledBack.code, 1, rolledBack.stdout + rolledBack.stderr);
     const rollbackPool = createPool({
-      host, port, user, password, database: databases.rollback,
+      host, port: dbPort, user, password, database: databases.rollback,
       supportBigNumbers: true, bigNumberStrings: true,
     });
     pools.push(rollbackPool);
