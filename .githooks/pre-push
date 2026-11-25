@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+printf '%s\n' 'Running the full Folio verification gate before push...'
+npm run check
+
+printf '%s\n' 'Checking that generated frontend assets are committed...'
+if ! git diff --quiet -- static/js/ static/ui/; then
+  printf '%s\n' 'Generated frontend assets are out of date.'
+  printf '%s\n' 'Commit the output of npm run build:client and npm run build:ui before pushing.'
+  exit 1
+fi
+
+if ! git diff --cached --quiet -- static/js/ static/ui/; then
+  printf '%s\n' 'Generated frontend assets have staged changes. Commit them before pushing.'
+  exit 1
+fi
