@@ -1012,8 +1012,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     let focusTarget = trigger;
     let popover = trigger.closest<HTMLElement>("[popover]");
     while (popover) {
+      const popoverId = popover.id;
       const invoker = Array.from(document.querySelectorAll<HTMLElement>("[popovertarget]"))
-        .find((candidate) => candidate.getAttribute("popovertarget") === popover.id);
+        .find((candidate) => candidate.getAttribute("popovertarget") === popoverId);
       if (!invoker) break;
       focusTarget = invoker;
       popover = invoker.closest<HTMLElement>("[popover]");
