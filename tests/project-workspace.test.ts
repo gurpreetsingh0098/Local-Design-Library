@@ -38,7 +38,7 @@ const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
 
 test("sidebar project mutation controls expose their action and project identity", () => {
   const actionForms = projectActionsTemplate.match(/<form\b[^>]*hx-target="#project-sidebar-list"[^>]*>/g) || [];
-  assert.equal(actionForms.length, 4, "color, pin, archive/restore, and remove actions should target the sidebar");
+  assert.equal(actionForms.length, 5, "color, pin, archive, restore, and remove action branches should target the sidebar");
   actionForms.forEach((form) => {
     assert.match(form, /data-project-sidebar-action="(?:color|pin|archive|restore|remove)"/);
     assert.match(form, /data-project-id="{{ project_action_item\.id }}"/);
