@@ -4,9 +4,9 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `fix/folio-phase-5-source-focus-return` — restore focus to the edited path field or visibility control after successful folder actions; after removal, focus the nearest surviving row or Add folder.
+**Current execution:** `fix/folio-project-editor-popover-focus` — return focus to the outer visible popover invoker when the project editor opens from nested project actions.
 
-**Latest merged slice:** PR #106 (`e7e7162`) disables Add folder, Save path, Hide/Show, and Remove submit controls during their in-flight HTMX requests.
+**Latest merged slice:** PR #107 (`f769988`) restores focus after Save path, Hide/Show, and Remove replace the Settings panel.
 
 ## Delivery strategy
 
@@ -193,6 +193,7 @@ The design specification is the source of truth. If implementation reveals a con
 - Notification dismiss and Clear all actions keep 44px touch targets, with layout space reserved for the larger dismiss control.
 - Form errors remain beside the form; blocking confirmations use the shared dialog.
 - Dialog close/confirm actions and project color controls retain 44px touch targets.
+- Native project auto popovers retain Escape/light-dismiss focus behavior; project-editor close restores focus to the outer visible invoker when opened from nested popovers.
 
 ### Verification
 

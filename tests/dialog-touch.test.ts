@@ -38,3 +38,12 @@ test("project editor disables its submit action while the HTMX request is in fli
   const formAttributes = template.slice(formStart, formEnd);
   assert.match(formAttributes, /hx-disabled-elt="find button\[type='submit'\]"/);
 });
+
+test("project editor returns focus to the outer popover invoker when opened from nested popovers", () => {
+  const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
+  assert.ok(client.includes("function resolveProjectEditorFocusReturnTarget(trigger: HTMLElement): HTMLElement"));
+  assert.ok(client.includes('[popovertarget], [data-inspector-project-picker-toggle]'));
+  assert.ok(client.includes('candidate.getAttribute("aria-controls") === popoverId'));
+  assert.ok(client.includes('popover = invoker.closest<HTMLElement>("[popover]")'));
+  assert.ok(client.includes("projectEditorReturnFocus = resolveProjectEditorFocusReturnTarget(trigger);"));
+});

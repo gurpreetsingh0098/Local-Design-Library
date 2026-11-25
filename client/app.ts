@@ -1008,6 +1008,23 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   let projectEditorReturnFocus: HTMLElement | null = null;
   const projectEditorDialog = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
+  function resolveProjectEditorFocusReturnTarget(trigger: HTMLElement): HTMLElement {
+    let focusTarget = trigger;
+    let popover = trigger.closest<HTMLElement>("[popover]");
+    while (popover) {
+      const popoverId = popover.id;
+      const invoker = Array.from(document.querySelectorAll<HTMLElement>("[popovertarget], [data-inspector-project-picker-toggle]"))
+        .find((candidate) =>
+          candidate.getAttribute("popovertarget") === popoverId ||
+          candidate.getAttribute("aria-controls") === popoverId
+        );
+      if (!invoker) break;
+      focusTarget = invoker;
+      popover = invoker.closest<HTMLElement>("[popover]");
+    }
+    return focusTarget;
+  }
+
   function restoreProjectEditorFocus(): void {
     const trigger = projectEditorReturnFocus;
     projectEditorReturnFocus = null;
@@ -1022,7 +1039,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const modal = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
     const form = modal?.querySelector<HTMLFormElement>("[data-project-editor-form]");
     if (!modal || !form) return;
-    if (!modal.open && trigger) projectEditorReturnFocus = trigger;
+    if (!modal.open && trigger) projectEditorReturnFocus = resolveProjectEditorFocusReturnTarget(trigger);
     const fields = {
       name: form.elements.namedItem("name") as HTMLInputElement,
       description: form.elements.namedItem("description") as HTMLTextAreaElement,
