@@ -43,3 +43,13 @@ test("source form feedback restores the Add folder dialog and focuses the invali
   assert.ok(client.includes("restoreSourceFormFeedback(sourceRoot)"));
   assert.ok(client.includes("restoreSourceFormFeedback(document)"));
 });
+
+test("successful Add folder swaps restore focus to the replacement trigger", () => {
+  assert.ok(client.includes("pendingAddFolderFocusReturn"));
+  assert.ok(client.includes('form.matches(".source-add-form")'));
+  assert.ok(client.includes('document.getElementById("add-folder-dialog")?.open === true'));
+  assert.ok(client.includes('const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");'));
+  assert.ok(client.includes('sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]")?.focus({ preventScroll: true })'));
+  assert.ok(client.includes('restoreSourceFormFeedback(sourceRoot);'));
+  assert.ok(client.includes('if (form instanceof HTMLFormElement && form.matches(".source-add-form")) pendingAddFolderFocusReturn = false;'));
+});

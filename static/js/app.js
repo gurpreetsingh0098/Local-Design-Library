@@ -14,6 +14,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
     let inspectorBackgroundUrl = null;
     let inspectorViewerUrl = null;
     let pendingInspectorNavigationUrl = null;
+    let pendingAddFolderFocusReturn = false;
     let inspectorNavPointer = null;
     let searchInput = document.getElementById("global-search");
     let categoryInput = document.getElementById("search-category");
@@ -1493,6 +1494,8 @@ import { inspectorPreviewState } from './inspector-preview.js';
             pendingInspectorNavigationUrl = null;
         }
         const form = event.detail.elt;
+        if (form instanceof HTMLFormElement && form.matches(".source-add-form"))
+            pendingAddFolderFocusReturn = false;
         const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
         if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
             pendingProjectPinId = null;
@@ -1552,6 +1555,11 @@ import { inspectorPreviewState } from './inspector-preview.js';
     });
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const target = event.detail.target;
+        const form = event.detail.elt;
+        if (target?.id === "settings-panel-content") {
+            pendingAddFolderFocusReturn = form instanceof HTMLFormElement && form.matches(".source-add-form") &&
+                document.getElementById("add-folder-dialog")?.open === true;
+        }
         if (target?.id === "content-region") {
             // A different page is replacing the background. The previous viewer
             // history shortcut must no longer intercept navigation for that page.
@@ -1589,8 +1597,16 @@ import { inspectorPreviewState } from './inspector-preview.js';
             refreshProjectColorStylesheet();
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
         notifications.processSources(sourceRoot);
-        if (target?.id === "settings-panel-content")
+        if (target?.id === "settings-panel-content") {
+            const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");
+            pendingAddFolderFocusReturn = false;
             restoreSourceFormFeedback(sourceRoot);
+            if (restoreAddFolderFocus) {
+                window.requestAnimationFrame(() => {
+                    sourceRoot.querySelector("[data-open-add-folder]")?.focus({ preventScroll: true });
+                });
+            }
+        }
         if (target?.id === "gallery-grid") {
             const seen = new Set();
             Array.from(target.children).forEach((tile) => {
