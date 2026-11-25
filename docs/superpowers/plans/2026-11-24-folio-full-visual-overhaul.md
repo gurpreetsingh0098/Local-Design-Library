@@ -4,9 +4,9 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `fix/folio-phase-5-source-submit-guard` — disable Add folder, Save path, Hide/Show, and Remove submit controls during their in-flight HTMX requests, reusing the existing disabled wait state.
+**Current execution:** `fix/folio-phase-5-source-focus-return` — restore focus to the edited path field or visibility control after successful folder actions; after removal, focus the nearest surviving row or Add folder.
 
-**Latest merged slice:** PR #105 (`2e3264d`) restores focus to the replacement Add folder trigger after a successful settings-panel swap.
+**Latest merged slice:** PR #106 (`e7e7162`) disables Add folder, Save path, Hide/Show, and Remove submit controls during their in-flight HTMX requests.
 
 ## Delivery strategy
 
@@ -187,6 +187,7 @@ The design specification is the source of truth. If implementation reveals a con
 - Suggestions remain based on image categories already present in the project.
 - Unavailable source rows explain how to correct the configured path and save it to reconnect.
 - Folder browse/manual entry/edit/hide/show/remove remain read-only with respect to source files.
+- After folder edits and visibility changes replace the settings panel, focus returns to the corresponding control; after removal, focus moves to the nearest surviving row or Add folder.
 - Local restart remains available only through the existing launcher-enabled flow; hosted settings do not claim to restart the host.
 - Scan notification remains indeterminate during discovery, then measured for the current folder, and updates one notification entry through completion/failure.
 - Notification dismiss and Clear all actions keep 44px touch targets, with layout space reserved for the larger dismiss control.
