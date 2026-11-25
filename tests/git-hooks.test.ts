@@ -17,11 +17,18 @@ function createTemporaryRepository(): string {
   return repository;
 }
 
-function runHook(repository: string, hook: string): ReturnType<typeof spawnSync> {
-  return spawnSync(process.execPath, [hookScript, hook], {
+type HookResult = {
+  status: number | null;
+  stdout: string | null;
+  stderr: string | null;
+};
+
+function runHook(repository: string, hook: string): HookResult {
+  const result = spawnSync(process.execPath, [hookScript, hook], {
     cwd: repository,
     encoding: "utf8",
   });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 test("pre-commit blocks staged files with trailing whitespace and explains the failure", () => {
