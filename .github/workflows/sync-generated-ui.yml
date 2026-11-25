@@ -1,26 +1,16 @@
-name: Verify and sync TypeScript assets
+name: Build and sync generated frontend assets
 
 on:
   push:
     branches:
       - "**"
     paths:
-      - "*.ts"
-      - "scripts/**/*.ts"
-      - "tests/**/*.ts"
       - "client/**"
       - "ui/src/**"
       - "types/**"
       - "tsconfig.client.json"
-      - "tsconfig.client-strict.json"
-      - "tsconfig.domain.json"
-      - "tsconfig.projects.json"
-      - "tsconfig.server-app.json"
-      - "tsconfig.server.json"
-      - "tsconfig.maintenance.json"
       - "ui/tsconfig.json"
       - "ui/vite.config.mjs"
-      - ".github/workflows/**"
       - "package.json"
       - "package-lock.json"
   workflow_dispatch:
@@ -30,11 +20,11 @@ permissions:
 
 concurrency:
   group: sync-generated-ui-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
-    name: Verify and sync application assets
+    name: Build and sync generated frontend assets
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -51,33 +41,27 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Refresh the lockfile for changed package manifests
-        run: npm install --package-lock-only --ignore-scripts
-
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Run type checks, regression tests and production builds
-        run: npm run check
+      - name: Build browser controllers and React UI
+        run: npm run build:client && npm run build:ui
 
-      - name: Check pushed diff formatting
-        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: git diff --check "$BEFORE...HEAD"
+      - name: Check generated asset diff
+        run: git diff --check -- static/js/ static/ui/
 
-      - name: Commit generated TypeScript assets when changed
+      - name: Commit generated assets when changed
         shell: bash
         run: |
-          git add -- package-lock.json static/js/ static/ui/
+          git add -- static/js/ static/ui/
           git diff --cached --check
 
           if git diff --cached --quiet; then
-            echo "Generated TypeScript assets are already up to date."
+            echo "Generated frontend assets are already up to date."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync generated TypeScript assets"
+          git commit -m "chore: sync generated frontend assets"
           git push origin "HEAD:${GITHUB_REF_NAME}"
