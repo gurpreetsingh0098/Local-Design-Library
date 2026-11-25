@@ -15,6 +15,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
     let inspectorViewerUrl = null;
     let pendingInspectorNavigationUrl = null;
     let pendingAddFolderFocusReturn = false;
+    let pendingSourceActionFocus = null;
     let inspectorNavPointer = null;
     let searchInput = document.getElementById("global-search");
     let categoryInput = document.getElementById("search-category");
@@ -1496,6 +1497,8 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const form = event.detail.elt;
         if (form instanceof HTMLFormElement && form.matches(".source-add-form"))
             pendingAddFolderFocusReturn = false;
+        if (form instanceof HTMLFormElement && form.dataset.sourceAction)
+            pendingSourceActionFocus = null;
         const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
         if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
             pendingProjectPinId = null;
@@ -1557,6 +1560,14 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const target = event.detail.target;
         const form = event.detail.elt;
         if (target?.id === "settings-panel-content") {
+            const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;
+            const sourceRow = sourceActionForm?.closest(".source-row");
+            const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
+            const action = sourceActionForm?.dataset.sourceAction;
+            pendingSourceActionFocus = sourceRow?.dataset.sourceId && rowIndex >= 0 &&
+                (action === "edit" || action === "visibility" || action === "remove")
+                ? { action, sourceId: sourceRow.dataset.sourceId, rowIndex }
+                : null;
             pendingAddFolderFocusReturn = form instanceof HTMLFormElement && form.matches(".source-add-form") &&
                 document.getElementById("add-folder-dialog")?.open === true;
         }
@@ -1598,12 +1609,34 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
         notifications.processSources(sourceRoot);
         if (target?.id === "settings-panel-content") {
+            const sourceActionFocus = pendingSourceActionFocus;
+            const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");
             const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");
+            pendingSourceActionFocus = null;
             pendingAddFolderFocusReturn = false;
             restoreSourceFormFeedback(sourceRoot);
             if (restoreAddFolderFocus) {
                 window.requestAnimationFrame(() => {
                     sourceRoot.querySelector("[data-open-add-folder]")?.focus({ preventScroll: true });
+                });
+            }
+            if (sourceActionFocus && !hasSourceFormError) {
+                window.requestAnimationFrame(() => {
+                    const sourceRows = Array.from(sourceRoot.querySelectorAll(".source-row"));
+                    const sourceRow = sourceRows.find((row) => row.dataset.sourceId === sourceActionFocus.sourceId);
+                    let focusTarget = null;
+                    if (sourceActionFocus.action === "edit") {
+                        focusTarget = sourceRow?.querySelector(".source-edit-form input[name=path]") || null;
+                    }
+                    else if (sourceActionFocus.action === "visibility") {
+                        focusTarget = sourceRow?.querySelector('[data-source-action="visibility"] button[type="submit"]') || null;
+                    }
+                    else {
+                        const adjacentRow = sourceRows[Math.min(sourceActionFocus.rowIndex, sourceRows.length - 1)];
+                        focusTarget = adjacentRow?.querySelector(".source-edit-form input[name=path]") ||
+                            sourceRoot.querySelector("[data-open-add-folder]");
+                    }
+                    focusTarget?.focus({ preventScroll: true });
                 });
             }
         }
