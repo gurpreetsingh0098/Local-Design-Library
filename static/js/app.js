@@ -957,6 +957,21 @@ import { inspectorPreviewState } from './inspector-preview.js';
     }
     let projectEditorReturnFocus = null;
     const projectEditorDialog = document.getElementById("project-editor-dialog");
+    function resolveProjectEditorFocusReturnTarget(trigger) {
+        let focusTarget = trigger;
+        let popover = trigger.closest("[popover]");
+        while (popover) {
+            const popoverId = popover.id;
+            const invoker = Array.from(document.querySelectorAll("[popovertarget], [data-inspector-project-picker-toggle]"))
+                .find((candidate) => candidate.getAttribute("popovertarget") === popoverId ||
+                candidate.getAttribute("aria-controls") === popoverId);
+            if (!invoker)
+                break;
+            focusTarget = invoker;
+            popover = invoker.closest("[popover]");
+        }
+        return focusTarget;
+    }
     function restoreProjectEditorFocus() {
         const trigger = projectEditorReturnFocus;
         projectEditorReturnFocus = null;
@@ -974,7 +989,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (!modal || !form)
             return;
         if (!modal.open && trigger)
-            projectEditorReturnFocus = trigger;
+            projectEditorReturnFocus = resolveProjectEditorFocusReturnTarget(trigger);
         const fields = {
             name: form.elements.namedItem("name"),
             description: form.elements.namedItem("description"),
