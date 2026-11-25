@@ -4,9 +4,9 @@
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** `fix/folio-sidebar-project-action-focus` — return focus after sidebar project pin, color, archive, restore, and remove actions refresh the project list.
+**Current execution:** `fix/notification-clear-focus` — return keyboard focus to the empty-history message when notification history is cleared.
 
-**Latest merged slice:** PR #108 (`5e8ea7f`) restores focus to the outer visible project popover trigger after the project editor closes.
+**Latest merged slice:** PR #109 (`e3fc42e`) restores focus after sidebar project pin, color, archive, restore, and remove actions refresh the project list.
 
 ## Delivery strategy
 
@@ -191,6 +191,7 @@ The design specification is the source of truth. If implementation reveals a con
 - Local restart remains available only through the existing launcher-enabled flow; hosted settings do not claim to restart the host.
 - Scan notification remains indeterminate during discovery, then measured for the current folder, and updates one notification entry through completion/failure.
 - Notification dismiss and Clear all actions keep 44px touch targets, with layout space reserved for the larger dismiss control.
+- When Clear all is activated from the keyboard, return focus to the empty-history message rather than leaving it on the disabled button; pointer activation must not steal focus.
 - Form errors remain beside the form; blocking confirmations use the shared dialog.
 - Dialog close/confirm actions and project color controls retain 44px touch targets.
 - Native project auto popovers retain Escape/light-dismiss focus behavior; project-editor close restores focus to the outer visible invoker when opened from nested popovers.
