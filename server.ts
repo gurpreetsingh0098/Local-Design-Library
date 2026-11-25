@@ -1234,7 +1234,9 @@ async function start() {
   await fs.mkdir(path.join(DATA_DIR, 'thumbnails'), { recursive: true });
   const host = IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1';
   httpServer = app.listen(PORT, host, () => {
-    const url = `http://${host === '127.0.0.1' ? host : 'localhost'}:${PORT}/`;
+    const address = httpServer?.address();
+    const port = address && typeof address !== 'string' ? address.port : PORT;
+    const url = `http://${host === '127.0.0.1' ? host : 'localhost'}:${port}/`;
     console.log(`Local Design Library is listening at ${url}`);
     if (!IS_PRODUCTION && process.env.OPEN_BROWSER !== 'false' && process.platform === 'win32') {
       setTimeout(() => execFile('cmd.exe', ['/c', 'start', '', url], { windowsHide: true }, () => {}), 800);
