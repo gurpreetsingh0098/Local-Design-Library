@@ -61,3 +61,8 @@ test("sidebar project actions restore focus after the refreshed list is swapped"
   assert.ok(client.includes("sidebar-project-list--archived"));
   assert.ok(client.includes('[data-open-project-create]'));
 });
+
+test("sidebar focus restoration falls back when its refreshed target is detached", () => {
+  assert.ok(client.includes("if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });"));
+  assert.ok(client.includes('document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true });'));
+});
