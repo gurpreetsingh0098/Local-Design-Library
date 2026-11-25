@@ -56,7 +56,7 @@ test("successful Add folder swaps restore focus to the replacement trigger", () 
 });
 
 test("folder-management submissions disable each submit button while HTMX requests are pending", () => {
-  const forms = Array.from(template.matchAll(/<form\\b[^>]*>/g), ([markup]) => markup)
+  const forms = Array.from(template.matchAll(/<form\b[^>]*>/g), ([markup]) => markup)
     .filter((markup) =>
       markup.includes('class="source-add-form"') ||
       markup.includes('class="source-edit-form"') ||
@@ -66,7 +66,7 @@ test("folder-management submissions disable each submit button while HTMX reques
 
   assert.equal(forms.length, 4, "Add folder, Save path, Hide/Show, and Remove forms should be covered");
   for (const form of forms) {
-    assert.match(form, /hx-disabled-elt="find button\\[type='submit'\\]"/);
+    assert.match(form, /hx-disabled-elt="find button\[type='submit'\]"/);
   }
   assert.ok(css.includes(".source-button:disabled { cursor: wait; opacity: 0.65; }"));
 });
