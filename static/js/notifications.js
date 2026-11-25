@@ -469,10 +469,13 @@ export function initNotifications() {
         if (closeButton)
             dismissNotification(closeButton.closest(".notification-entry"));
         if (target?.closest("[data-notification-clear-all]")) {
+            const clearAllHadFocus = event.detail === 0 && document.activeElement === notificationClearAll;
             notificationList?.replaceChildren();
             for (const id of notificationToasts.keys())
                 removeNotificationToast(id);
             syncNotificationControls();
+            if (clearAllHadFocus)
+                notificationEmpty?.focus({ preventScroll: true });
             announceNotification("Notifications cleared.");
         }
     });

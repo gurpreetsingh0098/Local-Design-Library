@@ -45,3 +45,13 @@ test("visible-folder scan notifications include a progress bar that updates in h
   assert.match(module, /syncNotificationProgress\(id, source\)/);
   assert.match(module, /data-notification-toast/);
 });
+
+
+test("clearing notification history restores keyboard focus to the empty state", () => {
+  const template = readFileSync(path.join(root, "views/index.html"), "utf8");
+  const module = readFileSync(path.join(root, "client/notifications.ts"), "utf8");
+
+  assert.match(template, /<p class="notification-empty"[^>]*tabindex="-1"/);
+  assert.match(module, /const clearAllHadFocus = event\.detail === 0 && document\.activeElement === notificationClearAll;/);
+  assert.match(module, /if \(clearAllHadFocus\) notificationEmpty\?\.focus\(\{ preventScroll: true \}\);/);
+});
