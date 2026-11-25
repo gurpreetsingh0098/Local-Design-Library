@@ -442,7 +442,7 @@ export function initNotifications(): NotificationController {
     const closeButton = target?.closest<HTMLElement>("[data-notification-close]");
     if (closeButton) dismissNotification(closeButton.closest<HTMLElement>(".notification-entry"));
     if (target?.closest<HTMLElement>("[data-notification-clear-all]")) {
-      const clearAllHadFocus = document.activeElement === notificationClearAll;
+      const clearAllHadFocus = event.detail === 0 && document.activeElement === notificationClearAll;
       notificationList?.replaceChildren();
       for (const id of notificationToasts.keys()) removeNotificationToast(id);
       syncNotificationControls();
