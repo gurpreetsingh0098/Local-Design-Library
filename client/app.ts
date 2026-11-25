@@ -984,7 +984,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         focusTarget = projectRow.querySelector<HTMLElement>("[data-project-action-trigger]") ||
           projectRow.querySelector<HTMLElement>("[data-project-sidebar-link]");
       }
-      focusTarget?.focus({ preventScroll: true });
+      if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true });
     });
   }
 
