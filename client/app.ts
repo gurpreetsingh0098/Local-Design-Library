@@ -1622,7 +1622,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (target?.id === "settings-panel-content") {
       const sourceActionFocus = pendingSourceActionFocus;
       const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");
-      const restoreAddFolderFocus = pendingAddFolderFocusReturn && !hasSourceFormError;
+      const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");
       pendingSourceActionFocus = null;
       pendingAddFolderFocusReturn = false;
       restoreSourceFormFeedback(sourceRoot);
