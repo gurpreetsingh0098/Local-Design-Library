@@ -1013,8 +1013,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     let popover = trigger.closest<HTMLElement>("[popover]");
     while (popover) {
       const popoverId = popover.id;
-      const invoker = Array.from(document.querySelectorAll<HTMLElement>("[popovertarget]"))
-        .find((candidate) => candidate.getAttribute("popovertarget") === popoverId);
+      const invoker = Array.from(document.querySelectorAll<HTMLElement>("[popovertarget], [data-inspector-project-picker-toggle]"))
+        .find((candidate) =>
+          candidate.getAttribute("popovertarget") === popoverId ||
+          candidate.getAttribute("aria-controls") === popoverId
+        );
       if (!invoker) break;
       focusTarget = invoker;
       popover = invoker.closest<HTMLElement>("[popover]");
