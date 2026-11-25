@@ -226,7 +226,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
   timeout: 240_000,
 }, async () => {
   const host = process.env.DB_HOST || '127.0.0.1';
-  const port = Number(process.env.DB_PORT || 3306);
+  const dbPort = Number(process.env.DB_PORT || 3306);
   const user = process.env.DB_USER || 'root';
   const password = process.env.DB_PASSWORD || '';
   const admin = await createConnection({ host, port, user, password });
@@ -272,13 +272,13 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
         VISUAL_ANALYSIS_BATCH_SIZE: '5',
       }),
     });
-    const port = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
-    const baseUrl = `http://127.0.0.1:${port}`;
+    const httpPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
+    const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
-    const runtimePool = createPool({ host, port, user, password, database: databases.server, supportBigNumbers: true, bigNumberStrings: true });
+    const runtimePool = createPool({ host, port: dbPort, user, password, database: databases.server, supportBigNumbers: true, bigNumberStrings: true });
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
