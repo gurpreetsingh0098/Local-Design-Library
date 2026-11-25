@@ -192,32 +192,31 @@ test("first-party Node tests are kept as ESM TypeScript sources", () => {
   assert.equal(readJson<{ scripts: Record<string, string> }>("package.json").scripts.test, 'node --test "tests/*.test.ts"');
 });
 
-test("generated asset synchronization verifies the full check before committing outputs", () => {
+test("generated asset synchronization builds only frontend outputs without duplicating the full PR check", () => {
   const workflow = read(".github/workflows/sync-generated-ui.yml");
-  const verify = workflow.indexOf("run: npm run check");
-  const commit = workflow.indexOf('git commit -m "chore: sync generated TypeScript assets"');
 
-  assert.ok(verify >= 0);
-  assert.ok(commit > verify);
-  assert.match(workflow, /git add -- package-lock\.json static\/js\/ static\/ui\//);
+  assert.match(workflow, /npm run build:client && npm run build:ui/);
+  assert.doesNotMatch(workflow, /npm run check/);
+  assert.match(workflow, /git add -- static\/js\/ static\/ui\//);
+  assert.match(workflow, /git commit -m "chore: sync generated frontend assets"/);
+  assert.match(workflow, /cancel-in-progress: true/);
 });
 
 test("GitHub verification checks whitespace and tracks every strict TypeScript project config", () => {
   const ci = read(".github/workflows/ci.yml");
   const assetSync = read(".github/workflows/sync-generated-ui.yml");
-  const strictProjects = [
-    "tsconfig.projects.json",
-    "tsconfig.server-app.json",
-    "tsconfig.maintenance.json",
-    "tsconfig.client-strict.json",
+  const frontendBuildInputs = [
+    "tsconfig.client.json",
     "ui/tsconfig.json",
+    "ui/vite.config.mjs",
   ];
 
   assert.ok(ci.includes("git diff --check"), "pull request CI must check diff whitespace");
-  assert.ok(assetSync.includes("git diff --check"), "branch asset verification must check diff whitespace");
-  for (const config of strictProjects) {
-    assert.ok(assetSync.includes(config), "asset verification must run when " + config + " changes");
+  assert.ok(assetSync.includes("git diff --check"), "branch asset verification must check generated-output whitespace");
+  for (const input of frontendBuildInputs) {
+    assert.ok(assetSync.includes(input), "frontend asset synchronization must run when " + input + " changes");
   }
+  assert.doesNotMatch(assetSync, /tsconfig\.domain\.json|tsconfig\.projects\.json|tsconfig\.server-app\.json|tsconfig\.maintenance\.json/);
 });
 
 test("Folio Manager installs locked dependencies and validates source without rebuilding generated UI", () => {
@@ -286,7 +285,7 @@ test("pure domain modules are checked with strict null and implicit-any rules", 
   assert.ok(config.include.includes("bmp-decoder.ts"));
   assert.ok(config.include.includes("types/domain.ts"));
   const workflow = read(".github/workflows/sync-generated-ui.yml");
-  assert.match(workflow, /tsconfig\.domain\.json/);
+  assert.doesNotMatch(workflow, /tsconfig\.domain\.json/, "server/domain typecheck config changes do not generate frontend assets");
 });
 
 test("category search normalizes both category labels and queries before matching", () => {
