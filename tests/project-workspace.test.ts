@@ -31,3 +31,33 @@ test("project image removal and suggestion actions meet touch target sizing", ()
   assert.ok(touchStyles.includes(".project-image-remove { width: 44px; height: 44px; }"));
   assert.ok(touchStyles.includes(".project-suggestion-add { min-height: 44px; }"));
 });
+
+const projectActionsTemplate = readFileSync(path.join(root, "views/project-actions-menu.html"), "utf8");
+const projectSidebarTemplate = readFileSync(path.join(root, "views/project-sidebar-list.html"), "utf8");
+const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
+
+test("sidebar project mutation controls expose their action and project identity", () => {
+  const actionForms = projectActionsTemplate.match(/<form\\b[^>]*hx-target="#project-sidebar-list"[^>]*>/g) || [];
+  assert.equal(actionForms.length, 4, "color, pin, archive/restore, and remove actions should target the sidebar");
+  actionForms.forEach((form) => {
+    assert.match(form, /data-project-sidebar-action="(?:color|pin|archive|restore|remove)"/);
+    assert.match(form, /data-project-id="{{ project_action_item\\.id }}"/);
+  });
+
+  const actionTrigger = projectActionsTemplate.match(/<button class="project-action-trigger"[^>]*>/)?.[0] || "";
+  assert.match(actionTrigger, /data-project-action-trigger/);
+  assert.match(actionTrigger, /data-project-id="{{ project_action_item\\.id }}"/);
+
+  const sidebarPinForm = projectSidebarTemplate.match(/<form class="sidebar-project-pin-form"[^>]*>/)?.[0] || "";
+  assert.match(sidebarPinForm, /data-project-sidebar-action="pin"/);
+  assert.match(sidebarPinForm, /data-project-id="{{ project\\.id }}"/);
+});
+
+test("sidebar project actions restore focus after the refreshed list is swapped", () => {
+  assert.ok(client.includes("function restoreProjectSidebarActionFocus"));
+  assert.ok(client.includes("pendingProjectSidebarFocus"));
+  assert.ok(client.includes('document.body.addEventListener("htmx:beforeRequest"'));
+  assert.ok(client.includes('document.body.addEventListener("htmx:oobAfterSwap"'));
+  assert.ok(client.includes("sidebar-project-list--archived"));
+  assert.ok(client.includes('[data-open-project-create]'));
+});
