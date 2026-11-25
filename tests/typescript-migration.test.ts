@@ -77,7 +77,7 @@ test("Windows and maintenance TypeScript entrypoints are checked strictly", () =
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  for (const entrypoint of ["windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts"]) {
+  for (const entrypoint of ["windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
     assert.ok(config.include.includes(entrypoint));
   }
   assert.ok(manifest.scripts["typecheck:maintenance"].includes("tsconfig.maintenance.json"));

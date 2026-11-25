@@ -44,6 +44,28 @@ The generated-assets workflow requires GitHub Actions to be allowed to write rep
 The MariaDB smoke job uses only temporary CI databases and generated test images; it does not access the local image library or production data. The Windows runner verifies the batch launcher and Explorer process handoff, but it does not automate the interactive folder-picker dialog. Complete that final desktop check locally. After merging a pull request, use GitHub Desktop to **Fetch origin** and **Pull origin**, then test the application locally with its configured database and image folders.
 
 
+## Local development quality gates
+
+Local Git hooks are available for contributors using a local checkout, including GitHub Desktop. They are opt-in because Git hooks are configured per clone and are not transferred by GitHub.
+
+From PowerShell inside the repository, install them with:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-git-hooks.ps1
+```
+
+The installer sets `core.hooksPath=.githooks` in this clone's local Git configuration only. It does not change global Git settings.
+
+- **Pre-commit:** checks staged changes with `git diff --cached --check` and blocks whitespace errors.
+- **Pre-push:** requires Node.js 24.15+, installed dependencies, and a passing `npm run check:update` (strict type checks plus the regression suite). It does not rebuild generated assets.
+- **Formatting and line endings:** `.editorconfig` defines editor defaults; `.gitattributes` normalizes repository text to LF while retaining CRLF for `.bat` and `.cmd` files. Pull-request CI independently runs `git diff --check`.
+
+To uninstall the hooks for this clone, run `git config --local --unset core.hooksPath` only when its value is `.githooks`.
+
+**ChatGPT Web limitation:** commits made through the GitHub API or ChatGPT's GitHub integration do not execute this clone's local hooks. Do not report local hooks as having run for web-created commits. For those changes, use the existing `workflow_dispatch` option on the topic branch for CI and Runtime smoke tests before opening a PR when practical. If that is not available, use a draft PR as the verification surface and keep it draft until required checks pass.
+
+The workflow matrix and rationale are documented in [Repository quality gates](docs/development/repository-quality-gates.md).
+
 ## Optional Windows tray manager
 
 Folio Manager is a small Windows-only system-tray companion for the temporary local-PC installation. It controls the existing Node.js website; it does not replace the web server or database.
