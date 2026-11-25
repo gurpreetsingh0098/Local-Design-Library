@@ -212,6 +212,12 @@ The implementation slices #100–#110 are merged. Source inspection confirms tha
 
 Automated type checks, regression tests, production builds, generated-asset synchronization, and the Windows/MariaDB runtime smoke suite passed for the latest implementation slice. These checks do not replace browser interaction review.
 
+### Manual acceptance run sheet and evidence boundary
+
+Use the [Phase 5 manual acceptance run sheet](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md) to execute and record the required viewport, theme, keyboard/focus, touch, motion/zoom, screen-reader, and notification lifecycle checks. Its result fields start as **Not run**; leave them that way until a real browser/device check has been performed and evidence recorded.
+
+The current automated Phase 5 coverage uses Node's built-in test runner. Relevant tests inspect source/template contracts, CSS touch-target declarations, and scan-progress calculations; they do not render the application in a real browser or verify physical touch and assistive-technology behavior. PR #111's [CI run](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/45569567155) and [runtime smoke run](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/45569567194) both completed successfully, but neither replaces the manual gate.
+
 ### Outstanding manual acceptance gate — required before Phase 5 exit
 
 - [ ] Desktop, tablet, mobile portrait, and mobile landscape layouts; no horizontal overflow with long project names, folder paths, and notification messages.
