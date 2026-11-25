@@ -1,8 +1,8 @@
 # Folio Phase 5 — Manual acceptance run sheet
 
-**Status:** BLOCKED — manual browser results have not been recorded  
-**Main baseline:** `31043e6e4448604cb0efb413841d2a192fa5e449`  
-**Latest Phase 5 implementation:** `832de69e8a3c21302db2bb0cb7ad0ac21aaf4ee3` (PRs #100–#110)  
+- **Status:** BLOCKED — manual browser results have not been recorded
+- **Main baseline:** `31043e6e4448604cb0efb413841d2a192fa5e449`
+- **Latest Phase 5 implementation:** `832de69e8a3c21302db2bb0cb7ad0ac21aaf4ee3` (PRs #100–#110)
 **Plan:** [Folio full visual overhaul implementation plan](../plans/2026-11-24-folio-full-visual-overhaul.md)
 
 This run sheet turns the Phase 5 manual acceptance gate into a recordable test. A blank or **Not run** result is not a pass. Do not close Phase 5 until every required group below is marked Pass and its evidence is available.
