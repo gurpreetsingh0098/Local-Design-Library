@@ -1,5 +1,4 @@
 /// <reference path="./browser-globals.d.ts" />
-import { syncNotificationProgressTargets } from "./notification-progress.js";
 export function notificationLevelFromData(value) {
     return value === "progress" || value === "success" || value === "warning" || value === "error"
         ? value
@@ -7,6 +6,24 @@ export function notificationLevelFromData(value) {
 }
 export function notificationSignature(level, message) {
     return level + "\u0000" + message;
+}
+export function syncNotificationProgressTargets(snapshot, targets) {
+    const hasValue = snapshot.determinate && Number.isFinite(snapshot.value);
+    const value = hasValue ? String(Math.max(0, Math.min(100, snapshot.value))) : null;
+    targets.forEach((entry) => {
+        const progress = entry.querySelector("[data-notification-progress]");
+        if (!progress)
+            return;
+        if (value !== null)
+            progress.setAttribute("value", value);
+        else
+            progress.removeAttribute("value");
+        progress.setAttribute("aria-valuetext", snapshot.label);
+        progress.dataset.mode = hasValue ? "determinate" : "indeterminate";
+        const label = entry.querySelector("[data-notification-progress-label]");
+        if (label)
+            label.textContent = snapshot.label;
+    });
 }
 export function initNotifications() {
     const notificationToggle = document.querySelector("[data-notification-toggle]");
