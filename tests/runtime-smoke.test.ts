@@ -254,7 +254,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
 
     await trigger.click();
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
-    await page.locator('.sidebar-backdrop').click();
+    await page.locator('.sidebar-backdrop').click({ position: { x: 350, y: 420 } });
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
 
