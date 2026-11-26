@@ -72,7 +72,7 @@ Areas where source contracts remain until a real interaction harness is justifie
 - end-to-end propagation of live scan progress from the HTMX-updated source into the notification history and toast lifecycle;
 - inspector image-error handling, accessible unavailable state and zoom-control recovery.
 
-The scan-progress copy update now has a focused executable seam in `client/notification-progress.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. The DOM lookup and HTMX lifecycle still need browser-level coverage.
+The scan-progress copy update now has a focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. The DOM lookup and HTMX lifecycle still need browser-level coverage.
 
 **Playwright decision:** the dependency and lockfile currently contain no Playwright, Puppeteer or jsdom. The most coherent place for a real browser suite is the Linux/MariaDB runtime-smoke job, because it already starts the real app against a disposable database; the general CI job does not start the server or database. Keep the first browser scope narrow (mobile sidebar keyboard/backdrop/focus behavior, then HTMX scan-progress propagation and inspector recovery). Defer adding Playwright until the lockfile can be generated and validated with the repository's pinned Node/npm toolchain and the browser install/runtime cost can be measured in Actions. Do not replace it with a large hand-written DOM emulator or claim live browser coverage in the meantime.
 
