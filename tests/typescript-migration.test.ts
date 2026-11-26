@@ -132,6 +132,13 @@ test("early preference bootstraps remain classic blocking scripts ahead of style
   assert.match(read("client/app.ts"), /from ['"]\.\/inspector-geometry\.js['"]/);
 });
 
+test("client builds remove orphaned generated JavaScript while preserving vendored HTMX", () => {
+  const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
+
+  assert.match(manifest.scripts["build:client"], /clean-client-assets\.ts && tsc -p tsconfig\.client\.json/);
+  assert.ok(existsSync(path.join(root, "scripts/clean-client-assets.ts")));
+});
+
 test("the Vite entry and React components use TSX while generated output stays under static/ui", () => {
   const vite = read("ui/vite.config.mjs");
   const uiConfig = readJson<{ compilerOptions: { jsx?: string; noEmit?: boolean } }>("ui/tsconfig.json");

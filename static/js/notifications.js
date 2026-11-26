@@ -7,6 +7,24 @@ export function notificationLevelFromData(value) {
 export function notificationSignature(level, message) {
     return level + "\u0000" + message;
 }
+export function syncNotificationProgressTargets(snapshot, targets) {
+    const hasValue = snapshot.determinate && Number.isFinite(snapshot.value);
+    const value = hasValue ? String(Math.max(0, Math.min(100, snapshot.value))) : null;
+    targets.forEach((entry) => {
+        const progress = entry.querySelector("[data-notification-progress]");
+        if (!progress)
+            return;
+        if (value !== null)
+            progress.setAttribute("value", value);
+        else
+            progress.removeAttribute("value");
+        progress.setAttribute("aria-valuetext", snapshot.label);
+        progress.dataset.mode = hasValue ? "determinate" : "indeterminate";
+        const label = entry.querySelector("[data-notification-progress-label]");
+        if (label)
+            label.textContent = snapshot.label;
+    });
+}
 export function initNotifications() {
     const notificationToggle = document.querySelector("[data-notification-toggle]");
     const notificationRegion = document.getElementById("notification-region");
@@ -270,28 +288,16 @@ export function initNotifications() {
         return Array.from(notificationList?.children || []).find((entry) => entry.dataset.notificationId === id) || null;
     }
     function syncNotificationProgress(id, source) {
-        const determinate = source.dataset.notificationProgressDeterminate === "true";
-        const value = Number(source.dataset.notificationProgressValue);
-        const label = source.querySelector("[data-notification-progress-label]")?.textContent?.trim() || "";
         const targets = [
             ...[notificationEntryFor(id)].filter((entry) => Boolean(entry)),
             ...(Array.from(notificationToastStack?.querySelectorAll("[data-notification-toast]") || [])
                 .filter((entry) => entry.dataset.notificationId === id)),
         ];
-        targets.forEach((entry) => {
-            const progress = entry.querySelector("[data-notification-progress]");
-            if (!progress)
-                return;
-            if (determinate && Number.isFinite(value))
-                progress.setAttribute("value", String(Math.max(0, Math.min(100, value))));
-            else
-                progress.removeAttribute("value");
-            progress.setAttribute("aria-valuetext", label);
-            progress.dataset.mode = determinate ? "determinate" : "indeterminate";
-            const labelElement = entry.querySelector("[data-notification-progress-label]");
-            if (labelElement)
-                labelElement.textContent = label;
-        });
+        syncNotificationProgressTargets({
+            determinate: source.dataset.notificationProgressDeterminate === "true",
+            value: Number(source.dataset.notificationProgressValue),
+            label: source.querySelector("[data-notification-progress-label]")?.textContent?.trim() || "",
+        }, targets);
     }
     function publishNotification(source, id, level, message, createdAt = Date.now()) {
         if (!notificationList) {
