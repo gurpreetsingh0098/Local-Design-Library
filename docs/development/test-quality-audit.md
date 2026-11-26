@@ -63,6 +63,10 @@ The tested behaviors are:
 
 The browser controller now uses the same helpers for filter collection, category-link parameter appending and legacy URL cleanup. The existing ephemeral-state design is unchanged: filter values are carried in the live page's hidden state form for in-app category navigation, not stored as durable preferences.
 
+## Generated browser asset hygiene
+
+The `build:client` command now removes orphaned generated JavaScript from `static/js/` before TypeScript emits the current browser controllers. It preserves the vendored `htmx.min.js` and non-JavaScript assets. This prevents deleted or renamed TypeScript modules from remaining in the shipped output indefinitely; the generated-assets workflow performs the cleanup and commits the resulting output.
+
 ## UI interaction coverage: current limitation
 
 The package uses Node's built-in test runner and has no installed Playwright, Puppeteer or jsdom dependency. The current VM-based bootstrap tests are useful for simple first-paint scripts, but they are not a substitute for a browser.
