@@ -1,5 +1,7 @@
 /// <reference path="./browser-globals.d.ts" />
 
+import { syncNotificationProgressTargets } from "./notification-progress.js";
+
 export type NotificationLevel = "progress" | "success" | "warning" | "error";
 
 interface NotificationToastRecord {
@@ -270,24 +272,16 @@ export function initNotifications(): NotificationController {
   }
 
   function syncNotificationProgress(id: string, source: HTMLElement): void {
-    const determinate = source.dataset.notificationProgressDeterminate === "true";
-    const value = Number(source.dataset.notificationProgressValue);
-    const label = source.querySelector<HTMLElement>("[data-notification-progress-label]")?.textContent?.trim() || "";
     const targets = [
       ...[notificationEntryFor(id)].filter((entry): entry is HTMLElement => Boolean(entry)),
       ...(Array.from(notificationToastStack?.querySelectorAll<HTMLElement>("[data-notification-toast]") || [])
         .filter((entry) => entry.dataset.notificationId === id)),
     ];
-    targets.forEach((entry) => {
-      const progress = entry.querySelector<HTMLElement>("[data-notification-progress]");
-      if (!progress) return;
-      if (determinate && Number.isFinite(value)) progress.setAttribute("value", String(Math.max(0, Math.min(100, value))));
-      else progress.removeAttribute("value");
-      progress.setAttribute("aria-valuetext", label);
-      progress.dataset.mode = determinate ? "determinate" : "indeterminate";
-      const labelElement = entry.querySelector<HTMLElement>("[data-notification-progress-label]");
-      if (labelElement) labelElement.textContent = label;
-    });
+    syncNotificationProgressTargets({
+      determinate: source.dataset.notificationProgressDeterminate === "true",
+      value: Number(source.dataset.notificationProgressValue),
+      label: source.querySelector<HTMLElement>("[data-notification-progress-label]")?.textContent?.trim() || "",
+    }, targets);
   }
 
   function publishNotification(source: HTMLElement, id: string, level: NotificationLevel, message: string, createdAt = Date.now()): boolean {

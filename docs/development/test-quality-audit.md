@@ -14,7 +14,7 @@ The strongest existing coverage tests pure behavior through exported functions, 
 - Filename normalization and search query construction: `tests/search.test.ts`
 - Colour conversion, palette extraction and malformed pixel-buffer handling: `tests/color-space.test.ts`, `tests/visual-analysis.test.ts`
 - Image decoding and preview safety: `tests/bmp-decoder.test.ts`, `tests/image-formats.test.ts`
-- Scan progress calculation: `tests/scan-progress.test.ts`
+- Scan progress calculation and notification-copy synchronization: `tests/scan-progress.test.ts`, `tests/notification-progress.test.ts`
 - Inspector pan limits, zoom anchoring, navigation edge zones and keyboard direction: `tests/inspector-geometry.test.ts`, `tests/inspector-navigation.test.ts`
 - Inspector preview loading/available/failed state: the pure cases in `tests/inspector-preview-fallback.test.ts`
 - Session/CSRF and flash-message behavior: `tests/session.test.ts`
@@ -69,10 +69,12 @@ The package uses Node's built-in test runner and has no installed Playwright, Pu
 
 Areas where source contracts remain until a real interaction harness is justified:
 - mobile sidebar opening/closing, workspace inertness, Escape/backdrop behavior and focus restoration;
-- live scan-progress synchronization between the source element, notification history and toast;
+- end-to-end propagation of live scan progress from the HTMX-updated source into the notification history and toast lifecycle;
 - inspector image-error handling, accessible unavailable state and zoom-control recovery.
 
-Do not simulate a full DOM with a large hand-written fake just to avoid a browser dependency. A future browser-test decision should compare the cost of Playwright/browser installation in CI against the risk of leaving these interactions covered only by source contracts. Until then, retain the narrow contracts and report that live browser interaction was not exercised.
+The scan-progress copy update now has a focused executable seam in `client/notification-progress.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. The DOM lookup and HTMX lifecycle still need browser-level coverage.
+
+**Playwright decision:** the dependency and lockfile currently contain no Playwright, Puppeteer or jsdom. The most coherent place for a real browser suite is the Linux/MariaDB runtime-smoke job, because it already starts the real app against a disposable database; the general CI job does not start the server or database. Keep the first browser scope narrow (mobile sidebar keyboard/backdrop/focus behavior, then HTMX scan-progress propagation and inspector recovery). Defer adding Playwright until the lockfile can be generated and validated with the repository's pinned Node/npm toolchain and the browser install/runtime cost can be measured in Actions. Do not replace it with a large hand-written DOM emulator or claim live browser coverage in the meantime.
 
 ## Portability and flakiness candidates
 
@@ -84,7 +86,7 @@ Do not simulate a full DOM with a large hand-written fake just to avoid a browse
 ## Next steps
 
 1. Continue converting source-coupled tests only where a meaningful executable seam already exists.
-2. Keep inspector geometry/navigation and preview-state unit tests; improve only missing behavior cases rather than duplicating existing coverage.
-3. Decide separately whether real browser interaction coverage justifies adding Playwright and browser binaries to CI.
-4. Investigate the runtime-smoke ephemeral-port race with a reproducible test before changing the harness.
+2. Evaluate Playwright setup as a focused addition to the Linux/MariaDB runtime-smoke job; validate lockfile generation, browser installation time and repeatability before enabling it.
+3. Prioritize live mobile-sidebar accessibility interactions, followed by HTMX scan-progress propagation and inspector preview recovery.
+4. Keep inspector geometry/navigation and preview-state unit tests; improve only missing behavior cases rather than duplicating existing coverage.
 5. Preserve Linux/MariaDB and Windows verification until evidence supports reducing overlap.
