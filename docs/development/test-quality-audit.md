@@ -77,7 +77,7 @@ Do not simulate a full DOM with a large hand-written fake just to avoid a browse
 ## Portability and flakiness candidates
 
 - The Linux/MariaDB and Windows jobs provide actual OS separation; retain platform-specific tests and avoid assuming Windows path/process behavior from Linux.
-- `runtime-smoke.test.ts` obtains an ephemeral port by binding a probe, closing it, then starting the app on that port. This leaves a small port-reuse race between close and app bind. It is a candidate for a separate root-cause-backed improvement, not changed in this audit slice.
+- The runtime-smoke ephemeral-port race identified in the initial audit was addressed in PR #117 by letting the OS assign the application port and reading the bound port from `httpServer.address()`. A follow-up in PR #118 corrected a variable-shadowing regression so all test-side MariaDB connections continue using `DB_PORT`, while HTTP requests use the assigned application port. The final Linux/MariaDB integration and Windows runtime jobs passed on the fix branch.
 - Timeouts in the runtime smoke test are bounded and accompanied by process/database cleanup. Do not adjust them without run-duration evidence.
 - No test has been labelled flaky or removed in this first pass: the repository's current source inventory alone does not establish a flake rate. Use Actions history and repeat-run evidence before making that classification.
 
