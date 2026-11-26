@@ -67,12 +67,13 @@ The browser controller now uses the same helpers for filter collection, category
 
 The `build:client` command now removes orphaned generated JavaScript from `static/js/` before TypeScript emits the current browser controllers. It preserves the vendored `htmx.min.js` and non-JavaScript assets. This prevents deleted or renamed TypeScript modules from remaining in the shipped output indefinitely; the generated-assets workflow performs the cleanup and commits the resulting output.
 
-## UI interaction coverage: current limitation
+## UI interaction coverage
 
 The package uses Node's built-in test runner for unit and runtime tests. Playwright 1.65.1 is now a pinned development dependency for a narrow Chromium integration check in the existing Linux/MariaDB runtime-smoke job. The current VM-based bootstrap tests remain useful for simple first-paint scripts, but are not a substitute for a browser.
 
-Areas where source contracts remain until additional browser coverage is justified:
-- live mobile-sidebar behavior is now exercised in Chromium for open/focus/inertness, Escape/backdrop closing, focus restoration and desktop-breakpoint recovery; visual review and broader keyboard traversal remain manual;
+Chromium now exercises the mobile sidebar's open state, initial focus, workspace inertness, background scroll lock, Escape/backdrop closing, focus restoration and desktop-breakpoint recovery. Visual review and broader keyboard traversal remain manual.
+
+Remaining browser coverage gaps:
 - end-to-end propagation of live scan progress from the HTMX-updated source into the notification history and toast lifecycle;
 - inspector image-error handling, accessible unavailable state and zoom-control recovery.
 

@@ -236,11 +236,13 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     assert.equal(await trigger.getAttribute('aria-controls'), 'library-sidebar');
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
+    assert.notEqual(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
 
     await trigger.click();
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), true);
     assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), true);
+    assert.equal(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
     await page.waitForFunction(() => document.activeElement?.closest('#library-sidebar') !== null);
 
     const mainLink = page.locator('.main-column a').first();
