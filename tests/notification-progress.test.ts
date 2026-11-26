@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { syncNotificationProgressTargets } from "../client/notification-progress.ts";
+import { syncNotificationProgressTargets } from "../client/notifications.ts";
 
 class FakeElement {
   dataset: Record<string, string> = {};
