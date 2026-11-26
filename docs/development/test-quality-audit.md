@@ -69,16 +69,16 @@ The `build:client` command now removes orphaned generated JavaScript from `stati
 
 ## UI interaction coverage: current limitation
 
-The package uses Node's built-in test runner and has no installed Playwright, Puppeteer or jsdom dependency. The current VM-based bootstrap tests are useful for simple first-paint scripts, but they are not a substitute for a browser.
+The package uses Node's built-in test runner for unit and runtime tests. Playwright 1.65.1 is now a pinned development dependency for a narrow Chromium integration check in the existing Linux/MariaDB runtime-smoke job. The current VM-based bootstrap tests remain useful for simple first-paint scripts, but are not a substitute for a browser.
 
-Areas where source contracts remain until a real interaction harness is justified:
-- mobile sidebar opening/closing, workspace inertness, Escape/backdrop behavior and focus restoration;
+Areas where source contracts remain until additional browser coverage is justified:
+- live mobile-sidebar behavior is now exercised in Chromium for open/focus/inertness, Escape/backdrop closing, focus restoration and desktop-breakpoint recovery; visual review and broader keyboard traversal remain manual;
 - end-to-end propagation of live scan progress from the HTMX-updated source into the notification history and toast lifecycle;
 - inspector image-error handling, accessible unavailable state and zoom-control recovery.
 
-The scan-progress copy update now has a focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. The DOM lookup and HTMX lifecycle still need browser-level coverage.
+The scan-progress copy update has a focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. The DOM lookup and HTMX lifecycle still need browser-level coverage.
 
-**Playwright decision:** the dependency and lockfile currently contain no Playwright, Puppeteer or jsdom. The most coherent place for a real browser suite is the Linux/MariaDB runtime-smoke job, because it already starts the real app against a disposable database; the general CI job does not start the server or database. Keep the first browser scope narrow (mobile sidebar keyboard/backdrop/focus behavior, then HTMX scan-progress propagation and inspector recovery). Defer adding Playwright until the lockfile can be generated and validated with the repository's pinned Node/npm toolchain and the browser install/runtime cost can be measured in Actions. Do not replace it with a large hand-written DOM emulator or claim live browser coverage in the meantime.
+**Playwright placement:** keep browser tests in the Linux/MariaDB runtime-smoke job, which already starts the real app against a disposable database. The general CI job does not start the server or database. Pin the Playwright package in the npm lockfile, cache the Chromium browser payload by lockfile hash, and install only Chromium plus its system dependencies. Keep the browser suite narrow and extend it incrementally; do not replace it with a large hand-written DOM emulator.
 
 ## Portability and flakiness candidates
 
@@ -90,7 +90,7 @@ The scan-progress copy update now has a focused executable seam in `client/notif
 ## Next steps
 
 1. Continue converting source-coupled tests only where a meaningful executable seam already exists.
-2. Evaluate Playwright setup as a focused addition to the Linux/MariaDB runtime-smoke job; validate lockfile generation, browser installation time and repeatability before enabling it.
-3. Prioritize live mobile-sidebar accessibility interactions, followed by HTMX scan-progress propagation and inspector preview recovery.
+2. Extend Chromium coverage to HTMX scan-progress propagation from the updated source element into notification history and toast copies.
+3. Add inspector image-error/unavailable-state and zoom-control recovery coverage.
 4. Keep inspector geometry/navigation and preview-state unit tests; improve only missing behavior cases rather than duplicating existing coverage.
 5. Preserve Linux/MariaDB and Windows verification until evidence supports reducing overlap.

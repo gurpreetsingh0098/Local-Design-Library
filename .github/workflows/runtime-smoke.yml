@@ -17,7 +17,7 @@ jobs:
   mariadb:
     name: MariaDB server, indexing and SQLite import
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       mariadb:
         image: mariadb:11.4
@@ -45,6 +45,15 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
 
       - name: Start app, index an image, build its palette, serve previews and test SQLite commit/rollback
         run: node --test tests/runtime-smoke.test.ts
