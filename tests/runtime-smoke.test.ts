@@ -223,6 +223,97 @@ function createSqliteCatalog(
 }
 
 
+async function verifyScanNotificationInteractions(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+
+    const notifications = page.locator('#notification-region');
+    const history = page.locator('[data-notification-list]');
+    const toastStack = page.locator('#notification-toast-stack');
+    await page.locator('[data-notification-toggle]').click();
+    await page.waitForFunction(() => document.querySelector('#notification-region')?.matches(':popover-open'));
+    assert.equal(await history.locator('.notification-entry').count(), 0);
+
+    await page.evaluate(() => {
+      const content = document.querySelector<HTMLElement>('#content-region');
+      assertContentRegion(content);
+      content.dataset.indexing = 'true';
+      const source = document.createElement('article');
+      source.hidden = true;
+      source.className = 'notification-entry notification-source notification--progress';
+      source.dataset.notificationSource = '';
+      source.dataset.scanProgress = '';
+      source.dataset.notificationLevel = 'progress';
+      source.dataset.notificationProgressDeterminate = 'false';
+      source.innerHTML = '<div class="notification-copy"><p class="notification-message">Scanning your visible folders.</p><progress data-notification-progress max="100"></progress><span data-notification-progress-label>Finding visible folders</span><time data-notification-age></time></div>';
+      content.append(source);
+      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
+    });
+    await page.waitForFunction(() => document.querySelector('[data-notification-list] .notification-entry')?.dataset.notificationLevel === 'progress');
+    const progressEntry = history.locator('.notification-entry').first();
+    const notificationId = await progressEntry.getAttribute('data-notification-id');
+    assert.ok(notificationId?.startsWith('scan-progress:'));
+
+    await page.evaluate(() => {
+      const content = document.querySelector<HTMLElement>('#content-region');
+      assertContentRegion(content);
+      const source = content.querySelector<HTMLElement>('[data-scan-progress]');
+      if (!source) throw new Error('Scan progress source was not retained after the HTMX update.');
+      source.dataset.notificationProgressDeterminate = 'true';
+      source.dataset.notificationProgressValue = '37';
+      source.querySelector<HTMLElement>('[data-notification-progress-label]')!.textContent = '37 of 100 images';
+      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
+    });
+    await page.waitForFunction(() => {
+      const item = document.querySelector<HTMLElement>('[data-notification-list] .notification-entry');
+      return item?.querySelector('progress')?.getAttribute('value') === '37';
+    });
+    assert.equal(await progressEntry.locator('[data-notification-progress]').getAttribute('aria-valuetext'), '37 of 100 images');
+
+    await page.locator('[data-notification-toggle]').click();
+    await page.waitForFunction(() => !document.querySelector('#notification-region')?.matches(':popover-open'));
+    const toast = toastStack.locator('[data-notification-toast]').first();
+    await toast.waitFor({ state: 'visible' });
+    assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
+    assert.equal(await toast.locator('[data-notification-progress]').getAttribute('value'), '37');
+    assert.equal(await toast.locator('[data-notification-progress-label]').textContent(), '37 of 100 images');
+
+    await page.evaluate(() => {
+      const content = document.querySelector<HTMLElement>('#content-region');
+      assertContentRegion(content);
+      const progressSource = content.querySelector<HTMLElement>('[data-scan-progress]');
+      progressSource?.remove();
+      content.dataset.indexing = 'false';
+      const completed = document.createElement('article');
+      completed.className = 'notification-entry notification-source notification--success';
+      completed.dataset.notificationSource = '';
+      completed.dataset.notificationId = 'scan:browser-complete';
+      completed.dataset.notificationLevel = 'success';
+      completed.dataset.notificationOrigin = 'scan';
+      completed.innerHTML = '<div class="notification-copy"><p class="notification-message">Folder scan complete.</p><time data-notification-age></time></div>';
+      content.append(completed);
+      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
+    });
+    await page.waitForFunction(() => {
+      const entry = document.querySelector('[data-notification-list] .notification-entry');
+      return entry?.getAttribute('data-notification-id') === 'scan:browser-complete' &&
+        entry.getAttribute('data-notification-level') === 'success';
+    });
+    await page.waitForFunction(() => document.querySelectorAll('#notification-toast-stack [data-notification-toast]').length === 1);
+    assert.equal(await toastStack.locator('[data-notification-toast]').first().getAttribute('data-notification-id'), 'scan:browser-complete');
+    assert.equal(await toastStack.locator('.notification-message').first().textContent(), 'Folder scan complete.');
+    assert.equal(await notifications.getAttribute('data-open'), 'false');
+  } finally {
+    await browser.close();
+  }
+}
+
+function assertContentRegion(element: HTMLElement | null): asserts element is HTMLElement {
+  if (!element) throw new Error('The live gallery content region is missing.');
+}
+
 async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -334,6 +425,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
+    await verifyScanNotificationInteractions(baseUrl);
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
