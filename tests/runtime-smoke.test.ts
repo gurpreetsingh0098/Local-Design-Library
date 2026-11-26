@@ -426,6 +426,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyScanNotificationInteractions(baseUrl);
+    await verifyScanNotificationInteractions(baseUrl);
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
