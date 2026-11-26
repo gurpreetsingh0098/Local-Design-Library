@@ -10,6 +10,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { chromium } from 'playwright';
 import { test } from 'node:test';
 
 interface SmokeImageRow extends RowDataPacket {
@@ -221,6 +222,63 @@ function createSqliteCatalog(
   }
 }
 
+
+async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+
+    const trigger = page.locator('[data-sidebar-toggle]');
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.getAttribute('aria-label') === 'Open navigation',
+    );
+    assert.equal(await trigger.getAttribute('aria-controls'), 'library-sidebar');
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
+    assert.notEqual(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
+
+    await trigger.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), true);
+    assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), true);
+    assert.equal(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
+    await page.waitForFunction(() => document.activeElement?.closest('#library-sidebar') !== null);
+
+    const mainLink = page.locator('.main-column a').first();
+    await mainLink.evaluate((element) => (element as HTMLElement).focus());
+    assert.equal(await mainLink.evaluate((element) => element === document.activeElement), false);
+
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
+    assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
+
+    await trigger.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.locator('.sidebar-backdrop').click({ position: { x: 350, y: 420 } });
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
+
+    await page.evaluate(() => {
+      localStorage.setItem('local-design-library-sidebar', 'true');
+      document.documentElement.dataset.sidebarCollapsed = 'true';
+    });
+    await trigger.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForFunction(() =>
+      document.querySelector('#app-shell')?.getAttribute('data-sidebar-open') === 'false' &&
+      document.querySelector('.main-column')?.inert === false &&
+      !document.documentElement.hasAttribute('data-mobile-navigation-open'),
+    );
+    assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-sidebar')), 'true');
+    assert.equal(await page.locator('[data-sidebar-toggle]').getAttribute('aria-expanded'), 'false');
+  } finally {
+    await browser.close();
+  }
+}
+
 test('MariaDB runtime starts the app, indexes a source image, analyses its palette and imports SQLite transactionally', {
   skip: !runWithMariaDb,
   timeout: 240_000,
@@ -275,6 +333,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const httpPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
+    await verifyMobileSidebarInteractions(baseUrl);
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
