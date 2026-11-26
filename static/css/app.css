@@ -449,7 +449,7 @@ a { color: inherit; text-underline-offset: 3px; }
 
 .topbar-utilities .icon-button { flex: 0 0 44px; }
 .topbar-utilities .theme-toggle { flex-basis: 48px; }
-html[data-mobile-navigation-open="true"] { overflow: hidden; }
+html[data-mobile-navigation-open] { overflow: hidden; }
 
 @media (min-width: 1680px) {
   .gallery-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
