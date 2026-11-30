@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [switch]$SkipPlaywrightCli
+    [switch]$SkipPlaywrightCli,
+    [switch]$SkipBrowserInstall
 )
 
 Set-StrictMode -Version Latest
@@ -84,6 +85,14 @@ if (-not $SkipPlaywrightCli) {
     & $playwrightCommand install --skills=agents
     if ($LASTEXITCODE -ne 0) {
         throw "Playwright CLI skill installation failed (exit $LASTEXITCODE)."
+    }
+
+    if (-not $SkipBrowserInstall) {
+        Write-Host 'Installing the Chromium browser for local UI verification ...' -ForegroundColor Cyan
+        & $playwrightCommand install-browser chromium
+        if ($LASTEXITCODE -ne 0) {
+            throw "Playwright Chromium installation failed (exit $LASTEXITCODE)."
+        }
     }
 }
 
