@@ -103,7 +103,7 @@ The local app scans visible folders in bounded batches when it starts and when a
 Hostinger Unlimited currently supports Node.js web apps and Express. Choose Node.js 24 in the app settings, create a MySQL database in hPanel, deploy the project, then set these environment variables in the app settings:
 
 - `NODE_ENV=production`
-- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` — use a dedicated database account with only the privileges Folio needs; production startup rejects `root` and blank passwords
 - `IMAGE_ROOT` — absolute path to the private server folder where you upload image files
 - `APP_DATA_DIR` — persistent storage outside the deployment-managed `hbuilds` and `public_html` folders
 - `AUTH_PASSWORD` — private library password (at least 16 characters)
