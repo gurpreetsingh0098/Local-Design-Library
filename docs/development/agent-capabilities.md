@@ -22,7 +22,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-agent-capa
 
 The installer uses the Vercel Agent Skills CLI to copy a curated set of skills into `.agents/skills/` for Codex-compatible discovery. It deliberately does not overwrite the existing preferred router, Impeccable resources, `AGENTS.md`, `.codex/`, or project instructions.
 
-It also installs the Microsoft Playwright CLI globally and its project skill by default. Use `-SkipPlaywrightCli` if you only want the Markdown skills.
+It also installs the Microsoft Playwright CLI globally, its project skill, and the Chromium browser by default. Use `-SkipPlaywrightCli` if you only want the Markdown skills, or `-SkipBrowserInstall` to install the CLI without downloading Chromium.
 
 After installation:
 
