@@ -24,19 +24,16 @@ concurrency:
 
 jobs:
   build:
-    name: Build and sync generated frontend assets
+    name: Build generated frontend assets
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # This job alone needs write access to commit generated assets to its source branch.
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - name: Check out branch
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v7
@@ -52,6 +49,42 @@ jobs:
 
       - name: Check generated asset diff
         run: git diff --check -- static/js/ static/ui/
+
+      - name: Package generated assets
+        run: tar -czf generated-ui-assets.tar.gz static/js static/ui
+
+      - name: Upload generated assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: generated-ui-assets
+          path: generated-ui-assets.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    name: Commit generated frontend assets
+    if: github.ref_type == 'branch'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Check out source branch
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download generated assets
+        uses: actions/download-artifact@v7
+        with:
+          name: generated-ui-assets
+          path: .
+
+      - name: Extract generated assets
+        run: tar -xzf generated-ui-assets.tar.gz
 
       - name: Commit generated assets when changed
         shell: bash
