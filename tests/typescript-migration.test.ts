@@ -328,10 +328,12 @@ test("strict pipeline typechecking covers database, scanner, image formats and v
 
 test("database contracts preserve exact BIGINT values as strings", () => {
   const database = read("database.ts");
+  const databaseConfig = read("database-config.ts");
   const contracts = read("types/database.ts");
 
-  assert.match(database, /supportBigNumbers:\s*true/);
-  assert.match(database, /bigNumberStrings:\s*true/);
+  assert.match(database, /mysql\.createPool\(getDatabaseConnectionConfig\(\)\)/);
+  assert.match(databaseConfig, /supportBigNumbers:\s*true/);
+  assert.match(databaseConfig, /bigNumberStrings:\s*true/);
   assert.doesNotMatch(database, /as unknown as SqlPool/);
   assert.ok(contracts.includes("export type DatabaseBigInt = string;"));
   assert.ok(contracts.includes("id: DatabaseBigInt;"));
