@@ -145,8 +145,16 @@ Before sharing the site, enable HTTPS in Hostinger and keep `AUTH_PASSWORD` set.
 
 The SQLite importer only works when the destination MySQL catalog has no sources or images. It refuses to replace a non-empty catalog. On Hostinger, imported Windows source paths will not exist; upload images to the server, then edit each folder path to its corresponding server path. The importer never changes the original SQLite file.
 
-## Preferred development skills
+## Agent development capabilities
 
-Repository development prompts are routed through the ten-skill preferred library before generic workflows. Compatible agents must read `.agents/skills/preferred-development-router/SKILL.md` and `.development/skills/registry.json`; ChatGPT Web users should copy `.development/chatgpt/PROJECT-INSTRUCTIONS.md` into the relevant ChatGPT Project instructions. The registry selects skills by task rather than loading all ten. The existing Impeccable skill remains at `.agents/skills/impeccable/` and is not duplicated.
+Repository development prompts are routed through the ten-skill preferred library before supplemental capabilities. Compatible agents must read `.agents/skills/preferred-development-router/SKILL.md` and `.development/skills/registry.json`; ChatGPT Web users should copy `.development/chatgpt/PROJECT-INSTRUCTIONS.md` into the relevant ChatGPT Project instructions. The registry selects skills by task rather than loading every skill. The existing Impeccable skill remains at `.agents/skills/impeccable/` and is not duplicated.
 
-**ChatGPT Web limitation:** repository files do not globally intercept ChatGPT prompts. The Project instruction adapter applies inside the ChatGPT Project where it is installed. See `.development/chatgpt/PROJECT-INSTRUCTIONS.md`.
+Install the curated Addy Osmani, ECC, Modern Web Guidance and Playwright CLI capabilities in the Windows checkout with:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\install-agent-capabilities.ps1
+```
+
+The installer copies selected skills into `.agents/skills/` and installs the Playwright CLI globally. Review and commit the resulting skill files and `skills-lock.json` if they should be shared with contributors. Ruflo remains an opt-in MCP runtime because its full initializer can add hooks, daemons and host configuration; see [Agent capabilities](docs/development/agent-capabilities.md) before enabling it.
+
+**ChatGPT Web limitation:** repository files do not globally intercept ChatGPT prompts or install local tools. The Project instruction adapter applies inside the ChatGPT Project where it is installed. ChatGPT Web cannot execute local PowerShell, control a localhost browser or invoke a local Ruflo MCP server unless separately connected. See `.development/chatgpt/PROJECT-INSTRUCTIONS.md`.
