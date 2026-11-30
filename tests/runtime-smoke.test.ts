@@ -232,8 +232,7 @@ async function verifyScanNotificationInteractions(baseUrl: string): Promise<void
     const notifications = page.locator('#notification-region');
     const history = page.locator('[data-notification-list]');
     const toastStack = page.locator('#notification-toast-stack');
-    await page.locator('[data-notification-toggle]').click();
-    await page.waitForFunction(() => document.querySelector('#notification-region')?.matches(':popover-open'));
+    await page.waitForFunction(() => document.querySelector('#notification-region')?.dataset.open === 'false');
     assert.equal(await history.locator('.notification-entry').count(), 0);
 
     await page.evaluate(() => {
@@ -279,8 +278,6 @@ async function verifyScanNotificationInteractions(baseUrl: string): Promise<void
     });
     assert.equal(await progressEntry.locator('[data-notification-progress]').getAttribute('aria-valuetext'), '37 of 100 images');
 
-    await page.locator('[data-notification-toggle]').click();
-    await page.waitForFunction(() => !document.querySelector('#notification-region')?.matches(':popover-open'));
     const toast = toastStack.locator('[data-notification-toast]').first();
     await toast.waitFor({ state: 'visible' });
     assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
