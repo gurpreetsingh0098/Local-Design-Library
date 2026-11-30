@@ -4,7 +4,7 @@
 
 ## Platform
 
-Local-first web application with an optional shared-hosting deployment. The server is authored in TypeScript and runs directly on Node.js 24.15+ using native type stripping, with Express, Nunjucks, HTMX, and MariaDB/MySQL. The React/shadcn-style component layer is authored in TypeScript and built with Vite and Tailwind CSS. An optional Windows-only .NET 10 tray companion manages the local app during the temporary PC-hosted phase.
+Local-first web application with a Docker Compose deployment for Windows and Linux, plus an optional shared-hosting deployment. The server is authored in TypeScript and runs directly on Node.js 24.15+ using native type stripping, with Express, Nunjucks, HTMX, and MariaDB/MySQL. The React/shadcn-style component layer is authored in TypeScript and built with Vite and Tailwind CSS. An optional Windows-only .NET 10 tray companion manages the local app during the temporary PC-hosted phase.
 
 ## Users
 
@@ -60,6 +60,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 
 ## Operating modes and data
 
+- Docker Compose runs the Node.js application and MariaDB in separate containers. It publishes the app on host loopback by default, mounts configured image roots read-only, and stores the catalog and thumbnail cache in persistent named volumes. The database is not published to the host.
 - On Windows, `Start.bat` prepares the UI, starts MariaDB when needed, launches the Node.js app, and opens it on loopback. The app also exposes a supervised restart under Settings when started this way.
 - For Hostinger shared hosting, use Node.js and MariaDB with a private server-side image root. The host's scheduled Node.js job runs `scripts/index-batch.ts` in bounded batches because shared hosting does not keep a long-running index worker alive.
 - The MariaDB catalog stores image paths and metadata. SQLite support is limited to the one-way legacy catalog importer, which does not modify the SQLite source.

@@ -57,6 +57,7 @@ const SORT_ORDERS = Object.freeze({
 } satisfies Record<GallerySortOrder, string>);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
+const TRUST_PROXY: false | number = process.env.TRUST_PROXY === 'false' ? false : IS_PRODUCTION ? 1 : false;
 const CAN_RESTART_SERVER = !IS_PRODUCTION && process.platform === 'win32' && process.env.FOLIO_SUPERVISED === '1';
 const CAN_OPEN_FILE_LOCATION = !IS_PRODUCTION && process.platform === 'win32';
 const HOSTED_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
@@ -76,7 +77,7 @@ if (IS_PRODUCTION && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.
 
 const app = express();
 app.disable('x-powered-by');
-if (IS_PRODUCTION) app.set('trust proxy', 1);
+if (TRUST_PROXY !== false) app.set('trust proxy', TRUST_PROXY);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -105,6 +106,9 @@ app.use(cookieSession({
 app.use('/static', express.static(path.join(BASE_DIR, 'static'), { maxAge: IS_PRODUCTION ? '7d' : 0, etag: true }));
 
 nunjucks.configure(VIEWS_DIR, { autoescape: true, express: app, noCache: !IS_PRODUCTION });
+
+// Container health checks must remain available when the library itself requires sign-in.
+app.get('/health', (_req, res) => res.set('Cache-Control', 'no-store').type('text').send('ok'));
 
 function cleanFilter(value: unknown): string {
   return String(value || '').trim().slice(0, MAX_FILTER_LENGTH);
@@ -283,7 +287,6 @@ app.get('/project-colors.css', async (_req, res, next) => {
   }
 });
 
-app.get('/health', (_req, res) => res.type('text').send('ok'));
 app.get('/login', (req, res) => {
   if (!AUTH_REQUIRED) return res.redirect('/');
   res.render('login.html', { csrf_token: csrfToken(req), error: '' });
@@ -1247,13 +1250,35 @@ async function start() {
 
 start().catch(async (error) => {
   console.error('Could not start Local Design Library:', error.message);
-  console.error('Check the database settings in .env and confirm the MySQL/MariaDB service is running.');
+  console.error('Check the database environment variables and confirm the MySQL/MariaDB service is reachable.');
   await pool.end().catch(() => {});
   process.exitCode = 1;
 });
 
-process.on('SIGINT', async () => { await pool.end().catch(() => {}); process.exit(0); });
-process.on('SIGTERM', async () => { await pool.end().catch(() => {}); process.exit(0); });
+let shutdownPromise: Promise<void> | null = null;
+
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
+  if (!shutdownPromise) {
+    shutdownPromise = (async () => {
+      console.log(`Received ${signal}; shutting down Folio.`);
+      const server = httpServer;
+      if (server) {
+        const forceClose = setTimeout(() => server.closeAllConnections?.(), 10_000);
+        forceClose.unref();
+        await new Promise<void>((resolve) => {
+          server.close(() => resolve());
+          server.closeIdleConnections?.();
+        });
+        clearTimeout(forceClose);
+      }
+      await pool.end().catch(() => {});
+    })();
+  }
+  await shutdownPromise;
+}
+
+process.on('SIGINT', () => { void shutdown('SIGINT').then(() => process.exit(0)); });
+process.on('SIGTERM', () => { void shutdown('SIGTERM').then(() => process.exit(0)); });
 
 
 
