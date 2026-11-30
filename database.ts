@@ -3,21 +3,9 @@ import type { ColumnDefinitionRow, SourceCountRow } from './types/database.ts';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { getDatabaseConnectionConfig } from './database-config.ts';
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 3306),
-  database: process.env.DB_NAME || 'local_design_library',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  waitForConnections: true,
-  connectionLimit: Number(process.env.DB_POOL_SIZE || 8),
-  queueLimit: 0,
-  supportBigNumbers: true,
-  bigNumberStrings: true,
-  charset: 'utf8mb4',
-  timezone: 'Z',
-});
+const pool = mysql.createPool(getDatabaseConnectionConfig());
 
 function pathHash(value: string): string {
   const normalized = path.normalize(value);
