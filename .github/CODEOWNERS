@@ -1,0 +1,6 @@
+# Require the repository owner to review changes to security-sensitive configuration.
+/.github/ @gurpreetsingh0098
+/.github/workflows/ @gurpreetsingh0098
+/package.json @gurpreetsingh0098
+/package-lock.json @gurpreetsingh0098
+/server.ts @gurpreetsingh0098

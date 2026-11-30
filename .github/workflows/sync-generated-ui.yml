@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sync-generated-ui-${{ github.ref }}
@@ -28,6 +28,9 @@ jobs:
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # This job alone needs write access to commit generated assets to its source branch.
+    permissions:
+      contents: write
 
     steps:
       - name: Check out branch
