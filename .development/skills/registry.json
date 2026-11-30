@@ -194,13 +194,14 @@
         "tdd-workflow"
       ],
       "activation": [
-        "research-first",
-        "database-migration",
-        "docker",
+        "backend-patterns",
+        "frontend-patterns",
         "e2e-testing",
-        "mcp-review",
+        "mcp-dependency-review",
         "module-governance",
-        "verification"
+        "security-review",
+        "verification-loop",
+        "tdd-workflow"
       ],
       "priority": "supplemental"
     },
