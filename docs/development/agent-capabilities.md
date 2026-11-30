@@ -62,7 +62,7 @@ The skill CLI creates or updates `skills-lock.json`. Review and commit that lock
 **Microsoft Playwright CLI**
 - `playwright-cli` skill installed by `playwright-cli install --skills=agents`.
 
-The exact upstream content is installed from the named repositories at install time. The skill lock file records the fetched source revision; check for upstream updates with `npx skills check` and apply reviewed updates with `npx skills update`.
+The exact upstream skill directories are installed from the named repositories at install time. The skill lock file records the fetched source revision; check for upstream updates with `npx skills check` and apply reviewed updates with `npx skills update`. Addy Osmani notes that individual-skill installs do not include the repository-level `references/` directory. The selected skills include their own bundled references, but any supplementary root-level checklist must be retrieved from the upstream repository when a task explicitly needs it; do not assume it was copied.
 
 ## Ruflo: optional runtime, not part of the default install
 
