@@ -238,7 +238,7 @@ async function verifyScanNotificationInteractions(baseUrl: string): Promise<void
 
     await page.evaluate(() => {
       const content = document.querySelector<HTMLElement>('#content-region');
-      assertContentRegion(content);
+      if (!content) throw new Error('The live gallery content region is missing.');
       content.dataset.indexing = 'true';
       const source = document.createElement('article');
       source.hidden = true;
@@ -258,7 +258,7 @@ async function verifyScanNotificationInteractions(baseUrl: string): Promise<void
 
     await page.evaluate(() => {
       const content = document.querySelector<HTMLElement>('#content-region');
-      assertContentRegion(content);
+      if (!content) throw new Error('The live gallery content region is missing.');
       const source = content.querySelector<HTMLElement>('[data-scan-progress]');
       if (!source) throw new Error('Scan progress source was not retained after the HTMX update.');
       source.dataset.notificationProgressDeterminate = 'true';
@@ -282,7 +282,7 @@ async function verifyScanNotificationInteractions(baseUrl: string): Promise<void
 
     await page.evaluate(() => {
       const content = document.querySelector<HTMLElement>('#content-region');
-      assertContentRegion(content);
+      if (!content) throw new Error('The live gallery content region is missing.');
       const progressSource = content.querySelector<HTMLElement>('[data-scan-progress]');
       progressSource?.remove();
       content.dataset.indexing = 'false';
@@ -310,9 +310,6 @@ async function verifyScanNotificationInteractions(baseUrl: string): Promise<void
   }
 }
 
-function assertContentRegion(element: HTMLElement | null): asserts element is HTMLElement {
-  if (!element) throw new Error('The live gallery content region is missing.');
-}
 
 async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
@@ -425,7 +422,6 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
-    await verifyScanNotificationInteractions(baseUrl);
     await verifyScanNotificationInteractions(baseUrl);
 
     const home = await fetch(baseUrl + '/');
