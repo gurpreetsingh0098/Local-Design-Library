@@ -76,6 +76,7 @@ docker compose --env-file docker.env down
 docker compose --env-file docker.env up -d
 
 # Rebuild the app after updating the checkout
+docker compose --env-file docker.env pull db
 docker compose --env-file docker.env build --pull app
 docker compose --env-file docker.env up -d
 ```
@@ -104,5 +105,6 @@ Do not copy the Windows MariaDB data directory directly into the Linux MariaDB v
 - The app container runs non-root, drops Linux capabilities, enables `no-new-privileges`, and uses a read-only root filesystem.
 - `TRUST_PROXY=false` is set because this deployment connects directly to the local host without a reverse proxy. Do not enable proxy trust unless you add and correctly configure a trusted proxy.
 - Keep `docker.env` private. It contains database credentials and authentication secrets and must never be committed or included in backups shared publicly.
+- Folio Manager currently controls the Windows `Start.bat` installation; it does not manage Docker Compose containers. Use the Compose commands in this guide for Docker operations.
 
 This Compose configuration is intentionally local-only. Do not expose the port to your LAN or the internet by changing the host binding until a separate network-access and HTTPS design has been reviewed.
