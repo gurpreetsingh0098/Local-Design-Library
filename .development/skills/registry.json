@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "Preferred Development Skills",
-  "version": 1,
+  "version": 2,
   "purpose": "Prioritized specialist skill registry for programming, coding, website/app development, UI/UX, architecture, security and code review.",
   "routing_entrypoint": ".agents/skills/preferred-development-router/SKILL.md",
   "priority_policy": "Evaluate this registry before generic or non-preferred skills. Select only task-relevant skills; do not load all ten indiscriminately.",
@@ -144,6 +144,119 @@
     "ChatGPT skill URIs identify skills available in the current ChatGPT skill environment; they are not public Git URLs.",
     "Only Impeccable currently has a full local skill directory in .agents/skills. Do not imply the other nine full upstream skill sources are vendored in this repository.",
     "Preserve each upstream skill's own license, attribution and supporting references if local vendoring is added later.",
-    "The Superpowers source repository is https://github.com/obra/superpowers; follow its workflow where appropriate, but do not copy its entire framework into this project."
+    "The Superpowers source repository is https://github.com/obra/superpowers; follow its workflow where appropriate, but do not copy its entire framework into this project.",
+    "Supplemental capabilities never displace the ten preferred skills or AGENTS.md. Select only relevant supplemental skills.",
+    "Agent skill installers fetch upstream instructions; review the generated .agents/skills files and skills-lock.json before committing updates.",
+    "Ruflo is an optional MCP runtime. Its project initializer, hooks, daemon and autonomous features are not installed by the default setup.",
+    "ChatGPT Web cannot execute local PowerShell, control a user's localhost browser, or invoke a local Ruflo MCP server unless those capabilities are separately connected."
+  ],
+  "supplemental_capabilities": [
+    {
+      "id": "addyosmani-agent-skills",
+      "name": "Addy Osmani Agent Skills",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "installation": "scripts/install-agent-capabilities.ps1",
+      "installed_skills": [
+        "code-review-and-quality",
+        "test-driven-development",
+        "debugging-and-error-recovery",
+        "security-and-hardening",
+        "frontend-ui-engineering",
+        "accessibility-engineering",
+        "performance-optimization",
+        "documentation-and-adrs"
+      ],
+      "activation": [
+        "code-review",
+        "tdd",
+        "debugging",
+        "security-hardening",
+        "frontend-ui",
+        "accessibility",
+        "performance",
+        "documentation"
+      ],
+      "priority": "supplemental"
+    },
+    {
+      "id": "ecc",
+      "name": "Everything Claude Code (ECC)",
+      "source": "https://github.com/affaan-m/ECC",
+      "installation": "scripts/install-agent-capabilities.ps1",
+      "installed_skills": [
+        "backend-patterns",
+        "frontend-patterns",
+        "e2e-testing",
+        "mcp-dependency-review",
+        "module-governance",
+        "security-review",
+        "verification-loop",
+        "tdd-workflow"
+      ],
+      "activation": [
+        "backend-patterns",
+        "frontend-patterns",
+        "e2e-testing",
+        "mcp-dependency-review",
+        "module-governance",
+        "security-review",
+        "verification-loop",
+        "tdd-workflow"
+      ],
+      "priority": "supplemental"
+    },
+    {
+      "id": "modern-web-guidance",
+      "name": "Modern Web Guidance",
+      "source": "https://github.com/GoogleChrome/modern-web-guidance",
+      "installation": "scripts/install-agent-capabilities.ps1",
+      "installed_skills": [
+        "modern-web-guidance"
+      ],
+      "activation": [
+        "html",
+        "css",
+        "browser-javascript",
+        "web-platform",
+        "accessibility",
+        "responsive-ui",
+        "web-performance"
+      ],
+      "priority": "supplemental",
+      "routing_rule": "Search for and retrieve relevant guidance before implementation of browser-facing HTML, CSS or JavaScript changes."
+    },
+    {
+      "id": "playwright-cli",
+      "name": "Microsoft Playwright CLI",
+      "source": "https://github.com/microsoft/playwright-cli",
+      "installation": "scripts/install-agent-capabilities.ps1",
+      "installed_skills": [
+        "playwright-cli"
+      ],
+      "activation": [
+        "browser-automation",
+        "responsive-testing",
+        "keyboard-testing",
+        "visual-regression",
+        "interaction-verification"
+      ],
+      "priority": "supplemental",
+      "runtime": "Global @playwright/cli package; local .agents skill"
+    },
+    {
+      "id": "ruflo",
+      "name": "Ruflo",
+      "source": "https://github.com/ruvnet/ruflo",
+      "installation": "manual opt-in; see docs/development/agent-capabilities.md",
+      "activation": [
+        "parallelizable-repository-audit",
+        "multi-agent-orchestration",
+        "coordinated-research",
+        "agent-memory"
+      ],
+      "priority": "optional-runtime",
+      "runtime": "MCP server; not initialized or auto-started by the default installer",
+      "safety": "Do not run project init, install hooks/daemon, or enable autonomous actions without explicit user approval and review."
+    }
   ]
 }
