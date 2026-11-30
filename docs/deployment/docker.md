@@ -33,7 +33,7 @@ Persistent named volume
 
 1. Install Docker Desktop on Windows and ensure it is using Linux containers, or install Docker Engine and the Compose plugin on Linux.
 2. From the repository root, copy `docker.env.example` to `docker.env`.
-3. Edit `docker.env`:
+3. Edit `docker.env`. The required secret values are intentionally blank in the example file, and Compose refuses to start until you set them:
    - `FOLIO_LIBRARY_PATH`: absolute path to the image folder on the Docker host. For Windows, use a forward-slash path such as `D:/D Drive`; for Linux, use a path such as `/mnt/storage/design-library`.
    - `DB_PASSWORD`: a unique strong password for Folio's database account.
    - `MARIADB_ROOT_PASSWORD`: a different strong password used only for database administration.
