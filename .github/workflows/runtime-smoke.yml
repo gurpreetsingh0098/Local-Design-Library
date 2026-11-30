@@ -64,6 +64,67 @@ jobs:
           DB_USER: root
           DB_PASSWORD: folio-smoke
 
+  docker:
+    name: Docker Compose deployment smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Prepare isolated image-library fixture and Docker environment
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/folio-library"
+          cat > docker.env <<EOF
+          FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
+          FOLIO_PORT=5057
+          DB_NAME=folio_docker_ci
+          DB_USER=folio_ci
+          DB_PASSWORD=docker-ci-database-password
+          MARIADB_ROOT_PASSWORD=docker-ci-root-password
+          AUTH_PASSWORD=ci-library-password-123456
+          SESSION_SECRET=docker-ci-session-secret-0123456789abcdef0123456789abcdef
+          SCAN_BATCH_SIZE=25
+          EOF
+
+      - name: Validate Compose configuration and start the production stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose --env-file docker.env config --quiet
+          docker compose --env-file docker.env up -d --build
+          cleanup() { docker compose --env-file docker.env down; }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:5057/health >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              docker compose --env-file docker.env logs
+              echo "Folio did not become healthy in time." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl --silent --show-error --fail http://127.0.0.1:5057/health
+          protected_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5057/)"
+          test "$protected_status" = "302"
+
+          app_id="$(docker compose --env-file docker.env ps -q app)"
+          db_id="$(docker compose --env-file docker.env ps -q db)"
+          test -n "$app_id"
+          test -n "$db_id"
+          test "$(docker inspect --format '{{.Config.User}}' "$app_id")" = "node"
+          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$app_id")" = "true"
+          library_writable="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/library"}}{{.RW}}{{end}}{{end}}' "$app_id")"
+          test "$library_writable" = "false"
+          database_host_ports="$(docker inspect --format '{{range .NetworkSettings.Ports}}{{range .}}{{.HostPort}}{{end}}{{end}}' "$db_id")"
+          test -z "$database_host_ports"
+
   windows:
     name: Windows launcher and Explorer integration
     runs-on: windows-latest

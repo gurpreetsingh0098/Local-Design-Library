@@ -5,6 +5,7 @@
 /.env
 .env.*
 !/.env.example
+/docker.env
 
 # ==========================================
 # Node.js dependencies

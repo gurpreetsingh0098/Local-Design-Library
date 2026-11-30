@@ -27,6 +27,26 @@ Start.bat keeps the local server available for Settings → Server → Restart s
 
 
 
+
+## Run with Docker Compose
+
+Folio can also run as a local-only Docker Compose application on Windows (Docker Desktop) or Linux. The app and MariaDB run in separate containers; your image library is mounted read-only and the database and thumbnail data persist in named volumes.
+
+See [Docker deployment](docs/deployment/docker.md) for setup, configuration, operations, and migration guidance.
+
+1. Copy `docker.env.example` to `docker.env`.
+2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and replace every example password/secret with a unique value.
+3. Validate the configuration and start the stack:
+
+   ```sh
+   docker compose --env-file docker.env config --quiet
+   docker compose --env-file docker.env up -d --build
+   ```
+
+4. Open [http://127.0.0.1:5057](http://127.0.0.1:5057) and sign in with `AUTH_PASSWORD`.
+
+Stop the containers with `docker compose --env-file docker.env down`. This preserves the named data volumes; do not add `-v` unless you intentionally want to delete the database and app data.
+
 ## GitHub development workflow
 
 Use `main` as the stable branch. Make changes on a separate feature, fix, or refactor branch and open a pull request to `main`.
@@ -34,7 +54,7 @@ Use `main` as the stable branch. Make changes on a separate feature, fix, or ref
 GitHub Actions provides three repository workflows:
 
 - **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`. This is the authoritative full gate: strict (`noImplicitAny` and `strictNullChecks`) checks, regression tests, browser-controller compilation, the React/Vite build, and the shipped-asset performance comparison. Review the result in the pull request's **Checks** tab.
-- **Runtime smoke tests** runs for pull requests targeting `main`. Its MariaDB job creates disposable databases and a temporary image folder, starts the actual Express server, verifies indexing, palette generation and image delivery, then exercises successful SQLite import and transaction rollback. Its Windows job checks the `Start.bat` Node-version guard, supervised restart loop and Explorer selection handoff on `windows-latest`. This integration gate remains separate from `npm run check`.
+- **Runtime smoke tests** runs for pull requests targeting `main`. Its MariaDB job creates disposable databases and a temporary image folder, starts the actual Express server, verifies indexing, palette generation and image delivery, then exercises successful SQLite import and transaction rollback. Its Docker job builds and starts the Compose stack, verifies the authenticated health boundary, and checks non-root execution, read-only storage and database network isolation. Its Windows job checks the `Start.bat` Node-version guard, supervised restart loop and Explorer selection handoff on `windows-latest`. This integration gate remains separate from `npm run check`.
 - **Build and sync generated frontend assets** runs on branch pushes that change browser controllers, React UI sources, shared frontend types, their build configuration or package manifests. It runs `npm ci`, builds only the generated `static/js/` and `static/ui/` outputs, and commits those outputs when changed. It intentionally does not rerun the full test suite; the PR CI workflow performs full verification on the resulting PR head. Superseded same-branch asset builds are cancelled to prevent stale generated commits.
 
 For ChatGPT Web-assisted development, use GitHub branches and pull requests as the source of truth. ChatGPT Web does not automatically run commands in your Windows checkout or use its local Git configuration. Batch related edits into a coherent PR, let the generated-assets workflow commit frontend build output, and use the PR's CI and runtime-smoke checks as the verification gate. Read failing job logs and fix the underlying cause before rerunning checks.
