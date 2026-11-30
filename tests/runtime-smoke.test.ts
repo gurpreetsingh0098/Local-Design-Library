@@ -259,11 +259,18 @@ async function verifyScanNotificationInteractions(baseUrl: string): Promise<void
     await page.evaluate(() => {
       const content = document.querySelector<HTMLElement>('#content-region');
       if (!content) throw new Error('The live gallery content region is missing.');
-      const source = content.querySelector<HTMLElement>('[data-scan-progress]');
-      if (!source) throw new Error('Scan progress source was not retained after the HTMX update.');
+      // The notification publisher moves the first progress source into notification history.
+      // A later scan update arrives as a fresh source in the swapped content region.
+      const source = document.createElement('article');
+      source.hidden = true;
+      source.className = 'notification-entry notification-source notification--progress';
+      source.dataset.notificationSource = '';
+      source.dataset.scanProgress = '';
+      source.dataset.notificationLevel = 'progress';
       source.dataset.notificationProgressDeterminate = 'true';
       source.dataset.notificationProgressValue = '37';
-      source.querySelector<HTMLElement>('[data-notification-progress-label]')!.textContent = '37 of 100 images';
+      source.innerHTML = '<div class="notification-copy"><p class="notification-message">Scanning your visible folders.</p><progress data-notification-progress max="100"></progress><span data-notification-progress-label>37 of 100 images</span><time data-notification-age></time></div>';
+      content.append(source);
       document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
     });
     await page.waitForFunction(() => {
