@@ -21,7 +21,7 @@ test('Folio Manager validates source without rebuilding committed UI assets on t
   assert.doesNotMatch(updateRoutine, /static\/ui|RunGit.*L"status".*static/);
   assert.equal(packageJson.scripts['check:update'], 'npm run typecheck && npm test');
   const windowsRuntime = await readFile(path.join(projectRoot, 'tests/windows-runtime.test.ts'), 'utf8');
-  assert.match(windowsRuntime, /FOLIO_RUN_EXPLORER_INTEGRATION !== '1'/);
+  assert.doesNotMatch(windowsRuntime, /Explorer|explorer|open-location/);
 });
 
 test('Folio Manager update subprocesses are anchored to the configured checkout, not the shell current directory', async () => {
@@ -71,11 +71,11 @@ test('Windows CI runs the exact update-validation command before allowing a Foli
   const install = windowsJob.indexOf('run: npm ci');
   const validate = windowsJob.indexOf('run: npm run check:update');
   const buildUi = windowsJob.indexOf('name: Verify the committed React UI bundle');
-  const explorer = windowsJob.indexOf('FOLIO_RUN_EXPLORER_INTEGRATION: \'1\'');
+  const explorerIntegration = /FOLIO_RUN_EXPLORER_INTEGRATION|windows-explorer|Explorer/i.test(windowsJob);
 
   assert.ok(install >= 0 && validate > install, 'Windows CI installs dependencies before running the updater validation');
   assert.ok(validate > buildUi, 'Windows updater validation runs after the generated UI build');
-  assert.ok(explorer > validate, 'the full update check does not opt into the interactive Explorer integration');
+  assert.equal(explorerIntegration, false, 'Windows CI no longer runs an Explorer integration step');
 });
 
 test('Folio Manager points users to full logs instead of putting truncated compiler output in the tray toast', async () => {
