@@ -81,10 +81,10 @@ test("the image inspector retains its historical orthogonal 28px grid", () => {
 });
 
 test("app and login screens use updated stylesheet cache keys", () => {
-  assert.ok(index.includes("/static/css/app.css?v=20261201-8"));
+  assert.ok(index.includes("/static/css/app.css?v=20261201-9"));
   assert.ok(index.includes("/static/ui/app.css?v=20261201-1"));
   assert.ok(index.includes("/static/ui/app.js?v=20261201-1"));
-  assert.ok(login.includes("/static/css/app.css?v=20261201-8"));
+  assert.ok(login.includes("/static/css/app.css?v=20261201-9"));
 });
 
 test("design documentation describes the shared CSS control contract", () => {
