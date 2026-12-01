@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,7 +10,7 @@ interface SourceMigrationRow extends RowDataPacket {
   id: number;
   path: string;
   path_hash: string;
-  image_count: number;
+  image_count: number | string;
 }
 
 interface PlannedSourcePath {
