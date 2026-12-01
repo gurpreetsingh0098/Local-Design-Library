@@ -117,6 +117,21 @@ jobs:
           protected_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5057/)"
           test "$protected_status" = "302"
 
+          login_cookie_jar="$RUNNER_TEMP/folio-login-cookies.txt"
+          login_headers="$RUNNER_TEMP/folio-login-headers.txt"
+          login_page="$(curl --silent --show-error --fail --cookie-jar "$login_cookie_jar" --dump-header "$login_headers" http://127.0.0.1:5057/login)"
+          csrf_token="$(printf '%s' "$login_page" | sed -n 's/.*name="_csrf" value="\([a-f0-9]\{64\}\)".*/\1/p')"
+          test -n "$csrf_token"
+          grep -qi '^set-cookie: ldl_session=' "$login_headers"
+          if grep -qi '^set-cookie: ldl_session=.*; *secure' "$login_headers"; then
+            echo "Loopback HTTP session cookie must not have the Secure attribute." >&2
+            exit 1
+          fi
+          login_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --cookie "$login_cookie_jar" --cookie-jar "$login_cookie_jar" --data-urlencode "_csrf=$csrf_token" --data-urlencode "password=ci-library-password-123456" http://127.0.0.1:5057/login)"
+          test "$login_status" = "302"
+          authenticated_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$login_cookie_jar" http://127.0.0.1:5057/)"
+          test "$authenticated_status" = "200"
+
           app_id="$(docker compose --env-file docker.env ps -q app)"
           db_id="$(docker compose --env-file docker.env ps -q db)"
           test -n "$app_id"
