@@ -40,7 +40,7 @@ test("tablet Settings uses the horizontal section switcher before its content be
 });
 
 test("mobile Settings keeps its content in one column beneath the section switcher", () => {
-  const mobileStart = refinement.lastIndexOf("@media (max-width: 760px)");
+  const mobileStart = refinement.indexOf("@media (max-width: 760px)");
   const mobileEnd = refinement.indexOf("@media (max-width: 620px)", mobileStart);
   assert.ok(mobileStart >= 0 && mobileEnd > mobileStart);
   const mobile = refinement.slice(mobileStart, mobileEnd);
