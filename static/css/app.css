@@ -2387,23 +2387,23 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 
 @media (hover: none) {
-  .project-image-remove { width: 44px; height: 44px; }
-  .project-suggestion-add { min-height: 44px; }
-  .project-empty-action { min-height: 44px; }
-  .settings-section-link { min-height: 44px; }
-  .source-add-trigger { min-height: 44px; }
-  .source-path-control input[data-slot="input"] { min-height: 44px; }
-  .source-path-control .source-button { min-height: 44px; }
-  .source-row-actions .source-button { min-height: 44px; }
-  .source-browse-option .source-button { min-height: 44px; }
-  .source-add-actions .source-button { min-height: 44px; }
-  .server-restart-button { min-height: 44px; }
-  .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) 44px; }
-  .notification-close { width: 44px; height: 44px; }
-  .notification-clear-all { min-height: 44px; }
-  .app-dialog-actions .source-button { min-height: 44px; }
-  .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: 44px; height: 44px; }
-  .project-color-option { min-height: 44px; }
+  .project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .project-suggestion-add { min-height: var(--control-height-touch); }
+  .project-empty-action { min-height: var(--control-height-touch); }
+  .settings-section-link { min-height: var(--control-height-touch); }
+  .source-add-trigger { min-height: var(--control-height-touch); }
+  .source-path-control input[data-slot="input"] { min-height: var(--control-height-touch); }
+  .source-path-control .source-button { min-height: var(--control-height-touch); }
+  .source-row-actions .source-button { min-height: var(--control-height-touch); }
+  .source-browse-option .source-button { min-height: var(--control-height-touch); }
+  .source-add-actions .source-button { min-height: var(--control-height-touch); }
+  .server-restart-button { min-height: var(--control-height-touch); }
+  .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) var(--control-height-touch); }
+  .notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .notification-clear-all { min-height: var(--control-height-touch); }
+  .app-dialog-actions .source-button { min-height: var(--control-height-touch); }
+  .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .project-color-option { min-height: var(--control-height-touch); }
   .project-color-custom-control { width: 36px; height: 36px; }
   .project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }
   .project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }
@@ -2439,6 +2439,10 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   height: 1rem;
   flex: 0 0 auto;
   pointer-events: none;
+}
+.folio-button--default-size {
+  min-height: var(--control-height);
+  padding-inline: var(--control-padding-inline);
 }
 .folio-button--default { border-color: var(--accent); }
 .folio-button--destructive {

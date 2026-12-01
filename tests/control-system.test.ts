@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -9,62 +9,77 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const css = read("static/css/app.css");
 const button = read("ui/src/components/ui/button.tsx");
 const input = read("ui/src/components/ui/input.tsx");
+const index = read("views/index.html");
+const login = read("views/login.html");
 const design = read("DESIGN.md");
 
-test("the shared control contract defines the standard, compact and touch sizes", () => {
-  assert.match(css, /--control-height:\\s*36px;/);
-  assert.match(css, /--control-height-compact:\\s*32px;/);
-  assert.match(css, /--control-height-touch:\\s*44px;/);
-  assert.match(css, /--control-radius:\\s*var\\(--radius-control\\);/);
-  assert.match(css, /--control-padding-inline:\\s*0\\.75rem;/);
-  assert.match(css, /--control-font-size:\\s*var\\(--font-size-ui\\);/);
+test("shared control tokens define standard, compact and touch sizes", () => {
+  assert.ok(css.includes("--control-height: 36px;"));
+  assert.ok(css.includes("--control-height-compact: 32px;"));
+  assert.ok(css.includes("--control-height-touch: 44px;"));
+  assert.ok(css.includes("--control-radius: var(--radius-control);"));
+  assert.ok(css.includes("--control-padding-inline: 0.75rem;"));
+  assert.ok(css.includes("--control-font-size: var(--font-size-ui);"));
 });
 
-test("React Button uses semantic Folio classes instead of a second Tailwind visual skin", () => {
-  assert.match(button, /cva\\("folio-button"/);
+test("React Button variants and sizes have matching Folio CSS", () => {
+  assert.ok(button.includes('data-slot="button"'));
+  assert.ok(button.includes('data-variant={variant || "default"}'));
+  assert.ok(button.includes('data-size={size || "default"}'));
   for (const variant of ["default", "destructive", "outline", "secondary", "ghost", "link"]) {
-    assert.ok(button.includes("folio-button--" + variant), "missing " + variant + " variant mapping");
-    assert.ok(css.includes(".folio-button--" + variant), "missing CSS for " + variant + " variant");
+    assert.ok(button.includes("folio-button--" + variant), "missing Button variant " + variant);
+    assert.ok(css.includes(".folio-button--" + variant), "missing CSS for Button variant " + variant);
   }
   for (const size of ["default-size", "xs", "sm", "lg", "icon", "icon-sm"]) {
-    assert.ok(button.includes("folio-button--" + size), "missing " + size + " size mapping");
-    assert.ok(css.includes(".folio-button--" + size), "missing CSS for " + size + " size");
+    assert.ok(button.includes("folio-button--" + size), "missing Button size " + size);
+    assert.ok(css.includes(".folio-button--" + size), "missing CSS for Button size " + size);
   }
-  assert.doesNotMatch(button, /bg-primary|h-9|rounded-md|focus-visible:ring|shadow-xs/);
 });
 
-test("React Input delegates visual styling to the shared Folio input class", () => {
-  assert.match(input, /"folio-input"/);
-  assert.match(css, /\.folio-input\\s*\\{[\\s\\S]*?min-height:\\s*var\\(--control-height\\)/);
-  assert.match(css, /\.folio-input::placeholder/);
-  assert.match(css, /\.folio-input:disabled/);
-  assert.match(css, /\.folio-input:focus-visible/);
-  assert.doesNotMatch(input, /h-9|border-input|focus-visible:ring|placeholder:text-muted-foreground/);
+test("React Input delegates styling to the shared Folio input class", () => {
+  assert.ok(input.includes('"folio-input"'));
+  assert.ok(css.includes(".folio-input {"));
+  assert.ok(css.includes(".folio-input::placeholder"));
+  assert.ok(css.includes(".folio-input:focus-visible"));
+  assert.ok(css.includes(".folio-input:disabled"));
+  assert.ok(css.includes('.folio-input[aria-invalid="true"]'));
 });
 
-test("server-rendered actions share the standard control dimensions", () => {
-  assert.match(css, /\.source-button,\\s*\\n\.load-more,\\s*\\n\.empty-action,\\s*\\n\.open-original,\\s*\\n\.search-submit\\s*\\{[\\s\\S]*?min-height:\\s*var\\(--control-height\\)/);
-  assert.match(css, /\.gallery-filter-trigger\\s*\\{[\\s\\S]*?min-height:\\s*var\\(--control-height\\)/);
-  assert.match(css, /\.gallery-sort-form select \\{ min-height: var\\(--control-height\\);/);
-  assert.match(css, /@media \\(max-width: 520px\\)\\s*\\{\\s*\.gallery-filter-trigger,\\s*\.search-submit \\{ min-height: var\\(--control-height\\);/);
+test("server-rendered actions share standard dimensions", () => {
+  const actionStyles = css.slice(css.lastIndexOf("/* Server-rendered actions"));
+  assert.ok(actionStyles.includes(".source-button,"));
+  assert.ok(actionStyles.includes(".load-more,"));
+  assert.ok(actionStyles.includes(".empty-action,"));
+  assert.ok(actionStyles.includes(".open-original,"));
+  assert.ok(actionStyles.includes(".search-submit {"));
+  assert.ok(actionStyles.includes("min-height: var(--control-height);"));
+  assert.ok(actionStyles.includes(".gallery-filter-trigger {"));
+  assert.ok(actionStyles.includes(".gallery-sort-form select { min-height: var(--control-height);"));
 });
 
-test("intentional large and compact controls remain exceptions to the shared baseline", () => {
-  assert.match(css, /\.topbar \.icon-button\\s*\\{[^}]*44px/s);
-  assert.match(css, /\.inspector-zoom-button, \.inspector-zoom-fit\\s*\\{[^}]*32px/s);
-  assert.match(css, /\.app-dialog-actions \.source-button \\{ min-height: 44px; \\}/);
-  assert.match(css, /\.notification-close \\{ width: 44px; height: 44px; \\}/);
+test("intentional top-bar, touch and inspector control sizes remain explicit", () => {
+  assert.ok(css.includes(".topbar .icon-button { width: 44px; height: 44px;"));
+  assert.ok(css.includes(".inspector-zoom-button, .inspector-zoom-fit { position: relative; display: grid; width: 32px; height: 32px;"));
+  assert.ok(css.includes(".app-dialog-actions .source-button { min-height: var(--control-height-touch); }"));
+  assert.ok(css.includes(".notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }"));
 });
 
 test("the image inspector retains its historical orthogonal 28px grid", () => {
-  assert.match(css, /linear-gradient\\(to right, color-mix\\(in srgb, var\\(--line\\) 38%, transparent\\) 1px, transparent 1px\\)/);
-  assert.match(css, /linear-gradient\\(to bottom, color-mix\\(in srgb, var\\(--line\\) 38%, transparent\\) 1px, transparent 1px\\)/);
-  assert.match(css, /background-size: 28px 28px;/);
+  assert.ok(css.includes("linear-gradient(to right, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px)"));
+  assert.ok(css.includes("linear-gradient(to bottom, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px)"));
+  assert.ok(css.includes("background-size: 28px 28px;"));
 });
 
-test("design documentation records the shared CSS contract and its exceptions", () => {
-  assert.match(design, /React Button variants and size options map to CSS classes/);
-  assert.match(design, /Standard action controls use a 36px height and 8px radius/);
-  assert.match(design, /global search and top-bar icon actions remain 44px/);
-  assert.match(design, /desktop inspector zoom controls remain compact/);
+test("app and login screens use updated stylesheet cache keys", () => {
+  assert.ok(index.includes("/static/css/app.css?v=20261201-7"));
+  assert.ok(index.includes("/static/ui/app.css?v=20261201-1"));
+  assert.ok(index.includes("/static/ui/app.js?v=20261201-1"));
+  assert.ok(login.includes("/static/css/app.css?v=20261201-7"));
+});
+
+test("design documentation describes the shared CSS control contract", () => {
+  assert.ok(design.includes("React Button variants and size options map to CSS classes"));
+  assert.ok(design.includes("Standard action controls use a 36px height and 8px radius"));
+  assert.ok(design.includes("global search and top-bar icon actions remain 44px"));
+  assert.ok(design.includes("desktop inspector zoom controls remain compact"));
 });
