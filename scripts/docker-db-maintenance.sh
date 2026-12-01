@@ -2,12 +2,12 @@
 set -Eeuo pipefail
 umask 077
 
-: "\${MARIADB_DATABASE:?MARIADB_DATABASE is required}"
-: "\${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD is required}"
+: "${MARIADB_DATABASE:?MARIADB_DATABASE is required}"
+: "${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD is required}"
 
-DB_HOST="\${DB_HOST:-db}"
-DB_PORT="\${DB_PORT:-3306}"
-BACKUP_DIR="\${FOLIO_BACKUP_DIR:-/backups}"
+DB_HOST="${DB_HOST:-db}"
+DB_PORT="${DB_PORT:-3306}"
+BACKUP_DIR="${FOLIO_BACKUP_DIR:-/backups}"
 export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"
 
 if [[ ! "$MARIADB_DATABASE" =~ ^[A-Za-z0-9_]+$ ]]; then
@@ -25,7 +25,7 @@ LAST_BACKUP_FILE=""
 
 cleanup() {
   local file
-  for file in "\${TEMP_FILES[@]}"; do
+  for file in "${TEMP_FILES[@]}"; do
     rm -f -- "$file"
   done
 }
@@ -55,7 +55,7 @@ create_backup() {
   [[ ! -e "$archive" && ! -e "$archive.sha256" && ! -e "$archive.meta" ]] || die "A backup with this timestamp already exists."
   TEMP_FILES+=("$partial_archive" "$partial_sha" "$partial_meta")
 
-  mariadb-dump "\${MYSQL_ARGS[@]}" \\
+  mariadb-dump "${MYSQL_ARGS[@]}" \\
     --single-transaction --quick --routines --events --triggers --hex-blob \\
     --add-drop-database --databases "$MARIADB_DATABASE" | gzip -c > "$partial_archive"
   gzip -t -- "$partial_archive"
@@ -102,7 +102,7 @@ validate_backup() {
 
 restore_archive() {
   local archive="$1"
-  if gzip -dc -- "$archive" | mariadb "\${MYSQL_ARGS[@]}"; then
+  if gzip -dc -- "$archive" | mariadb "${MYSQL_ARGS[@]}"; then
     return 0
   fi
   return 1
@@ -141,7 +141,7 @@ restore_command() {
   return 1
 }
 
-case "\${1:-}" in
+case "${1:-}" in
   backup)
     shift
     backup_command "$@"
