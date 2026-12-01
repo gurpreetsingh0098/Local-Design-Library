@@ -24,7 +24,7 @@ test("desktop Settings uses a quiet section rail with a clear active marker", ()
 });
 
 test("laptop Settings compresses the section rail after the base presentation styles", () => {
-  const laptopRule = css.match(/@media \(min-width: 761px\) and \(max-width: 1360px\) \{\s*\.settings-layout \{\s*grid-template-columns: minmax\(144px, 176px\) minmax\(0, 1fr\);\s*gap: 20px;\s*\}\s*\}/);
+  const laptopRule = css.match(/@media \\(min-width: 761px\\) and \\(max-width: 1360px\\) \\{\\s*\\.settings-layout \\{\\s*grid-template-columns: minmax\\(144px, 168px\\) minmax\\(0, 1fr\\);\\s*gap: 16px;\\s*\\}\\s*\\}/);
   assert.ok(laptopRule, "laptop Settings rule is present");
   assert.ok(css.lastIndexOf(laptopRule[0]) > css.indexOf("/* Settings presentation refinement"), "laptop Settings rule must follow the general presentation rule");
 });
