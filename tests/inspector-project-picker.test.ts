@@ -77,6 +77,23 @@ test('inspector preview uses the theme preview token and the information rail us
   assert.match(viewerRules, /\.inspector-preview\s*\{[^}]*background-color:\s*var\(--preview\)/s);
   assert.match(viewerRules, /\.inspector-details\s*\{[^}]*background:\s*var\(--surface\)/s);
 });
+test('inspector preview retains the historical theme-aware 28px line grid', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
+  const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
+  const viewerRules = css.slice(viewerStart);
+  const previewRule = viewerRules.match(/\\.inspector-preview\\s*\\{[^}]*\\}/s)?.[0] ?? '';
+
+  assert.match(previewRule, /background-color:\\s*var\\(--preview\\)/);
+  assert.match(previewRule, /background-image:\\s*linear-gradient\\(to right,/);
+  assert.match(previewRule, /linear-gradient\\(to bottom,/);
+  assert.match(previewRule, /background-size:\\s*28px 28px/);
+});
+
+test('application stylesheet URL changes when the preview background is restored', () => {
+  const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
+  assert.match(index, /\\/static\\/css\\/app\\.css\\?v=20261201-5/);
+});
+
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
