@@ -35,7 +35,7 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 - `tests/gallery-filter-controls.test.ts`
 - `tests/inspector-project-picker.test.ts`
 - `tests/inspector-preview-fallback.test.ts` (remaining DOM wiring assertion for the already-completed-image failure path)
-- `tests/notifications.test.ts` (remaining delegation and focus-restoration contracts)
+- `tests/notifications.test.ts` (remaining notification module-delegation contract)
 - `tests/sidebar-navigation.test.ts`, `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
 - `tests/folio-manager-update.test.ts`, `tests/typescript-migration.test.ts`
@@ -77,9 +77,11 @@ The scan-progress path is now exercised through the real running app and its bro
 
 The test holds the app's named MariaDB scan lock while changing only the disposable runtime fixture's `scan_state` row. This prevents the background scanner from consuming the controlled progress states; the row is restored to the one-image completed state before the lock is released.
 
+The same browser scenario now opens the actual notification popover after scan completion, focuses Clear all, activates it with Enter, and verifies the history and toast entries are removed, the empty state becomes visible, and keyboard focus moves to that empty state. This replaces the former source-string focus-restoration assertion in `tests/notifications.test.ts`.
+
 The inspector image-error path is also covered by Chromium: the test aborts a pending thumbnail request, verifies the accessible unavailable state and disabled zoom controls, reloads the valid preview, and verifies zoom-in, zoom-out and Fit recover correctly.
 
-The scan-progress copy update retains its focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. PR #161 added a real MariaDB/Chromium test for the visible-folder progress path from the rendered gallery fragment through both notification copies and completion. The duplicate source-string test for the same template/controller linkage was therefore removed from `tests/notifications.test.ts`; its separate module-delegation and clear-all focus-restoration contract checks remain.
+The scan-progress copy update retains its focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. PR #161 added a real MariaDB/Chromium test for the visible-folder progress path from the rendered gallery fragment through both notification copies and completion. The duplicate source-string test for the same template/controller linkage was therefore removed from `tests/notifications.test.ts`; its separate module-delegation contract remains; keyboard clear-all focus restoration is now verified through the real MariaDB/Chromium interaction.
 
 **Playwright placement:** keep browser tests in the Linux/MariaDB runtime-smoke job, which already starts the real app against a disposable database. The general CI job does not start the server or database. Pin the Playwright package in the npm lockfile, cache the Chromium browser payload by lockfile hash, and install only Chromium plus its system dependencies. Keep the browser suite narrow and extend it incrementally; do not replace it with a large hand-written DOM emulator.
 

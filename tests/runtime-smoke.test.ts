@@ -385,6 +385,24 @@ async function verifyScanNotificationInteractions(
       assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
       assert.equal(await toast.locator('.notification-message').textContent(), 'Folder scan complete.');
       assert.equal(await page.locator('#notification-region').getAttribute('data-open'), 'false');
+
+      await page.locator('[data-notification-toggle]').click();
+      const clearAll = page.locator('[data-notification-clear-all]');
+      await clearAll.waitFor({ state: 'visible' });
+      assert.equal(await clearAll.isDisabled(), false);
+      await clearAll.focus();
+      assert.equal(await clearAll.evaluate((element) => element === document.activeElement), true);
+      await page.keyboard.press('Enter');
+
+      const emptyState = page.locator('[data-notification-empty]');
+      await page.waitForFunction(() => {
+        const list = document.querySelector<HTMLElement>('[data-notification-list]');
+        const empty = document.querySelector<HTMLElement>('[data-notification-empty]');
+        return list?.childElementCount === 0 && empty?.hidden === false;
+      });
+      assert.equal(await page.locator('#notification-toast-stack [data-notification-toast]').count(), 0);
+      assert.equal(await clearAll.isDisabled(), true);
+      assert.equal(await emptyState.evaluate((element) => element === document.activeElement), true);
     } finally {
       releaseBlockedPoll?.();
       await browser.close();
