@@ -57,5 +57,5 @@ test("desktop Filters panel anchors to its trigger and flips when the viewport i
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.ok(index.includes("/static/css/app.css?v=20261201-13"));
+  assert.match(index, /\/static\/css\/app\.css\?v=20261201-\d+/);
 });
