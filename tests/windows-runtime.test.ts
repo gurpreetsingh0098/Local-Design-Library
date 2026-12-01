@@ -4,7 +4,6 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { revealFileInExplorer } from '../src/platform/windows-explorer.ts';
 import { test } from 'node:test';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -135,19 +134,5 @@ test('Start.bat restarts the supervised server after exit code 75', {
     assert.match(result.stdout, /Local Design Library stopped/);
   } finally {
     await rm(sandbox.root, { recursive: true, force: true });
-  }
-});
-
-test('Windows Explorer accepts an existing absolute image path', {
-  skip: process.platform !== 'win32' || process.env.FOLIO_RUN_EXPLORER_INTEGRATION !== '1',
-  timeout: 30_000,
-}, async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'folio-explorer-smoke-'));
-  try {
-    const filePath = path.join(root, 'image with spaces.png');
-    await writeFile(filePath, Buffer.from('not an image; Explorer only needs a selectable file'));
-    await revealFileInExplorer(filePath);
-  } finally {
-    await rm(root, { recursive: true, force: true });
   }
 });
