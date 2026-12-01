@@ -34,6 +34,8 @@ Folio can also run as a local-only Docker Compose application on Windows (Docker
 
 See [Docker deployment](docs/deployment/docker.md) for setup, configuration, operations, and migration guidance.
 
+To move the existing Windows MariaDB catalog, keep the Windows database running and the app stopped, then run `npm run export:windows-catalog` before following the **Existing Windows catalog migration** steps in the Docker guide. The Docker database name must match the Windows `DB_NAME`; the original Windows catalog remains untouched.
+
 1. Copy `docker.env.example` to `docker.env`.
 2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and replace every example password/secret with a unique value.
 3. Validate the configuration and start the stack:

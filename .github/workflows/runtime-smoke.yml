@@ -156,6 +156,18 @@ jobs:
 
           restored_marker="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
           test "$restored_marker" = "1"
+
+          docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "UPDATE sources SET path=CONCAT('\''D:'\'', CHAR(92), '\''D Drive'\''), path_hash=REPEAT('\''a'\'', 64) WHERE id = 1;"'
+          docker compose --env-file docker.env --profile maintenance run --rm catalog-tools --map 'D:\\D Drive=/library'
+          source_path="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT path FROM sources WHERE id = 1;"')"
+          test "$source_path" = 'D:\\D Drive'
+
+          docker compose --env-file docker.env --profile maintenance run --rm catalog-tools --map 'D:\\D Drive=/library' --apply
+          source_path="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT path FROM sources WHERE id = 1;"')"
+          source_hash="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT path_hash FROM sources WHERE id = 1;"')"
+          expected_hash="$(printf '/library' | sha256sum | awk '{print $1}')"
+          test "$source_path" = "/library"
+          test "$source_hash" = "$expected_hash"
           docker compose --env-file docker.env start app
 
   windows:
