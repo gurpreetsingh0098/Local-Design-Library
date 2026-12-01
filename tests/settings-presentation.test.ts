@@ -23,10 +23,11 @@ test("desktop Settings uses a quiet section rail with a clear active marker", ()
   assert.match(refinement, /\.settings-section-link:hover \.settings-section-arrow,\s*\.settings-section-link\.is-active \.settings-section-arrow/);
 });
 
-test("laptop Settings compresses the section rail before the content column becomes constrained", () => {
-  const laptopRule = css.match(/@media \(min-width: 761px\) and \(max-width: 1360px\) \{\s*\.settings-layout \{\s*grid-template-columns: minmax\(144px, 176px\) minmax\(0, 1fr\);\s*gap: 20px;\s*\}\s*\}/);\n  assert.ok(laptopRule, "laptop Settings rule is present");\n  assert.ok(css.lastIndexOf(laptopRule[0]) > css.indexOf("/* Settings presentation refinement"), "laptop Settings rule must follow the general presentation rule");
+test("laptop Settings compresses the section rail after the base presentation styles", () => {
+  const laptopRule = css.match(/@media \\(min-width: 761px\\) and \\(max-width: 1360px\\) \\{\\s*\\.settings-layout \\{\\s*grid-template-columns: minmax\\(144px, 176px\\) minmax\\(0, 1fr\\);\\s*gap: 20px;\\s*\\}\\s*\\}/);
+  assert.ok(laptopRule, "laptop Settings rule is present");
+  assert.ok(css.lastIndexOf(laptopRule[0]) > css.indexOf("/* Settings presentation refinement"), "laptop Settings rule must follow the general presentation rule");
 });
-
 test("mobile Settings retains two clear, touch-sized section destinations", () => {
   const mobileStart = refinement.indexOf("@media (max-width: 760px)");
   const mobileEnd = refinement.indexOf("@media (max-width: 620px)");
