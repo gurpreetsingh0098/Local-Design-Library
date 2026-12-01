@@ -371,6 +371,66 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
   }
 }
 
+
+async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.inspector-details');
+
+    const light = await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'light';
+      return {
+        dialog: getComputedStyle(document.querySelector('.inspector-dialog')!).backgroundColor,
+        header: getComputedStyle(document.querySelector('.inspector-header')!).backgroundColor,
+        heading: getComputedStyle(document.querySelector('.inspector-header h2')!).color,
+        details: getComputedStyle(document.querySelector('.inspector-details')!).backgroundColor,
+        detailText: getComputedStyle(document.querySelector('.inspector-details .detail-list dd')!).color,
+        projectActions: getComputedStyle(document.querySelector('.inspector-project-actions')!).backgroundColor,
+        category: getComputedStyle(document.querySelector('.detail-category')!).backgroundColor,
+        preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+      };
+    });
+    assert.deepEqual(light, {
+      dialog: 'rgb(255, 254, 252)',
+      header: 'rgb(255, 254, 252)',
+      heading: 'rgb(29, 36, 48)',
+      details: 'rgb(255, 254, 252)',
+      detailText: 'rgb(56, 67, 82)',
+      projectActions: 'rgb(255, 255, 255)',
+      category: 'rgb(232, 237, 255)',
+      preview: 'rgb(9, 13, 19)',
+    });
+
+    const dark = await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'dark';
+      return {
+        dialog: getComputedStyle(document.querySelector('.inspector-dialog')!).backgroundColor,
+        header: getComputedStyle(document.querySelector('.inspector-header')!).backgroundColor,
+        heading: getComputedStyle(document.querySelector('.inspector-header h2')!).color,
+        details: getComputedStyle(document.querySelector('.inspector-details')!).backgroundColor,
+        detailText: getComputedStyle(document.querySelector('.inspector-details .detail-list dd')!).color,
+        projectActions: getComputedStyle(document.querySelector('.inspector-project-actions')!).backgroundColor,
+        category: getComputedStyle(document.querySelector('.detail-category')!).backgroundColor,
+        preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+      };
+    });
+    assert.deepEqual(dark, {
+      dialog: 'rgb(25, 31, 41)',
+      header: 'rgb(25, 31, 41)',
+      heading: 'rgb(242, 244, 247)',
+      details: 'rgb(25, 31, 41)',
+      detailText: 'rgb(216, 222, 231)',
+      projectActions: 'rgb(32, 40, 54)',
+      category: 'rgb(32, 43, 70)',
+      preview: 'rgb(9, 13, 19)',
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
 test('MariaDB runtime starts the app, indexes a source image, analyses its palette and imports SQLite transactionally', {
   skip: !runWithMariaDb,
   timeout: 240_000,
@@ -434,6 +494,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    await verifyInspectorThemeColors(baseUrl, indexedImage.id);
     const [scanProgressRows] = await runtimePool.query<ScanProgressSmokeRow[]>(
       "SELECT processed, discovered, queue_built FROM scan_state WHERE status = 'complete' ORDER BY updated_at DESC LIMIT 1",
     );
