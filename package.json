@@ -20,7 +20,8 @@
     "typecheck:projects": "tsc --noEmit -p tsconfig.projects.json",
     "typecheck:server-app": "tsc --noEmit -p tsconfig.server-app.json",
     "typecheck:maintenance": "tsc --noEmit -p tsconfig.maintenance.json",
-    "typecheck:client-strict": "tsc --noEmit -p tsconfig.client-strict.json"
+    "typecheck:client-strict": "tsc --noEmit -p tsconfig.client-strict.json",
+    "export:windows-catalog": "node scripts/export-windows-catalog.ts"
   },
   "engines": {
     "node": ">=24.15"
