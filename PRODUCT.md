@@ -4,7 +4,7 @@
 
 ## Platform
 
-Local-first web application with a Docker Compose deployment for Windows and Linux, plus an optional shared-hosting deployment. The server is authored in TypeScript and runs directly on Node.js 24.15+ using native type stripping, with Express, Nunjucks, HTMX, and MariaDB/MySQL. The React/shadcn-style component layer is authored in TypeScript and built with Vite and Tailwind CSS. An optional Windows-only .NET 10 tray companion manages the local app during the temporary PC-hosted phase.
+Local-first web application with a Docker Compose deployment for Windows and Linux, plus an optional shared-hosting deployment. The server is authored in TypeScript and runs directly on Node.js 24.15+ using native type stripping, with Express, Nunjucks, HTMX, and MariaDB/MySQL. The React/shadcn-style component layer is authored in TypeScript and built with Vite and Tailwind CSS. An optional native Win32 C++ Windows tray companion manages the local app during the temporary PC-hosted phase.
 
 ## Users
 
@@ -68,9 +68,10 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 
 ### Local Windows tray companion
 
-- Offer an optional Folio Manager executable for Windows that runs in the notification area, starts with the signed-in user, and can start, stop, restart, open, and update the local website.
-- The tray manager controls the existing Node.js app through `Start.bat`; MariaDB remains available when the website process is stopped.
-- Its GitHub update action pulls `origin/main` only from a clean local `main` checkout, validates the app with the existing check/build command, and restores the previous commit if the new version cannot be validated.
+- Offer an optional native Folio Manager executable for Windows that runs in the notification area and can start, stop, restart, open, update, view logs, and back up the local app.
+- Support two selectable runtime modes: the existing Windows Start.bat launcher and Docker Compose. In Docker mode, report the app container health, start/restart or stop only the app service, retrieve app/database logs, and run the existing maintenance-profile database backup.
+- Docker-mode stop, restart, backup, and exit must preserve the MariaDB service and both named volumes. Never issue docker compose down -v from the tray manager.
+- The GitHub update action pulls origin/main only from a clean local main checkout. Windows mode uses the existing npm validation; Docker mode rebuilds the app image and waits for the app health check. If validation or startup fails, restore the previous commit and runtime.
 - The tray manager is temporary local-operation tooling. It does not replace the Node.js server, alter the image library, or change the planned shared-hosting deployment.
 
 ## Product constraints

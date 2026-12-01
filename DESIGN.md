@@ -198,7 +198,8 @@ Folio Manager is an optional Windows-only companion for the temporary local-host
 
 - Show the Folio symbol as the notification-area icon and use a native Windows context menu on right-click.
 - Keep the menu compact and action-oriented: Open Folio, Start, Stop, Restart, Update from GitHub, View logs, Change project folder, startup preferences, and Exit.
-- Show a concise status in the menu and tray tooltip: starting/working, running, stopped, external/unmanaged, or status unavailable. Disable actions that cannot safely run in the current state.
+- Show a concise status in the menu and tray tooltip: starting/working, running, stopped, external/unmanaged, Docker healthy/unhealthy, or status unavailable. Disable actions that cannot safely run in the current state.
+- Expose a saved runtime-mode toggle for Windows Start.bat or Docker Compose. In Docker mode, add a database-backup action and keep app-container controls separate from MariaDB and persistent volumes.
 - Confirm disruptive Stop, Update, and Exit actions. Use tray notifications for completion and errors; write diagnostics to the manager log.
 - The GitHub update flow must explain when it refuses to proceed because the checkout is not clean or is not on `main`. Never silently discard local changes.
 - The desktop companion uses native Windows menu styling. Do not add its styles to the web app CSS or change the shadcn/ui web visual system for it.
