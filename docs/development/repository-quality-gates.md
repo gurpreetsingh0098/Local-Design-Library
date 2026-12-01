@@ -1,6 +1,6 @@
 # Repository error prevention and GitHub Actions reliability
 
-**Status:** Phases 1 and 2 are implemented on the maintenance branch and awaiting GitHub verification. Phases 3 and 4 remain planned.
+**Status:** Phases 1 and 2 are implemented on `main`. GitHub Actions runs the repository's CI and runtime gates on pull requests; local hook installation and execution remain clone-local contributor checks. Phase 3 (testing quality) is in progress; Phase 4 (ChatGPT development protocol) is planned.
 **Scope:** Improve the engineering workflow without changing Folio product behavior, weakening TypeScript, deleting useful tests, or relaxing required PR checks.
 
 ## Goals
@@ -55,16 +55,19 @@ The current workflow responsibilities are intentionally separate:
 | `CI` | PRs to `main`; manual dispatch | Full `npm run check` plus shipped-asset performance comparison on Ubuntu | Preserve as the primary PR verification gate |
 | `Runtime smoke tests` | PRs to `main`; manual dispatch | MariaDB-backed runtime/index/import smoke tests on Ubuntu and Windows launcher/Explorer validation | Preserve both platforms; defer any reduction of Windows test overlap to Phase 3 |
 | `Build and sync generated frontend assets` | Branch pushes matching frontend source/build inputs; manual dispatch | `npm ci`, build browser and React assets, whitespace-check and commit only `static/js/` and `static/ui/` | Keep frontend-only scope and branch concurrency cancellation from PR #114 |
-| `Folio Manager Build` | Relevant PR changes; relevant pushes to `main`; manual dispatch | Compile and publish the native Windows tray-manager artifact | PR build validates changes; main-branch build publishes the post-merge artifact |
+| `Folio Manager Build` | PRs and pushes to `main` changing `tools/FolioManager/**`, `Start.bat`, `Start-MariaDB.ps1`, `server.ts`, or the workflow; manual dispatch | Compile and publish the native Windows tray-manager artifact | PR build validates changes; main-branch build publishes the post-merge artifact |
+| `Full-history secret scan` | PRs to `main`; workflow-file changes pushed to `main`; weekly schedule; manual dispatch | Pinned Gitleaks scans current files and complete Git history with findings redacted | Preserve as a dedicated security gate |
 
 ### Trigger and duplication findings
 
 - CI and Runtime smoke tests are independent PR gates. Their different responsibilities justify separate workflows.
+- The Full-history secret scan is a separate security gate: it scans the current tree and every commit reachable from repository refs on pull requests, with a weekly scheduled scan even when no code changes.
 - The Windows runtime job repeats the broader `check:update` suite as well as Windows-specific tests. This is potential test overlap, but also verifies behavior on Windows. Do not remove it until Phase 3 identifies which tests are genuinely platform-neutral, portable, or redundant.
 - The generated-assets workflow is not a second full CI suite: it builds generated outputs only. The full type/test/build gate remains in PR CI.
 - The generated-assets workflow uses the default checkout token and pushes only generated asset paths. GitHub documents that events created with `GITHUB_TOKEN` do not start additional workflow runs for ordinary push events; additionally, `static/js/` and `static/ui/` are not in that workflow's source path filter. No speculative actor filter or PAT/App token is needed.
 - The Folio Manager workflow runs for both PR validation and a relevant push to `main`; those runs serve different purposes (validate the proposed change, then publish the merged artifact).
-- Existing workflow permissions remain least-privilege in practice: read-only for CI, runtime smoke and Folio Manager build; write access only for generated-asset synchronization.
+- Its path filter includes `server.ts` because the tray manager depends on the private `/_folio-manager/status` and `/_folio-manager/stop` routes; the former `server.js` path no longer exists.
+- Existing workflow permissions remain least-privilege in practice: read-only for CI, runtime smoke, secret scanning and Folio Manager build; write access only for generated-asset synchronization.
 - Existing concurrency groups cancel superseded CI/runtime and generated-asset runs. Cancellations are not product defects and should not be counted as failed test runs.
 
 No workflow trigger, required-check, or branch-protection settings are weakened in this maintenance phase. No additional workflow was added because the existing `workflow_dispatch` triggers already provide a pre-PR branch verification path.
@@ -100,7 +103,7 @@ The first behavior-oriented slice is implemented in PR #116: gallery filter-stat
 - Add an explicit merge-readiness checklist while preserving repository branch protection and required checks.
 - Maintain a small recurring-error ledger with evidence, root cause, and prevention action; do not turn transient cancellations into error records.
 
-## Exit criteria for this maintenance PR
+## Phase 1–2 exit criteria
 
 - Local hooks are installable, clone-local, actionable, and covered by regression tests.
 - Editor and Git line-ending defaults agree with repository attributes.
