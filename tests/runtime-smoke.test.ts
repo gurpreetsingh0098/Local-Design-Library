@@ -416,12 +416,20 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
           const box = button.getBoundingClientRect();
           return { width: box.width, height: box.height, radius: getComputedStyle(button).borderRadius };
         }),
+        documentClientHeight: document.documentElement.clientHeight,
+        documentScrollHeight: document.documentElement.scrollHeight,
+        bodyClientHeight: document.body.clientHeight,
+        bodyScrollHeight: document.body.scrollHeight,
+        contentOverflowY: getComputedStyle(document.querySelector('#content-region')!).overflowY,
         scrollbarWidth: getComputedStyle(nav).getPropertyValue('scrollbar-width'),
         webkitScrollbarWidth: getComputedStyle(nav, '::-webkit-scrollbar').width,
         toggleIcon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
       };
     });
 
+    assert.ok(expanded.documentScrollHeight <= expanded.documentClientHeight + 1, 'the outer document must not create a redundant vertical scrollbar');
+    assert.ok(expanded.bodyScrollHeight <= expanded.bodyClientHeight + 1, 'the desktop body must remain viewport-locked');
+    assert.equal(expanded.contentOverflowY, 'auto', 'the content pane owns vertical scrolling');
     assert.equal(expanded.sidebar, 'rgb(236, 235, 229)');
     assert.equal(expanded.sidebarText, 'rgb(29, 36, 48)');
     assert.equal(expanded.brand.height, 70);
