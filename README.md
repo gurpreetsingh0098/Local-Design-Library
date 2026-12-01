@@ -90,29 +90,29 @@ The workflow matrix and rationale are documented in [Repository quality gates](d
 
 ## Optional Windows tray manager
 
-Folio Manager is a small Windows-only system-tray companion for the temporary local-PC installation. It controls the existing Node.js website; it does not replace the web server or database.
+Folio Manager is a native Win32/C++ Windows system-tray companion. It can control either the existing Windows Start.bat installation or a Docker Compose deployment; it does not replace the Node.js web server or MariaDB.
 
 ### Build and download
 
-The repository workflow `.github/workflows/folio-manager-build.yml` builds a native Windows x64 executable in C++ with MSVC and Windows system APIs. It does not bundle the .NET runtime, Electron, or another application runtime. After the workflow succeeds on `main`, download the `FolioManager-native-win-x64` artifact from that GitHub Actions run. The PC still needs the app's existing Node.js 24.15+ and MariaDB prerequisites; Git for Windows is also needed for tray-based updates.
+The repository workflow .github/workflows/folio-manager-build.yml builds a native Windows x64 executable with MSVC and Windows system APIs. It does not bundle the .NET runtime, Electron, or another application runtime. After the workflow succeeds on main, download the FolioManager-native-win-x64 artifact from that GitHub Actions run. Git for Windows is needed for tray-based updates. Windows Start.bat mode also requires Node.js 24.15+ and a local MariaDB instance; Docker Compose mode requires Docker Desktop with Compose and does not require host-installed Node.js or MariaDB.
 
 ### First launch
 
-1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.ts`, and `.git` folder are present.
-2. Stop any website instance currently launched by the old `Start.bat` before handing control to Folio Manager. The tray manager will not take over or force-stop an externally launched instance.
-3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout. When you launch a newer `FolioManager.exe` downloaded from GitHub, it compares the new binary with the per-user installed copy and replaces it automatically before starting. If the older manager is already running, exit it from its tray menu and run the new EXE again.
+1. Make sure the local GitHub Desktop checkout is on the latest main branch and that Start.bat, server.ts, and the .git folder are present.
+2. If both compose.yaml and your local, untracked docker.env exist, a new manager installation defaults to Docker Compose mode; otherwise it defaults to Windows Start.bat mode. Existing runtime preferences are saved in settings.json.
+3. Run FolioManager.exe. On first launch it copies itself to %LOCALAPPDATA%\Programs\Folio Manager and asks you to select the local repository checkout. A newer executable replaces the installed copy when launched. If the older manager is running, exit it from its tray menu before starting the new EXE.
 4. By default, the manager registers itself to start at the current Windows user's sign-in and starts Folio automatically. Both preferences can be changed from the tray menu.
-5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, or change startup preferences. The install folder should contain `FolioManager.exe`, `settings.json`, and a `logs` directory.
+5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, switch Manage Docker Compose, create a database backup in Docker mode, or change startup preferences. In Docker mode, Stop and Exit affect only the app service; MariaDB and both named data volumes remain available.
 
-The installed executable, `settings.json`, and logs are kept together under `%LOCALAPPDATA%\Programs\Folio Manager\`. Settings from earlier releases under `%LOCALAPPDATA%\FolioManager\` are migrated on first launch. The manager's random local-control token stays in `settings.json`, is passed only to the local server process, and is never committed or sent to GitHub.
+The installed executable, settings.json, and logs are kept together under %LOCALAPPDATA%\Programs\Folio Manager\. Settings from earlier releases under %LOCALAPPDATA%\FolioManager\ are migrated on first launch. The manager's random local-control token remains local and is used only by Windows Start.bat mode; it is never sent to GitHub.
 
 ### Update and recovery behavior
 
-Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, always reinstalls dependencies from `package-lock.json` with `npm ci` to avoid stale local packages affecting generated output, runs `npm run check`, and confirms that generated browser controllers under `static/js/` and the React bundle under `static/ui/` remain synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
+Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean main branch whose origin points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from origin/main. In Windows mode it reinstalls locked dependencies and runs npm run check:update; in Docker mode it rebuilds the app image with Compose. The manager waits for the app's Docker health check before reporting success. If validation or startup fails, it restores the previous commit and runtime. CI remains the authoritative full source and image-build verification gate.
 
-Stopping or exiting Folio Manager requests graceful website shutdown. If the server does not stop within the timeout, the manager can terminate only the verified `node.exe` process reported by its private local endpoint; it does not recursively kill the process tree. MariaDB remains running. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
+In Windows mode, stopping or exiting Folio Manager requests graceful website shutdown and can terminate only the verified node.exe process reported by its private local endpoint; it does not recursively kill the process tree. In Docker mode it runs docker compose stop app only. It never stops MariaDB, deletes Docker volumes, or runs docker compose down -v. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
 
-To update the tray manager executable itself, exit the current tray instance, download the latest `FolioManager.exe` artifact, and launch it from Downloads. It copies itself into the per-user install folder, verifies the copy, and starts the updated executable. The tray manager's own build does not deploy the website.
+To update the tray manager executable itself, exit the current tray instance, download the latest FolioManager.exe artifact, and launch it from Downloads. It copies itself into the per-user install folder, verifies the copy, and starts the updated executable. The tray manager's own build does not deploy the website.
 
 ## Image source and catalog
 

@@ -4,36 +4,36 @@ Folio Manager is a small, native Win32 system-tray companion for the local Node.
 
 ## What it does
 
-- Starts the existing website through the repository's \`Start.bat\`.
-- Opens the local website in the default browser.
-- Stops and restarts the website through its private loopback control endpoint.
-- Leaves MariaDB running when the website is stopped or the manager exits.
-- Updates only a clean local \`main\` checkout whose \`origin\` points to \`gurpreetsingh0098/Local-Design-Library\`.
+- Supports two saved runtime modes: the existing Windows Start.bat launcher and Docker Compose. New installations default to Docker mode when both compose.yaml and a local, untracked docker.env are present.
+- Opens the local website in the default browser and reports the Docker app container's health when Docker mode is selected.
+- Starts, restarts, and stops only the Docker app service. MariaDB and both named volumes remain running and preserved when the app is stopped or the manager exits.
+- Retrieves the latest 200 app/database log lines into the manager log and offers Create database backup through the Compose maintenance profile.
+- Updates only a clean local main checkout whose origin points to gurpreetsingh0098/Local-Design-Library.
 - Uses the machine's existing Git credential manager; no GitHub token is embedded in the executable.
-- Always reinstalls exact dependencies from the lockfile with `npm ci --include=dev` before update validation, then runs `npm run check:update` (strict type checks and regression tests only). The committed browser/UI bundles are generated and verified by Windows CI; the end-user updater does not rebuild them.
-- Rolls back the checkout if update validation fails or the updated website cannot start.
-- Runs the exact update-validation command in Windows CI before changes are considered verified. On a local failure, the tray message shows the exit code; use the tray menu's **View Logs** action for the full npm/type-check/test output at `%LOCALAPPDATA%\\Programs\\Folio Manager\\logs\\manager.log`.
+- In Windows mode, reinstalls exact dependencies with npm ci --include=dev and runs npm run check:update. In Docker mode, rebuilds the app image with docker compose build --pull app and waits for the app health check.
+- Rolls back the checkout and restores the previous runtime when update validation or startup fails.
+- Runs the native manager build and focused Compose-status regression tests in Windows CI. Use View Logs for command output at %LOCALAPPDATA%\Programs\Folio Manager\logs\manager.log.
 - Keeps settings and logs under the per-user installation directory.
 
 ## Installation and requirements
 
-Download the \`FolioManager-native-win-x64\` artifact from the successful **Folio Manager Build** GitHub Actions run and extract \`FolioManager.exe\). On first launch it copies itself to:
+Download the FolioManager-native-win-x64 artifact from the successful Folio Manager Build GitHub Actions run and extract FolioManager.exe. On first launch it copies itself to:
 
-\`%LOCALAPPDATA%\Programs\Folio Manager\FolioManager.exe\`
+%LOCALAPPDATA%\Programs\Folio Manager\FolioManager.exe
 
-The same directory contains \`settings.json\` and \`logs\manager.log\`. Existing settings are migrated from the earlier \`%LOCALAPPDATA%\FolioManager\settings.json\` location.
+The same directory contains settings.json and logs\manager.log. Existing settings are migrated from the earlier %LOCALAPPDATA%\FolioManager\settings.json location.
 
-The computer still needs the website's normal dependencies: Node.js 24.15+, a working local MariaDB installation, and a local Git checkout. Git for Windows and its configured credential helper are used for updates. The manager itself does not bundle any of those dependencies.
+The computer needs a local Git checkout and Git for Windows with its configured credential helper for updates. Windows Start.bat mode also requires Node.js 24.15+ and a local MariaDB instance. Docker Compose mode requires Docker Desktop with the Compose plugin; it does not require host-installed Node.js or MariaDB. The manager itself does not bundle these dependencies.
 
-At first launch, choose the folder containing \`Start.bat\`, \`server.ts\`, \`package.json\`, and \`.git\`.
+At first launch, choose the folder containing Start.bat, server.ts, package.json, and .git. If compose.yaml and docker.env are both present, new installations select Docker Compose mode automatically. Change the saved mode from the tray menu with Manage Docker Compose.
 
 ## Stop behavior
 
-The manager first requests graceful shutdown from the website's private local endpoint. If the website does not stop within the timeout, it may terminate only the verified \`node.exe\` process reported by that endpoint. It does not use a recursive process-tree kill. MariaDB is started independently by \`Start-MariaDB.ps1\` and is intentionally left running.
+In Windows mode, the manager requests graceful shutdown through the private local endpoint and may terminate only the verified node.exe process reported by that endpoint. In Docker mode it runs docker compose stop app and never stops MariaDB or removes either named volume. It never uses a recursive process-tree kill or docker compose down -v.
 
 ## Local security
 
-The website's manager routes are enabled only in local Windows mode when \`FOLIO_MANAGER=1\` and a random 256-bit per-installation token is supplied. Requests must originate from loopback and carry that token. These routes are disabled in production. The token is stored in the local settings file and is never sent to GitHub.
+The website's manager routes are enabled only in local Windows Start.bat mode when FOLIO_MANAGER=1 and a random 256-bit per-installation token is supplied. Requests must originate from loopback and carry that token. These routes are disabled in production and are not used for Docker Compose control. The token is stored in the local settings file and is never sent to GitHub.
 
 ## Build
 
