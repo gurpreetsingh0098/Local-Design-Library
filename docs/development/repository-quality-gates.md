@@ -55,7 +55,7 @@ The current workflow responsibilities are intentionally separate:
 | `CI` | PRs to `main`; manual dispatch | Full `npm run check` plus shipped-asset performance comparison on Ubuntu | Preserve as the primary PR verification gate |
 | `Runtime smoke tests` | PRs to `main`; manual dispatch | MariaDB-backed runtime/index/import smoke tests on Ubuntu and Windows launcher/Explorer validation | Preserve both platforms; defer any reduction of Windows test overlap to Phase 3 |
 | `Build and sync generated frontend assets` | Branch pushes matching frontend source/build inputs; manual dispatch | `npm ci`, build browser and React assets, whitespace-check and commit only `static/js/` and `static/ui/` | Keep frontend-only scope and branch concurrency cancellation from PR #114 |
-| `Folio Manager Build` | Relevant PR changes; relevant pushes to `main`; manual dispatch | Compile and publish the native Windows tray-manager artifact | PR build validates changes; main-branch build publishes the post-merge artifact |
+| `Folio Manager Build` | PRs and pushes to `main` changing `tools/FolioManager/**`, `Start.bat`, `Start-MariaDB.ps1`, `server.ts`, or the workflow; manual dispatch | Compile and publish the native Windows tray-manager artifact | PR build validates changes; main-branch build publishes the post-merge artifact |
 | `Full-history secret scan` | PRs to `main`; workflow-file changes pushed to `main`; weekly schedule; manual dispatch | Pinned Gitleaks scans current files and complete Git history with findings redacted | Preserve as a dedicated security gate |
 
 ### Trigger and duplication findings
@@ -66,6 +66,7 @@ The current workflow responsibilities are intentionally separate:
 - The generated-assets workflow is not a second full CI suite: it builds generated outputs only. The full type/test/build gate remains in PR CI.
 - The generated-assets workflow uses the default checkout token and pushes only generated asset paths. GitHub documents that events created with `GITHUB_TOKEN` do not start additional workflow runs for ordinary push events; additionally, `static/js/` and `static/ui/` are not in that workflow's source path filter. No speculative actor filter or PAT/App token is needed.
 - The Folio Manager workflow runs for both PR validation and a relevant push to `main`; those runs serve different purposes (validate the proposed change, then publish the merged artifact).
+- Its path filter includes `server.ts` because the tray manager depends on the private `/_folio-manager/status` and `/_folio-manager/stop` routes; the former `server.js` path no longer exists.
 - Existing workflow permissions remain least-privilege in practice: read-only for CI, runtime smoke, secret scanning and Folio Manager build; write access only for generated-asset synchronization.
 - Existing concurrency groups cancel superseded CI/runtime and generated-asset runs. Cancellations are not product defects and should not be counted as failed test runs.
 

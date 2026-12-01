@@ -8,7 +8,7 @@ on:
       - "tools/FolioManager/**"
       - "Start.bat"
       - "Start-MariaDB.ps1"
-      - "server.js"
+      - "server.ts"
       - ".github/workflows/folio-manager-build.yml"
   push:
     branches:
@@ -17,7 +17,7 @@ on:
       - "tools/FolioManager/**"
       - "Start.bat"
       - "Start-MariaDB.ps1"
-      - "server.js"
+      - "server.ts"
       - ".github/workflows/folio-manager-build.yml"
   workflow_dispatch:
 
