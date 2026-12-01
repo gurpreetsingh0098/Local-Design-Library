@@ -587,10 +587,11 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
                   whiteSpace: style.whiteSpace,
                 };
               })
-              .filter((element) => element.width > 0 && (element.left < -1 || element.right > window.innerWidth + 1))
-              .sort((left, right) => Math.max(right.right - window.innerWidth, -1 - right.left) -
-                Math.max(left.right - window.innerWidth, -1 - left.left))
-              .slice(0, 8),
+              .filter((element) => element.width > 0 &&
+                (element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1))
+              .sort((left, right) => Math.max(right.right - window.innerWidth, right.scrollWidth - right.clientWidth) -
+                Math.max(left.right - window.innerWidth, left.scrollWidth - left.clientWidth))
+              .slice(0, 16),
             appShell: bounds('#app-shell'),
             mainColumn: bounds('.main-column'),
             contentRegion: bounds('#content-region'),
