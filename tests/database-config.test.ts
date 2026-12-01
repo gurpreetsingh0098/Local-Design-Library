@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getDatabaseConnectionConfig } from '../database-config.ts';
+import { getDatabaseConnectionConfig } from '../src/database/database-config.ts';
 
 test('keeps local development defaults available', () => {
   const config = getDatabaseConnectionConfig({ NODE_ENV: 'development' });

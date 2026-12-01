@@ -1,4 +1,4 @@
-import type { OklabColor } from './types/domain.ts';
+import type { OklabColor } from '../../types/domain.ts';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { PoolConnection } from 'mysql2/promise';
-import { pool, initializeDatabase, pathHash, relativePathHash } from '../database.ts';
+import { pool, initializeDatabase, pathHash, relativePathHash } from '../src/database/database.ts';
 import type { CatalogCountsRow } from '../types/database.ts';
 
 interface SqliteSourceRow {

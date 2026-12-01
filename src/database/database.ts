@@ -1,5 +1,5 @@
 import mysql from 'mysql2/promise';
-import type { ColumnDefinitionRow, SourceCountRow } from './types/database.ts';
+import type { ColumnDefinitionRow, SourceCountRow } from '../../types/database.ts';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';

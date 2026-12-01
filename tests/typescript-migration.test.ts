@@ -24,6 +24,38 @@ test("Node runs the server and maintenance commands from TypeScript on the suppo
   assert.equal(manifest.scripts["import:sqlite"], "node scripts/import-sqlite.ts");
 });
 
+test("server entrypoints stay at the root while reusable Node modules live under src", () => {
+  const config = readJson<{ include: string[] }>("tsconfig.server.json");
+  assert.ok(config.include.includes("server.ts"));
+  assert.ok(config.include.includes("src/**/*.ts"));
+  assert.equal(config.include.includes("*.ts"), false);
+
+  for (const source of [
+    "src/catalog/bmp-decoder.ts",
+    "src/catalog/color-space.ts",
+    "src/catalog/gallery-filters.ts",
+    "src/catalog/image-formats.ts",
+    "src/catalog/scan-progress.ts",
+    "src/catalog/scanner.ts",
+    "src/catalog/search.ts",
+    "src/catalog/visual-analysis.ts",
+    "src/database/database-config.ts",
+    "src/database/database.ts",
+    "src/projects/projects.ts",
+    "src/security/session.ts",
+    "src/platform/windows-explorer.ts",
+  ]) {
+    assert.ok(existsSync(path.join(root, source)), source);
+  }
+  for (const legacy of [
+    "bmp-decoder.ts", "color-space.ts", "gallery-filters.ts", "image-formats.ts",
+    "scan-progress.ts", "scanner.ts", "search.ts", "visual-analysis.ts",
+    "database-config.ts", "database.ts", "projects.ts", "session.ts", "windows-explorer.ts",
+  ]) {
+    assert.equal(existsSync(path.join(root, legacy)), false, legacy);
+  }
+});
+
 test("the standard check command type-checks all application TypeScript projects before both production builds", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
   const check = manifest.scripts.check;
@@ -47,7 +79,7 @@ test("project route types are checked strictly as part of the aggregate typechec
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  assert.ok(config.include.includes("projects.ts"));
+  assert.ok(config.include.includes("src/projects/projects.ts"));
   assert.ok(manifest.scripts["typecheck:projects"].includes("tsconfig.projects.json"));
   assert.match(manifest.scripts.typecheck, /npm run typecheck:projects/);
 });
@@ -77,7 +109,7 @@ test("Windows and maintenance TypeScript entrypoints are checked strictly", () =
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  for (const entrypoint of ["windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
+  for (const entrypoint of ["src/platform/windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
     assert.ok(config.include.includes(entrypoint));
   }
   assert.ok(manifest.scripts["typecheck:maintenance"].includes("tsconfig.maintenance.json"));
@@ -286,10 +318,10 @@ test("pure domain modules are checked with strict null and implicit-any rules", 
   assert.equal(config.compilerOptions.strictNullChecks, true);
   assert.match(manifest.scripts["typecheck:domain"], /tsconfig\.domain\.json/);
   assert.match(manifest.scripts.typecheck, /npm run typecheck:domain/);
-  assert.ok(config.include.includes("search.ts"));
-  assert.ok(config.include.includes("gallery-filters.ts"));
-  assert.ok(config.include.includes("color-space.ts"));
-  assert.ok(config.include.includes("bmp-decoder.ts"));
+  assert.ok(config.include.includes("src/catalog/search.ts"));
+  assert.ok(config.include.includes("src/catalog/gallery-filters.ts"));
+  assert.ok(config.include.includes("src/catalog/color-space.ts"));
+  assert.ok(config.include.includes("src/catalog/bmp-decoder.ts"));
   assert.ok(config.include.includes("types/domain.ts"));
   const workflow = read(".github/workflows/sync-generated-ui.yml");
   assert.doesNotMatch(workflow, /tsconfig\.domain\.json/, "server/domain typecheck config changes do not generate frontend assets");
@@ -315,10 +347,10 @@ test("Windows startup enforces the minimum Node version required for native Type
 test("strict pipeline typechecking covers database, scanner, image formats and visual analysis", () => {
   const config = readJson<{ include: string[] }>("tsconfig.domain.json");
   const requiredModules = [
-    "database.ts",
-    "scanner.ts",
-    "image-formats.ts",
-    "visual-analysis.ts",
+    "src/database/database.ts",
+    "src/catalog/scanner.ts",
+    "src/catalog/image-formats.ts",
+    "src/catalog/visual-analysis.ts",
   ];
 
   for (const modulePath of requiredModules) {
@@ -327,8 +359,8 @@ test("strict pipeline typechecking covers database, scanner, image formats and v
 });
 
 test("database contracts preserve exact BIGINT values as strings", () => {
-  const database = read("database.ts");
-  const databaseConfig = read("database-config.ts");
+  const database = read("src/database/database.ts");
+  const databaseConfig = read("src/database/database-config.ts");
   const contracts = read("types/database.ts");
 
   assert.match(database, /mysql\.createPool\(getDatabaseConnectionConfig\(\)\)/);

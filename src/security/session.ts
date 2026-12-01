@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
+import type { AppSessionData, SessionFlashMessage } from '../../types/session.ts';
 
 const MAX_FLASH_MESSAGES = 4;
 

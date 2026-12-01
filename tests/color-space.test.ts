@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bucketForOklab, hexToOklab, normalizeHexColor, oklabToHex, srgbToOklab, } from '../color-space.ts';
+import { bucketForOklab, hexToOklab, normalizeHexColor, oklabToHex, srgbToOklab, } from '../src/catalog/color-space.ts';
 
 test('normalizes six-digit HEX values and rejects other formats', () => {
   assert.equal(normalizeHexColor('ff00aA'), '#FF00AA');

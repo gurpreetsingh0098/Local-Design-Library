@@ -8,7 +8,7 @@ import type {
   RatioPreset,
   SerializedGalleryFilters,
   SerializedQuickGalleryFilters,
-} from './types/domain.ts';
+} from '../../types/domain.ts';
 
 const ORIENTATIONS = new Set<Exclude<ImageOrientation, ''>>(['landscape', 'portrait', 'square', 'panorama']);
 const FILE_TYPES: Readonly<Record<GalleryFileType, readonly string[]>> = Object.freeze({

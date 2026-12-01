@@ -21,7 +21,8 @@
     "noUnusedParameters": true
   },
   "include": [
-    "*.ts",
+    "server.ts",
+    "src/**/*.ts",
     "scripts/**/*.ts",
     "tests/**/*.test.ts",
     "types/**/*.ts"

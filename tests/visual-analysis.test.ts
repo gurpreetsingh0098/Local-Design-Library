@@ -1,4 +1,4 @@
-import { bucketForOklab, extractPaletteFromPixels, oklabToHex, srgbToOklab, } from '../visual-analysis.ts';
+import { bucketForOklab, extractPaletteFromPixels, oklabToHex, srgbToOklab, } from '../src/catalog/visual-analysis.ts';
 import type { ColorSample } from '../types/image.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

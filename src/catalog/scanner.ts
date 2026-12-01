@@ -2,7 +2,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
-import { pool, relativePathHash } from './database.ts';
+import { pool, relativePathHash } from '../database/database.ts';
 import { DISCOVERABLE_EXTENSIONS, inspectForIndex, previewFailureState, mimeTypeForExtension } from './image-formats.ts';
 import type {
   ActiveScanRow,
@@ -14,9 +14,9 @@ import type {
   ScanWarningRow,
   SourceIdRow,
   SourcePathRow,
-} from './types/database.ts';
-import type { ImageDimensions } from './types/domain.ts';
-import type { PreviewStatus } from './types/image.ts';
+} from '../../types/database.ts';
+import type { ImageDimensions } from '../../types/domain.ts';
+import type { PreviewStatus } from '../../types/image.ts';
 
 const IMAGE_EXTENSIONS = new Set([...DISCOVERABLE_EXTENSIONS].map((extension) => '.' + extension));
 const BATCH_SIZE = Math.min(500, Math.max(25, Number(process.env.SCAN_BATCH_SIZE || 250)));

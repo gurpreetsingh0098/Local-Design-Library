@@ -1,4 +1,4 @@
-import type { ImageSearchResult } from './types/domain.ts';
+import type { ImageSearchResult } from '../../types/domain.ts';
 const NORMALIZED_FILE_NAME = "REPLACE(REPLACE(REPLACE(REPLACE(i.file_name, '-', ''), '*', ''), '_', ''), ' ', '')";
 const NORMALIZED_RELATIVE_PATH = "REPLACE(REPLACE(REPLACE(REPLACE(i.relative_path, '-', ''), '*', ''), '_', ''), ' ', '')";
 
