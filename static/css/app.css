@@ -419,7 +419,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .library-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 27px; }
 .heading-copy { min-width: 0; }
 .library-header h1, .library-header h2 { margin: 0; font-family: var(--font-editorial); font-size: clamp(28px, 3vw, 38px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.12; }
-.library-subheading { max-width: 72ch; margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+.library-subheading { max-width: 72ch; margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .result-count { display: flex; flex: 0 0 auto; align-items: baseline; gap: 7px; margin: 0 0 3px; color: var(--muted); font-size: 12px; }
 .result-count strong { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; font-weight: 650; }
 
@@ -699,7 +699,7 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .density-button[aria-pressed="true"] { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
 .density-button:hover:not([aria-pressed="true"]) { background: var(--accent-wash); color: var(--ink); }
 
-.image-tile { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); transition: border-color 150ms ease-out; }
+.image-tile { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); transition: border-color 150ms ease-out; }
 .image-tile:hover { border-color: var(--line-strong); }
 .image-link { border-radius: 0; }
 .image-frame { border: 0; border-radius: 0; background: var(--accent-wash); }
@@ -2218,7 +2218,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 /* Folio Phase 3: image-first gallery hierarchy and a single grouped Filters panel. */
 .library-header { align-items: flex-end; margin-bottom: 24px; }
-.library-header h1, .library-header h2 { font-family: var(--font-ui); font-size: clamp(28px, 2.8vw, 36px); font-weight: 650; letter-spacing: -0.03em; }
+.library-header h1, .library-header h2 { font-family: var(--font-ui); font-size: 32px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.15; }
 .result-count { gap: 8px; margin-bottom: 2px; }
 .result-count strong { font-size: 17px; }
 .gallery-toolbar { align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 17px; }
@@ -2281,19 +2281,19 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .active-filters { align-items: center; gap: 7px; margin: -5px 0 20px; }
 .filter-token { min-height: 29px; border-radius: 7px; }
 .clear-filters { margin-left: 4px; }
-.image-link, .image-frame { border-radius: 10px; }
+.image-link, .image-frame { border-radius: 12px; }
 .image-frame { transition: border-color 150ms ease-out; }
 .image-type {
-  top: 10px; left: 10px; padding: 3px 6px; border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 5px; background: rgb(12 17 25 / 78%); color: #fff;
-  font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+  top: 10px; left: 10px; padding: 4px 7px; border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 6px; background: rgb(12 17 25 / 78%); color: #fff;
+  font-size: 12px; font-weight: 650; letter-spacing: 0.025em;
 }
-.image-caption { align-items: center; gap: 8px; padding-top: 8px; }
-.image-name { font-weight: 600; }
+.image-caption { align-items: center; gap: 10px; padding-top: 10px; }
+.image-name { font-size: 13px; font-weight: 600; line-height: 1.35; }
 .image-category {
-  max-width: 42%; padding: 3px 6px; border-radius: 5px;
+  max-width: 42%; padding: 3px 7px; border-radius: 6px;
   background: var(--accent-wash); color: var(--ink-soft);
-  font-size: 10px; font-weight: 600; line-height: 1.35;
+  font-size: 12px; font-weight: 500; line-height: 1.35;
 }
 .image-category::before { width: 5px; height: 5px; margin: 0 5px 1px 0; border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) {
@@ -2302,6 +2302,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 @media (max-width: 760px) {
   .gallery-toolbar { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .library-header h1, .library-header h2 { font-size: 28px; }
   .gallery-filter-state-form { width: 100%; flex: 1 1 auto; }
   .gallery-filter-controls { width: 100%; }
   .gallery-toolbar-actions { width: 100%; justify-content: space-between; }
