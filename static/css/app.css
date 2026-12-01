@@ -55,8 +55,8 @@
   --motion-standard: 180ms;
   --motion-emphasis: 240ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --shadow-popover: 0 12px 32px rgb(12 17 25 / 18%);
-  --shadow-dialog: 0 24px 64px rgb(12 17 25 / 24%);
+  --shadow-popover: 0 12px 32px rgb(0 0 0 / 12%);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 20%);
   --sidebar-width: 256px;
   --page-max-width: 1440px;
   --sidebar-font-size: 0.8125rem;

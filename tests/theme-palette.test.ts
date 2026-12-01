@@ -69,6 +69,10 @@ test('primary, secondary, and muted text meet WCAG AA contrast in both themes', 
         `Expected --${name} to meet 4.5:1 contrast against ${background}`,
       );
     }
+    assert.ok(
+      contrast(token(block, 'accent-ink'), token(block, 'accent')) >= 4.5,
+      `Expected accent button text to meet 4.5:1 contrast in ${background}`,
+    );
   }
 });
 

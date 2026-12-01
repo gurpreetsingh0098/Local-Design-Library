@@ -71,7 +71,7 @@ test('inspector preview uses the theme preview token and the information rail us
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
   const viewerRules = css.slice(viewerStart);
-  assert.match(css, /:root\s*\{[^}]*--surface:\s*#FFFEFC/s);
+  assert.match(css, /:root\s*\{[^}]*--surface:\s*#FFFFFF/s);
   assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--surface:\s*#0F1011/s);
   assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--preview:\s*#08090A/s);
   assert.match(viewerRules, /\.inspector-preview\s*\{[^}]*background-color:\s*var\(--preview\)/s);
