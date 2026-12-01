@@ -1,0 +1,5 @@
+# Reviewed false positives in the upstream GoogleChrome Modern Web Guidance
+# SubtleCrypto.supports() operation/algorithm examples; these are API identifiers,
+# not credentials. Keep these commit- and line-specific fingerprints only.
+c69d52c569d70111819757fbfbc2dd2b58f7a3b0:.agents/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
+c69d52c569d70111819757fbfbc2dd2b58f7a3b0:.agents/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201
