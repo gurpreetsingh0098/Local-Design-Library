@@ -50,5 +50,5 @@ test("gallery image dimensions and first-image loading priority remain unchanged
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.ok(index.includes("/static/css/app.css?v=20261201-9"));
+  assert.ok(index.includes("/static/css/app.css?v=20261201-10"));
 });
