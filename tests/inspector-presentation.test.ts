@@ -46,6 +46,6 @@ test("inspector design notes and both stylesheet references match the refinement
   assert.match(design, /two-column facts grid/);
   assert.match(design, /12px metadata labels and 13px values/);
   assert.match(design, /44px minimum hit areas/);
-  assert.match(index, /\/static\/css\/app\.css\?v=20261201-10/);
-  assert.match(login, /\/static\/css\/app\.css\?v=20261201-10/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261201-11/);
+  assert.match(login, /\/static\/css\/app\.css\?v=20261201-11/);
 });
