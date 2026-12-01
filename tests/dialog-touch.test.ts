@@ -9,12 +9,12 @@ const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
 const touchStyles = css.slice(css.lastIndexOf("@media (hover: none)"));
 
 test("shared dialog actions and close controls meet touch target sizing", () => {
-  assert.ok(touchStyles.includes(".app-dialog-actions .source-button { min-height: 44px; }"));
-  assert.ok(touchStyles.includes(".app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: 44px; height: 44px; }"));
+  assert.ok(touchStyles.includes(".app-dialog-actions .source-button { min-height: var(--control-height-touch); }"));
+  assert.ok(touchStyles.includes(".app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: var(--control-height-touch); height: var(--control-height-touch); }"));
 });
 
 test("project color choices remain comfortably tappable in the editor dialog", () => {
-  assert.ok(touchStyles.includes(".project-color-option { min-height: 44px; }"));
+  assert.ok(touchStyles.includes(".project-color-option { min-height: var(--control-height-touch); }"));
   assert.ok(touchStyles.includes(".project-color-custom-control { width: 36px; height: 36px; }"));
   assert.ok(touchStyles.includes(".project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }"));
   assert.ok(touchStyles.includes('.project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }'));

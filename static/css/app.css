@@ -34,6 +34,12 @@
   --radius-panel: 0.8125rem;
   --radius-dialog: 1rem;
   --radius: var(--radius-panel);
+  --control-height: 36px;
+  --control-height-compact: 32px;
+  --control-height-touch: 44px;
+  --control-radius: var(--radius-control);
+  --control-padding-inline: 0.75rem;
+  --control-font-size: var(--font-size-ui);
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -2381,24 +2387,203 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 
 @media (hover: none) {
-  .project-image-remove { width: 44px; height: 44px; }
-  .project-suggestion-add { min-height: 44px; }
-  .project-empty-action { min-height: 44px; }
-  .settings-section-link { min-height: 44px; }
-  .source-add-trigger { min-height: 44px; }
-  .source-path-control input[data-slot="input"] { min-height: 44px; }
-  .source-path-control .source-button { min-height: 44px; }
-  .source-row-actions .source-button { min-height: 44px; }
-  .source-browse-option .source-button { min-height: 44px; }
-  .source-add-actions .source-button { min-height: 44px; }
-  .server-restart-button { min-height: 44px; }
-  .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) 44px; }
-  .notification-close { width: 44px; height: 44px; }
-  .notification-clear-all { min-height: 44px; }
-  .app-dialog-actions .source-button { min-height: 44px; }
-  .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: 44px; height: 44px; }
-  .project-color-option { min-height: 44px; }
+  .project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .project-suggestion-add { min-height: var(--control-height-touch); }
+  .project-empty-action { min-height: var(--control-height-touch); }
+  .settings-section-link { min-height: var(--control-height-touch); }
+  .source-add-trigger { min-height: var(--control-height-touch); }
+  .source-path-control input[data-slot="input"] { min-height: var(--control-height-touch); }
+  .source-path-control .source-button { min-height: var(--control-height-touch); }
+  .source-row-actions .source-button { min-height: var(--control-height-touch); }
+  .source-browse-option .source-button { min-height: var(--control-height-touch); }
+  .source-add-actions .source-button { min-height: var(--control-height-touch); }
+  .server-restart-button { min-height: var(--control-height-touch); }
+  .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) var(--control-height-touch); }
+  .notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .notification-clear-all { min-height: var(--control-height-touch); }
+  .app-dialog-actions .source-button { min-height: var(--control-height-touch); }
+  .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .project-color-option { min-height: var(--control-height-touch); }
   .project-color-custom-control { width: 36px; height: 36px; }
   .project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }
   .project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }
+  .source-button.source-add-trigger, .source-button.server-restart-button { min-height: var(--control-height-touch); }
+}
+
+/* Phase 2 — shared control contract for React islands and Nunjucks/HTMX views. */
+.folio-button {
+  display: inline-flex;
+  min-width: 0;
+  min-height: var(--control-height);
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--control-padding-inline);
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 var(--control-font-size)/1.2 var(--font-ui);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+.folio-button svg {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+.folio-button--default-size {
+  min-height: var(--control-height);
+  padding-inline: var(--control-padding-inline);
+}
+.folio-button--default { border-color: var(--accent); }
+.folio-button--destructive {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+.folio-button--outline {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+.folio-button--secondary {
+  border-color: var(--line);
+  background: var(--accent-wash);
+  color: var(--ink);
+}
+.folio-button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-soft);
+}
+.folio-button--link {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-strong);
+  text-decoration: none;
+}
+.folio-button--xs {
+  min-height: 24px;
+  gap: 4px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.folio-button--sm {
+  min-height: var(--control-height-compact);
+  padding-inline: 12px;
+}
+.folio-button--lg {
+  min-height: 40px;
+  padding-inline: 24px;
+}
+.folio-button--icon,
+.folio-button--icon-sm {
+  width: var(--control-height);
+  min-width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+}
+.folio-button--icon-sm {
+  width: var(--control-height-compact);
+  min-width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-radius: 6px;
+}
+.folio-button:hover:not(:disabled) { color: var(--ink); }
+.folio-button--default:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 88%, var(--surface));
+  color: var(--accent-ink);
+}
+.folio-button--destructive:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 88%, var(--surface));
+  color: var(--danger-ink);
+}
+.folio-button--outline:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--accent-wash);
+}
+.folio-button--secondary:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--accent-wash) 72%, var(--surface));
+}
+.folio-button--ghost:hover:not(:disabled) { background: var(--accent-wash); }
+.folio-button--link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.folio-button:active:not(:disabled) { transform: scale(.98); }
+.folio-button:disabled { cursor: not-allowed; opacity: .5; }
+.folio-button:focus-visible,
+.folio-input:focus-visible {
+  border-color: var(--focus);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent);
+}
+
+.folio-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--control-padding-inline);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--control-font-size)/1.3 var(--font-ui);
+  transition: border-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
+}
+.folio-input::placeholder { color: var(--muted); opacity: 1; }
+.folio-input:disabled { cursor: not-allowed; opacity: .55; }
+.folio-input[aria-invalid="true"] { border-color: var(--danger); }
+
+/* Preserve the established footprints of the two compact React controls. */
+.category-filter .category-filter-clear.folio-button--icon-sm {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.gallery-density .density-button.folio-button--sm {
+  min-height: 30px;
+  height: 30px;
+  padding-inline: 9px;
+}
+
+/* Server-rendered actions use the same sizing, radius, and type scale. */
+.source-button,
+.load-more,
+.empty-action,
+.open-original,
+.search-submit {
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  font-size: var(--control-font-size);
+}
+.gallery-filter-trigger {
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  font-size: var(--control-font-size);
+}
+.gallery-sort-form select { min-height: var(--control-height); border-radius: var(--control-radius); }
+@media (max-width: 520px) {
+  .gallery-filter-trigger,
+  .search-submit { min-height: var(--control-height); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio-button,
+  .folio-input { transition: none; }
+  .folio-button:active:not(:disabled) { transform: none; }
 }
