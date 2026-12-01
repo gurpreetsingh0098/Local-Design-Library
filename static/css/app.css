@@ -2407,6 +2407,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .project-color-custom-control { width: 36px; height: 36px; }
   .project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }
   .project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }
+  .source-add-trigger, .server-restart-button { min-height: var(--control-height-touch); }
 }
 
 /* Phase 2 — shared control contract for React islands and Nunjucks/HTMX views. */
