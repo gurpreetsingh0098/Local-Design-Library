@@ -79,7 +79,7 @@ test('primary, secondary, and muted text meet WCAG AA contrast in both themes', 
 test('theme metadata and cache keys match the updated palette assets', () => {
   assert.match(index, /<meta name="theme-color" content="#F8F8F8">/);
   assert.match(index, /theme-state\.js\?v=20261201-2/);
-  assert.match(index, /app\.css\?v=20261201-7/);
+  assert.match(index, /app\.css\?v=20261201-8/);
   for (const source of [themeStateSource, themeStateBuild]) {
     assert.match(source, /theme === "dark" \? "#08090A" : "#F8F8F8"/);
   }
