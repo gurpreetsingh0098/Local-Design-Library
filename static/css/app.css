@@ -2737,3 +2737,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
   .settings-server-facts > div:last-child { border-bottom: 0; }
 }
+
+@media (hover: none) {
+  .settings-section-link { min-height: var(--control-height-touch); }
+}

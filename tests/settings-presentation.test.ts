@@ -34,6 +34,12 @@ test("mobile Settings retains two clear, touch-sized section destinations", () =
   assert.match(mobile, /\.settings-section-arrow \{ display: none; \}/);
 });
 
+test("coarse-pointer Settings navigation keeps the shared touch target height", () => {
+  const touchStart = refinement.lastIndexOf("@media (hover: none)");
+  assert.ok(touchStart >= 0);
+  assert.match(refinement.slice(touchStart), /\.settings-section-link \{ min-height: var\(--control-height-touch\); \}/);
+});
+
 test("Server facts share one restrained surface and stack as labelled rows on narrow screens", () => {
   assert.match(refinement, /\.settings-server-facts \{[^}]*border: 1px solid var\(--line\);[^}]*border-radius: 12px;/s);
   assert.match(refinement, /\.settings-server-facts > div \{[^}]*border-right: 1px solid var\(--line\);/s);
