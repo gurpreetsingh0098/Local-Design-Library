@@ -396,6 +396,7 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.category-link');
+    await page.mouse.move(1000, 120);
 
     const expanded = await page.evaluate(() => {
       const rect = (selector: string) => {
