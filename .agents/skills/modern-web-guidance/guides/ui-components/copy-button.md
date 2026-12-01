@@ -244,4 +244,3 @@ let lastMessage = '';
 if (message === lastMessage) message += '\u00A0'; // differs from the last one, so it is announced
 lastMessage = message;
 ```
-

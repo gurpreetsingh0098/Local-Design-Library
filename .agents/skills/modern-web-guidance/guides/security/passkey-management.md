@@ -307,4 +307,3 @@ if (window.PublicKeyCredential && PublicKeyCredential.signalCurrentUserDetails) 
   }
 }
 ```
-
