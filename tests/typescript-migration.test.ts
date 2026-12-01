@@ -318,10 +318,10 @@ test("pure domain modules are checked with strict null and implicit-any rules", 
   assert.equal(config.compilerOptions.strictNullChecks, true);
   assert.match(manifest.scripts["typecheck:domain"], /tsconfig\.domain\.json/);
   assert.match(manifest.scripts.typecheck, /npm run typecheck:domain/);
-  assert.ok(config.include.includes("search.ts"));
-  assert.ok(config.include.includes("gallery-filters.ts"));
-  assert.ok(config.include.includes("color-space.ts"));
-  assert.ok(config.include.includes("bmp-decoder.ts"));
+  assert.ok(config.include.includes("src/catalog/search.ts"));
+  assert.ok(config.include.includes("src/catalog/gallery-filters.ts"));
+  assert.ok(config.include.includes("src/catalog/color-space.ts"));
+  assert.ok(config.include.includes("src/catalog/bmp-decoder.ts"));
   assert.ok(config.include.includes("types/domain.ts"));
   const workflow = read(".github/workflows/sync-generated-ui.yml");
   assert.doesNotMatch(workflow, /tsconfig\.domain\.json/, "server/domain typecheck config changes do not generate frontend assets");
@@ -347,10 +347,10 @@ test("Windows startup enforces the minimum Node version required for native Type
 test("strict pipeline typechecking covers database, scanner, image formats and visual analysis", () => {
   const config = readJson<{ include: string[] }>("tsconfig.domain.json");
   const requiredModules = [
-    "database.ts",
-    "scanner.ts",
-    "image-formats.ts",
-    "visual-analysis.ts",
+    "src/database/database.ts",
+    "src/catalog/scanner.ts",
+    "src/catalog/image-formats.ts",
+    "src/catalog/visual-analysis.ts",
   ];
 
   for (const modulePath of requiredModules) {
@@ -359,8 +359,8 @@ test("strict pipeline typechecking covers database, scanner, image formats and v
 });
 
 test("database contracts preserve exact BIGINT values as strings", () => {
-  const database = read("database.ts");
-  const databaseConfig = read("database-config.ts");
+  const database = read("src/database/database.ts");
+  const databaseConfig = read("src/database/database-config.ts");
   const contracts = read("types/database.ts");
 
   assert.match(database, /mysql\.createPool\(getDatabaseConnectionConfig\(\)\)/);
