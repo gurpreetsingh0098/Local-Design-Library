@@ -34,10 +34,12 @@ test("mobile Settings retains two clear, touch-sized section destinations", () =
   assert.match(mobile, /\.settings-section-arrow \{ display: none; \}/);
 });
 
-test("coarse-pointer Settings navigation keeps the shared touch target height", () => {
-  const touchStart = refinement.lastIndexOf("@media (hover: none)");
+test("coarse-pointer Settings navigation retains the shared touch target height", () => {
+  const touchStart = css.lastIndexOf("@media (hover: none)");
   assert.ok(touchStart >= 0);
-  assert.match(refinement.slice(touchStart), /\.settings-section-link \{ min-height: var\(--control-height-touch\); \}/);
+  const touchRules = css.slice(touchStart);
+  assert.match(touchRules, /\.settings-section-link \{ min-height: var\(--control-height-touch\); \}/);
+  assert.ok(css.indexOf(marker) < touchStart, "the Settings override must precede the shared touch-target contract");
 });
 
 test("Server facts share one restrained surface and stack as labelled rows on narrow screens", () => {

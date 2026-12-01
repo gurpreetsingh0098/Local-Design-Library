@@ -2387,6 +2387,122 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 
+/* Settings presentation refinement — quiet navigation and compact system facts. */
+.settings-layout {
+  grid-template-columns: minmax(168px, 204px) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 36px);
+}
+
+.settings-section-nav {
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings-section-link {
+  position: relative;
+  min-height: 42px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.settings-section-link::before {
+  position: absolute;
+  inset-block: 9px;
+  left: 0;
+  width: 2px;
+  border-radius: 999px;
+  background: transparent;
+  content: "";
+}
+
+.settings-section-link.is-active::before { background: var(--accent); }
+.settings-section-link.is-active { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
+
+.settings-section-arrow {
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+
+.settings-section-link:hover .settings-section-arrow,
+.settings-section-link.is-active .settings-section-arrow {
+  opacity: .65;
+  transform: translateX(0);
+}
+
+.settings-panel-heading { margin-bottom: 22px; padding-bottom: 20px; }
+.settings-panel-heading h2 { font-size: 20px; line-height: 1.3; }
+.settings-panel-heading > p:last-child { max-width: 58ch; }
+
+.settings-server-facts {
+  gap: 0;
+  padding: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.settings-server-facts > div {
+  padding: 2px 16px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings-server-facts > div:last-child { border-right: 0; }
+.settings-server-facts dt { font-size: 11px; font-weight: 500; }
+.settings-server-facts dd { color: var(--ink); font-size: 14px; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .settings-layout { gap: 18px; }
+
+  .settings-section-nav {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-raised);
+  }
+
+  .settings-section-link {
+    min-height: 44px;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 8px;
+    font-weight: 550;
+  }
+
+  .settings-section-link::before { display: none; }
+  .settings-section-arrow { display: none; }
+  .settings-section-link.is-active { background: var(--accent-wash); font-weight: 600; }
+}
+
+@media (max-width: 620px) {
+  .settings-server-facts {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px 14px;
+  }
+
+  .settings-server-facts > div {
+    display: grid;
+    grid-template-columns: minmax(88px, .4fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings-server-facts > div:last-child { border-bottom: 0; }
+}
+
 @media (hover: none) {
   .project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }
   .project-suggestion-add { min-height: var(--control-height-touch); }
@@ -2622,122 +2738,3 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .open-original { min-height: 44px; }
 }
 
-/* Settings presentation refinement — quiet navigation and compact system facts. */
-.settings-layout {
-  grid-template-columns: minmax(168px, 204px) minmax(0, 1fr);
-  gap: clamp(24px, 3vw, 36px);
-}
-
-.settings-section-nav {
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.settings-section-link {
-  position: relative;
-  min-height: 42px;
-  padding-inline: 12px;
-  border-radius: 8px;
-  font-weight: 500;
-}
-
-.settings-section-link::before {
-  position: absolute;
-  inset-block: 9px;
-  left: 0;
-  width: 2px;
-  border-radius: 999px;
-  background: transparent;
-  content: "";
-}
-
-.settings-section-link.is-active::before { background: var(--accent); }
-.settings-section-link.is-active { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
-
-.settings-section-arrow {
-  opacity: 0;
-  transform: translateX(-3px);
-  transition: opacity 150ms ease-out, transform 150ms ease-out;
-}
-
-.settings-section-link:hover .settings-section-arrow,
-.settings-section-link.is-active .settings-section-arrow {
-  opacity: .65;
-  transform: translateX(0);
-}
-
-.settings-panel-heading { margin-bottom: 22px; padding-bottom: 20px; }
-.settings-panel-heading h2 { font-size: 20px; line-height: 1.3; }
-.settings-panel-heading > p:last-child { max-width: 58ch; }
-
-.settings-server-facts {
-  gap: 0;
-  padding: 14px 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.settings-server-facts > div {
-  padding: 2px 16px;
-  border: 0;
-  border-right: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-}
-
-.settings-server-facts > div:last-child { border-right: 0; }
-.settings-server-facts dt { font-size: 11px; font-weight: 500; }
-.settings-server-facts dd { color: var(--ink); font-size: 14px; font-weight: 600; }
-
-@media (max-width: 760px) {
-  .settings-layout { gap: 18px; }
-
-  .settings-section-nav {
-    position: static;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    padding: 4px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface-raised);
-  }
-
-  .settings-section-link {
-    min-height: 44px;
-    justify-content: center;
-    gap: 8px;
-    padding-inline: 8px;
-    font-weight: 550;
-  }
-
-  .settings-section-link::before { display: none; }
-  .settings-section-arrow { display: none; }
-  .settings-section-link.is-active { background: var(--accent-wash); font-weight: 600; }
-}
-
-@media (max-width: 620px) {
-  .settings-server-facts {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 4px 14px;
-  }
-
-  .settings-server-facts > div {
-    display: grid;
-    grid-template-columns: minmax(88px, .4fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .settings-server-facts > div:last-child { border-bottom: 0; }
-}
-
-@media (hover: none) {
-  .settings-section-link { min-height: var(--control-height-touch); }
-}
