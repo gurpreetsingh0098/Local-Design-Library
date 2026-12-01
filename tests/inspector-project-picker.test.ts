@@ -91,7 +91,7 @@ test('inspector preview retains the historical theme-aware 28px line grid', () =
 
 test('application stylesheet URL changes when the preview background is restored', () => {
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
-  assert.match(index, /\/static\/css\/app\.css\?v=20261201-11/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261201-12/);
 });
 
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {

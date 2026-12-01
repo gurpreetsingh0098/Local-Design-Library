@@ -49,6 +49,13 @@ test("gallery image dimensions and first-image loading priority remain unchanged
   assert.ok(gallery.includes('loading="lazy"{% endif %} decoding="async"'));
 });
 
+test("desktop Filters panel anchors to its trigger and flips when the viewport is short", () => {
+  assert.match(css, /\.gallery-filter-trigger \{[^}]*anchor-name: --gallery-filter-panel-anchor;/);
+  assert.match(css, /@supports \(position-anchor: --gallery-filter-panel-anchor\)/);
+  assert.match(css, /\.gallery-filter-form--panel \{[^}]*position-anchor: --gallery-filter-panel-anchor;[^}]*position-area: block-end span-inline-start;[^}]*position-try-fallbacks: flip-block;/s);
+  assert.match(css, /max-height: min\(80dvh, calc\(100dvh - 220px\), 790px\)/);
+});
+
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.ok(index.includes("/static/css/app.css?v=20261201-11"));
+  assert.ok(index.includes("/static/css/app.css?v=20261201-12"));
 });

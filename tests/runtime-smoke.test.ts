@@ -669,7 +669,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           assert.ok(filterPanel.x >= -1 && filterPanel.x + filterPanel.width <= profile.width + 1,
             `${context}: Filters panel escapes the viewport horizontally`);
           assert.ok(filterPanel.y >= -1 && filterPanel.y + filterPanel.height <= profile.height + 1,
-            `${context}: Filters panel escapes the viewport vertically`);
+            `${context}: Filters panel escapes the viewport vertically (${filterPanel.y}–${filterPanel.y + filterPanel.height}px)`);
           await page.locator('.gallery-filter-panel-close').click();
           await page.waitForFunction(() =>
             document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === false,
