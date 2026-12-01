@@ -33,12 +33,11 @@ test("laptop Settings compresses the section rail after the base presentation st
 test("tablet Settings uses the horizontal section switcher before its content becomes constrained", () => {
   const tabletStart = css.lastIndexOf("@media (min-width: 761px) and (max-width: 900px)");
   assert.ok(tabletStart > css.indexOf("/* Settings presentation refinement"), "tablet Settings rule must follow the general presentation rule");
-  const tabletRule = css.slice(tabletStart, css.indexOf("\\n}", tabletStart) + 2);
-  assert.match(tabletRule, /grid-template-columns: minmax\\(0, 1fr\\)/);
-  assert.match(tabletRule, /grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\)/);
-  assert.match(tabletRule, /\\.settings-section-arrow \\{ display: none; \\}/);
+  const tabletRule = css.slice(tabletStart, css.indexOf("\n}", tabletStart) + 2);
+  assert.match(tabletRule, /grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(tabletRule, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(tabletRule, /\.settings-section-arrow \{ display: none; \}/);
 });
-
 test("mobile Settings retains two clear, touch-sized section destinations", () => {
   const mobileStart = refinement.indexOf("@media (max-width: 760px)");
   const mobileEnd = refinement.indexOf("@media (max-width: 620px)");
