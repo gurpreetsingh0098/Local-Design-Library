@@ -123,6 +123,10 @@ jobs:
           csrf_token="$(printf '%s' "$login_page" | sed -n 's/.*name="_csrf" value="\([a-f0-9]\{64\}\)".*/\1/p')"
           test -n "$csrf_token"
           echo "Login CSRF token present: yes"
+          session_cookie_setting="$(docker compose --env-file docker.env exec -T app node -p 'process.env.SESSION_COOKIE_SECURE' | tr -d '\r')"
+          echo "Session cookie secure override in app: $session_cookie_setting"
+          head -n 1 "$login_headers"
+          grep -i '^set-cookie:' "$login_headers" | sed -E 's/^([Ss]et-[Cc]ookie:[[:space:]]*[^=]+=)[^;]*/\1<redacted>/' || echo "No Set-Cookie response header was issued."
           grep -qi '^set-cookie: ldl_session=' "$login_headers"
           sed -E 's/(ldl_session=)[^;]*/\1<redacted>/I' "$login_headers" | grep -i '^set-cookie: ldl_session='
           if grep -qi '^set-cookie: ldl_session=.*; *secure' "$login_headers"; then
