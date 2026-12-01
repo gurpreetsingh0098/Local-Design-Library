@@ -11,5 +11,5 @@
   document.documentElement.dataset.theme = theme;
 
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (themeMeta) themeMeta.content = theme === "dark" ? "#11161E" : "#F4F3EF";
+  if (themeMeta) themeMeta.content = theme === "dark" ? "#08090A" : "#F8F8F8";
 })();
