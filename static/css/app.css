@@ -627,7 +627,7 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   .gallery-grid[data-density="compact"],
   :root[data-gallery-density="compact"] .gallery-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
-@media (max-width: 1260px) {
+@media (min-width: 761px) and (max-width: 1260px) {
   .gallery-grid[data-density="roomy"],
   :root[data-gallery-density="roomy"] .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gallery-grid[data-density="compact"],
