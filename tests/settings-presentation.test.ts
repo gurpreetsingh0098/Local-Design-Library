@@ -24,7 +24,7 @@ test("desktop Settings uses a quiet section rail with a clear active marker", ()
 });
 
 test("laptop Settings compresses the section rail before the content column becomes constrained", () => {
-  assert.match(css, /@media \(min-width: 761px\) and \(max-width: 1360px\) \{\s*\.settings-layout \{\s*grid-template-columns: minmax\(144px, 176px\) minmax\(0, 1fr\);\s*gap: 20px;/);
+  const laptopRule = css.match(/@media \(min-width: 761px\) and \(max-width: 1360px\) \{\s*\.settings-layout \{\s*grid-template-columns: minmax\(144px, 176px\) minmax\(0, 1fr\);\s*gap: 20px;\s*\}\s*\}/);\n  assert.ok(laptopRule, "laptop Settings rule is present");\n  assert.ok(css.lastIndexOf(laptopRule[0]) > css.indexOf("/* Settings presentation refinement"), "laptop Settings rule must follow the general presentation rule");
 });
 
 test("mobile Settings retains two clear, touch-sized section destinations", () => {
