@@ -62,6 +62,15 @@ jobs:
           Get-Command cl.exe -ErrorAction Stop | Out-Null
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
 
+          & cl.exe /nologo /std:c++20 /EHsc /W4 /WX /MT /Foartifacts/ /Fe:artifacts/ComposeStatusTests.exe tools/FolioManager/tests/ComposeStatusTests.cpp
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker Compose status regression tests failed to compile with exit code $LASTEXITCODE."
+          }
+          & ".\artifacts\ComposeStatusTests.exe"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker Compose status regression tests failed with exit code $LASTEXITCODE."
+          }
+
           & rc.exe /nologo /fo artifacts/FolioManager.res tools/FolioManager/FolioManager.rc
           if ($LASTEXITCODE -ne 0) {
             throw "Windows resource compilation failed with exit code $LASTEXITCODE."
