@@ -60,3 +60,5 @@ Desktop.ini
 *.obj
 *.res
 *.pdb
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
