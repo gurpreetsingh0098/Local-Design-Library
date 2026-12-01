@@ -568,6 +568,29 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             viewportHeight: window.innerHeight,
             documentWidth: document.documentElement.scrollWidth,
             bodyWidth: document.body.scrollWidth,
+            overflowCandidates: Array.from(document.querySelectorAll<HTMLElement>('body *'))
+              .map((element) => {
+                const rect = element.getBoundingClientRect();
+                const style = getComputedStyle(element);
+                return {
+                  selector: element.tagName.toLowerCase() +
+                    (element.id ? `#${element.id}` : '') +
+                    Array.from(element.classList).map((name) => `.${name}`).join(''),
+                  left: Math.round(rect.left),
+                  right: Math.round(rect.right),
+                  width: Math.round(rect.width),
+                  scrollWidth: element.scrollWidth,
+                  clientWidth: element.clientWidth,
+                  display: style.display,
+                  position: style.position,
+                  minWidth: style.minWidth,
+                  whiteSpace: style.whiteSpace,
+                };
+              })
+              .filter((element) => element.width > 0 && (element.left < -1 || element.right > window.innerWidth + 1))
+              .sort((left, right) => Math.max(right.right - window.innerWidth, -1 - right.left) -
+                Math.max(left.right - window.innerWidth, -1 - left.left))
+              .slice(0, 8),
             appShell: bounds('#app-shell'),
             mainColumn: bounds('.main-column'),
             contentRegion: bounds('#content-region'),
@@ -580,7 +603,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
 
         const context = `${route.name} at ${profile.name} (${profile.width}×${profile.height})`;
         assert.ok(layout.documentWidth <= profile.width + 1,
-          `${context}: document created horizontal overflow (${layout.documentWidth}px)`);
+          `${context}: document created horizontal overflow (${layout.documentWidth}px); candidates: ${JSON.stringify(layout.overflowCandidates)}`);
         assert.ok(layout.bodyWidth <= profile.width + 1,
           `${context}: body created horizontal overflow (${layout.bodyWidth}px)`);
 
