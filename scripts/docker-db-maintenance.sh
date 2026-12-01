@@ -55,8 +55,8 @@ create_backup() {
   [[ ! -e "$archive" && ! -e "$archive.sha256" && ! -e "$archive.meta" ]] || die "A backup with this timestamp already exists."
   TEMP_FILES+=("$partial_archive" "$partial_sha" "$partial_meta")
 
-  mariadb-dump "${MYSQL_ARGS[@]}" \\
-    --single-transaction --quick --routines --events --triggers --hex-blob \\
+  mariadb-dump "${MYSQL_ARGS[@]}" \
+    --single-transaction --quick --routines --events --triggers --hex-blob \
     --add-drop-database --databases "$MARIADB_DATABASE" | gzip -c > "$partial_archive"
   gzip -t -- "$partial_archive"
 
@@ -114,7 +114,7 @@ backup_command() {
 }
 
 restore_command() {
-  [[ "$#" -eq 2 && "$2" == "--replace-database" ]] \\
+  [[ "$#" -eq 2 && "$2" == "--replace-database" ]] \
     || die "Usage: restore <backup-filename.sql.gz> --replace-database"
 
   validate_backup "$1"
