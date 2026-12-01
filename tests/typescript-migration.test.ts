@@ -43,14 +43,13 @@ test("server entrypoints stay at the root while reusable Node modules live under
     "src/database/database.ts",
     "src/projects/projects.ts",
     "src/security/session.ts",
-    "src/platform/windows-explorer.ts",
   ]) {
     assert.ok(existsSync(path.join(root, source)), source);
   }
   for (const legacy of [
     "bmp-decoder.ts", "color-space.ts", "gallery-filters.ts", "image-formats.ts",
     "scan-progress.ts", "scanner.ts", "search.ts", "visual-analysis.ts",
-    "database-config.ts", "database.ts", "projects.ts", "session.ts", "windows-explorer.ts",
+    "database-config.ts", "database.ts", "projects.ts", "session.ts",
   ]) {
     assert.equal(existsSync(path.join(root, legacy)), false, legacy);
   }
@@ -99,7 +98,7 @@ test("the Express server is included in the strict server typecheck", () => {
   assert.match(manifest.scripts.typecheck, /npm run typecheck:server-app/);
 });
 
-test("Windows and maintenance TypeScript entrypoints are checked strictly", () => {
+test("Maintenance TypeScript entrypoints are checked strictly", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
   const config = readJson<{
     compilerOptions: Record<string, unknown>;
@@ -109,7 +108,7 @@ test("Windows and maintenance TypeScript entrypoints are checked strictly", () =
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  for (const entrypoint of ["src/platform/windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
+  for (const entrypoint of ["scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
     assert.ok(config.include.includes(entrypoint));
   }
   assert.ok(manifest.scripts["typecheck:maintenance"].includes("tsconfig.maintenance.json"));
@@ -258,51 +257,6 @@ test("GitHub verification checks whitespace and tracks every strict TypeScript p
   assert.doesNotMatch(assetSync, /tsconfig\.domain\.json|tsconfig\.projects\.json|tsconfig\.server-app\.json|tsconfig\.maintenance\.json/);
 });
 
-test("Folio Manager installs locked dependencies and validates source without rebuilding generated UI", () => {
-  const manager = read("tools/FolioManager/FolioManager.cpp");
-  const install = manager.indexOf('auto install = RunNpm(L"ci --include=dev", 480000);');
-  const check = manager.indexOf('auto check = RunNpm(L"run check:update", 480000);');
-
-  assert.ok(install >= 0, "updates must install from package-lock.json");
-  assert.ok(check > install, "source validation must run after the clean dependency install");
-  assert.equal(
-    manager.includes("bool dependenciesChanged"),
-    false,
-    "the updater must not trust an existing node_modules directory as proof of lockfile consistency",
-  );
-  assert.equal(manager.includes('L"static/ui"'), false, "end-user updates must not rebuild or compare generated UI assets");
-  assert.equal(
-    read("package.json").includes('"check:update": "npm run typecheck && npm test"'),
-    true,
-    "update validation must type-check and test without running generated asset builds",
-  );
-});
-
-test("Folio Manager skips frontend builds only when every generated browser and UI asset exists", () => {
-  const startup = read("Start.bat");
-  const start = startup.indexOf("if defined FOLIO_MANAGER (");
-  const end = startup.indexOf(")", start);
-  assert.ok(start >= 0 && end > start, "Folio Manager startup guard must exist");
-  const guard = startup.slice(start, end + 1);
-
-  const requiredAssets = [
-    "static\\js\\app.js",
-    "static\\js\\gallery-controls.js",
-    "static\\js\\gallery-density-state.js",
-    "static\\js\\grayscale-preview.js",
-    "static\\js\\inspector-geometry.js",
-    "static\\js\\sidebar-state.js",
-    "static\\ui\\app.js",
-    "static\\ui\\app.css",
-  ];
-
-  for (const asset of requiredAssets) {
-    assert.ok(guard.includes('if exist "' + asset + '"'), "Folio Manager startup must verify " + asset + " before skipping the build");
-  }
-
-  assert.match(guard, /goto ui_ready/i);
-});
-
 test("pure domain modules are checked with strict null and implicit-any rules", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
   const configPath = path.join(root, "tsconfig.domain.json");
@@ -334,16 +288,6 @@ test("category search normalizes both category labels and queries before matchin
   assert.ok(categoryFilter.includes('const query = nextValue.trim().toLocaleLowerCase();'));
 });
 
-test("Windows startup enforces the minimum Node version required for native TypeScript", () => {
-  const startup = read("Start.bat");
-
-  assert.ok(startup.includes(`for /f "tokens=1,2 delims=." %%A in ('node -p "process.versions.node"') do (`));
-  assert.ok(startup.includes("if %%A LSS 24 goto unsupported_node"));
-  assert.ok(startup.includes("if %%A EQU 24 if %%B LSS 15 goto unsupported_node"));
-  assert.ok(startup.includes(":unsupported_node"));
-  assert.ok(startup.includes("Node.js 24.15 or newer is required"));
-});
-
 test("strict pipeline typechecking covers database, scanner, image formats and visual analysis", () => {
   const config = readJson<{ include: string[] }>("tsconfig.domain.json");
   const requiredModules = [
@@ -371,4 +315,17 @@ test("database contracts preserve exact BIGINT values as strings", () => {
   assert.ok(contracts.includes("id: DatabaseBigInt;"));
   assert.ok(contracts.includes("size_bytes: DatabaseBigInt;"));
   assert.ok(contracts.includes("modified_ns: DatabaseBigInt;"));
+});
+
+test("GitHub Actions uses Linux runners and retains Docker deployment validation", () => {
+  const workflowDirectory = path.join(root, ".github/workflows");
+  const workflowFiles = readdirSync(workflowDirectory).filter((file) => file.endsWith(".yml") || file.endsWith(".yaml"));
+  const workflows = workflowFiles.map((file) => read(path.join(".github/workflows", file))).join("\n");
+  const runtimeWorkflow = read(".github/workflows/runtime-smoke.yml");
+
+  assert.doesNotMatch(workflows, /runs-on:\s*windows(?:-latest)?/i);
+  assert.equal(existsSync(path.join(workflowDirectory, "folio-manager-build.yml")), false);
+  assert.match(runtimeWorkflow, /name: Docker Compose deployment smoke test/);
+  assert.match(runtimeWorkflow, /name: MariaDB server, indexing and SQLite import/);
+  assert.doesNotMatch(runtimeWorkflow, /Windows launcher integration|Windows launcher and Explorer integration/);
 });
