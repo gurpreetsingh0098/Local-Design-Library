@@ -795,6 +795,67 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
 }
 
 
+async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const thumbnailPattern = `**/thumbnails/${imageId}*`;
+    await page.route(thumbnailPattern, async (route) => {
+      // Keep the request pending long enough for the real image error handler to bind.
+      await delay(500);
+      await route.abort();
+    });
+    await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+
+    const viewport = page.locator('[data-inspector-viewport]');
+    const unavailable = page.locator('.inspector-preview-unavailable[role="status"]');
+    await unavailable.waitFor({ state: 'visible' });
+    assert.equal(await unavailable.locator('strong').textContent(), 'Preview unavailable');
+    assert.match(await unavailable.locator('p').textContent() || '', /thumbnail could not be loaded/i);
+    assert.equal(await viewport.getAttribute('aria-label'), 'Image preview unavailable.');
+    assert.equal(await page.locator('[data-inspector-image]').count(), 0);
+
+    const zoomIn = page.locator('[data-inspector-zoom="in"]');
+    const zoomOut = page.locator('[data-inspector-zoom="out"]');
+    const fit = page.locator('[data-inspector-zoom="reset"]');
+    const level = page.locator('[data-inspector-zoom-level]');
+    assert.equal(await zoomIn.isDisabled(), true);
+    assert.equal(await zoomOut.isDisabled(), true);
+    assert.equal(await fit.isDisabled(), true);
+    assert.equal(await level.textContent(), '100%');
+
+    await page.unroute(thumbnailPattern);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => {
+      const image = document.querySelector<HTMLImageElement>('[data-inspector-image]');
+      return Boolean(image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
+    });
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLButtonElement>('[data-inspector-zoom="in"]')?.disabled === false,
+    );
+
+    assert.equal(await zoomIn.isDisabled(), false);
+    assert.equal(await zoomOut.isDisabled(), true);
+    assert.equal(await fit.isDisabled(), true);
+    await zoomIn.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '125%');
+    assert.equal(await zoomOut.isDisabled(), false);
+    assert.equal(await fit.isDisabled(), false);
+
+    await zoomOut.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '100%');
+    await zoomIn.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '125%');
+    await fit.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '100%');
+    assert.equal(await zoomOut.isDisabled(), true);
+    assert.equal(await fit.isDisabled(), true);
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -942,6 +1003,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     assert.ok(Number(indexedImage.id) > 0);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
     await verifyInspectorThemeColors(baseUrl, indexedImage.id);
+    await verifyInspectorPreviewFailureAndZoomRecovery(baseUrl, indexedImage.id);
     const [scanProgressRows] = await runtimePool.query<ScanProgressSmokeRow[]>(
       "SELECT processed, discovered, queue_built FROM scan_state WHERE status = 'complete' ORDER BY updated_at DESC LIMIT 1",
     );

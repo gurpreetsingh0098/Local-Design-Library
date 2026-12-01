@@ -72,10 +72,11 @@ The package uses Node's built-in test runner for unit and runtime tests. Playwri
 Chromium now exercises the mobile sidebar's open state, initial focus, workspace inertness, background scroll lock, Escape/backdrop closing, focus restoration and desktop-breakpoint recovery. Visual review and broader keyboard traversal remain manual.
 
 Remaining browser coverage gaps:
-- end-to-end propagation of live scan progress from the HTMX-updated source into the notification history and toast lifecycle;
-- inspector image-error handling, accessible unavailable state and zoom-control recovery.
+- a real server-produced HTMX scan-progress response and request lifecycle. The current Chromium test exercises the browser listener and notification lifecycle using synthetic source fragments and `htmx:afterSwap` events.
 
-The scan-progress copy update has a focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. The DOM lookup and HTMX lifecycle still need browser-level coverage.
+The inspector image-error gap is covered in the next runtime-smoke slice: Chromium aborts a pending thumbnail request, verifies the accessible unavailable state and disabled zoom controls, reloads the valid preview, and verifies zoom-in, zoom-out and Fit recover correctly.
+
+The scan-progress copy update has a focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. `verifyScanNotificationInteractions` in `tests/runtime-smoke.test.ts` also uses Chromium against the running app to exercise DOM lookup, history/toast synchronization, and completion. It currently inserts representative source nodes and dispatches synthetic `htmx:afterSwap` events; a real server-produced HTMX response and request lifecycle remain unverified.
 
 **Playwright placement:** keep browser tests in the Linux/MariaDB runtime-smoke job, which already starts the real app against a disposable database. The general CI job does not start the server or database. Pin the Playwright package in the npm lockfile, cache the Chromium browser payload by lockfile hash, and install only Chromium plus its system dependencies. Keep the browser suite narrow and extend it incrementally; do not replace it with a large hand-written DOM emulator.
 
@@ -89,7 +90,6 @@ The scan-progress copy update has a focused executable seam in `client/notificat
 ## Next steps
 
 1. Continue converting source-coupled tests only where a meaningful executable seam already exists.
-2. Extend Chromium coverage to HTMX scan-progress propagation from the updated source element into notification history and toast copies.
-3. Add inspector image-error/unavailable-state and zoom-control recovery coverage.
-4. Keep inspector geometry/navigation and preview-state unit tests; improve only missing behavior cases rather than duplicating existing coverage.
-5. Preserve Linux/MariaDB and Docker Compose runtime coverage. Do not reintroduce Windows launcher/Explorer runtime checks unless the product direction or a new requirement justifies them; the optional Folio Manager remains separately scoped.
+2. Extend Chromium coverage from synthetic `htmx:afterSwap` source fragments to a real server-produced scan-progress fragment and request lifecycle.
+3. Keep inspector geometry/navigation and preview-state unit tests; the new browser smoke covers the image error, accessible fallback, and zoom-control recovery path.
+4. Preserve Linux/MariaDB and Docker Compose runtime coverage. Do not reintroduce Windows launcher/Explorer runtime checks unless the product direction or a new requirement justifies them; the optional Folio Manager remains separately scoped.
