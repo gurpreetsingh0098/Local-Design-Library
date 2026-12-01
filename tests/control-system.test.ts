@@ -61,7 +61,7 @@ test("intentional top-bar, touch and inspector control sizes remain explicit", (
   assert.ok(css.includes(".topbar .icon-button { width: 44px; height: 44px;"));
   assert.ok(css.includes(".inspector-zoom-button, .inspector-zoom-fit { position: relative; display: grid; width: 32px; height: 32px;"));
   assert.ok(css.includes(".app-dialog-actions .source-button { min-height: var(--control-height-touch); }"));
-  assert.ok(css.includes(".source-add-trigger, .server-restart-button { min-height: var(--control-height-touch); }"));
+  assert.ok(css.includes(".source-button.source-add-trigger, .source-button.server-restart-button { min-height: var(--control-height-touch); }"));
   assert.ok(css.includes(".project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }"));
   assert.ok(css.includes(".notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }"));
 });
