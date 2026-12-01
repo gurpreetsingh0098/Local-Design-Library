@@ -1,6 +1,6 @@
 # Project instructions
 
-For every prompt concerning this repository, first follow `.agents/skills/preferred-development-router/SKILL.md` and consult `.development/skills/registry.json`. This applies to new requests and follow-ups. Select only relevant preferred skills; do not load all ten indiscriminately. For ChatGPT Web, use `.development/chatgpt/PROJECT-INSTRUCTIONS.md` in the relevant ChatGPT Project. This is not a global ChatGPT prompt interceptor.
+For every prompt concerning this repository, first follow `.agents/skills/preferred-development-router/SKILL.md` and consult `.development/skills/registry.json`. This applies to new requests and follow-ups. Select only relevant preferred skills; do not load all ten indiscriminately. Consult the supplemental capability entries in the registry only when they add a distinct task capability; the preferred ten remain first priority. Follow `docs/development/agent-capabilities.md` for installation and safe use. For ChatGPT Web, use `.development/chatgpt/PROJECT-INSTRUCTIONS.md` in the relevant ChatGPT Project. This is not a global ChatGPT prompt interceptor.
 
 Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interface. Read `README.md` for local setup and deployment. Keep `PRODUCT.md`, `DESIGN.md`, `README.md`, `.impeccable/surfaces/views-index-html.md`, and its legacy compatibility copy in sync with user-facing product and interface changes. Keep README setup and deployment details current when those steps change.
 

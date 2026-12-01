@@ -143,6 +143,22 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Validate agent capability registry and PowerShell installer syntax
+        shell: pwsh
+        run: |
+          Get-Content .development/skills/registry.json -Raw | ConvertFrom-Json | Out-Null
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'scripts/install-agent-capabilities.ps1'),
+            [ref]$tokens,
+            [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.Message }
+            throw 'The agent capability installer has PowerShell syntax errors.'
+          }
+
       - name: Verify the committed React UI bundle is reproducible on Windows
         shell: pwsh
         run: |

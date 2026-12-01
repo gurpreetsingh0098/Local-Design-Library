@@ -25,6 +25,17 @@ Before applying a generic workflow or another available specialist skill, check 
 
 This is priority order, not a requirement to activate all ten. Choose skills by relevance and use supporting skills where they add distinct value.
 
+## Supplemental agent capabilities
+
+The preferred ten skills remain first priority. Consult `.development/skills/registry.json` for supplemental capabilities and activate only those relevant to the task.
+
+- For browser-facing HTML, CSS or client-side JavaScript work, use the Modern Web Guidance skill first: search for the relevant current platform guidance, retrieve the matching guide, then adapt it to Folio's existing stack and fallbacks.
+- For real browser interaction, viewport/responsive checks, keyboard flows and screenshots, use the Playwright CLI skill when it is installed and a local browser is available. Do not claim local browser verification from ChatGPT Web unless the browser was actually accessible.
+- Use Addy Osmani and ECC skills selectively for their distinct engineering workflows. Do not run generic upstream commands when Folio's scripts, tests, runtime or acceptance criteria differ.
+- Ruflo is an optional local MCP orchestration runtime, not a default workflow. Use it only when the host explicitly has it configured and parallel agents materially help. Do not initialize its hooks, daemon or autonomous loops without explicit approval. Never delegate merge, production-data or original-image write authority.
+
+Installation and host limitations are documented in `docs/development/agent-capabilities.md`.
+
 ## Repository context
 
 For repository work, inspect the current branch and changes first. Read `AGENTS.md` before edits. Also read:
