@@ -35,7 +35,7 @@ test("gallery filenames and image metadata meet the Folio minimum type size", ()
 });
 
 test("gallery cards retain image-first framing and a compact caption rhythm", () => {
-  assert.ok(lastRule(".image-tile").includes("border-radius: 13px;"));
+  assert.ok(css.includes(".image-tile { overflow: hidden; border: 1px solid var(--line); border-radius: 13px;"));
   assert.ok(lastRule(".image-link, .image-frame").includes("border-radius: 12px;"));
   assert.ok(lastRule(".image-caption").includes("gap: 10px;"));
   assert.ok(lastRule(".image-caption").includes("padding-top: 10px;"));
