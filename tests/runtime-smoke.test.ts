@@ -546,6 +546,13 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
         await page.goto(baseUrl + route.path, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector(route.selector);
         await page.evaluate(() => document.fonts.ready.then(() => true));
+        if (route.name === 'image inspector') {
+          await page.locator('.inspector-dialog').evaluate(async (dialog) => {
+            await Promise.all(dialog.getAnimations().map((animation) =>
+              animation.finished.catch(() => undefined),
+            ));
+          });
+        }
 
         const layout = await page.evaluate(() => {
           const bounds = (selector: string) => {
