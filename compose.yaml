@@ -30,6 +30,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
+      SESSION_COOKIE_SECURE: "false"
       PORT: "5057"
       DB_HOST: db
       DB_PORT: "3306"

@@ -195,6 +195,7 @@ Do not copy the Windows MariaDB data directory directly into the Linux MariaDB v
 - By default, the app is bound to `127.0.0.1` on the host. Other devices cannot connect through the published port.
 - The database is not published to the host network.
 - Production authentication is enabled; the health endpoint exposes only a plain `ok` response and no database or configuration details.
+- Session cookies remain `HttpOnly` and `SameSite=Lax`. The Compose app explicitly sets `SESSION_COOKIE_SECURE=false` because this deployment is HTTP-only and bound to host loopback; production deployments default to secure cookies unless they explicitly override this setting. Do not expose this local HTTP service outside the host.
 - The app container runs non-root, drops Linux capabilities, enables `no-new-privileges`, and uses a read-only root filesystem.
 - The maintenance profile is opt-in and runs the official MariaDB client image with a read-only script mount, a non-root host-mapped user, and write access only to the configured backup folder. It receives the MariaDB root password only when explicitly invoked.
 - `TRUST_PROXY=false` is set because this deployment connects directly to the local host without a reverse proxy. Do not enable proxy trust unless you add and correctly configure a trusted proxy.

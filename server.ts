@@ -9,7 +9,7 @@ import express from 'express';
 import nunjucks from 'nunjucks';
 import cookieSession from 'cookie-session';
 import type { NextFunction, Request, Response } from 'express';
-import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash } from './session.ts';
+import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash, sessionCookieSecure } from './session.ts';
 import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -101,7 +101,7 @@ app.use(cookieSession({
   maxAge: 12 * 60 * 60 * 1000,
   httpOnly: true,
   sameSite: 'lax',
-  secure: IS_PRODUCTION,
+  secure: sessionCookieSecure(process.env.NODE_ENV, process.env.SESSION_COOKIE_SECURE),
 }));
 app.use('/static', express.static(path.join(BASE_DIR, 'static'), { maxAge: IS_PRODUCTION ? '7d' : 0, etag: true }));
 
