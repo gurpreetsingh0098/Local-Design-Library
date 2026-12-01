@@ -145,9 +145,10 @@ function queryHref(route: string, values: Record<string, unknown>): string {
 }
 
 function sessionData(req: Request): AppSessionData {
-  const session: NonNullable<Request['session']> = req.session ?? {};
-  req.session = session;
-  return session;
+  const session = req.session;
+  if (session) return session;
+  req.session = {};
+  return req.session ?? {};
 }
 
 function setFlash(req: Request, message: string, category = 'success'): void {
