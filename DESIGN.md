@@ -5,7 +5,7 @@ colors:
   canvas: "#F4F3EF"
   surface: "#FFFEFC"
   surface-raised: "#FFFFFF"
-  sidebar: "#171E2A"
+  sidebar: "#ECEBE5"
   ink: "#1D2430"
   ink-soft: "#384352"
   muted: "#626B77"
@@ -15,19 +15,28 @@ colors:
   accent-ink: "#FFFFFF"
   accent-wash: "#E8EDFF"
   accent-strong: "#2549B7"
-  sidebar-ink: "#F4F6FA"
-  sidebar-muted: "#A8B2C0"
+  sidebar-ink: "#1D2430"
+  sidebar-muted: "#626B77"
+  sidebar-hover: "#E2E4E9"
+  sidebar-active: "#DCE5FF"
+  sidebar-active-ink: "#1D2430"
+  sidebar-line: "#D8D7D1"
+  sidebar-scroll-thumb: "#A9B0BB"
   success: "#16804A"
   warning: "#8B5715"
   danger: "#C43D45"
   danger-ink: "#FFFFFF"
   focus: "#315BD6"
   overlay: "rgb(12 17 25 / 62%)"
-  preview: "#11161E"
+  preview: "#E8EAEE"
   dark-canvas: "#11161E"
   dark-surface: "#191F29"
   dark-surface-raised: "#202836"
   dark-sidebar: "#0C1119"
+  dark-sidebar-hover: "#202B46"
+  dark-sidebar-active: "#283B69"
+  dark-sidebar-active-ink: "#F4F6FA"
+  dark-sidebar-scroll-thumb: "#65738A"
   dark-ink: "#F2F4F7"
   dark-ink-soft: "#D8DEE7"
   dark-muted: "#A8B2C0"
@@ -123,7 +132,7 @@ components:
 
 ## Overview
 
-**Current design direction: Folio Studio.** Use a warm mineral canvas (#F4F3EF), a deep ink sidebar (#171E2A), and a confident cobalt action colour (#315BD6). Surfaces remain calm and tactile, typography is precise and system-first, and the masonry image wall—not dashboard chrome—provides the visual personality. Dark mode uses graphite surfaces and a softened cobalt accent. This replaces the former shadcn/ui New York neutral visual direction; it is not a return to the earlier plum/lilac editorial direction.
+**Current design direction: Folio Studio.** Use a warm mineral canvas (#F4F3EF), a soft mineral sidebar (#ECEBE5), and a confident cobalt action colour (#315BD6). Surfaces remain calm and tactile, typography is precise and system-first, and the masonry image wall—not dashboard chrome—provides the visual personality. Dark mode uses graphite surfaces and a softened cobalt accent, including a graphite sidebar. Light and dark themes both govern the inspector stage and its controls. This replaces the former shadcn/ui New York neutral visual direction; it is not a return to the earlier plum/lilac editorial direction.
 
 The product is **Local Design Library** and its visual brand is **Folio**. Use the supplied SVG wordmarks and symbol without a background. Keep the theme-aware full Folio wordmark in the sidebar brand row above navigation; when the desktop sidebar is collapsed, show the compact Folio symbol in that same brand row. Use the symbol for the favicon. Locally hosted Google Material Symbols are the icon set. Avoid missing icon fonts and external icon dependencies.
 
@@ -137,8 +146,8 @@ Use the approved system-first UI sans-serif stack throughout; do not add a remot
 
 ## Layout and navigation
 
-The sidebar starts with the Folio brand row, then groups Projects above Browse by category on one continuous navigation surface. Use clear section labels and restrained spacing, with a subtle divider after Projects instead of bordered cards. Keep a fixed, left-aligned icon rail: collapsing hides labels and secondary copy but never centers, resizes, or horizontally repositions navigation icons. Category, project, and archived navigation rows remain 40px high in both expanded and collapsed desktop states. The Projects heading retains a 28px footprint when its text and controls are hidden. Preserve the same row padding in both states. Apply the saved desktop collapsed state before loading the interface stylesheets, and scope compact alignment rules to desktop only so the mobile drawer always uses the full wordmark, labels, and controls. Align the library status and Settings labels to the same horizontal inset as navigation rows; separate the stacked footer with a single top divider. On desktop, the sidebar navigation and main content area have independent vertical scroll containers; the brand row, sidebar footer, and top bar remain fixed in their respective columns.
-- The sticky top bar begins with the menu toggle, followed by global search and a visually separated, labelled utility group. Keep the Folio wordmark out of the top bar; it remains in the sidebar brand row. Keep the grayscale toggle, one-icon light/dark pill, and notification bell in the utility group. Icon actions use a consistent 44px hit area, accessible names, and stateful pressed labels; the theme pill also exposes its dark/light state with `aria-pressed`. Toast cards appear at the upper right below the bar; the bell opens notification history. The grayscale toggle's pressed state indicates the persistent browser preference, while holding G temporarily previews grayscale without changing that preference. On mobile, the menu button controls the full-label navigation drawer. While it is open, the main workspace is inert and background scrolling is locked; Escape or the backdrop closes the drawer and returns focus to the menu button. The drawer is distinct from the desktop collapsed sidebar, and desktop navigation/content retain independent scrolling.
+The sidebar starts with the Folio brand row aligned to the top bar's 70px desktop height (64px on mobile), then groups Projects above Browse by category on one continuous navigation surface. The sidebar surface, text, row hover/selection states, and scrollbar follow the active light/dark theme; the light sidebar is mineral and the dark sidebar is graphite. Use clear section labels and restrained spacing, with a subtle divider after Projects instead of bordered cards. Keep a fixed, left-aligned icon rail: collapsing hides labels and secondary copy but never centers, resizes, or horizontally repositions navigation icons. Collapsed category, project, and archived navigation controls use a 40px square footprint while retaining their 10px icon inset. Keep the sidebar scrollbar thin and reveal its thumb on hover or keyboard focus. Category, project, and archived navigation rows remain 40px high in both expanded and collapsed desktop states. The Projects heading retains a 28px footprint when its text and controls are hidden. Preserve the same row padding in both states. Apply the saved desktop collapsed state before loading the interface stylesheets, and scope compact alignment rules to desktop only so the mobile drawer always uses the full wordmark, labels, and controls. Align the library status and Settings labels to the same horizontal inset as navigation rows; separate the stacked footer with a single top divider. On desktop, the sidebar navigation and main content area have independent vertical scroll containers; the brand row, sidebar footer, and top bar remain fixed in their respective columns.
+- The sticky top bar begins with a state-aware sidebar toggle, followed by a global search capped at 560px and a visually separated, labelled utility group. Keep the Folio wordmark out of the top bar; it remains in the sidebar brand row. Keep the grayscale toggle, one-icon light/dark control, and notification bell in the utility group. All top-bar icon actions share a consistent 44px square shape and hit area, accessible names, and stateful pressed labels; the theme toggle also exposes its dark/light state with `aria-pressed`. Toast cards appear at the upper right below the bar; the bell opens notification history. The grayscale toggle's pressed state indicates the persistent browser preference, while holding G temporarily previews grayscale without changing that preference. On mobile, the menu button controls the full-label navigation drawer. While it is open, the main workspace is inert and background scrolling is locked; Escape or the backdrop closes the drawer and returns focus to the menu button. The drawer is distinct from the desktop collapsed sidebar, and desktop navigation/content retain independent scrolling.
 - Use a consistent centered, adaptive page width across library, category, project, and settings views. Let the content fill the available width on smaller screens.
 - Library and category headings place the image count at the right. The gallery toolbar below the heading holds library sorting and the saved density control. Keep the default gallery masonry layout comfortable and image-focused.
 - Project detail headings place More options beside the project title. The project toolbar below the heading contains the shared density control; do not put density back in the image-section heading. Keep its image count right-aligned.
@@ -166,7 +175,7 @@ Project images use the same saved Roomy, Balanced, and Compact density choices. 
 
 ### Image inspector
 
-The inspector is a viewport-bounded viewing surface with a restrained dark preview stage, a theme-aware fixed compact header and information/action rail, and an independently scrollable file-information rail on wide screens. Keep the image stage and its floating navigation/zoom controls dark in both themes; the dialog chrome, metadata, category badge, and project actions use the selected theme's semantic surface, text, border, and accent tokens. The image preview receives the available height and remains visually dominant; metadata and project actions stay grouped in the rail. On narrow screens, use a full-height stacked layout with reachable preview controls and an independently scrollable details area. It shows category, filename, type, resolution, size, filesystem modification date, source folder, and relative path. Keep the project picker in the browser top layer, anchored below Add so it can extend beyond the inspector border; flip horizontally only when needed to remain in the viewport. Successful membership changes are reflected by the action icon and accessible label, while errors remain visible. Use the same saved project color for its dot and name as in the sidebar; generate those colors through the shared project-colors stylesheet rather than inline styles. Keep a compact horizontal zoom toolbar anchored to the lower-right corner of the preview, away from the image center: zoom in/out form one group, a divider separates Fit and the zoom percentage. Use restrained 32px desktop controls with consistent 16px icons and comfortable 44px touch targets. Navigation arrows are compact circular controls; the close control aligns with the same icon scale. Hover, pressed, disabled, and focus states use the shared neutral tokens and short transitions, with reduced motion respected. Preserve zoom, Fit, scroll-to-zoom, panning while zoomed, previous/next navigation by pointer and Left/Right arrow keys, open-original, add/create-project actions, and gallery scroll restoration.
+The inspector is a viewport-bounded viewing surface with a theme-aware preview stage (muted mineral in light appearance and graphite in dark appearance), a theme-aware fixed compact header and information/action rail, and an independently scrollable file-information rail on wide screens. Keep the image stage and its floating navigation/zoom controls dark in both themes; the dialog chrome, metadata, category badge, and project actions use the selected theme's semantic surface, text, border, and accent tokens. The image preview receives the available height and remains visually dominant; metadata and project actions stay grouped in the rail. On narrow screens, use a full-height stacked layout with reachable preview controls and an independently scrollable details area. It shows category, filename, type, resolution, size, filesystem modification date, source folder, and relative path. Keep the project picker in the browser top layer, anchored below Add so it can extend beyond the inspector border; flip horizontally only when needed to remain in the viewport. Successful membership changes are reflected by the action icon and accessible label, while errors remain visible. Use the same saved project color for its dot and name as in the sidebar; generate those colors through the shared project-colors stylesheet rather than inline styles. Keep a compact horizontal zoom toolbar anchored to the lower-right corner of the preview, away from the image center: zoom in/out form one group, a divider separates Fit and the zoom percentage. Use restrained 32px desktop controls with consistent 16px icons and comfortable 44px touch targets. Navigation arrows are compact circular controls; the close control aligns with the same icon scale. Hover, pressed, disabled, and focus states use the shared neutral tokens and short transitions, with reduced motion respected. Preserve zoom, Fit, scroll-to-zoom, panning while zoomed, previous/next navigation by pointer and Left/Right arrow keys, open-original, add/create-project actions, and gallery scroll restoration.
 
 
 If a thumbnail request fails after the inspector is shown, replace only the preview image with the existing accessible Preview unavailable state. Keep file information and the open-original action available, and leave zoom controls disabled.

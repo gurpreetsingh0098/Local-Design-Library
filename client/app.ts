@@ -230,7 +230,13 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     sidebarButton?.setAttribute("aria-controls", "library-sidebar");
     sidebarButton?.setAttribute("aria-expanded", String(mobileQuery.matches ? mobileOpen : !collapsed));
     sidebarButton?.setAttribute("aria-label", label);
-    if (sidebarButton) sidebarButton.title = label;
+    if (sidebarButton) {
+      sidebarButton.title = label;
+      const icon = sidebarButton.querySelector<HTMLElement>(".material-symbols-outlined");
+      if (icon) icon.textContent = mobileQuery.matches
+        ? (mobileOpen ? "close" : "menu")
+        : (collapsed ? "left_panel_open" : "left_panel_close");
+    }
 
     if (mainColumn) mainColumn.inert = mobileOpen;
     document.documentElement.toggleAttribute("data-mobile-navigation-open", mobileOpen);
