@@ -597,6 +597,27 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             contentRegion: bounds('#content-region'),
             settingsLayout: bounds('.settings-layout'),
             inspector: bounds('.inspector-dialog'),
+            inspectorStyle: (() => {
+              const element = document.querySelector<HTMLElement>('.inspector-dialog');
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              return {
+                position: style.position,
+                inset: style.inset,
+                top: style.top,
+                right: style.right,
+                bottom: style.bottom,
+                left: style.left,
+                width: style.width,
+                height: style.height,
+                minWidth: style.minWidth,
+                maxWidth: style.maxWidth,
+                minHeight: style.minHeight,
+                maxHeight: style.maxHeight,
+                margin: style.margin,
+                boxSizing: style.boxSizing,
+              };
+            })(),
             inspectorDetails: bounds('.inspector-details'),
             inspectorPreview: bounds('.inspector-preview-shell'),
           };
@@ -744,7 +765,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             `${context}: inspector dialog is not visible`);
           assert.ok(inspector.left >= -1 && inspector.right <= profile.width + 1 &&
             inspector.top >= -1 && inspector.bottom <= profile.height + 1,
-          `${context}: inspector dialog escapes the viewport`);
+          `${context}: inspector dialog escapes the viewport; bounds=${JSON.stringify({ inspector, style: layout.inspectorStyle })}`);
           assert.ok(details && details.width > 0 && details.height > 0,
             `${context}: inspector details rail is not visible`);
           assert.ok(preview && preview.width > 0 && preview.height > 0,
