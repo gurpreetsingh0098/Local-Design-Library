@@ -1307,59 +1307,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
   }
 
-  async function openFileLocation(button: HTMLElement | null): Promise<void> {
-    if (!button || button.disabled) return;
-    const actionUrl = button.dataset.actionUrl || "";
-    const csrfToken = button.dataset.csrfToken || "";
-    const label = button.querySelector("[data-open-location-label]");
-    const status = button.parentElement?.querySelector("[data-open-location-status]");
-    const originalLabel = label?.textContent || "Open file location";
-
-    if (!actionUrl || !csrfToken) {
-      if (status) status.textContent = "This action is not available. Close and reopen the image viewer, then try again.";
-      return;
-    }
-
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    if (label) label.textContent = "Opening location…";
-    if (status) status.textContent = "Opening this file in Windows File Explorer…";
-
-    try {
-      const response = await fetch(actionUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          "Accept": "application/json",
-        },
-        body: new URLSearchParams({ _csrf: csrfToken }),
-        credentials: "same-origin",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Windows File Explorer could not open this file location.");
-      if (status?.isConnected) status.textContent = "File location opened in Windows File Explorer.";
-    } catch (error) {
-      if (status?.isConnected) {
-        status.textContent = error instanceof Error ? error.message : "Windows File Explorer could not open this file location.";
-      }
-    } finally {
-      if (button.isConnected) {
-        button.disabled = false;
-        button.removeAttribute("aria-busy");
-        if (label) label.textContent = originalLabel;
-      }
-    }
-  }
-
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target?.closest("[data-open-file-location]");
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    void openFileLocation(button);
-  }, true);
-
   // Use click delegation rather than form submission. These buttons live inside
   // a dialog whose contents are replaced by HTMX; direct click handling avoids
   // nested-form parsing and submit-event interception entirely.
