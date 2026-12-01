@@ -21,6 +21,8 @@ colors:
   sidebar-active: "#DCE5FF"
   sidebar-active-ink: "#1D2430"
   sidebar-line: "#D8D7D1"
+  sidebar-field: "#F7F6F2"
+  sidebar-field-border: "#D5D4CE"
   sidebar-scroll-thumb: "#A9B0BB"
   success: "#16804A"
   warning: "#8B5715"
@@ -36,6 +38,9 @@ colors:
   dark-sidebar-hover: "#202B46"
   dark-sidebar-active: "#283B69"
   dark-sidebar-active-ink: "#F4F6FA"
+  dark-sidebar-line: "#303948"
+  dark-sidebar-field: "#191F29"
+  dark-sidebar-field-border: "#303948"
   dark-sidebar-scroll-thumb: "#65738A"
   dark-ink: "#F2F4F7"
   dark-ink-soft: "#D8DEE7"
@@ -175,7 +180,7 @@ Project images use the same saved Roomy, Balanced, and Compact density choices. 
 
 ### Image inspector
 
-The inspector is a viewport-bounded viewing surface with a theme-aware preview stage (muted mineral in light appearance and graphite in dark appearance), a theme-aware fixed compact header and information/action rail, and an independently scrollable file-information rail on wide screens. Keep the image stage and its floating navigation/zoom controls dark in both themes; the dialog chrome, metadata, category badge, and project actions use the selected theme's semantic surface, text, border, and accent tokens. The image preview receives the available height and remains visually dominant; metadata and project actions stay grouped in the rail. On narrow screens, use a full-height stacked layout with reachable preview controls and an independently scrollable details area. It shows category, filename, type, resolution, size, filesystem modification date, source folder, and relative path. Keep the project picker in the browser top layer, anchored below Add so it can extend beyond the inspector border; flip horizontally only when needed to remain in the viewport. Successful membership changes are reflected by the action icon and accessible label, while errors remain visible. Use the same saved project color for its dot and name as in the sidebar; generate those colors through the shared project-colors stylesheet rather than inline styles. Keep a compact horizontal zoom toolbar anchored to the lower-right corner of the preview, away from the image center: zoom in/out form one group, a divider separates Fit and the zoom percentage. Use restrained 32px desktop controls with consistent 16px icons and comfortable 44px touch targets. Navigation arrows are compact circular controls; the close control aligns with the same icon scale. Hover, pressed, disabled, and focus states use the shared neutral tokens and short transitions, with reduced motion respected. Preserve zoom, Fit, scroll-to-zoom, panning while zoomed, previous/next navigation by pointer and Left/Right arrow keys, open-original, add/create-project actions, and gallery scroll restoration.
+The inspector is a viewport-bounded viewing surface with a theme-aware preview stage (muted mineral in light appearance and graphite in dark appearance), a theme-aware fixed compact header and information/action rail, and an independently scrollable file-information rail on wide screens. Keep the image stage, floating navigation/zoom controls, dialog chrome, metadata, category badge, and project actions in the selected theme using semantic surface, text, border, and accent tokens. The image preview receives the available height and remains visually dominant; metadata and project actions stay grouped in the rail. On narrow screens, use a full-height stacked layout with reachable preview controls and an independently scrollable details area. It shows category, filename, type, resolution, size, filesystem modification date, source folder, and relative path. Keep the project picker in the browser top layer, anchored below Add so it can extend beyond the inspector border; flip horizontally only when needed to remain in the viewport. Successful membership changes are reflected by the action icon and accessible label, while errors remain visible. Use the same saved project color for its dot and name as in the sidebar; generate those colors through the shared project-colors stylesheet rather than inline styles. Keep a compact horizontal zoom toolbar anchored to the lower-right corner of the preview, away from the image center: zoom in/out form one group, a divider separates Fit and the zoom percentage. Use restrained 32px desktop controls with consistent 16px icons and comfortable 44px touch targets. Navigation arrows are compact circular controls; the close control aligns with the same icon scale. Hover, pressed, disabled, and focus states use the shared neutral tokens and short transitions, with reduced motion respected. Preserve zoom, Fit, scroll-to-zoom, panning while zoomed, previous/next navigation by pointer and Left/Right arrow keys, open-original, add/create-project actions, and gallery scroll restoration.
 
 
 If a thumbnail request fails after the inspector is shown, replace only the preview image with the existing accessible Preview unavailable state. Keep file information and the open-original action available, and leave zoom controls disabled.
