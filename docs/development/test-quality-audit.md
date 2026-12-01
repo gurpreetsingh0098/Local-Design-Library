@@ -18,17 +18,15 @@ The strongest existing coverage tests pure behavior through exported functions, 
 - Inspector pan limits, zoom anchoring, navigation edge zones and keyboard direction: `tests/inspector-geometry.test.ts`, `tests/inspector-navigation.test.ts`
 - Inspector preview loading/available/failed state: the pure cases in `tests/inspector-preview-fallback.test.ts`
 - Session/CSRF and flash-message behavior: `tests/session.test.ts`
-- Windows Explorer argument construction and grayscale shortcut decisions: `tests/windows-explorer.test.ts`, `tests/grayscale-preview.test.ts`
+- Grayscale shortcut decisions: `tests/grayscale-preview.test.ts`
 
 These tests are generally stable under refactoring because they exercise exported behavior instead of depending on the spelling or layout of implementation code.
 
 ### 2. Integration and platform tests
 
-- `tests/runtime-smoke.test.ts` exercises the real Node server, MariaDB indexing, image analysis and preview endpoints, plus transactional SQLite import/rollback. It is enabled explicitly with `FOLIO_RUNTIME_SMOKE=1`.
-- `tests/windows-runtime.test.ts` covers the Windows launcher version gate and supervised restart behavior; the Explorer integration is separately enabled with `FOLIO_RUN_EXPLORER_INTEGRATION=1`.
-- `Runtime smoke tests` runs MariaDB integration on Linux and launcher/Explorer checks on Windows. Keep this split: Windows behavior is not covered by a Linux-only test run.
-
-The Windows job also runs `npm run check:update`, which overlaps the general regression suite. This currently provides an additional Windows execution of the portable tests, not just duplicated coverage. Do not remove it without evidence that the platform run is unnecessary or too costly.
+- `tests/runtime-smoke.test.ts` exercises the real Node server, MariaDB indexing, image analysis and preview endpoints, transactional SQLite import/rollback, and the Chromium browser matrix. It is enabled explicitly with `FOLIO_RUNTIME_SMOKE=1` in the Linux MariaDB job.
+- The `Runtime smoke tests` workflow has two Linux jobs: MariaDB-backed application/index/import/browser coverage and a Docker Compose deployment smoke covering authentication, storage/network boundaries, backup/restore, and catalog path mapping.
+- The Windows launcher and Explorer runtime job was removed in PR #150 after the move to Docker Compose. The optional Folio Manager companion has a separate native build workflow; that is not a website runtime test.
 
 ### 3. Source, template and stylesheet contract tests
 
@@ -94,4 +92,4 @@ The scan-progress copy update has a focused executable seam in `client/notificat
 2. Extend Chromium coverage to HTMX scan-progress propagation from the updated source element into notification history and toast copies.
 3. Add inspector image-error/unavailable-state and zoom-control recovery coverage.
 4. Keep inspector geometry/navigation and preview-state unit tests; improve only missing behavior cases rather than duplicating existing coverage.
-5. Preserve Linux/MariaDB and Windows verification until evidence supports reducing overlap.
+5. Preserve Linux/MariaDB and Docker Compose runtime coverage. Do not reintroduce Windows launcher/Explorer runtime checks unless the product direction or a new requirement justifies them; the optional Folio Manager remains separately scoped.

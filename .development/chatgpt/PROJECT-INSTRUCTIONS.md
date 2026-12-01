@@ -53,6 +53,26 @@ For small, fully specified fixes, avoid ceremony but retain focused verification
 
 Before completion, review the diff for scope, regressions, data safety, accessibility and responsive states where relevant. Report what changed, which preferred skills materially informed the work, what checks ran, and what remains unverified.
 
+## Pull request readiness protocol
+
+Use the repository's `.github/pull_request_template.md` for every authored PR and keep the PR in draft until its latest head is verified.
+
+The PR description must contain a concise summary and scope, concrete verification evidence, human-only checks with an explicit status, and risk/rollback notes. For bug fixes and regressions, include the observed symptom, root cause supported by a failing check or log, corrective change, and regression coverage.
+
+The current PR verification gates are:
+- **CI / Verify application** — strict type-check, regression suite, browser-controller and React builds, shipped-asset budget, and Compose configuration.
+- **Runtime smoke / MariaDB server, indexing and SQLite import** — disposable MariaDB, actual server/indexing and SQLite transaction checks, plus the Chromium browser matrix.
+- **Runtime smoke / Docker Compose deployment smoke test** — authenticated production stack, storage/network boundaries, and database backup/restore coverage.
+- **Full-history secret scan / Scan current files and complete Git history** — Gitleaks scan of the current tree and reachable history.
+
+All four must be completed successfully for the latest PR head before converting the PR from draft to ready. A cancelled or superseded run does not satisfy a gate and must not be logged as a code failure. The generated-asset synchronization workflow is a separate prerequisite when frontend source/build inputs change; its generated commit must be included in the PR head before final verification. Do not weaken required checks or branch protection.
+
+The Runtime smoke workflow currently has Linux MariaDB and Docker jobs only. Do not describe the retired Windows launcher/Explorer runtime job as an active check. The optional Folio Manager companion build is separate from web-app runtime coverage.
+
+Manual browser review, physical touch-device checks, screen-reader checks, and local Docker acceptance are not performed by CI. Mark them `Run`, `Not run`, or `Not applicable`; never imply that an automated check covers a human-only item.
+
+Use `docs/development/recurring-errors.md` for concise, source-linked lessons. Add only failures whose first meaningful cause is supported by logs or a reproducible test; exclude cancellations, superseded runs, and unverified guesses.
+
 ## ChatGPT Web + GitHub execution workflow
 
 This repository is commonly maintained through ChatGPT Web and the connected GitHub integration, not a local ChatGPT Desktop agent.
@@ -60,11 +80,11 @@ This repository is commonly maintained through ChatGPT Web and the connected Git
 - Treat GitHub as the shared working environment: inspect the current PR, branch head, changed files and existing checks before editing. Continue the existing phase rather than recreating work.
 - Do not assume access to the user's Windows filesystem, local terminal, local Git hooks, GitHub Desktop state or browser session. Never instruct that a local command was executed unless the user or an available execution environment actually ran it.
 - The repository's optional local hooks are clone-local: pre-commit runs `git diff --cached --check`; pre-push runs `npm run check:update`. They execute only for local Git operations (including a configured GitHub Desktop checkout), not for commits created through the GitHub API. Never claim those hooks ran for ChatGPT Web commits.
-- For web-created topic-branch commits, use the existing CI and Runtime smoke `workflow_dispatch` triggers against that branch before PR creation when possible. If the integration cannot dispatch workflows, create a draft PR to start the required checks; do not mark it ready or verified until the required checks pass.
+- For web-created topic-branch commits, use the existing CI and Runtime smoke `workflow_dispatch` triggers against that branch before PR creation when possible. If dispatch is unavailable, open a draft PR to obtain all PR-triggered checks and keep it draft until the latest head has successful application CI, MariaDB smoke, Docker smoke, and full-history secret scan results. Record each run link in the PR template; never treat a cancelled or superseded run as satisfying a gate.
 - Make related changes together on the existing topic branch. Prefer one coherent commit for a logical set of edits over many tiny progress commits. Do not create a new branch or PR for every follow-up when the current phase already has one.
 - For frontend source changes, update source files and let the generated-assets workflow build and commit `static/js/` and `static/ui/`. Do not manually edit generated output or independently duplicate that build.
 - Let the pull-request CI workflow run the full `npm run check` gate and let Runtime smoke tests run their integration checks. Do not start redundant full checks in the generated-assets workflow.
-- After each PR update, inspect check-run conclusions and failed job logs. Diagnose the first meaningful failure, distinguish code defects from stale test expectations, infrastructure failures and cancelled/superseded runs, then make a targeted fix and inspect the new run.
+- After each PR update, inspect check-run conclusions and failed job logs. Diagnose the first meaningful failure, distinguish code defects from stale test expectations, infrastructure failures and cancelled/superseded runs, then make a targeted fix and inspect the new run. Preserve only evidence-backed root causes in `docs/development/recurring-errors.md`; cancellations are not defects.
 - Do not claim verification based only on a successful commit, a green build step, or a PR being mergeable. Report the exact checks that passed, failed, were cancelled or remain pending. Do not merge while required checks are failing or pending.
 
 ## Scope boundary
