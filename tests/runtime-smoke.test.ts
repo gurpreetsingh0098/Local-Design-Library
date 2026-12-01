@@ -659,6 +659,10 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           assert.ok(overlayBounds.toast, `${context}: long notification fixture is missing`);
           assert.ok(overlayBounds.toast.left >= -1 && overlayBounds.toast.right <= profile.width + 1,
             `${context}: long notification escapes the viewport`);
+          await page.locator('#notification-toast-stack').evaluate((stack) => {
+            (stack as HTMLElement).dataset.open = 'false';
+            stack.replaceChildren();
+          });
 
           await page.locator('.gallery-filter-trigger').click();
           await page.waitForFunction(() =>
