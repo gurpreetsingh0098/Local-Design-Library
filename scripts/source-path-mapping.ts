@@ -1,5 +1,9 @@
 import * as path from 'node:path';
 
+function isAbsoluteWindowsPath(value: string): boolean {
+  return /^[A-Za-z]:[\\\\/]/.test(value) || /^\\\\\\\\[^\\\\]+\\\\[^\\\\]+/.test(value);
+}
+
 export interface SourcePathMapping {
   from: string;
   to: string;
@@ -20,7 +24,7 @@ export function normalizeSourcePathMappings(
   const normalized = mappings.map((mapping) => {
     const from = mapping.from.trim();
     const to = mapping.to.trim();
-    const windows = path.win32.isAbsolute(from);
+    const windows = isAbsoluteWindowsPath(from);
     const posix = !windows && path.posix.isAbsolute(from);
 
     if (!windows && !posix) throw new Error(`Source mapping root must be absolute: ${from}`);
@@ -47,7 +51,7 @@ export function mapSourcePath(
   sourcePath: string,
   mappings: readonly NormalizedSourcePathMapping[],
 ): string | null {
-  const windows = path.win32.isAbsolute(sourcePath);
+  const windows = isAbsoluteWindowsPath(sourcePath);
   const posix = !windows && path.posix.isAbsolute(sourcePath);
   if (!windows && !posix) return null;
 
