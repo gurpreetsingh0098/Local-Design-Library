@@ -43,14 +43,13 @@ test("server entrypoints stay at the root while reusable Node modules live under
     "src/database/database.ts",
     "src/projects/projects.ts",
     "src/security/session.ts",
-    "src/platform/windows-explorer.ts",
   ]) {
     assert.ok(existsSync(path.join(root, source)), source);
   }
   for (const legacy of [
     "bmp-decoder.ts", "color-space.ts", "gallery-filters.ts", "image-formats.ts",
     "scan-progress.ts", "scanner.ts", "search.ts", "visual-analysis.ts",
-    "database-config.ts", "database.ts", "projects.ts", "session.ts", "windows-explorer.ts",
+    "database-config.ts", "database.ts", "projects.ts", "session.ts",
   ]) {
     assert.equal(existsSync(path.join(root, legacy)), false, legacy);
   }
@@ -99,7 +98,7 @@ test("the Express server is included in the strict server typecheck", () => {
   assert.match(manifest.scripts.typecheck, /npm run typecheck:server-app/);
 });
 
-test("Windows and maintenance TypeScript entrypoints are checked strictly", () => {
+test("Maintenance TypeScript entrypoints are checked strictly", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
   const config = readJson<{
     compilerOptions: Record<string, unknown>;
@@ -109,7 +108,7 @@ test("Windows and maintenance TypeScript entrypoints are checked strictly", () =
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  for (const entrypoint of ["src/platform/windows-explorer.ts", "scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
+  for (const entrypoint of ["scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
     assert.ok(config.include.includes(entrypoint));
   }
   assert.ok(manifest.scripts["typecheck:maintenance"].includes("tsconfig.maintenance.json"));
