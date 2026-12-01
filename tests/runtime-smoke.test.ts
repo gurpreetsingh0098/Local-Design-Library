@@ -521,6 +521,280 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
   }
 }
 
+async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  const profiles = [
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'laptop', width: 1280, height: 800 },
+    { name: 'tablet portrait', width: 768, height: 1024 },
+    { name: 'mobile portrait', width: 390, height: 844 },
+    { name: 'mobile landscape', width: 844, height: 390 },
+    { name: 'narrow mobile / 400% reflow width', width: 320, height: 568 },
+  ];
+  const routes = [
+    { name: 'gallery', path: '/', selector: '.gallery-filter-trigger' },
+    { name: 'Settings Libraries', path: '/settings', selector: '.settings-layout' },
+    { name: 'Settings Server', path: '/settings/server', selector: '.settings-server-facts' },
+    { name: 'image inspector', path: `/images/${imageId}`, selector: '.inspector-dialog' },
+  ];
+
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    for (const profile of profiles) {
+      await page.setViewportSize({ width: profile.width, height: profile.height });
+      for (const route of routes) {
+        await page.goto(baseUrl + route.path, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector(route.selector);
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        if (route.name === 'image inspector') {
+          await page.locator('.inspector-dialog').evaluate(async (dialog) => {
+            await Promise.all(dialog.getAnimations().map((animation) =>
+              animation.finished.catch(() => undefined),
+            ));
+          });
+        }
+
+        const layout = await page.evaluate(() => {
+          const bounds = (selector: string) => {
+            const element = document.querySelector<HTMLElement>(selector);
+            if (!element) return null;
+            const rect = element.getBoundingClientRect();
+            return {
+              left: rect.left,
+              right: rect.right,
+              top: rect.top,
+              bottom: rect.bottom,
+              width: rect.width,
+              height: rect.height,
+              clientWidth: element.clientWidth,
+              scrollWidth: element.scrollWidth,
+            };
+          };
+          return {
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
+            documentWidth: document.documentElement.scrollWidth,
+            bodyWidth: document.body.scrollWidth,
+            overflowCandidates: Array.from(document.querySelectorAll<HTMLElement>('body *'))
+              .map((element) => {
+                const rect = element.getBoundingClientRect();
+                const style = getComputedStyle(element);
+                return {
+                  selector: element.tagName.toLowerCase() +
+                    (element.id ? `#${element.id}` : '') +
+                    Array.from(element.classList).map((name) => `.${name}`).join(''),
+                  left: Math.round(rect.left),
+                  right: Math.round(rect.right),
+                  width: Math.round(rect.width),
+                  scrollWidth: element.scrollWidth,
+                  clientWidth: element.clientWidth,
+                  display: style.display,
+                  position: style.position,
+                  minWidth: style.minWidth,
+                  whiteSpace: style.whiteSpace,
+                };
+              })
+              .filter((element) => element.width > 0 &&
+                (element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1))
+              .sort((left, right) => Math.max(right.right - window.innerWidth, right.scrollWidth - right.clientWidth) -
+                Math.max(left.right - window.innerWidth, left.scrollWidth - left.clientWidth))
+              .slice(0, 16),
+            appShell: bounds('#app-shell'),
+            mainColumn: bounds('.main-column'),
+            contentRegion: bounds('#content-region'),
+            settingsLayout: bounds('.settings-layout'),
+            inspector: bounds('.inspector-dialog'),
+            inspectorStyle: (() => {
+              const element = document.querySelector<HTMLElement>('.inspector-dialog');
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              return {
+                position: style.position,
+                inset: style.inset,
+                top: style.top,
+                right: style.right,
+                bottom: style.bottom,
+                left: style.left,
+                width: style.width,
+                height: style.height,
+                minWidth: style.minWidth,
+                maxWidth: style.maxWidth,
+                minHeight: style.minHeight,
+                maxHeight: style.maxHeight,
+                margin: style.margin,
+                boxSizing: style.boxSizing,
+              };
+            })(),
+            inspectorDetails: bounds('.inspector-details'),
+            inspectorPreview: bounds('.inspector-preview-shell'),
+          };
+        });
+
+        const context = `${route.name} at ${profile.name} (${profile.width}×${profile.height})`;
+        assert.ok(layout.documentWidth <= profile.width + 1,
+          `${context}: document created horizontal overflow (${layout.documentWidth}px); candidates: ${JSON.stringify(layout.overflowCandidates)}`);
+        assert.ok(layout.bodyWidth <= profile.width + 1,
+          `${context}: body created horizontal overflow (${layout.bodyWidth}px)`);
+
+        for (const [name, region] of [
+          ['app shell', layout.appShell],
+          ['main column', layout.mainColumn],
+          ['content region', layout.contentRegion],
+        ] as const) {
+          assert.ok(region, `${context}: ${name} is missing`);
+          assert.ok(region.left >= -1 && region.right <= profile.width + 1,
+            `${context}: ${name} escapes the viewport (${region.left}–${region.right}px)`);
+          assert.ok(region.scrollWidth <= region.clientWidth + 1,
+            `${context}: ${name} has horizontal content overflow (${region.scrollWidth} > ${region.clientWidth}px)`);
+        }
+
+        if (route.name === 'gallery') {
+          await page.evaluate(() => {
+            const list = document.querySelector<HTMLElement>('.sidebar-project-list');
+            if (list) {
+              const row = document.createElement('li');
+              row.className = 'sidebar-project-row';
+              const link = document.createElement('a');
+              link.className = 'sidebar-project-link';
+              link.href = '#responsive-fixture';
+              const icon = document.createElement('span');
+              icon.className = 'material-symbols-outlined sidebar-project-icon';
+              icon.textContent = 'folder';
+              const name = document.createElement('span');
+              name.className = 'sidebar-project-name';
+              name.textContent = 'Long project name for responsive layout coverage '.repeat(8);
+              link.append(icon, name);
+              row.append(link);
+              list.append(row);
+            }
+
+            const stack = document.querySelector<HTMLElement>('#notification-toast-stack');
+            if (stack) {
+              stack.dataset.open = 'true';
+              const toast = document.createElement('article');
+              toast.className = 'notification-toast notification--warning';
+              const icon = document.createElement('span');
+              icon.className = 'notification-icon';
+              icon.setAttribute('aria-hidden', 'true');
+              icon.textContent = 'info';
+              const copy = document.createElement('div');
+              copy.className = 'notification-copy';
+              const message = document.createElement('p');
+              message.className = 'notification-message';
+              message.textContent = 'A deliberately long notification message for responsive layout testing. '.repeat(12);
+              copy.append(message);
+              const close = document.createElement('button');
+              close.className = 'notification-close';
+              close.type = 'button';
+              close.setAttribute('aria-label', 'Dismiss test notification');
+              close.textContent = '×';
+              toast.append(icon, copy, close);
+              stack.append(toast);
+            }
+          });
+
+          const overlayBounds = await page.evaluate(() => {
+            const bounds = (selector: string) => {
+              const element = document.querySelector<HTMLElement>(selector);
+              if (!element) return null;
+              const rect = element.getBoundingClientRect();
+              return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width };
+            };
+            return {
+              toastStack: bounds('#notification-toast-stack'),
+              toast: bounds('#notification-toast-stack .notification-toast'),
+            };
+          });
+          assert.ok(overlayBounds.toastStack, `${context}: notification stack is missing`);
+          assert.ok(overlayBounds.toastStack.left >= -1 && overlayBounds.toastStack.right <= profile.width + 1,
+            `${context}: long notification stack escapes the viewport`);
+          assert.ok(overlayBounds.toast, `${context}: long notification fixture is missing`);
+          assert.ok(overlayBounds.toast.left >= -1 && overlayBounds.toast.right <= profile.width + 1,
+            `${context}: long notification escapes the viewport`);
+          await page.locator('#notification-toast-stack').evaluate((stack) => {
+            (stack as HTMLElement).dataset.open = 'false';
+            stack.replaceChildren();
+          });
+
+          await page.locator('.gallery-filter-trigger').click();
+          await page.waitForFunction(() =>
+            document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === true,
+          );
+          const filterPanel = await page.locator('.gallery-filter-form--panel').boundingBox();
+          assert.ok(filterPanel, `${context}: Filters panel is not rendered`);
+          assert.ok(filterPanel.x >= -1 && filterPanel.x + filterPanel.width <= profile.width + 1,
+            `${context}: Filters panel escapes the viewport horizontally`);
+          assert.ok(filterPanel.y >= -1 && filterPanel.y + filterPanel.height <= profile.height + 1,
+            `${context}: Filters panel escapes the viewport vertically (${filterPanel.y}–${filterPanel.y + filterPanel.height}px)`);
+          await page.locator('.gallery-filter-panel-close').click();
+          await page.waitForFunction(() =>
+            document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === false,
+          );
+        }
+
+        if (route.name === 'Settings Libraries') {
+          const pathInput = page.locator('.source-path-control input').first();
+          if (await pathInput.count()) {
+            await pathInput.fill(`Z:\\${'very-long-folder-name\\'.repeat(24)}design-references`);
+          }
+
+          const settingsBounds = await page.locator('.settings-layout').boundingBox();
+          assert.ok(settingsBounds, `${context}: Settings layout is not rendered`);
+          assert.ok(settingsBounds.x >= -1 && settingsBounds.x + settingsBounds.width <= profile.width + 1,
+            `${context}: Settings layout escapes the viewport horizontally`);
+
+          await page.locator('[data-open-add-folder]').click();
+          await page.waitForFunction(() =>
+            document.querySelector<HTMLDialogElement>('#add-folder-dialog')?.open === true,
+          );
+          const addDialog = await page.locator('#add-folder-dialog').boundingBox();
+          assert.ok(addDialog, `${context}: Add folder dialog is not rendered`);
+          assert.ok(addDialog.x >= -1 && addDialog.x + addDialog.width <= profile.width + 1,
+            `${context}: Add folder dialog escapes the viewport horizontally`);
+          assert.ok(addDialog.y >= -1 && addDialog.y + addDialog.height <= profile.height + 1,
+            `${context}: Add folder dialog escapes the viewport vertically`);
+          await page.locator('[data-close-add-folder]').first().click();
+          await page.waitForFunction(() =>
+            document.querySelector<HTMLDialogElement>('#add-folder-dialog')?.open === false,
+          );
+        }
+
+        if (route.name === 'image inspector') {
+          await page.evaluate(() => {
+            for (const path of document.querySelectorAll<HTMLElement>('.inspector-details .detail-path')) {
+              path.textContent = 'D:\\' + 'long-reference-folder-name\\'.repeat(24) + 'final-image-reference.png';
+            }
+          });
+          const inspector = layout.inspector;
+          const details = layout.inspectorDetails;
+          const preview = layout.inspectorPreview;
+          assert.ok(inspector && inspector.width > 0 && inspector.height > 0,
+            `${context}: inspector dialog is not visible`);
+          assert.ok(inspector.left >= -1 && inspector.right <= profile.width + 1 &&
+            inspector.top >= -1 && inspector.bottom <= profile.height + 1,
+          `${context}: inspector dialog escapes the viewport; bounds=${JSON.stringify({ inspector, style: layout.inspectorStyle })}`);
+          assert.ok(details && details.width > 0 && details.height > 0,
+            `${context}: inspector details rail is not visible`);
+          assert.ok(preview && preview.width > 0 && preview.height > 0,
+            `${context}: inspector preview stage is not visible`);
+          const detailOverflow = await page.locator('.inspector-details').evaluate((element) => ({
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+          }));
+          assert.ok(detailOverflow.scrollWidth <= detailOverflow.clientWidth + 1,
+            `${context}: long inspector paths create horizontal details overflow (${detailOverflow.scrollWidth} > ${detailOverflow.clientWidth}px)`);
+          const postFixtureWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+          assert.ok(postFixtureWidth <= profile.width + 1,
+            `${context}: long inspector paths expand the document horizontally`);
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -666,6 +940,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
     await verifyInspectorThemeColors(baseUrl, indexedImage.id);
     const [scanProgressRows] = await runtimePool.query<ScanProgressSmokeRow[]>(
       "SELECT processed, discovered, queue_built FROM scan_state WHERE status = 'complete' ORDER BY updated_at DESC LIMIT 1",

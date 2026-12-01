@@ -15,6 +15,8 @@ This run sheet turns the Phase 5 manual acceptance gate into a recordable test. 
 
 The current tests use Node's built-in test runner. The Phase 5 touch tests assert CSS declarations, workspace tests assert template/client contracts, and scan-progress tests check progress calculations. They are useful source-level regression checks; they do **not** measure rendered element geometry, render the interface in a browser, or exercise a physical touch screen or screen reader.
 
+The runtime smoke suite also includes an automated Chromium responsive-layout matrix. It visits the gallery, Settings → Libraries, Settings → Server, and image inspector at 1440×900, 1280×800, 768×1024, 390×844, 844×390, and 320×568 CSS pixels. It checks document and content-region horizontal overflow, inspector bounds, filter-panel and Add-folder dialog bounds, and long project-name, folder-path, inspector-path, and notification-message fixtures. This is a real-browser automated regression check, but it is not a visual screenshot comparison, a human visual review, physical-device touch testing, or screen-reader testing. The manual matrix below therefore remains **Not run** until a reviewer records browser/device evidence.
+
 No real-browser QA was performed in the connected review session because no interactive browser/computer-use capability was available. This is **Not run**, not a pass or a product failure.
 
 ## Before testing

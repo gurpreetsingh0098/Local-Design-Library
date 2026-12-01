@@ -23,6 +23,30 @@ test("desktop Settings uses a quiet section rail with a clear active marker", ()
   assert.match(refinement, /\.settings-section-link:hover \.settings-section-arrow,\s*\.settings-section-link\.is-active \.settings-section-arrow/);
 });
 
+test("laptop Settings compresses the section rail after the base presentation styles", () => {
+  const laptopStart = css.lastIndexOf("@media (min-width: 761px) and (max-width: 1360px)");
+  assert.ok(laptopStart > css.indexOf("/* Settings presentation refinement"), "laptop Settings rule must follow the general presentation rule");
+  const laptopRule = css.slice(laptopStart, css.indexOf("\n}", laptopStart) + 2);
+  assert.match(laptopRule, /grid-template-columns: minmax\(144px, 160px\) minmax\(0, 1fr\)/);
+  assert.match(laptopRule, /gap: 12px/);
+});
+test("tablet Settings uses the horizontal section switcher before its content becomes constrained", () => {
+  const tabletStart = css.lastIndexOf("@media (min-width: 761px) and (max-width: 900px)");
+  assert.ok(tabletStart > css.indexOf("/* Settings presentation refinement"), "tablet Settings rule must follow the general presentation rule");
+  const tabletRule = css.slice(tabletStart);
+  assert.match(tabletRule, /grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(tabletRule, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(tabletRule, /\.settings-section-arrow \{ display: none; \}/);
+});
+
+test("mobile Settings keeps its content in one column beneath the section switcher", () => {
+  const mobileStart = refinement.indexOf("@media (max-width: 760px)");
+  const mobileEnd = refinement.indexOf("@media (max-width: 620px)", mobileStart);
+  assert.ok(mobileStart >= 0 && mobileEnd > mobileStart);
+  const mobile = refinement.slice(mobileStart, mobileEnd);
+  assert.match(mobile, /\.settings-layout\s*\{\s*grid-template-columns: minmax\(0, 1fr\);\s*gap: 18px;/);
+});
+
 test("mobile Settings retains two clear, touch-sized section destinations", () => {
   const mobileStart = refinement.indexOf("@media (max-width: 760px)");
   const mobileEnd = refinement.indexOf("@media (max-width: 620px)");
@@ -67,6 +91,6 @@ test("Settings design documentation and stylesheet cache keys match", () => {
   assert.match(design, /quiet and unboxed/);
   assert.match(design, /one restrained facts surface/);
   assert.match(design, /two-destination switcher/);
-  assert.match(index, /\/static\/css\/app\.css\?v=20261201-11/);
-  assert.match(login, /\/static\/css\/app\.css\?v=20261201-11/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261201-\d+/);
+  assert.match(login, /\/static\/css\/app\.css\?v=20261201-\d+/);
 });

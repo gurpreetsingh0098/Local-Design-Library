@@ -192,3 +192,19 @@ test('reinitializes colour picker controls from the live document after HTMX out
   assert.match(controlsScript, /const renderCustomSwatches = \(\) =>/);
   assert.match(controlsScript, /customGroup\.hidden = colors\.length === 0/);
 });
+
+
+test('mobile gallery Filters sheet disables desktop anchor positioning', () => {
+  const css = readFileSync(join(__dirname, '../static/css/app.css'), 'utf8');
+  const panelStart = css.lastIndexOf('.gallery-filter-form--panel {');
+  assert.notEqual(panelStart, -1, 'mobile Filters panel override must exist');
+  const mobileStart = css.lastIndexOf('@media (max-width: 760px)', panelStart);
+  assert.notEqual(mobileStart, -1, 'mobile Filters panel override must be inside the mobile media query');
+  const panelEnd = css.indexOf('}', panelStart);
+  assert.notEqual(panelEnd, -1, 'mobile Filters panel rule must be closed');
+  const panelRule = css.slice(panelStart, panelEnd + 1);
+  assert.match(panelRule, /position-anchor:\s*none/);
+  assert.match(panelRule, /position-area:\s*none/);
+  assert.match(panelRule, /position-try-fallbacks:\s*none/);
+  assert.match(panelRule, /margin:\s*0/);
+});
