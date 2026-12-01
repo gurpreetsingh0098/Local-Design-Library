@@ -28,7 +28,7 @@ test("mobile inspector groups short facts in two columns and keeps paths full wi
   const mobile = section.slice(mobileStart, mobileEnd);
   assert.match(mobile, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(mobile, /div:nth-child\(n \+ 5\) \{ grid-column: 1 \/ -1; \}/);
-  assert.match(mobile, /overflow: auto/); // The existing details rail remains independently scrollable.
+  assert.match(css, /\.inspector-details \{[^}]*overflow: auto;/s); // The existing details rail remains independently scrollable.
 });
 
 test("coarse-pointer inspector actions have 44px minimum hit areas", () => {
