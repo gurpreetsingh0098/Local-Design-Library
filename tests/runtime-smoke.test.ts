@@ -400,7 +400,7 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
       detailText: 'rgb(56, 67, 82)',
       projectActions: 'rgb(255, 255, 255)',
       category: 'rgb(232, 237, 255)',
-      preview: 'rgb(9, 13, 19)',
+      preview: 'rgb(17, 22, 30)',
     });
 
     const dark = await page.evaluate(() => {
