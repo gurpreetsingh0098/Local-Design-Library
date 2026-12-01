@@ -2548,6 +2548,20 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .folio-input:disabled { cursor: not-allowed; opacity: .55; }
 .folio-input[aria-invalid="true"] { border-color: var(--danger); }
 
+/* Preserve the established footprints of the two compact React controls. */
+.category-filter .category-filter-clear.folio-button--icon-sm {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.gallery-density .density-button.folio-button--sm {
+  min-height: 30px;
+  height: 30px;
+  padding-inline: 9px;
+}
+
 /* Server-rendered actions use the same sizing, radius, and type scale. */
 .source-button,
 .load-more,

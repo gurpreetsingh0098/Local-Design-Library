@@ -66,6 +66,14 @@ test("intentional top-bar, touch and inspector control sizes remain explicit", (
   assert.ok(css.includes(".notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }"));
 });
 
+test("compact category-clear and gallery-density controls keep their established footprints", () => {
+  assert.ok(css.includes(".category-filter .category-filter-clear.folio-button--icon-sm {"));
+  assert.ok(css.includes("min-height: 28px;"));
+  assert.ok(css.includes(".gallery-density .density-button.folio-button--sm {"));
+  assert.ok(css.includes("min-height: 30px;"));
+  assert.ok(css.includes("height: 30px;"));
+});
+
 test("the image inspector retains its historical orthogonal 28px grid", () => {
   assert.ok(css.includes("linear-gradient(to right, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px)"));
   assert.ok(css.includes("linear-gradient(to bottom, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px)"));
