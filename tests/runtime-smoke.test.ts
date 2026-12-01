@@ -223,97 +223,183 @@ function createSqliteCatalog(
 }
 
 
-async function verifyScanNotificationInteractions(baseUrl: string): Promise<void> {
-  const browser = await chromium.launch({ headless: true });
+async function verifyScanNotificationInteractions(
+  baseUrl: string,
+  runtimePool: Pool,
+  sourcePath: string,
+): Promise<void> {
+  const [sourceRows] = await runtimePool.execute<Array<RowDataPacket & { id: number }>>(
+    'SELECT id FROM sources WHERE path = ?',
+    [sourcePath],
+  );
+  assert.equal(sourceRows.length, 1, 'The runtime fixture source must exist before scan-progress testing.');
+  const sourceId = Number(sourceRows[0].id);
+  const scanConnection = await runtimePool.getConnection();
+  let scanLockAcquired = false;
+
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const [lockRows] = await scanConnection.execute<Array<RowDataPacket & { acquired: number | null }>>(
+      'SELECT GET_LOCK(?, 10) AS acquired',
+      ['local-design-library-indexer'],
+    );
+    scanLockAcquired = Number(lockRows[0]?.acquired) === 1;
+    assert.equal(scanLockAcquired, true, 'The scan-progress fixture must be isolated from background indexing.');
 
-    const notifications = page.locator('#notification-region');
-    const history = page.locator('[data-notification-list]');
-    const toastStack = page.locator('#notification-toast-stack');
-    await page.waitForFunction(() => document.querySelector('#notification-region')?.dataset.open === 'false');
-    assert.equal(await history.locator('.notification-entry').count(), 0);
+    const [initialScanRows] = await runtimePool.execute<Array<RowDataPacket & {
+      status: string;
+      processed: number;
+      discovered: number;
+      queue_built: number;
+    }>>(
+      'SELECT status, processed, discovered, queue_built FROM scan_state WHERE source_id = ?',
+      [sourceId],
+    );
+    assert.equal(initialScanRows.length, 1);
+    assert.equal(initialScanRows[0].status, 'complete');
+    assert.equal(initialScanRows[0].processed, 1);
+    assert.equal(initialScanRows[0].discovered, 1);
+    assert.equal(initialScanRows[0].queue_built, 1);
 
-    await page.evaluate(() => {
-      const content = document.querySelector<HTMLElement>('#content-region');
-      if (!content) throw new Error('The live gallery content region is missing.');
-      content.dataset.indexing = 'true';
-      const source = document.createElement('article');
-      source.hidden = true;
-      source.className = 'notification-entry notification-source notification--progress';
-      source.dataset.notificationSource = '';
-      source.dataset.scanProgress = '';
-      source.dataset.notificationLevel = 'progress';
-      source.dataset.notificationProgressDeterminate = 'false';
-      source.innerHTML = '<div class="notification-copy"><p class="notification-message">Scanning your visible folders.</p><progress data-notification-progress max="100"></progress><span data-notification-progress-label>Finding visible folders</span><time data-notification-age></time></div>';
-      content.append(source);
-      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
-    });
-    await page.waitForFunction(() => document.querySelector('[data-notification-list] .notification-entry')?.dataset.notificationLevel === 'progress');
-    const progressEntry = history.locator('.notification-entry').first();
-    const notificationId = await progressEntry.getAttribute('data-notification-id');
-    assert.ok(notificationId?.startsWith('scan-progress:'));
+    const createPollGate = () => {
+      let signalStarted = () => {};
+      let release = () => {};
+      const started = new Promise<void>((resolve) => { signalStarted = resolve; });
+      const blocked = new Promise<void>((resolve) => { release = resolve; });
+      return { started, signalStarted, blocked, release };
+    };
 
-    await page.evaluate(() => {
-      const content = document.querySelector<HTMLElement>('#content-region');
-      if (!content) throw new Error('The live gallery content region is missing.');
-      // The notification publisher moves the first progress source into notification history.
-      // A later scan update arrives as a fresh source in the swapped content region.
-      const source = document.createElement('article');
-      source.hidden = true;
-      source.className = 'notification-entry notification-source notification--progress';
-      source.dataset.notificationSource = '';
-      source.dataset.scanProgress = '';
-      source.dataset.notificationLevel = 'progress';
-      source.dataset.notificationProgressDeterminate = 'true';
-      source.dataset.notificationProgressValue = '37';
-      source.innerHTML = '<div class="notification-copy"><p class="notification-message">Scanning your visible folders.</p><progress data-notification-progress max="100"></progress><span data-notification-progress-label>37 of 100 images</span><time data-notification-age></time></div>';
-      content.append(source);
-      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
-    });
-    await page.waitForFunction(() => {
-      const item = document.querySelector<HTMLElement>('[data-notification-list] .notification-entry');
-      return item?.querySelector('progress')?.getAttribute('value') === '37';
-    });
-    assert.equal(await progressEntry.locator('[data-notification-progress]').getAttribute('aria-valuetext'), '37 of 100 images');
+    await runtimePool.execute(
+      "UPDATE scan_state SET status = 'running', processed = 1, discovered = 4, queue_built = 1 WHERE source_id = ?",
+      [sourceId],
+    );
 
-    const toast = toastStack.locator('[data-notification-toast]').first();
-    await toast.waitFor({ state: 'visible' });
-    assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
-    assert.equal(await toast.locator('[data-notification-progress]').getAttribute('value'), '37');
-    assert.equal(await toast.locator('[data-notification-progress-label]').textContent(), '37 of 100 images');
+    const browser = await chromium.launch({ headless: true });
+    let releaseBlockedPoll: (() => void) | null = null;
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      const firstPollGate = createPollGate();
+      let nextPollGate: ReturnType<typeof createPollGate> | null = firstPollGate;
+      await page.route('**/gallery*', async (route) => {
+        const request = route.request();
+        if (request.method() === 'GET' && request.headers()['hx-request']?.toLowerCase() === 'true' && nextPollGate) {
+          const gate = nextPollGate;
+          nextPollGate = null;
+          gate.signalStarted();
+          releaseBlockedPoll = gate.release;
+          await gate.blocked;
+          releaseBlockedPoll = null;
+        }
+        await route.continue();
+      });
 
-    await page.evaluate(() => {
-      const content = document.querySelector<HTMLElement>('#content-region');
-      if (!content) throw new Error('The live gallery content region is missing.');
-      const progressSource = content.querySelector<HTMLElement>('[data-scan-progress]');
-      progressSource?.remove();
-      content.dataset.indexing = 'false';
-      const completed = document.createElement('article');
-      completed.className = 'notification-entry notification-source notification--success';
-      completed.dataset.notificationSource = '';
-      completed.dataset.notificationId = 'scan:browser-complete';
-      completed.dataset.notificationLevel = 'success';
-      completed.dataset.notificationOrigin = 'scan';
-      completed.innerHTML = '<div class="notification-copy"><p class="notification-message">Folder scan complete.</p><time data-notification-age></time></div>';
-      content.append(completed);
-      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
-    });
-    await page.waitForFunction(() => {
-      const entry = document.querySelector('[data-notification-list] .notification-entry');
-      return entry?.getAttribute('data-notification-id') === 'scan:browser-complete' &&
-        entry.getAttribute('data-notification-level') === 'success';
-    });
-    await page.waitForFunction(() => document.querySelectorAll('#notification-toast-stack [data-notification-toast]').length === 1);
-    assert.equal(await toastStack.locator('[data-notification-toast]').first().getAttribute('data-notification-id'), 'scan:browser-complete');
-    assert.equal(await toastStack.locator('.notification-message').first().textContent(), 'Folder scan complete.');
-    assert.equal(await notifications.getAttribute('data-open'), 'false');
+      const waitForGalleryRefresh = () => page.waitForResponse((response) => {
+        const request = response.request();
+        return new URL(response.url()).pathname === '/gallery' &&
+          request.method() === 'GET' &&
+          request.headers()['hx-request']?.toLowerCase() === 'true';
+      }, { timeout: 15_000 });
+
+      await page.goto(baseUrl + '/gallery', { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => {
+        const content = document.querySelector<HTMLElement>('#content-region');
+        const entry = document.querySelector<HTMLElement>('[data-notification-list] .notification-entry');
+        const progress = entry?.querySelector<HTMLElement>('[data-notification-progress]');
+        return content?.dataset.indexing === 'true' &&
+          entry?.dataset.notificationLevel === 'progress' &&
+          entry.dataset.notificationId?.startsWith('scan-progress:') &&
+          progress?.getAttribute('value') === '25';
+      });
+
+      const historyEntry = page.locator('[data-notification-list] .notification-entry').first();
+      const notificationId = await historyEntry.getAttribute('data-notification-id');
+      assert.ok(notificationId?.startsWith('scan-progress:'));
+      const toast = page.locator('#notification-toast-stack [data-notification-toast]').first();
+      await toast.waitFor({ state: 'visible' });
+      assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
+      await toast.hover();
+
+      const progressResponsePromise = waitForGalleryRefresh();
+      const progressGate = firstPollGate;
+      await progressGate.started;
+      await runtimePool.execute(
+        "UPDATE scan_state SET processed = 3, discovered = 4 WHERE source_id = ? AND status = 'running'",
+        [sourceId],
+      );
+      progressGate.release();
+
+      const progressResponse = await progressResponsePromise;
+      assert.equal(progressResponse.status(), 200);
+      assert.equal(progressResponse.request().headers()['hx-request']?.toLowerCase(), 'true');
+      assert.equal(progressResponse.headers()['vary'], 'HX-Request');
+      const progressHtml = await progressResponse.text();
+      assert.match(progressHtml, /id="content-region"/);
+      assert.match(progressHtml, /data-indexing="true"/);
+      assert.match(progressHtml, /data-notification-progress-value="75"/);
+      assert.match(progressHtml, /Processing 3 of 4 images in this folder/);
+
+      await page.waitForFunction((id) => {
+        const findEntry = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector))
+          .find((entry) => entry.dataset.notificationId === id);
+        const history = findEntry('[data-notification-list] .notification-entry');
+        const toastEntry = findEntry('#notification-toast-stack [data-notification-toast]');
+        return [history, toastEntry].every((entry) => {
+          const progress = entry?.querySelector<HTMLElement>('[data-notification-progress]');
+          return progress?.getAttribute('value') === '75' &&
+            progress.getAttribute('aria-valuetext') === 'Processing 3 of 4 images in this folder';
+        });
+      }, notificationId);
+      assert.equal(await historyEntry.locator('[data-notification-progress]').getAttribute('value'), '75');
+      assert.equal(await toast.locator('[data-notification-progress]').getAttribute('value'), '75');
+      assert.equal(await toast.locator('[data-notification-progress-label]').textContent(), 'Processing 3 of 4 images in this folder');
+
+      const completionGate = createPollGate();
+      nextPollGate = completionGate;
+      const completionResponsePromise = waitForGalleryRefresh();
+      await completionGate.started;
+      await runtimePool.execute(
+        "UPDATE scan_state SET status = 'complete', processed = 4, discovered = 4, queue_built = 1 WHERE source_id = ?",
+        [sourceId],
+      );
+      completionGate.release();
+
+      const completionResponse = await completionResponsePromise;
+      assert.equal(completionResponse.status(), 200);
+      assert.equal(completionResponse.request().headers()['hx-request']?.toLowerCase(), 'true');
+      const completionHtml = await completionResponse.text();
+      assert.match(completionHtml, /id="content-region"/);
+      assert.match(completionHtml, /data-indexing="false"/);
+      assert.doesNotMatch(completionHtml, /data-scan-progress/);
+
+      await page.waitForFunction((id) => {
+        const findEntry = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector))
+          .find((entry) => entry.dataset.notificationId === id);
+        const history = findEntry('[data-notification-list] .notification-entry');
+        const toastEntry = findEntry('#notification-toast-stack [data-notification-toast]');
+        return [history, toastEntry].every((entry) =>
+          entry?.dataset.notificationLevel === 'success' &&
+          entry.querySelector('.notification-message')?.textContent?.trim() === 'Folder scan complete.',
+        );
+      }, notificationId);
+      assert.equal(await historyEntry.getAttribute('data-notification-level'), 'success');
+      assert.equal(await historyEntry.locator('.notification-message').textContent(), 'Folder scan complete.');
+      assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
+      assert.equal(await toast.locator('.notification-message').textContent(), 'Folder scan complete.');
+      assert.equal(await page.locator('#notification-region').getAttribute('data-open'), 'false');
+    } finally {
+      releaseBlockedPoll?.();
+      await browser.close();
+    }
   } finally {
-    await browser.close();
+    await runtimePool.execute(
+      "UPDATE scan_state SET status = 'complete', processed = 1, discovered = 1, queue_built = 1 WHERE source_id = ?",
+      [sourceId],
+    ).catch(() => {});
+    if (scanLockAcquired) {
+      await scanConnection.execute('SELECT RELEASE_LOCK(?)', ['local-design-library-indexer']).catch(() => {});
+    }
+    scanConnection.release();
   }
 }
-
 
 async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
@@ -993,7 +1079,6 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyDesktopShell(baseUrl);
-    await verifyScanNotificationInteractions(baseUrl);
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
@@ -1001,6 +1086,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
     await verifyInspectorThemeColors(baseUrl, indexedImage.id);
     await verifyInspectorPreviewFailureAndZoomRecovery(baseUrl, indexedImage.id);
