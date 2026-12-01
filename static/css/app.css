@@ -160,6 +160,10 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 
 @media (min-width: 761px) {
+  /* The desktop shell is viewport-locked; only its content pane should scroll. */
+  html:has(body.app-page) { height: 100%; overflow: hidden; }
+  body.app-page { height: 100dvh; min-height: 0; overflow: hidden; }
+
   .app-shell {
     height: 100dvh;
     min-height: 0;
