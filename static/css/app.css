@@ -2397,14 +2397,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 
-/* Keep the desktop Settings rail proportionate in the laptop content column. */
-@media (min-width: 761px) and (max-width: 1360px) {
-  .settings-layout {
-    grid-template-columns: minmax(144px, 176px) minmax(0, 1fr);
-    gap: 20px;
-  }
-}
-
 /* Settings presentation refinement — quiet navigation and compact system facts. */
 .settings-layout {
   grid-template-columns: minmax(168px, 204px) minmax(0, 1fr);
@@ -2754,4 +2746,12 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .inspector-nav-arrow { width: 44px; height: 44px; }
   .inspector-project-picker-toggle { min-height: 44px; }
   .open-original { min-height: 44px; }
+}
+
+/* Keep the desktop Settings rail proportionate in the laptop content column. */
+@media (min-width: 761px) and (max-width: 1360px) {
+  .settings-layout {
+    grid-template-columns: minmax(144px, 176px) minmax(0, 1fr);
+    gap: 20px;
+  }
 }
