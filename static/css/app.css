@@ -2763,3 +2763,20 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     gap: 12px;
   }
 }
+@media (min-width: 761px) and (max-width: 900px) {
+  /* Treat the narrow desktop content column like the tablet navigation layout. */
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .settings-section-nav {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-raised);
+  }
+  .settings-section-link { min-height: 44px; justify-content: center; gap: 8px; padding-inline: 8px; font-weight: 550; }
+  .settings-section-link::before { display: none; }
+  .settings-section-arrow { display: none; }
+  .settings-section-link.is-active { background: var(--accent-wash); font-weight: 600; }
+}
