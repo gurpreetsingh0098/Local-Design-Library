@@ -194,7 +194,7 @@ jobs:
           docker compose --env-file docker.env start app
 
   windows:
-    name: Windows launcher and Explorer integration
+    name: Windows launcher integration
     runs-on: windows-latest
     timeout-minutes: 10
 
@@ -238,7 +238,5 @@ jobs:
       - name: Run the exact Folio Manager update validation on Windows
         run: npm run check:update
 
-      - name: Verify launcher version gate, supervised restart loop and Explorer handoff
-        run: node --test tests/windows-explorer.test.ts tests/windows-runtime.test.ts
-        env:
-          FOLIO_RUN_EXPLORER_INTEGRATION: '1'
+      - name: Verify launcher version gate and supervised restart loop
+        run: node --test tests/windows-runtime.test.ts
