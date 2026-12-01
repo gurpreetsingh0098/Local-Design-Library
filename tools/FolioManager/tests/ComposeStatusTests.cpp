@@ -33,6 +33,6 @@ int main() {
     const auto windowsLines = folio::compose::ParseAppStatus(L"db|running|healthy\r\napp|running|healthy\r\n");
     check(windowsLines.found && windowsLines.healthy, "parse CRLF command output");
 
-    if (failures == 0) std::cout << "Compose status tests passed (7 cases).\n";
+    if (failures == 0) std::cout << "Compose status tests passed (8 assertions).\n";
     return failures == 0 ? 0 : 1;
 }

@@ -936,7 +936,7 @@ Status GetDockerStatus() {
 
     const auto result = RunDockerCompose(
         { L"ps", L"--all", L"--format", L"{{.Service}}|{{.State}}|{{.Health}}", L"app" },
-        10000, false);
+        3000, false);
     if (!result.success)
         return { false, false, 0, false, false, L"Docker Desktop or Docker Compose is unavailable." };
 
@@ -1484,8 +1484,10 @@ void RunStartAction() {
 
 void RunStopAction() {
     if (g_busy) return;
-    if (MessageBoxW(g_window,
-        L"Stop the Folio website server? MariaDB will remain running so the local database stays available.",
+    const wchar_t* stopPrompt = g_settings.useDockerCompose
+        ? L"Stop only the Folio app container? MariaDB and both persistent data volumes will remain running."
+        : L"Stop the Folio website server? MariaDB will remain running so the local database stays available.";
+    if (MessageBoxW(g_window, stopPrompt,
         L"Stop Folio", MB_ICONQUESTION | MB_YESNO) != IDYES) return;
     g_busy = true;
     Result result = StopFolio();
@@ -1529,8 +1531,10 @@ void RunUpdateAction() {
 
 void RunExitAction() {
     if (g_exiting || g_busy) return;
-    if (MessageBoxW(g_window,
-        L"Exit Folio Manager and stop the Folio website server? MariaDB will remain running.",
+    const wchar_t* exitPrompt = g_settings.useDockerCompose
+        ? L"Exit Folio Manager and stop only the Folio app container? MariaDB and both persistent data volumes will remain running."
+        : L"Exit Folio Manager and stop the Folio website server? MariaDB will remain running.";
+    if (MessageBoxW(g_window, exitPrompt,
         L"Exit Folio Manager", MB_ICONQUESTION | MB_YESNO) != IDYES) return;
     g_busy = true;
     Result stopped = StopFolio();
@@ -1565,7 +1569,9 @@ void ShowTrayMenu() {
     AppendMenuW(menu, MF_STRING | MF_GRAYED, kStatusId, statusText.c_str());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (g_busy || !status.available ? MF_GRAYED : 0), kOpenId, L"Open Folio");
-    AppendMenuW(menu, MF_STRING | (disabled || (status.running && status.healthy) ? MF_GRAYED : 0),
+    const bool startDisabled = status.running
+        && (!g_settings.useDockerCompose || status.healthy);
+    AppendMenuW(menu, MF_STRING | (disabled || startDisabled ? MF_GRAYED : 0),
         kStartId, L"Start Folio");
     AppendMenuW(menu, MF_STRING | (disabled || !status.running || (!g_settings.useDockerCompose && !status.managed) ? MF_GRAYED : 0),
         kStopId, L"Stop Folio");
