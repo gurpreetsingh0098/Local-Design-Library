@@ -9,6 +9,9 @@
   "include": [
     "windows-explorer.ts",
     "scripts/index-batch.ts",
+    "scripts/export-windows-catalog.ts",
+    "scripts/remap-source-paths.ts",
+    "scripts/source-path-mapping.ts",
     "scripts/import-sqlite.ts",
     "scripts/performance-assets.ts",
     "scripts/git-hook.ts",
