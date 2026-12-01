@@ -141,7 +141,7 @@ components:
 
 The product is **Local Design Library** and its visual brand is **Folio**. Use the supplied SVG wordmarks and symbol without a background. Keep the theme-aware full Folio wordmark in the sidebar brand row above navigation; when the desktop sidebar is collapsed, show the compact Folio symbol in that same brand row. Use the symbol for the favicon. Locally hosted Google Material Symbols are the icon set. Avoid missing icon fonts and external icon dependencies.
 
-The app keeps its Node.js, Express, Nunjucks, HTMX, and MariaDB behavior. Its local React controls remain the small existing Button and Input components, built through Vite and Tailwind and styled through the shared Folio semantic tokens. The image folders are read-only references.
+The app keeps its Node.js, Express, Nunjucks, HTMX, and MariaDB behavior. React islands use small Button and Input wrappers; their variants and sizes are expressed as semantic classes, while `static/css/app.css` owns their visual treatment through the same Folio tokens used by Nunjucks and HTMX controls. Tailwind and Vite remain part of the build pipeline, not a second source of component styling. The image folders are read-only references.
 
 ## Colors and typography
 
@@ -195,8 +195,8 @@ Use one notification system for scan progress, scan results, folder changes, pro
 
 ## Components and icon rules
 
-- Use the existing shadcn-style button variants: default, destructive, outline, secondary, ghost, and link. Standard controls are around 36px tall; icon-only controls need accessible names and tooltips where appropriate.
-- Inputs use shared border, placeholder, disabled, and focus styles. The global search is 44px tall.
+- Use the shadcn-style button variants: default, destructive, outline, secondary, ghost, and link. React Button variants and size options map to CSS classes in the shared Folio control layer; do not duplicate the visual skin with Tailwind utility classes. Standard action controls use a 36px height and 8px radius. Compact 32px/24px variants are reserved for segmented or icon controls; the global search and top-bar icon actions remain 44px, touch-specific targets remain 44px, and desktop inspector zoom controls remain compact.
+- React and server-rendered inputs share the same token vocabulary for border, placeholder, disabled, and focus states. Standard text inputs are 36px tall; the global search is a deliberate 44px exception.
 - Badges and filter chips stay concise and use the neutral accent-wash surface.
 - On touch surfaces, shared dialog action and close controls use 44px hit areas. Project color choices stay comfortably tappable, with a larger custom hue-wheel control and no change to saved color values.
 - Gallery and project cards keep the image as the focus; captions remain compact and readable.
