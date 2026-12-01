@@ -545,7 +545,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
       for (const route of routes) {
         await page.goto(baseUrl + route.path, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector(route.selector);
-        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(() => document.fonts.ready.then(() => true));
 
         const layout = await page.evaluate(() => {
           const bounds = (selector: string) => {
@@ -721,8 +721,12 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             `${context}: inspector details rail is not visible`);
           assert.ok(preview && preview.width > 0 && preview.height > 0,
             `${context}: inspector preview stage is not visible`);
-          assert.ok(details.scrollWidth <= details.clientWidth + 1,
-            `${context}: long inspector paths create horizontal details overflow`);
+          const detailOverflow = await page.locator('.inspector-details').evaluate((element) => ({
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+          }));
+          assert.ok(detailOverflow.scrollWidth <= detailOverflow.clientWidth + 1,
+            `${context}: long inspector paths create horizontal details overflow (${detailOverflow.scrollWidth} > ${detailOverflow.clientWidth}px)`);
           const postFixtureWidth = await page.evaluate(() => document.documentElement.scrollWidth);
           assert.ok(postFixtureWidth <= profile.width + 1,
             `${context}: long inspector paths expand the document horizontally`);
