@@ -549,19 +549,19 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
       };
     });
     assert.deepEqual(light, {
-      dialog: 'rgb(255, 254, 252)',
-      header: 'rgb(255, 254, 252)',
-      heading: 'rgb(29, 36, 48)',
-      details: 'rgb(255, 254, 252)',
-      detailText: 'rgb(56, 67, 82)',
+      dialog: 'rgb(255, 255, 255)',
+      header: 'rgb(255, 255, 255)',
+      heading: 'rgb(40, 42, 48)',
+      details: 'rgb(255, 255, 255)',
+      detailText: 'rgb(60, 65, 73)',
       projectActions: 'rgb(255, 255, 255)',
-      category: 'rgb(232, 237, 255)',
-      sidebar: 'rgb(236, 235, 229)',
-      sidebarText: 'rgb(29, 36, 48)',
-      previewShell: 'rgb(232, 234, 238)',
-      preview: 'rgb(232, 234, 238)',
+      category: 'rgb(241, 241, 255)',
+      sidebar: 'rgb(244, 244, 244)',
+      sidebarText: 'rgb(40, 42, 48)',
+      previewShell: 'rgb(240, 241, 243)',
+      preview: 'rgb(240, 241, 243)',
       previewControls: 'rgb(255, 255, 255)',
-      previewControlText: 'rgb(29, 36, 48)',
+      previewControlText: 'rgb(40, 42, 48)',
     });
 
     const dark = await page.evaluate(() => {
@@ -583,19 +583,19 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
       };
     });
     assert.deepEqual(dark, {
-      dialog: 'rgb(25, 31, 41)',
-      header: 'rgb(25, 31, 41)',
-      heading: 'rgb(242, 244, 247)',
-      details: 'rgb(25, 31, 41)',
-      detailText: 'rgb(216, 222, 231)',
-      projectActions: 'rgb(32, 40, 54)',
-      category: 'rgb(32, 43, 70)',
-      sidebar: 'rgb(12, 17, 25)',
-      sidebarText: 'rgb(244, 246, 250)',
-      previewShell: 'rgb(9, 13, 19)',
-      preview: 'rgb(9, 13, 19)',
-      previewControls: 'rgb(32, 40, 54)',
-      previewControlText: 'rgb(242, 244, 247)',
+      dialog: 'rgb(15, 16, 17)',
+      header: 'rgb(15, 16, 17)',
+      heading: 'rgb(247, 248, 248)',
+      details: 'rgb(15, 16, 17)',
+      detailText: 'rgb(208, 214, 224)',
+      projectActions: 'rgb(24, 25, 26)',
+      category: 'rgb(24, 24, 47)',
+      sidebar: 'rgb(8, 9, 10)',
+      sidebarText: 'rgb(247, 248, 248)',
+      previewShell: 'rgb(8, 9, 10)',
+      preview: 'rgb(8, 9, 10)',
+      previewControls: 'rgb(24, 25, 26)',
+      previewControlText: 'rgb(247, 248, 248)',
     });
   } finally {
     await browser.close();
