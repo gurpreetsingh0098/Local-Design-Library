@@ -320,10 +320,10 @@ test("database contracts preserve exact BIGINT values as strings", () => {
 test("GitHub Actions uses Linux runners and retains Docker deployment validation", () => {
   const workflowDirectory = path.join(root, ".github/workflows");
   const workflowFiles = readdirSync(workflowDirectory).filter((file) => file.endsWith(".yml") || file.endsWith(".yaml"));
-  const workflows = workflowFiles.map((file) => read(path.join(".github/workflows", file))).join("\\n");
+  const workflows = workflowFiles.map((file) => read(path.join(".github/workflows", file))).join("\n");
   const runtimeWorkflow = read(".github/workflows/runtime-smoke.yml");
 
-  assert.doesNotMatch(workflows, /runs-on:\\s*windows(?:-latest)?/i);
+  assert.doesNotMatch(workflows, /runs-on:\s*windows(?:-latest)?/i);
   assert.equal(existsSync(path.join(workflowDirectory, "folio-manager-build.yml")), false);
   assert.match(runtimeWorkflow, /name: Docker Compose deployment smoke test/);
   assert.match(runtimeWorkflow, /name: MariaDB server, indexing and SQLite import/);
