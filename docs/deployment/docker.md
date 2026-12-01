@@ -128,8 +128,6 @@ Do not use `docker compose down -v` for routine stops or upgrades. The `-v` opti
 - The host backup folder stores logical SQL archives and their checksum/metadata sidecars. Keep it outside the repository or in an ignored `backups` folder.
 - Any additional image source must be mounted into the container at a path beneath `/library`. When adding a folder through Settings, enter its container path (for example, `/library/Brand References`), not its Windows or Linux host path. This initial Compose file mounts one host root; mount a common parent directory if you have several source folders.
 
-## Existing Windows installation and data migration
-
 ## Existing Windows catalog migration
 
 Folio can migrate the existing Windows MariaDB catalog without exposing the Windows database to Docker. The Windows exporter connects to the loopback-only MariaDB instance on the host, writes a compressed logical dump and the same checksum/metadata sidecars used by the Docker restore command, and never changes the source database.
@@ -153,6 +151,7 @@ Start only the Docker database; do not start the app yet:
 
 ```powershell
 docker compose --env-file docker.env config --quiet
+docker compose --env-file docker.env build catalog-tools
 docker compose --env-file docker.env up -d db
 ```
 
