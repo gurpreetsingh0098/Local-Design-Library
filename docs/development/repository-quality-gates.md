@@ -1,6 +1,6 @@
 # Repository error prevention and GitHub Actions reliability
 
-**Status:** Phases 1 and 2 are implemented on the maintenance branch and awaiting GitHub verification. Phases 3 and 4 remain planned.
+**Status:** Phases 1 and 2 are implemented on `main`. GitHub Actions runs the repository's CI and runtime gates on pull requests; local hook installation and execution remain clone-local contributor checks. Phase 3 (testing quality) is in progress; Phase 4 (ChatGPT development protocol) is planned.
 **Scope:** Improve the engineering workflow without changing Folio product behavior, weakening TypeScript, deleting useful tests, or relaxing required PR checks.
 
 ## Goals
@@ -100,7 +100,7 @@ The first behavior-oriented slice is implemented in PR #116: gallery filter-stat
 - Add an explicit merge-readiness checklist while preserving repository branch protection and required checks.
 - Maintain a small recurring-error ledger with evidence, root cause, and prevention action; do not turn transient cancellations into error records.
 
-## Exit criteria for this maintenance PR
+## Phase 1–2 exit criteria
 
 - Local hooks are installable, clone-local, actionable, and covered by regression tests.
 - Editor and Git line-ending defaults agree with repository attributes.
