@@ -277,7 +277,8 @@ async function verifyScanNotificationInteractions(
     let releaseBlockedPoll: (() => void) | null = null;
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-      let nextPollGate = createPollGate();
+      const firstPollGate = createPollGate();
+      let nextPollGate: ReturnType<typeof createPollGate> | null = firstPollGate;
       await page.route('**/gallery*', async (route) => {
         const request = route.request();
         if (request.method() === 'GET' && request.headers()['hx-request']?.toLowerCase() === 'true' && nextPollGate) {
@@ -318,8 +319,7 @@ async function verifyScanNotificationInteractions(
       await toast.hover();
 
       const progressResponsePromise = waitForGalleryRefresh();
-      const progressGate = nextPollGate;
-      assert.ok(progressGate);
+      const progressGate = firstPollGate;
       await progressGate.started;
       await runtimePool.execute(
         "UPDATE scan_state SET processed = 3, discovered = 4 WHERE source_id = ? AND status = 'running'",
