@@ -130,9 +130,66 @@ Do not use `docker compose down -v` for routine stops or upgrades. The `-v` opti
 
 ## Existing Windows installation and data migration
 
-This first Docker foundation deliberately does not import or alter an existing Windows MariaDB catalog. It is safe to point a fresh Docker installation at the existing image folder: the empty Docker database will build a new index from those original files.
+## Existing Windows catalog migration
 
-Do not copy the Windows MariaDB data directory directly into the Linux MariaDB volume, and do not restore an existing catalog dump without remapping its source paths. The existing catalog stores absolute filesystem paths; Windows paths such as `D:\\D Drive` are not valid container paths such as `/library`. A follow-up migration step should preserve projects and catalog metadata while mapping source roots before switching your primary installation. Keep the existing Windows app and database untouched until that migration has been verified.
+Folio can migrate the existing Windows MariaDB catalog without exposing the Windows database to Docker. The Windows exporter connects to the loopback-only MariaDB instance on the host, writes a compressed logical dump and the same checksum/metadata sidecars used by the Docker restore command, and never changes the source database.
+
+Before starting:
+
+- Keep the original Windows image folders in place. Set `FOLIO_LIBRARY_PATH` to the common host folder containing every saved source folder. For the default `D:\\D Drive` library, use `D:/D Drive`; inside Docker this becomes `/library`.
+- Set `DB_NAME=local_design_library` in `docker.env` to match the database name in the Windows `.env`. The default `folio` name will not accept this backup's metadata.
+- Create the backup folder (the default `./backups`) and ensure Docker Desktop can access both it and the image folder.
+- Keep `docker.env` separate from the Windows `.env`; the database username/password and sign-in credentials are not transferred by the dump.
+
+With Folio stopped on Windows but its local MariaDB server still running, open PowerShell in the repository folder and run:
+
+```powershell
+npm run export:windows-catalog
+```
+
+The command uses `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` from the local `.env`. It locates `mariadb-dump.exe` next to the MariaDB installation under Program Files. Set `MARIADB_DUMP_PATH` in the current PowerShell session only if the client is installed elsewhere. The exporter streams the dump into gzip, creates a SHA-256 checksum and metadata sidecar, and publishes the final archive only after the dump exits successfully.
+
+Start only the Docker database; do not start the app yet:
+
+```powershell
+docker compose --env-file docker.env config --quiet
+docker compose --env-file docker.env up -d db
+```
+
+Restore the Windows catalog into the Docker database. Use the exact archive filename printed by the export command:
+
+```powershell
+docker compose --env-file docker.env --profile maintenance run --rm db-tools restore folio-db-<timestamp>.sql.gz --replace-database
+```
+
+This replaces only the Docker database. The restore command first creates a safety backup of the Docker database and validates the archive checksum, metadata and gzip stream. It does not connect to or modify the Windows database.
+
+Next, preview the path changes. For the default source root:
+
+```powershell
+docker compose --env-file docker.env --profile maintenance run --rm catalog-tools --map "D:\\D Drive=/library"
+```
+
+The preview must show every source record mapped beneath `/library`. The tool fails closed when a source is not covered, a mapped folder is missing, a symlink resolves outside the read-only library root, or two sources resolve to the same target. For additional Windows roots that are also mounted beneath `FOLIO_LIBRARY_PATH`, add another `--map "OLD_ROOT=/library/relative-folder"` argument for each root.
+
+Only after reviewing the preview, apply the mapping:
+
+```powershell
+docker compose --env-file docker.env --profile maintenance run --rm catalog-tools --map "D:\\D Drive=/library" --apply
+```
+
+The remapper updates only `sources.path` and its platform-specific `sources.path_hash`, in one MariaDB transaction. Image rows and their relative paths, projects, project-image ordering, scan state, visual-analysis records and palette colors remain unchanged. No source image is opened for writing, moved, renamed or deleted.
+
+Start Folio in Docker and verify the migrated catalog:
+
+```powershell
+docker compose --env-file docker.env up -d app
+docker compose --env-file docker.env ps
+```
+
+Check the project list and ordering, archived/pinned projects, gallery counts, filters, image previews and palette search. Compare a few known folders and images against the still-preserved Windows installation. Keep the Windows catalog and the exported backup until the Docker copy has been reviewed; do not uninstall the Windows database or repoint Folio Manager as part of this migration.
+
+Do not copy the Windows MariaDB data directory directly into the Linux MariaDB volume. The logical dump preserves the database records while the explicit remapping step changes only the absolute source roots and recomputes hashes using Linux path semantics.
 
 ## Security and access boundaries
 
