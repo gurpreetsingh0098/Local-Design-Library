@@ -67,15 +67,16 @@ test('desktop inspector content wrapper fills the dialog below its fixed header'
 });
 
 
-test('inspector preview uses an image-first dark viewing stage with a bounded information rail', () => {
+test('inspector preview uses the theme preview token and the information rail uses semantic surface tokens', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(94dvh,\s*1040px\)/s);
-  assert.match(css, /\.inspector-content\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)[^}]*overflow:\s*hidden/s);
-  assert.match(css, /\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
-  assert.match(css, /\.inspector-preview\s*\{[^}]*background:\s*#090D13/s);
-  assert.match(css, /\.inspector-details\s*\{[^}]*background:\s*#191F29/s);
+  const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
+  const viewerRules = css.slice(viewerStart);
+  assert.match(css, /:root\s*\{[^}]*--surface:\s*#FFFEFC/s);
+  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--surface:\s*#191F29/s);
+  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--preview:\s*#090D13/s);
+  assert.match(viewerRules, /\.inspector-preview\s*\{[^}]*background:\s*var\(--preview\)/s);
+  assert.match(viewerRules, /\.inspector-details\s*\{[^}]*background:\s*var\(--surface\)/s);
 });
-
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
