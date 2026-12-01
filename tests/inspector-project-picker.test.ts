@@ -71,11 +71,11 @@ test('inspector preview uses the theme preview token and the information rail us
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
   const viewerRules = css.slice(viewerStart);
-  assert.match(css, /:root\\s*\\{[^}]*--surface:\\s*#FFFEFC/s);
-  assert.match(css, /:root\\[data-theme="dark"\\]\\s*\\{[^}]*--surface:\\s*#191F29/s);
-  assert.match(css, /:root\\[data-theme="dark"\\]\\s*\\{[^}]*--preview:\\s*#090D13/s);
-  assert.match(viewerRules, /\\.inspector-preview\\s*\\{[^}]*background:\\s*var\\(--preview\\)/s);
-  assert.match(viewerRules, /\\.inspector-details\\s*\\{[^}]*background:\\s*var\\(--surface\\)/s);
+  assert.match(css, /:root\s*\{[^}]*--surface:\s*#FFFEFC/s);
+  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--surface:\s*#191F29/s);
+  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--preview:\s*#090D13/s);
+  assert.match(viewerRules, /\.inspector-preview\s*\{[^}]*background:\s*var\(--preview\)/s);
+  assert.match(viewerRules, /\.inspector-details\s*\{[^}]*background:\s*var\(--surface\)/s);
 });
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
