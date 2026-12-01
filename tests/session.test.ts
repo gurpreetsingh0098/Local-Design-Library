@@ -6,7 +6,7 @@ import {
   pushSessionFlash,
   consumeSessionFlashes,
   sessionCookieSecure,
-} from '../session.ts';
+} from '../src/security/session.ts';
 import type { AppSessionData } from '../types/session.ts';
 
 test('creates one CSRF token per session', () => {

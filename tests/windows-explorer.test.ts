@@ -1,4 +1,4 @@
-import { buildExplorerSelectArgument } from '../windows-explorer.ts';
+import { buildExplorerSelectArgument } from '../src/platform/windows-explorer.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

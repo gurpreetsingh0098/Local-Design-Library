@@ -13,6 +13,23 @@ Before making changes, read [AGENTS.md](AGENTS.md) for verification and project 
 
 The product is named **Local Design Library**; **Folio** is its logo and visual brand. Original images stay in their configured folders and are never modified by the app.
 
+
+## Repository layout
+
+Keep runtime entrypoints and operational configuration easy to discover at the root: `server.ts`, `Start.bat`, `Start-MariaDB.ps1`, `Dockerfile`, `compose.yaml`, environment examples, and package/TypeScript configuration stay there. Reusable Node server modules live under `src/`:
+
+- `src/catalog/` — image discovery, image formats and decoding, scan progress, search, gallery filters, and visual analysis.
+- `src/database/` — database connection configuration and MariaDB access.
+- `src/projects/` — project routes and project presentation helpers.
+- `src/security/` — session and CSRF helpers.
+- `src/platform/` — operating-system integrations such as Windows Explorer.
+- `scripts/` — executable maintenance, migration, build, and repository tooling; `tests/` remains flat because the Node test command targets `tests/*.test.ts`.
+- `client/`, `ui/`, and `views/` — browser controllers, React components, and Nunjucks templates. `static/js/` and `static/ui/` are generated output (except the vendored HTMX file).
+- `types/` — shared TypeScript data contracts; `tools/` — standalone utilities such as Folio Manager; `docs/` — contributor, deployment, design, and historical planning records.
+- `.agents/`, `.codex/`, `.development/`, and `.impeccable/` — installed skills, agent configuration, skill registry, and shared design resources. Preserve their internal layouts because installers and project instructions refer to those paths.
+
+When moving a module, update its ESM imports, tests, strict TypeScript project includes, and documentation together. Keep `server.ts` at the repository root because Windows and Docker launchers execute it directly.
+
 ## Run on this PC
 
 Node.js 24.15 or newer and a local MySQL-compatible database are required. `Start.bat` checks the Node major/minor version before starting the native TypeScript server. The server and maintenance scripts run directly from TypeScript; TypeScript and frontend build tools are development dependencies.

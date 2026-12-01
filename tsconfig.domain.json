@@ -7,14 +7,14 @@
     "noEmit": true
   },
   "include": [
-    "search.ts",
-    "gallery-filters.ts",
-    "color-space.ts",
-    "bmp-decoder.ts",
+    "src/catalog/search.ts",
+    "src/catalog/gallery-filters.ts",
+    "src/catalog/color-space.ts",
+    "src/catalog/bmp-decoder.ts",
     "types/domain.ts",
-    "database.ts",
-    "scanner.ts",
-    "image-formats.ts",
-    "visual-analysis.ts"
+    "src/database/database.ts",
+    "src/catalog/scanner.ts",
+    "src/catalog/image-formats.ts",
+    "src/catalog/visual-analysis.ts"
   ]
 }

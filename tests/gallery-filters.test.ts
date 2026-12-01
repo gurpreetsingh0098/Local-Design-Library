@@ -1,5 +1,5 @@
-import { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from '../gallery-filters.ts';
-import { DEFAULT_GALLERY_COLOR_PALETTE } from '../gallery-filters.ts';
+import { buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from '../src/catalog/gallery-filters.ts';
+import { DEFAULT_GALLERY_COLOR_PALETTE } from '../src/catalog/gallery-filters.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';

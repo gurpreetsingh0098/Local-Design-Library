@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { scanProgressPercent } from "../scan-progress.ts";
+import { scanProgressPercent } from "../src/catalog/scan-progress.ts";
 
 test("scan progress stays indeterminate until discovery has finished", () => {
   assert.equal(scanProgressPercent(0, 0, false), null);

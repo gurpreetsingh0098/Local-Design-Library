@@ -1,6 +1,6 @@
 import type { Application, NextFunction, Request, RequestHandler, Response } from 'express';
 import type { Pool, ResultSetHeader } from 'mysql2/promise';
-import type { ProjectSummary } from './types/domain.ts';
+import type { ProjectSummary } from '../../types/domain.ts';
 import type {
   ImageRecordRow,
   ProjectArchiveStateRow,
@@ -11,7 +11,7 @@ import type {
   ProjectImageOrderRow,
   ProjectNextSortOrderRow,
   ProjectSidebarRow,
-} from './types/database.ts';
+} from '../../types/database.ts';
 
 type TemplateContext = Record<string, unknown>;
 type ProjectDetails = Pick<ProjectSummary, 'id' | 'name' | 'description' | 'color' | 'is_pinned' | 'is_archived'>;

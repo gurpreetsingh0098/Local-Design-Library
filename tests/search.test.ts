@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildImageSearch, escapeLike, normalizeSearchText } from '../search.ts';
+import { buildImageSearch, escapeLike, normalizeSearchText } from '../src/catalog/search.ts';
 
 test('normalizes separators and whitespace while preserving other punctuation', () => {
   assert.equal(normalizeSearchText('My-Design_*_V2.png'), 'MyDesignV2.png');

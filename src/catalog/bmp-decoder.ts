@@ -1,4 +1,4 @@
-import type { BmpHeader } from './types/domain.ts';
+import type { BmpHeader } from '../../types/domain.ts';
 
 const MAX_PIXELS = 50_000_000;
 

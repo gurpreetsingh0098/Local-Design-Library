@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeBmp, parseBmpHeader } from '../bmp-decoder.ts';
+import { decodeBmp, parseBmpHeader } from '../src/catalog/bmp-decoder.ts';
 
 function makeHeader({ width, height, bitsPerPixel, compression = 0, colorsUsed = 0, pixelOffset = 54, dibSize = 40 }) {
   const headerSize = 14 + dibSize;

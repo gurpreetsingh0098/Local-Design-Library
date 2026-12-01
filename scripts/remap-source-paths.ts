@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool, pathHash } from '../database.ts';
+import { pool, pathHash } from '../src/database/database.ts';
 import { mapSourcePath, normalizeSourcePathMappings } from './source-path-mapping.ts';
 import type { SourcePathMapping } from './source-path-mapping.ts';
 
