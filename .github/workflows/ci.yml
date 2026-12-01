@@ -47,10 +47,11 @@ jobs:
       - name: Validate Docker Compose configuration
         env:
           FOLIO_LIBRARY_PATH: /tmp/folio-library
+          FOLIO_BACKUP_PATH: /tmp/folio-backups
           DB_NAME: folio_ci
           DB_USER: folio_ci
           DB_PASSWORD: docker-ci-database-password
           MARIADB_ROOT_PASSWORD: docker-ci-root-password
           AUTH_PASSWORD: docker-ci-auth-password-16
           SESSION_SECRET: docker-ci-session-secret-0123456789abcdef0123456789abcdef
-        run: mkdir -p /tmp/folio-library && docker compose config --quiet
+        run: mkdir -p /tmp/folio-library /tmp/folio-backups && docker compose config --quiet

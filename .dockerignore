@@ -21,3 +21,5 @@ Start-MariaDB.ps1
 artifacts
 **/bin
 **/obj
+backups
+**/backups
