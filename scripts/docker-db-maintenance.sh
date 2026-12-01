@@ -114,7 +114,7 @@ backup_command() {
 }
 
 restore_command() {
-  [[ "$#" -eq 3 && "$2" == "--replace-database" ]] \\
+  [[ "$#" -eq 2 && "$2" == "--replace-database" ]] \\
     || die "Usage: restore <backup-filename.sql.gz> --replace-database"
 
   validate_backup "$1"
