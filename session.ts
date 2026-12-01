@@ -31,3 +31,10 @@ export function isValidCsrfToken(expected: unknown, actual: unknown): boolean {
   const right = Buffer.from(actual);
   return left.length === right.length && timingSafeEqual(left, right);
 }
+
+export function sessionCookieSecure(nodeEnv: string | undefined, setting: string | undefined): boolean {
+  const configured = setting?.trim().toLowerCase();
+  if (configured === 'true') return true;
+  if (configured === 'false') return false;
+  return nodeEnv === 'production';
+}
