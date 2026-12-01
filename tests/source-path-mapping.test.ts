@@ -56,7 +56,7 @@ test('maps POSIX source paths without treating similarly prefixed siblings as ch
 
 test('rejects relative mapping roots and non-POSIX Docker destinations', () => {
   assert.throws(
-    () => normalizeSourcePathMappings([{ from: 'D:\\D Drive', to: '/library' }]),
+    () => normalizeSourcePathMappings([{ from: 'relative\\D Drive', to: '/library' }]),
     /absolute/i,
   );
   assert.throws(
