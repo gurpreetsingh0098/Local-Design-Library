@@ -75,6 +75,42 @@ services:
     networks:
       - folio
 
+  db-tools:
+    profiles: ["maintenance"]
+    image: mariadb:11.4
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-db-maintenance"]
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      MARIADB_DATABASE: "${DB_NAME:-folio}"
+      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD in docker.env}"
+    volumes:
+      - type: bind
+        source: ./scripts/docker-db-maintenance.sh
+        target: /usr/local/bin/folio-db-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}"
+        target: /backups
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - folio
+
 volumes:
   folio-db-data:
   folio-app-data:
