@@ -179,8 +179,14 @@ import { inspectorPreviewState } from './inspector-preview.js';
         sidebarButton?.setAttribute("aria-controls", "library-sidebar");
         sidebarButton?.setAttribute("aria-expanded", String(mobileQuery.matches ? mobileOpen : !collapsed));
         sidebarButton?.setAttribute("aria-label", label);
-        if (sidebarButton)
+        if (sidebarButton) {
             sidebarButton.title = label;
+            const icon = sidebarButton.querySelector(".material-symbols-outlined");
+            if (icon)
+                icon.textContent = mobileQuery.matches
+                    ? (mobileOpen ? "close" : "menu")
+                    : (collapsed ? "left_panel_open" : "left_panel_close");
+        }
         if (mainColumn)
             mainColumn.inert = mobileOpen;
         document.documentElement.toggleAttribute("data-mobile-navigation-open", mobileOpen);

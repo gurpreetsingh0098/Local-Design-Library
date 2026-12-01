@@ -327,11 +327,13 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     );
     assert.equal(await trigger.getAttribute('aria-controls'), 'library-sidebar');
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
     assert.notEqual(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
 
     await trigger.click();
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'close');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), true);
     assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), true);
     assert.equal(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
@@ -343,6 +345,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
 
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
 
@@ -350,6 +353,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
     await page.locator('.sidebar-backdrop').click({ position: { x: 350, y: 420 } });
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
 
     await page.evaluate(() => {
@@ -372,6 +376,76 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
 }
 
 
+async function verifyDesktopShell(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.category-link');
+
+    const expanded = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const rect = document.querySelector(selector)!.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      };
+      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.topbar .icon-button'));
+      return {
+        sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
+        sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
+        brandHeight: box('.brand-row').height,
+        topbarHeight: box('.topbar').height,
+        searchWidth: box('.search-form').width,
+        headerButtons: buttons.map((button) => {
+          const rect = button.getBoundingClientRect();
+          return { width: rect.width, height: rect.height, radius: getComputedStyle(button).borderRadius };
+        }),
+        scrollbarWidth: getComputedStyle(document.querySelector('.sidebar-nav')!).getPropertyValue('scrollbar-width'),
+        toggleIcon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+      };
+    });
+
+    assert.equal(expanded.sidebar, 'rgb(236, 235, 229)');
+    assert.equal(expanded.sidebarText, 'rgb(29, 36, 48)');
+    assert.equal(expanded.brandHeight, 70);
+    assert.equal(expanded.topbarHeight, 70);
+    assert.ok(expanded.searchWidth <= 560, 'global search remains compact on wide screens');
+    assert.ok(expanded.headerButtons.length >= 4);
+    assert.ok(expanded.headerButtons.every((button) =>
+      button.width === 44 && button.height === 44 && button.radius === '10px',
+    ), 'topbar icon actions share one 44px square shape');
+    assert.equal(expanded.scrollbarWidth, 'thin');
+    assert.equal(expanded.toggleIcon, 'left_panel_close');
+
+    await page.mouse.move(1000, 120);
+    const idleScrollbar = await page.locator('.sidebar-nav').evaluate((element) => getComputedStyle(element).getPropertyValue('scrollbar-color'));
+    await page.locator('.sidebar').hover();
+    const hoveredScrollbar = await page.locator('.sidebar-nav').evaluate((element) => getComputedStyle(element).getPropertyValue('scrollbar-color'));
+    assert.notEqual(hoveredScrollbar, idleScrollbar, 'sidebar scrollbar thumb appears on hover');
+
+    await page.locator('[data-sidebar-toggle]').click();
+    const collapsed = await page.evaluate(() => {
+      const category = document.querySelector('.category-link')!;
+      const rect = category.getBoundingClientRect();
+      return {
+        expanded: document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded'),
+        icon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+        categoryWidth: rect.width,
+        categoryHeight: rect.height,
+      };
+    });
+    assert.equal(collapsed.expanded, 'false');
+    assert.equal(collapsed.icon, 'left_panel_open');
+    assert.equal(collapsed.categoryWidth, 40);
+    assert.equal(collapsed.categoryHeight, 40);
+
+    await page.locator('[data-sidebar-toggle]').click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    assert.equal(await page.locator('[data-sidebar-toggle] .material-symbols-outlined').textContent(), 'left_panel_close');
+  } finally {
+    await browser.close();
+  }
+}
+
 async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -389,7 +463,11 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
         detailText: getComputedStyle(document.querySelector('.inspector-details .detail-list dd')!).color,
         projectActions: getComputedStyle(document.querySelector('.inspector-project-actions')!).backgroundColor,
         category: getComputedStyle(document.querySelector('.detail-category')!).backgroundColor,
+        sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
+        sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
         preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+        previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
+        previewControlText: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).color,
       };
     });
     assert.deepEqual(light, {
@@ -400,7 +478,11 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
       detailText: 'rgb(56, 67, 82)',
       projectActions: 'rgb(255, 255, 255)',
       category: 'rgb(232, 237, 255)',
-      preview: 'rgb(17, 22, 30)',
+      sidebar: 'rgb(236, 235, 229)',
+      sidebarText: 'rgb(29, 36, 48)',
+      preview: 'rgb(232, 234, 238)',
+      previewControls: 'rgb(255, 255, 255)',
+      previewControlText: 'rgb(29, 36, 48)',
     });
 
     const dark = await page.evaluate(() => {
@@ -413,7 +495,11 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
         detailText: getComputedStyle(document.querySelector('.inspector-details .detail-list dd')!).color,
         projectActions: getComputedStyle(document.querySelector('.inspector-project-actions')!).backgroundColor,
         category: getComputedStyle(document.querySelector('.detail-category')!).backgroundColor,
+        sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
+        sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
         preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+        previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
+        previewControlText: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).color,
       };
     });
     assert.deepEqual(dark, {
@@ -424,7 +510,11 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
       detailText: 'rgb(216, 222, 231)',
       projectActions: 'rgb(32, 40, 54)',
       category: 'rgb(32, 43, 70)',
+      sidebar: 'rgb(12, 17, 25)',
+      sidebarText: 'rgb(244, 246, 250)',
       preview: 'rgb(9, 13, 19)',
+      previewControls: 'rgb(32, 40, 54)',
+      previewControlText: 'rgb(242, 244, 247)',
     });
   } finally {
     await browser.close();
@@ -486,6 +576,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
+    await verifyDesktopShell(baseUrl);
     await verifyScanNotificationInteractions(baseUrl);
 
     const home = await fetch(baseUrl + '/');
