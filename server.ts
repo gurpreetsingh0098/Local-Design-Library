@@ -21,7 +21,6 @@ import { runOneVisualAnalysisBatch } from './src/catalog/visual-analysis.ts';
 import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } from './src/catalog/image-formats.ts';
 import { buildImageSearch } from './src/catalog/search.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './src/catalog/gallery-filters.ts';
-import { revealFileInExplorer } from './src/platform/windows-explorer.ts';
 import type { ResultSetHeader } from 'mysql2/promise';
 import type {
   GalleryCategoryCountRow,
@@ -59,7 +58,6 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
 const TRUST_PROXY: false | number = process.env.TRUST_PROXY === 'false' ? false : IS_PRODUCTION ? 1 : false;
 const CAN_RESTART_SERVER = !IS_PRODUCTION && process.platform === 'win32' && process.env.FOLIO_SUPERVISED === '1';
-const CAN_OPEN_FILE_LOCATION = !IS_PRODUCTION && process.platform === 'win32';
 const HOSTED_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
 let localIndexer: Promise<void> | null = null;
 let httpServer: Server | null = null;
@@ -364,7 +362,6 @@ interface ImageView extends Record<string, unknown> {
   projects?: ImageProjectChoice[];
   has_available_projects?: boolean;
   current_project_id?: number | null;
-  can_open_location?: boolean;
   previous_url?: string;
   previous_request_url?: string;
   next_url?: string;
@@ -1078,7 +1075,6 @@ app.get('/images/:imageId', async (req, res, next) => {
     }));
     image.has_available_projects = image.projects.some((project) => !project.already_added);
     image.current_project_id = projectId;
-    image.can_open_location = CAN_OPEN_FILE_LOCATION && isLoopbackRequest(req);
     const inspector = nunjucks.render('inspector.html', { image, csrf_token: csrfToken(req) });
     if (isHtmx(req)) return res.set('Vary', 'HX-Request').send(inspector);
     await renderFullPage(res, page, inspector, true, req);
@@ -1104,36 +1100,6 @@ async function safeSourceImage(row: GalleryImageRow): Promise<string> {
   const stat = await fs.lstat(target);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Image unavailable');
   return target;
-}
-
-if (CAN_OPEN_FILE_LOCATION) {
-  app.post('/images/:imageId/open-location', (req, res, next) => {
-    if (!isLoopbackRequest(req)) return res.sendStatus(404);
-    next();
-  }, requireCsrf, async (req, res, next) => {
-    const imageId = Number(req.params.imageId);
-    if (!Number.isSafeInteger(imageId) || imageId < 1) return res.sendStatus(404);
-    try {
-      const row = await findImage(imageId);
-      if (!row) return res.status(404).json({ error: 'This image is no longer available.' });
-
-      let target;
-      try {
-        target = await safeSourceImage(row);
-      } catch {
-        return res.status(404).json({ error: 'The original file is no longer available in its source folder.' });
-      }
-
-      try {
-        await revealFileInExplorer(target);
-      } catch {
-        return res.status(503).json({ error: 'Windows File Explorer could not open this file location.' });
-      }
-      return res.json({ success: true });
-    } catch (error) {
-      return next(error);
-    }
-  });
 }
 
 app.get('/thumbnails/:imageId', async (req, res, next) => {
