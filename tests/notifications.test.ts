@@ -34,18 +34,6 @@ test("the app delegates notification lifecycle and user feedback to the notifica
   assert.match(module, /data-notification-clear-all/);
 });
 
-test("visible-folder scan notifications include a progress bar that updates in history and toast copies", () => {
-  const template = readFileSync(path.join(root, "views/gallery.html"), "utf8");
-  const module = readFileSync(path.join(root, "client/notifications.ts"), "utf8");
-
-  assert.match(template, /<progress class="notification-progress"[^>]*data-notification-progress/);
-  assert.match(template, /data-notification-progress-determinate=/);
-  assert.match(template, /data-notification-progress-label/);
-  assert.match(module, /function syncNotificationProgress\(/);
-  assert.match(module, /syncNotificationProgress\(id, source\)/);
-  assert.match(module, /data-notification-toast/);
-});
-
 
 test("clearing notification history restores keyboard focus to the empty state", () => {
   const template = readFileSync(path.join(root, "views/index.html"), "utf8");
