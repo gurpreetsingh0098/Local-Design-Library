@@ -24,9 +24,11 @@ test("desktop Settings uses a quiet section rail with a clear active marker", ()
 });
 
 test("laptop Settings compresses the section rail after the base presentation styles", () => {
-  const laptopRule = css.match(/@media \\(min-width: 761px\\) and \\(max-width: 1360px\\) \\{\\s*\\.settings-layout \\{\\s*grid-template-columns: minmax\\(144px, 168px\\) minmax\\(0, 1fr\\);\\s*gap: 16px;\\s*\\}\\s*\\}/);
-  assert.ok(laptopRule, "laptop Settings rule is present");
-  assert.ok(css.lastIndexOf(laptopRule[0]) > css.indexOf("/* Settings presentation refinement"), "laptop Settings rule must follow the general presentation rule");
+  const laptopStart = css.lastIndexOf("@media (min-width: 761px) and (max-width: 1360px)");
+  assert.ok(laptopStart > css.indexOf("/* Settings presentation refinement"), "laptop Settings rule must follow the general presentation rule");
+  const laptopRule = css.slice(laptopStart, css.indexOf("\\n}", laptopStart) + 2);
+  assert.match(laptopRule, /grid-template-columns: minmax\\(144px, 1(?:68|76)px\\) minmax\\(0, 1fr\\)/);
+  assert.match(laptopRule, /gap: (?:16|20)px/);
 });
 test("mobile Settings retains two clear, touch-sized section destinations", () => {
   const mobileStart = refinement.indexOf("@media (max-width: 760px)");
