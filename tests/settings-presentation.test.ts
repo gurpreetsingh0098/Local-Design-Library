@@ -39,6 +39,14 @@ test("tablet Settings uses the horizontal section switcher before its content be
   assert.match(tabletRule, /\.settings-section-arrow \{ display: none; \}/);
 });
 
+test("mobile Settings keeps its content in one column beneath the section switcher", () => {
+  const mobileStart = refinement.lastIndexOf("@media (max-width: 760px)");
+  const mobileEnd = refinement.indexOf("@media (max-width: 620px)", mobileStart);
+  assert.ok(mobileStart >= 0 && mobileEnd > mobileStart);
+  const mobile = refinement.slice(mobileStart, mobileEnd);
+  assert.match(mobile, /\.settings-layout\s*\{\s*grid-template-columns: minmax\(0, 1fr\);\s*gap: 18px;/);
+});
+
 test("mobile Settings retains two clear, touch-sized section destinations", () => {
   const mobileStart = refinement.indexOf("@media (max-width: 760px)");
   const mobileEnd = refinement.indexOf("@media (max-width: 620px)");

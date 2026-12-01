@@ -2483,7 +2483,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .settings-server-facts dd { color: var(--ink); font-size: 14px; font-weight: 600; }
 
 @media (max-width: 760px) {
-  .settings-layout { gap: 18px; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 
   .settings-section-nav {
     position: static;
