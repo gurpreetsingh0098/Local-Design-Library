@@ -81,7 +81,7 @@ git add src/config/secrets.ts tests/secrets.test.ts src/database/database-config
 git commit -m "feat(security): load Compose credentials from secret files"
 ```
 
-### Task 2: Isolated Caddy ingress and exact proxy trust
+### Task 2: Isolated Caddy ingress, exact proxy trust and runtime verification
 
 **Files:**
 - Create: `Caddyfile`
@@ -89,69 +89,40 @@ git commit -m "feat(security): load Compose credentials from secret files"
 - Modify: `server.ts`
 - Modify: `docker.env.example`
 - Modify: `tests/docker-only-deployment.test.ts`
+- Modify: `tests/runtime-smoke.test.ts`
+- Modify: `.github/workflows/runtime-smoke.yml`
 - Test: `tests/session.test.ts`
 
 **Interfaces:**
 - Compose profile name: `ingress`; enabling it requires `docker compose --profile ingress up`.
-- `FOLIO_DOMAIN` selects the Caddy site address. Default to `localhost` for a local test; no real public domain is assumed.
+- `FOLIO_DOMAIN` selects the Caddy site address. Default to `localhost` for a local integration test; no real public domain is assumed.
 - `FOLIO_PROXY_SUBNET` and `FOLIO_PROXY_IP` configure a dedicated ingress subnet and stable Caddy address. The default subnet must be documented as replaceable when it overlaps a host, VPN or existing Docker route.
 - `TRUST_PROXY` defaults to `false`; an ingress operator sets it to the exact `FOLIO_PROXY_IP`. The server passes that address/subnet to Express, not `true` or a numeric hop count.
 - Caddy's host HTTP/HTTPS bindings default to loopback on ports 8080/8443. Public deployment requires explicit bind/port changes to an externally reachable interface and ports 80/443.
 
-- [ ] **Step 1: Add Compose contract tests.** Assert that Caddy is profile-gated, host bindings default to loopback, app remains loopback-published, database has no host ports, and only the app and Caddy join ingress.
-- [ ] **Step 2: Run the focused test and verify RED.**
+- [ ] **Step 1: Write the failing ingress contract and runtime tests first.** Assert that Caddy is profile-gated, host bindings default to loopback, the app remains loopback-published, MariaDB has no host ports, and only the app and Caddy join ingress. Add a Docker smoke fixture that creates dummy secret files, starts the localhost TLS ingress, verifies a Secure session cookie and Caddy-to-app routing, and sends forged `X-Forwarded-For` values while exercising the login limiter. The forwarded-header test must prove that changing the client-supplied header does not evade the per-client limit.
+- [ ] **Step 2: Run the focused tests and verify RED.**
 
-Run: `node --test tests/docker-only-deployment.test.ts`
-Expected: FAIL on the missing ingress profile/network contract.
+Run: `node --test tests/docker-only-deployment.test.ts` and the new ingress Docker smoke scenario.
+Expected: FAIL because the ingress profile, proxy network and Caddy container do not exist yet.
 
-- [ ] **Step 3: Implement network segmentation and the Caddy profile.** Give app both backend and ingress membership; keep MariaDB, worker and maintenance services on backend only. Give Caddy only ingress membership and a stable address. Persist Caddy data/config volumes and make its configuration read-only.
-- [ ] **Step 4: Add a minimal Caddy reverse-proxy site.** Proxy only to `app:5057`, preserve Caddy's safe forwarded-header behavior, use a reviewed Caddy version pinned by immutable image digest, and do not add a CDN/upstream proxy mode in this phase.
+- [ ] **Step 3: Implement the ingress network contract.** Give app both backend and ingress membership; keep MariaDB, worker and maintenance services on backend only. Give Caddy only ingress membership and a stable address. Keep database host ports unpublished and preserve the existing loopback app binding.
+- [ ] **Step 4: Add the Caddy reverse-proxy service.** Gate it behind the `ingress` profile, proxy only to `app:5057`, persist its data/config volumes, and pin a reviewed Caddy version by immutable image digest. Keep its default host bindings on loopback at 8080/8443. Rely on Caddy's normal forwarded-header handling; do not add a CDN/upstream proxy mode in this phase.
 - [ ] **Step 5: Make proxy trust fail closed.** Change the server default to `false`; accept only the explicitly configured proxy IP/subnet. Remove the production one-hop fallback. Keep `SESSION_COOKIE_SECURE=false` for the default HTTP loopback mode and require the operator to set it to `true` for HTTPS ingress.
-- [ ] **Step 6: Run unit/contract tests and verify GREEN.**
+- [ ] **Step 6: Wire the Docker runtime smoke fixture.** Use disposable secret files and isolated Compose project names. Exercise default mode and ingress mode separately; for ingress use Caddy's localhost certificate and an insecure test client rather than public DNS or a public ACME endpoint. Verify the spoofed forwarded-header case, Secure cookie, no published DB port and that Caddy cannot reach the backend-only DB network.
+- [ ] **Step 7: Run unit, structural and Docker tests and verify GREEN.**
 
-Run: `node --test tests/docker-only-deployment.test.ts tests/session.test.ts`
-Expected: PASS; normal Compose remains loopback-only and proxy trust is disabled unless explicitly configured.
+Run: `node --test tests/docker-only-deployment.test.ts tests/session.test.ts`, then the Docker Compose deployment smoke job in GitHub Actions.
+Expected: the default profile remains loopback-only; ingress succeeds only when explicitly enabled; MariaDB has no host port and is unreachable from the Caddy-only network.
 
-- [ ] **Step 7: Commit Task 2.**
+- [ ] **Step 8: Commit Task 2.**
 
 ```bash
-git add Caddyfile compose.yaml server.ts docker.env.example tests/docker-only-deployment.test.ts tests/session.test.ts
+git add Caddyfile compose.yaml server.ts docker.env.example tests/docker-only-deployment.test.ts tests/runtime-smoke.test.ts .github/workflows/runtime-smoke.yml tests/session.test.ts
 git commit -m "feat(security): add opt-in isolated Caddy ingress"
 ```
 
-### Task 3: Prove both runtime modes in Docker CI
-
-**Files:**
-- Modify: `.github/workflows/runtime-smoke.yml`
-- Modify: `tests/runtime-smoke.test.ts`
-- Modify: `tests/docker-only-deployment.test.ts`
-
-**Interfaces:**
-- The CI Docker job creates disposable secret files under `$RUNNER_TEMP`; it must not print their values or upload them as artifacts.
-- The existing default-mode smoke test continues to run with no ingress profile and only loopback host bindings.
-- The ingress-mode smoke test starts Caddy with a local `localhost` certificate, exercises a real HTTPS request through the proxy and checks secure-cookie/proxy-header behavior without requiring public DNS or contacting a public CA.
-- Both modes use separate Compose project names/isolated volumes so the test cannot touch an operator's or another job's data.
-
-- [ ] **Step 1: Add the integration assertions.** Include Caddy health/TLS reachability, redirect/forwarded-protocol behavior, login cookie `Secure`, spoofed forwarded-header rejection, app-to-proxy route success, no DB host port, and no proxy-to-database network path.
-- [ ] **Step 2: Run the new Docker integration test against the pre-change stack and verify RED.**
-
-Run: the dedicated ingress smoke command added to the runtime workflow.
-Expected: FAIL because no ingress profile or secret-file contract exists yet.
-
-- [ ] **Step 3: Implement the Docker CI fixture.** Generate dummy secrets under the runner temp directory, validate the inactive default profile and active ingress profile, and clean up both Compose projects on success or failure.
-- [ ] **Step 4: Run the workflow and verify GREEN.**
-
-Run: GitHub Actions `CI`, `MariaDB server, indexing and SQLite import`, `Docker Compose deployment smoke test`, and `Full-history secret scan` on the exact PR head.
-Expected: all required checks pass; the Docker job proves both modes without public network exposure or production credentials.
-
-- [ ] **Step 5: Commit Task 3.**
-
-```bash
-git add .github/workflows/runtime-smoke.yml tests/runtime-smoke.test.ts tests/docker-only-deployment.test.ts
-git commit -m "test(security): verify default and proxied Compose modes"
-```
-
-### Task 4: Operator setup, rotation and recovery instructions
+### Task 3: Operator setup, rotation and recovery instructions
 
 **Files:**
 - Modify: `docs/deployment/docker.md`
@@ -186,4 +157,4 @@ git commit -m "docs(docker): document ingress and secret rotation"
 
 ## Execution handoff
 
-This plan is saved alongside a **Proposed** ADR. Review the architecture and task boundaries before implementation. The recommended execution style is native, task-by-task with a fresh red/green check at each task; the four tasks share Compose and credential interfaces, and the runtime/security boundary is better reviewed as one coherent branch.
+This plan is saved alongside a **Proposed** ADR. Review the architecture and task boundaries before implementation. The recommended execution style is native, task-by-task with a fresh red/green check at each task; the three tasks share Compose and credential interfaces, and the runtime/security boundary is better reviewed as one coherent branch.
