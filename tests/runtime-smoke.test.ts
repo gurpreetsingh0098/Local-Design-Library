@@ -833,6 +833,50 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
   }
 }
 
+async function verifyDensityControlInteractions(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    const densityButtons = page.locator('.gallery-density .density-button');
+    await densityButtons.first().waitFor({ state: 'visible' });
+    assert.equal(await densityButtons.count(), 3, 'the gallery exposes all three density choices');
+
+    const expected = [
+      { value: 'roomy' },
+      { value: 'comfortable' },
+      { value: 'compact' },
+    ];
+    for (let index = 0; index < expected.length; index += 1) {
+      const button = densityButtons.nth(index);
+      await button.click();
+      await page.waitForFunction((value) =>
+        document.documentElement.dataset.galleryDensity === value,
+      expected[index].value);
+      assert.equal(await button.getAttribute('aria-pressed'), 'true',
+        `${expected[index].value} density is announced as selected`);
+      assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').count(), 1,
+        'exactly one density choice is selected');
+    }
+
+    const persistence = await page.evaluate(() => ({
+      density: document.documentElement.dataset.galleryDensity,
+      stored: localStorage.getItem('local-design-library-density'),
+    }));
+    assert.equal(persistence.density, 'compact');
+    assert.equal(persistence.stored, 'compact', 'a selection is retained for the current browser');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.documentElement.dataset.galleryDensity === 'compact');
+    assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').count(), 1,
+      'the selected density remains represented after a full page load');
+    assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'), 'Compact: Show more images',
+      'the persisted choice remains accessible by its action label');
+  } finally {
+    await browser.close();
+  }
+}
+
 async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   const profiles = [
@@ -1459,6 +1503,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
+    await verifyDensityControlInteractions(baseUrl);
     await verifyInspectorThemeColors(baseUrl, indexedImage.id);
     await verifyInspectorPreviewFailureAndZoomRecovery(baseUrl, indexedImage.id);
     const [scanProgressRows] = await runtimePool.query<ScanProgressSmokeRow[]>(
