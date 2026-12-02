@@ -1673,7 +1673,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       '} finally {',
       '  await pool.end();',
       '}',
-    ].join('\\n');
+    ].join('\n');
     const cancellationResult = await runCommand(
       process.execPath,
       ['--input-type=module', '-e', cancellationScript],
