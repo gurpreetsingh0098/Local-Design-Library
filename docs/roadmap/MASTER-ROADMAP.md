@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-02
-**Repository baseline:** `main` at `6c6ec88d7daa5826f61191de3ddf02ae0826840f`
+**Repository baseline:** `main` at `8fe2b276e4428c6410639e0219765291f2b3d044`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -143,6 +143,8 @@ Do **not** remove the one-time Windows catalog exporter/source-path remapper bef
 The proposal keeps the current direct app endpoint loopback-only and introduces an opt-in Caddy ingress profile. The app and proxy share a dedicated ingress network; database, worker and maintenance services remain on a separate backend network. Express trusts only the explicitly configured proxy address, never every forwarded header or an assumed hop count. App, worker and maintenance credentials move to service-scoped Compose file secrets; the host secret files remain plaintext files protected by host ACLs and are not a substitute for an external secrets manager.
 
 Do not enable the ingress profile for public access until a real domain, DNS records, host firewall/router rules, persistent Caddy certificate storage, proxy trust configuration and secure-cookie settings have been reviewed. The default deployment remains loopback-only. Compose file-backed secrets are mounted files, not encrypted host storage; this limitation is part of the ADR and operator documentation.
+
+PR #180 merged on 2026-12-02. It hardens the proposal with explicit Caddy non-root/read-only/capability requirements and regression coverage for all three forwarded headers, unconfigured Host rejection and a backend-only peer bypass. These changes remain design and test guardrails only: ADR-001 is still **Proposed**, Phase 3 runtime implementation has not started, and the default deployment remains loopback-only.
 
 #### Public production-readiness exit gate
 
