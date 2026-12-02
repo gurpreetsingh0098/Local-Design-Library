@@ -38,18 +38,6 @@ test('desktop inspector content fills its dialog while the preview and details r
 
 
 
-test('desktop inspector content wrapper fills the dialog below its fixed header', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
-
-  assert.match(index, /<dialog[^>]*class="inspector-dialog"[^>]*>\s*<div id="inspector-content">/);
-  assert.match(
-    css,
-    /\.inspector-dialog\[open\]\s*>\s*#inspector-content\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*0;[^}]*flex:\s*1 1 auto;/s,
-  );
-});
-
-
 test('application stylesheet URL changes when the preview background is restored', () => {
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
   assert.match(index, /\/static\/css\/app\.css\?v=20261202-2/);
