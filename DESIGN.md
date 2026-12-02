@@ -187,7 +187,7 @@ If a thumbnail request fails after the inspector is shown, replace only the prev
 
 ### Settings
 
-Use one focused, single-column Libraries page. Keep the folder manager as the main content surface and explain that paths must resolve inside the mounted `/library` directory. Provide manual path entry, edit, hide/show and remove controls; there is no host folder picker or server restart control. Retain the read-only reassurance, recovery guidance for unavailable mounts, validation beside the affected field, and the shared confirmation dialog for destructive actions. Keep folder controls at least 44px high on touch surfaces.
+Use a single Libraries page with one focused content column. Keep the folder manager as the main content surface and explain that paths must resolve inside the mounted `/library` directory. Provide manual path entry, edit, hide/show and remove controls; there is no host folder picker or server restart control. Retain the read-only reassurance, recovery guidance for unavailable mounts, validation beside the affected field, and the shared confirmation dialog for destructive actions. Keep folder controls at least 44px high on touch surfaces.
 
 ### Notifications
 

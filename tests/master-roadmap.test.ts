@@ -47,7 +47,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(roadmap, /\| 1 \| Complete production Docker runtime with an indexing\/visual-analysis worker \| \*\*Implementation merged; local restore acceptance open\*\*/);
   assert.match(roadmap, /\| 2 \| Retire native Windows and shared-hosting deployment paths \| \*\*Implementation in PR #177 \(draft\)\*\*/);
   assert.match(roadmap, /PR #176 merged on 2026-12-02/);
-  assert.match(roadmap, /local Docker-host restore drill remains \\*\\*Not run\\*\\*/);
+  assert.match(roadmap, /local Docker-host restore drill remains \*\*Not run\*\*/);
   assert.match(roadmap, /\| 3 \| Production network and secret boundary \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
