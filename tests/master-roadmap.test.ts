@@ -97,3 +97,15 @@ test('Phase 3 plan keeps ingress ports and the exact proxy trust boundary consis
   assert.match(plan, /Commit Task 3/);
   assert.doesNotMatch(plan, /Task 4/);
 });
+
+test('Phase 3 secret guidance distinguishes Linux permissions from Windows Docker Desktop ACLs', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(adr, /Linux with Docker Engine/);
+  assert.match(adr, /Windows with Docker Desktop using Linux containers/);
+  assert.match(adr, /do not assume a Linux container UID\/GID maps to a Windows account/i);
+  assert.match(adr, /Docker Desktop check is a host-specific acceptance item/);
+  assert.match(plan, /separate Docker Desktop for Windows acceptance check/i);
+  assert.match(plan, /do not assume Linux UIDs\/GIDs map to Windows accounts/i);
+});
