@@ -16,7 +16,7 @@ The current position is:
 - **Master redesign Phase 5:** implementation slices merged; the manual acceptance gate is still open.
 - **Master redesign Phase 6:** not started; it is gated on Phase 5 acceptance.
 - **The recent “Phase 5 Stage A” shell/sidebar/gallery QA slice:** this is a cross-phase QA tranche, not the master plan's top-level Phase 5. Its focused code corrections and automated browser assertions merged in PR #172. Human screenshot-based visual review remains outstanding.
-- **Docker deployment foundation:** the Compose app/database stack, backup/restore, Windows-catalog export/remapping and Docker runtime checks are implemented. However, Docker-only standardisation and production readiness are now an active, separate workstream: the native Windows runtime, tray manager and shared-hosting path still need to be retired; production ingress, recovery, release and operations work also remain. The real user's catalog cutover is still a separate local verification.
+- **Docker deployment foundation:** the Compose app/database stack, backup/restore, Windows-catalog export/remapping and background indexing worker are implemented. Docker-only standardisation continues through Phase 2; native Windows/shared-host runtime retirement is in draft PR #177. Production ingress, recovery, release and operations work also remain. The real user's catalog cutover and local Docker-host restore drill remain separate manual verifications.
 - **TypeScript migration:** implementation Phases 0–7 are merged. Remaining items are manual/legacy-runtime checks, not an unfinished source migration.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
 
@@ -111,8 +111,8 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 | Phase | Scope | Current status | Dependency / exit condition |
 |---|---|---|---|
 | 0 | Audit existing runtime paths and establish Docker-only policy | **Complete** | Audit captured in [detailed plan](DOCKER-ONLY-PRODUCTION-READINESS.md); Docker Compose is the sole supported runtime target |
-| 1 | Complete production Docker runtime with an indexing/visual-analysis worker | **Worker merged; restore/shutdown hardening in progress** | PR #174 merged; close the restore-safety and interruptible-scan follow-up before Phase 2 |
-| 2 | Retire native Windows and shared-hosting deployment paths | **Next; planned** | Depends on Phase 1. Remove the launchers, native manager, host-runtime routes/restart controls, shared-hosting and cron path; keep one-time catalog migration utilities until real cutover is verified |
+| 1 | Complete production Docker runtime with an indexing/visual-analysis worker | **Implementation merged; local restore acceptance open** | PRs #174 and #176 merged; automated restore and scan-resumption checks pass. Record the separate local Docker-host restore drill before closing operator acceptance |
+| 2 | Retire native Windows and shared-hosting deployment paths | **Implementation in PR #177 (draft)** | Remove native launchers/manager, host-only routes and controls, shared-hosting/cron entrypoints and stale docs; preserve one-time catalog migration tools until real cutover is verified |
 | 3 | Production network and secret boundary | **Planned** | Define and test opt-in HTTPS/reverse-proxy ingress, trusted proxy handling, secure cookies, file-backed secrets and credential rotation; retain loopback-only default |
 | 4 | Data durability and recovery | **Planned** | Define backup cadence/retention/off-host copies; independently protect originals and secrets; exercise a clean-host restore and recovery |
 | 5 | Reproducible image build and release | **Planned** | Publish immutable versioned images with SBOM/provenance, vulnerability scanning and promotion of the exact tested image digest |
@@ -122,15 +122,11 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 
 [PR #174](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/174) merged on 2026-12-02. It adds a dedicated worker that waits for app initialization, processes folder scans and palette analysis continuously, runs non-root with a read-only filesystem and read-only `/library` mount, and is exercised by a Docker fixture that verifies indexing and palette storage.
 
-The post-merge ECC review identified two lifecycle gaps being closed in a follow-up:
-- Database restoration must stop both the app and worker for the entire restore, and the Docker runtime smoke must assert they remain stopped until restoration is complete.
-- SIGTERM must be observed during long directory traversal and between file-analysis operations. An interrupted queue build must leave `queue_built=0` so the next worker run can safely rebuild it; it must not mark a scan failed or leave a partial queue checkpoint falsely complete.
-
-Do not close Phase 1 or start Phase 2 until the restore sequence and scan-resumption regression tests pass on the latest head.
+PR #176 merged on 2026-12-02 and closes both post-merge ECC lifecycle findings. Its latest-head CI passed the MariaDB runtime recovery test (including interrupted scan/re-index of 50 fixture images), Docker Compose backup/restore test with both writers stopped, application checks and full-history secret scan. The separate local Docker-host restore drill remains **Not run** and must be recorded before operator acceptance is closed.
 
 #### Phase 2 — Native runtime retirement boundary
 
-Remove the following after Phase 1 is merged:
+Implementation is in progress in [PR #177](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/177). The draft removes the following application runtime paths:
 
 - `Start.bat`, `Start-MariaDB.ps1`, host-runtime `.env.example`, and `tools/FolioManager/` including its Win32 build/test path.
 - The tray-manager token/control endpoints, PowerShell folder picker, supervised restart endpoint and Windows browser auto-launch in `server.ts`.
@@ -208,8 +204,8 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are also imple
 
 ## 7. Ordered next work
 
-1. **Close Docker readiness Phase 1 operational hardening:** stop both app and worker during database restore; verify worker shutdown interrupts directory traversal cleanly and a later run resumes the scan without losing images.
-2. **Implement Docker readiness Phase 2:** remove the native Windows app runtime, Folio Manager, shared-hosting/cron deployment path, corresponding server routes, Settings controls, package commands, CI references and stale documentation. Preserve one-time legacy catalog migration tools until the user's real cutover is verified.
+1. **Complete Phase 1 operator acceptance:** perform the separate local Docker-host backup/restore drill with both `app` and `worker` stopped throughout restoration; retain the original image folders, MariaDB volume and app-data volume.
+2. **Complete Docker readiness Phase 2 through PR #177:** retire the native Windows/shared-hosting app runtime, host-only routes and Settings controls, cron entrypoint and stale docs. Preserve the one-time catalog exporter/importer/path remapper until the real user cutover is verified.
 3. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
 4. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
 5. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
