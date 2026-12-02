@@ -135,7 +135,7 @@ test('Phase 3 ingress address configuration fails closed for invalid or unsafe I
 
   assert.match(plan, /strict IPv4 CIDR/);
   assert.match(plan, /valid IPv4 address/);
-  assert.match(plan, /proxy IP outside the subnet/);
+  assert.match(plan, /gateway or Caddy IP outside the subnet/);
   assert.match(plan, /network address, broadcast address and reserved Docker gateway address/);
   assert.match(plan, /host, VPN or existing Docker route/);
   assert.match(plan, /malformed IPv4\/CIDR values/);
@@ -171,7 +171,7 @@ test('Phase 3 Compose defaults and TLS ingress bind proxy trust to Secure cookie
 
   assert.ok(plan.includes('SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"'));
   assert.ok(plan.includes('TRUST_PROXY: "${TRUST_PROXY:-false}"'));
-  assert.ok(plan.includes('FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-}"'));
+  assert.ok(plan.includes('FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-10.255.240.2}"'));
   assert.match(plan, /docker\.env\.example.*SESSION_COOKIE_SECURE=false.*TRUST_PROXY=false.*FOLIO_PROXY_IP/s);
   assert.ok(plan.includes('loopback HTTP: `TRUST_PROXY=false`, `SESSION_COOKIE_SECURE=false`'));
   assert.ok(plan.includes('Caddy TLS ingress: `TRUST_PROXY` equals the exact static `FOLIO_PROXY_IP`'));
