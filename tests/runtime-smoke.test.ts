@@ -1200,6 +1200,18 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           await page.waitForFunction(() =>
             document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === true,
           );
+          const shapeGroup = page.locator('.gallery-filter-form--panel fieldset.gallery-filter-section')
+            .filter({ hasText: 'Shape and dimensions' });
+          assert.equal(await shapeGroup.count(), 1,
+            `${context}: orientation controls must remain in the Shape and dimensions group`);
+          const orientationIcon = shapeGroup.locator('.gallery-filter-field-label--icon .material-symbols-outlined');
+          assert.equal((await orientationIcon.textContent())?.trim(), 'screen_rotation_alt',
+            `${context}: orientation must use the combined portrait-and-landscape icon`);
+          const orientationOptions = shapeGroup.locator('[role="radiogroup"][aria-label="Image orientation"]');
+          assert.equal(await orientationOptions.count(), 1,
+            `${context}: orientation choices must remain grouped and accessible`);
+          assert.ok(await orientationOptions.locator('input[name="orientation"]').count() > 0,
+            `${context}: the orientation group must expose its radio inputs`);
           const filterPanel = await page.locator('.gallery-filter-form--panel').boundingBox();
           assert.ok(filterPanel, `${context}: Filters panel is not rendered`);
           assert.ok(filterPanel.x >= -1 && filterPanel.x + filterPanel.width <= profile.width + 1,
