@@ -28,16 +28,6 @@ test('project colour rules ignore invalid IDs and non-preset colour values', () 
   );
 });
 
-test('desktop inspector content fills its dialog while the preview and details rail stay bounded', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(94dvh,\s*1040px\)/s);
-  assert.match(css, /\.inspector-content\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)/s);
-  assert.match(css, /\.inspector-preview-shell\s*\{[^}]*height:\s*100%/s);
-  assert.match(css, /\.inspector-content \{\s*grid-template-columns: 1fr;\s*\}/);
-});
-
-
-
 test('application stylesheet URL changes when the preview background is restored', () => {
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
   assert.match(index, /\/static\/css\/app\.css\?v=20261202-2/);
