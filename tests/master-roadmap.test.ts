@@ -127,3 +127,19 @@ test('Phase 3 ingress plan covers forwarded-header spoofing and Caddy hardening'
   assert.match(plan, /no Docker socket/);
   assert.match(plan, /no admin API publication/);
 });
+
+
+test('Phase 3 ingress address configuration fails closed for invalid or unsafe IPv4 values', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /strict IPv4 CIDR/);
+  assert.match(plan, /valid IPv4 address/);
+  assert.match(plan, /address outside the subnet/);
+  assert.match(plan, /network address, broadcast address and reserved Docker gateway address/);
+  assert.match(plan, /host, VPN or existing Docker route/);
+  assert.match(plan, /malformed IPv4\/CIDR values/);
+  assert.match(adr, /IPv4 CIDR/);
+  assert.match(adr, /reject malformed values/);
+  assert.match(adr, /reserved gateway address/);
+});
