@@ -56,7 +56,9 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(roadmap, /one-time legacy catalog cutover/i);
   assert.match(dockerPlan, /Phase 2 — Retire native Windows and shared-hosting deployment/);
   assert.ok(dockerPlan.includes('Implementation merged in PR #177 on 2026-12-02'));
-  assert.ok(dockerPlan.includes('Phase 3 network and secret boundary'));
+  assert.ok(dockerPlan.includes('Phase 0 baseline'));
+  assert.ok(dockerPlan.includes('P0 — resolved'));
+  assert.ok(dockerPlan.includes('Phase 3 — Production network and secret boundary'));
   assert.ok(read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md'));
   assert.ok(read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md'));
   assert.match(docker, /Docker Compose is the only supported way to run or deploy Folio/);

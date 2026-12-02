@@ -9,17 +9,16 @@ Make the application, database, background processing, maintenance and productio
 
 The existing Docker migration workstream (PRs #137–#150) delivered a secure local Compose stack, persistence, backup/restore tooling, legacy catalog export/remapping and automated Docker smoke tests. This readiness track closes gaps that the migration did not cover.
 
-## Current architecture audit
+## Initial architecture audit (Phase 0 baseline)
 
-| Area | Finding | Priority | Action |
-|---|---|---:|---|
-| Production indexing | The production web process deliberately does not run its local index loop. Compose has no worker service, so pending folder scans and visual palette analysis can remain queued indefinitely. | P0 | Add a dedicated long-running worker and a Docker smoke test that verifies a real fixture is indexed and analysed. |
-| Native Windows deployment | `Start.bat` and `Start-MariaDB.ps1` still start the website and database on the host. | P0 | Remove both launchers and all deployment instructions that depend on them. |
-| Native Windows manager | `tools/FolioManager/` is a Win32 tray manager with a legacy host-runtime mode and a separate Windows build path. Its build workflow is absent from the current workflow tree, while the README and project rules still describe it. | P0 | Remove the native manager, its tests, binaries and stale workflow/documentation references. |
-| Server platform coupling | `server.ts` still contains PowerShell folder picking, manager control endpoints, supervised process restart and automatic Windows browser launch. | P0 | Remove these code paths and their client-side handlers. |
-| Settings UX | Settings contains a server/restart section and a conditional “Browse this PC” flow. Both exist only to support host-managed deployment. | P1 | Keep Libraries as the only settings destination; enter container paths below `/library`. |
-| Shared hosting | README and product docs still describe Hostinger, Node hosting and scheduled one-shot indexing. | P1 | Retire shared-hosting deployment and its cron-specific indexing path. |
-| Runtime operations | Compose currently contains app, MariaDB and opt-in maintenance tools. No production indexing worker exists yet. | P0 | Run and supervise the worker as a default Compose service. |
+| Area | Phase 0 baseline finding | Priority at audit | Current disposition |
+| Production indexing | The production web process did not run its local index loop, and the original Compose stack had no dedicated worker. | P0 — resolved | **Complete in PRs #174 and #176:** dedicated worker, resumable scan behavior and Docker/runtime regression coverage. The local Docker-host restore drill remains open operator acceptance. |
+| Native Windows deployment | `Start.bat` and `Start-MariaDB.ps1` started the website and database on the host. | P0 — resolved | **Complete in PR #177:** both launchers and the host deployment entrypoint were removed. |
+| Native Windows manager | `tools/FolioManager/` was a Win32 tray manager with a legacy host-runtime mode and separate Windows build path. | P0 — resolved | **Complete in PR #177:** manager source/assets/tests and stale build/setup references were removed. |
+| Server platform coupling | `server.ts` contained PowerShell folder picking, manager control endpoints, supervised restart and Windows browser auto-launch. | P0 — resolved | **Complete in PR #177:** host-only endpoints and process/browser controls were removed. |
+| Settings UX | Settings contained a server/restart section and a conditional “Browse this PC” flow. | P1 — resolved | **Complete in PR #177:** Settings now exposes the mounted Libraries surface; paths are container paths under `/library`. |
+| Shared hosting | README and product docs described Hostinger, Node hosting and scheduled one-shot indexing. | P1 — resolved | **Complete in PR #177:** shared-hosting deployment and host cron indexing paths/docs were retired. |
+| Runtime operations | The initial Compose stack had app, MariaDB and opt-in maintenance tools but no production indexing worker. | P0 — resolved | **Complete in PR #174:** a dedicated worker runs by default and is exercised by the Compose fixture smoke test. |
 | Network boundary | The current Compose file binds to host loopback and explicitly uses HTTP without a trusted reverse proxy. | P1 | Keep the safe local default. Define and test a separate TLS/reverse-proxy deployment profile before allowing LAN or public exposure. |
 | Secrets | Compose injects secrets as environment variables; this is workable for a local deployment but exposes them to Docker administrators and container inspection. | P1 | Add file-backed secret support and a documented rotation procedure before public production use. |
 | Backups | Logical MariaDB backup/restore exists and is tested, but backup scheduling and retention are manual. Image folders and environment secrets are outside the database backup. | P1 | Add a backup schedule, retention, off-host copy and restore drill. Treat originals and `docker.env` as separate recovery assets. |
@@ -65,33 +64,30 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 2 — Retire native Windows and shared-hosting deployment
 
-**Implementation merged in PR #177 on 2026-12-02**
+**Implementation merged in PR #177 on 2026-12-02.** The PR retired the parallel host application runtime. It did not remove the one-time migration utilities or the supported Windows Docker host option.
 
-Remove:
+**Merged changes:**
+- Removed root `Start.bat`, `Start-MariaDB.ps1` and host-runtime `.env.example`.
+- Removed `tools/FolioManager/`, its Win32 build/test artifacts and stale workflow/documentation references.
+- Removed PowerShell folder picker, tray-manager endpoints/token, supervised restart endpoint and Windows browser auto-launch from `server.ts`.
+- Removed Settings Server/restart controls, Windows “Browse this PC” UI and `/sources/browse` route. Settings now focuses on Libraries and container paths under `/library`.
+- Removed direct-host `npm start`, cron-driven `index:batch`, Hostinger/shared-hosting setup and related runtime tests/docs.
+- Updated ignore entries, CSS/JS, test contracts and product/design/engineering/roadmap docs.
 
-- Root `Start.bat`, `Start-MariaDB.ps1` and host-runtime `.env.example`.
-- `tools/FolioManager/`, its Win32 build/test path and stale references to its missing workflow.
-- The host-runtime branches in `server.ts`: PowerShell folder picker, tray-manager endpoints/token, supervised restart endpoint and browser auto-launch.
-- The Settings Server destination, restart UI/client handler, and Windows Browse-this-PC UI/route.
-- The direct-host `npm start` deployment command and Hostinger/cron `index:batch` path once the Docker worker is proven.
-- Hostinger and Start.bat deployment instructions in README, PRODUCT, DESIGN, AGENTS and current-status planning records.
-- Docker ignore entries for deleted launcher files.
+**Preserved intentionally:**
+- `export:windows-catalog`, `remap-source-paths` and `source-path-mapping` remain as one-time data migration tools until the user's real catalog cutover is verified.
+- PowerShell contributor utilities for local Git hooks and development skills remain; they do not start or deploy Folio.
+- Docker Desktop on Windows and Windows host paths in Docker examples remain supported.
 
-Keep:
-
-- `export:windows-catalog`, `remap-source-paths` and `source-path-mapping` until the one-time user catalog cutover is verified. Document them as legacy migration, not supported runtime.
-- PowerShell contributor utilities for installing local Git hooks and development skills; they are not application deployment.
-- Windows host paths in Docker examples because Docker Desktop on Windows remains supported.
-
-**Acceptance:** the repository has one application runtime and one deployment guide. No launcher, Settings action, server route, package command or CI workflow can start Folio directly on a Windows host or deploy it to shared hosting. Tests explicitly guard removed routes and UI.
+**Implementation verification:** latest-head application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan passed on PR #177's final head. The actual local Docker-host restore drill and real user catalog comparison are separate operator acceptance items and remain open unless recorded elsewhere.
 
 ### Phase 3 — Production network and secret boundary
 
 **Design documented; implementation not started.** See [ADR-001: Docker ingress and file-backed runtime secrets](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [Phase 3 implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md).
 
-The proposal preserves the loopback-only Compose default. An opt-in Caddy profile provides TLS termination; the app trusts only the configured Caddy container address on a dedicated ingress network. Database and worker services stay on a separate backend network. Sensitive values are mounted from host files through Compose service-scoped secrets and read by the app/maintenance tools from `/run/secrets`; the host files are not encrypted by Compose and still require restrictive host permissions.
+The proposal preserves the loopback-only Compose default. An opt-in Caddy profile provides TLS termination; the app trusts only the configured Caddy container address on a dedicated ingress network. Database and worker services stay on a separate backend network. Caddy's default reverse-proxy behavior ignores client-supplied values for the sensitive `X-Forwarded-*` headers unless an upstream proxy is explicitly trusted: [Caddy reverse_proxy headers](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy). Sensitive values are mounted from host files through Compose service-scoped secrets and read by the app/maintenance tools from `/run/secrets`; the host files are not encrypted by Compose and still require restrictive host permissions.
 
-The plan includes the public DNS/firewall prerequisites for ACME certificates, local Caddy CA trust, secure cookie and proxy configuration, file-secret setup and rotation, database-volume initialization caveats, and CI coverage. No public domain or host binding is selected in this proposal.
+The plan includes public DNS/firewall prerequisites for ACME certificates, local Caddy CA trust, secure-cookie and exact proxy configuration, file-secret setup and rotation, existing database-volume initialization caveats, and CI coverage. No public domain or public host binding is selected in this proposal. The default stays private and loopback-only.
 
 - Preserve loopback-only binding as the default local deployment.
 - Design an opt-in production Compose profile for a trusted reverse proxy and HTTPS. Require explicit trusted-proxy configuration; use secure session cookies on TLS deployments.

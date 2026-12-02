@@ -8,6 +8,8 @@
 
 **Tech Stack:** Docker Compose, Caddy, Node.js 26, Express, MariaDB 11.4, TypeScript, Node test runner, GitHub Actions Docker/Chromium runtime workflow.
 
+**External references:** [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/), [MariaDB Docker `_FILE` variables](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables), [Express behind proxies](https://expressjs.com/guide/behind-proxies/), [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https), [Caddy reverse-proxy headers](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy).
+
 **Spec:** [ADR-001 — Docker ingress and file-backed runtime secrets](../../decisions/ADR-001-docker-ingress-and-file-secrets.md) (Proposed architecture; implement only after the ADR is reviewed).
 
 ## Global Constraints
