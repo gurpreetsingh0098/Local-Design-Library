@@ -1263,6 +1263,9 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             assert.equal((await activeFilterCount.textContent())?.trim(), '3',
               'the Filters trigger must show one count for each active filter group');
           }
+        }
+
+        if (route.name === 'Settings Libraries') {
           const pathInput = page.locator('.source-path-control input').first();
           if (await pathInput.count()) {
             await pathInput.fill(`/library/${'very-long-folder-name/'.repeat(24)}design-references`);
