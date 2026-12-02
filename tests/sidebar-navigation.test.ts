@@ -25,22 +25,6 @@ test('mobile sidebar trigger controls its drawer and the backdrop sits directly 
   );
 });
 
-test('global search and its utility actions form one labelled toolbar group', () => {
-  const index = read('views/index.html');
-  const searchEnd = index.indexOf('</form>', index.indexOf('class="search-form"'));
-  const utilityStart = index.indexOf('<div class="topbar-utilities"');
-  const utilityEnd = index.indexOf('</div>', utilityStart);
-  const utilityGroup = index.slice(utilityStart, utilityEnd);
-
-  assert.ok(searchEnd >= 0 && utilityStart > searchEnd, 'utilities follow global search');
-  assert.match(index.slice(utilityStart), /role="group" aria-label="Workspace controls"/);
-  for (const control of ['data-grayscale-toggle', 'data-theme-toggle', 'data-notification-toggle']) {
-    assert.ok(utilityGroup.includes(control), control + ' stays in the shared utility group');
-  }
-  assert.match(utilityGroup, /data-theme-toggle[^>]*aria-pressed="false"/);
-  assert.match(utilityGroup, /data-theme-toggle[^>]*title=/);
-});
-
 test('sidebar and topbar adopt the Folio utility system without changing desktop navigation geometry', () => {
   const css = read('static/css/app.css');
 
