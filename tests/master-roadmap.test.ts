@@ -141,7 +141,7 @@ test('Phase 3 ingress address configuration fails closed for invalid or unsafe I
   assert.match(plan, /malformed IPv4\/CIDR values/);
   assert.match(adr, /IPv4 CIDR/);
   assert.match(adr, /reject malformed values/);
-  assert.match(adr, /reserved gateway address/);
+  assert.match(adr, /Caddy address equal to the gateway/);
 });
 
 
