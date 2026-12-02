@@ -31,9 +31,9 @@ test("server restart actions move beneath the description on narrow screens", ()
 });
 
 test("Settings folder and server controls have touch-sized hit areas", () => {
-  assert.ok(touchStyles.includes(".settings-section-link { min-height: 44px; }"));
-  assert.ok(touchStyles.includes(".source-path-control input[data-slot=\"input\"] { min-height: 44px; }"));
-  assert.ok(touchStyles.includes(".source-row-actions .source-button { min-height: 44px; }"));
-  assert.ok(touchStyles.includes(".source-add-trigger { min-height: 44px; }"));
-  assert.ok(touchStyles.includes(".server-restart-button { min-height: 44px; }"));
+  assert.ok(touchStyles.includes(".settings-section-link { min-height: var(--control-height-touch); }"));
+  assert.ok(touchStyles.includes(".source-path-control input[data-slot=\"input\"] { min-height: var(--control-height-touch); }"));
+  assert.ok(touchStyles.includes(".source-row-actions .source-button { min-height: var(--control-height-touch); }"));
+  assert.ok(touchStyles.includes(".source-add-trigger { min-height: var(--control-height-touch); }"));
+  assert.ok(touchStyles.includes(".server-restart-button { min-height: var(--control-height-touch); }"));
 });

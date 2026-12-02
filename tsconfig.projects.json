@@ -7,7 +7,7 @@
     "noEmit": true
   },
   "include": [
-    "projects.ts",
+    "src/projects/projects.ts",
     "types/**/*.ts"
   ],
   "exclude": [

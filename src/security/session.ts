@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
+import type { AppSessionData, SessionFlashMessage } from '../../types/session.ts';
 
 const MAX_FLASH_MESSAGES = 4;
 
@@ -30,4 +30,11 @@ export function isValidCsrfToken(expected: unknown, actual: unknown): boolean {
   const left = Buffer.from(expected);
   const right = Buffer.from(actual);
   return left.length === right.length && timingSafeEqual(left, right);
+}
+
+export function sessionCookieSecure(nodeEnv: string | undefined, setting: string | undefined): boolean {
+  const configured = setting?.trim().toLowerCase();
+  if (configured === 'true') return true;
+  if (configured === 'false') return false;
+  return nodeEnv === 'production';
 }

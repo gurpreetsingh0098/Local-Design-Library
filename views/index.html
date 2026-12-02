@@ -4,23 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
-  <meta name="theme-color" content="#F4F3EF">
+  <meta name="theme-color" content="#F8F8F8">
   <title>Folio · Local Design Library</title>
   <script src="/static/js/sidebar-state.js?v=20261124-1"></script>
   <script src="/static/js/gallery-density-state.js?v=20261124-1"></script>
-  <script src="/static/js/theme-state.js?v=20261124-1"></script>
+  <script src="/static/js/theme-state.js?v=20261201-2"></script>
   <link rel="icon" type="image/svg+xml" href="/static/img/folio-symbol.svg">
   <link rel="stylesheet" href="/static/css/material-symbols.css">
-  <link rel="stylesheet" href="/static/ui/app.css">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261124-13">
+  <link rel="stylesheet" href="/static/ui/app.css?v=20261201-1">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261201-15">
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
   <script type="module" src="/static/js/gallery-controls.js?v=20261124-9" defer></script>
   <script type="module" src="/static/js/grayscale-preview.js?v=20261124-1" defer></script>
-  <script type="module" src="/static/js/app.js?v=20261124-10" defer></script>
-  <script type="module" src="/static/ui/app.js"></script>
+  <script type="module" src="/static/js/app.js?v=20261201-2" defer></script>
+  <script type="module" src="/static/ui/app.js?v=20261201-1"></script>
 </head>
-<body>
+<body class="app-page">
   <div class="app-shell" id="app-shell">
     <aside class="sidebar" id="library-sidebar" aria-label="Library navigation">
       <div class="brand-row">
@@ -82,8 +82,8 @@
 
     <section class="main-column">
       <header class="topbar">
-        <button data-slot="button" data-variant="ghost" class="icon-button sidebar-toggle" type="button" data-sidebar-toggle aria-controls="library-sidebar" aria-expanded="true" aria-label="Toggle navigation" title="Toggle navigation">
-          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        <button data-slot="button" data-variant="ghost" class="icon-button sidebar-toggle" type="button" data-sidebar-toggle aria-controls="library-sidebar" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation">
+          <span class="material-symbols-outlined" aria-hidden="true">left_panel_close</span>
         </button>
         <form class="search-form" action="/" method="get" hx-get="/gallery" hx-trigger="input changed delay:220ms from:#global-search, search from:#global-search, submit" hx-sync="this:replace" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" role="search">
           <label class="visually-hidden" for="global-search">Search all images</label>

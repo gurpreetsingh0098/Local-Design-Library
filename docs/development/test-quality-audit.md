@@ -1,6 +1,6 @@
 # Folio test-quality audit
 
-**Status:** Initial inventory completed; Phase 3 improvements are in progress
+**Status:** Initial inventory completed; Phase 3 browser coverage and source-test cleanup in progress
 **Repository baseline:** `main` at `56b560510072789cef228568f91af16bffbe99bc`
 **Scope:** Regression-test quality, platform coverage, and practical UI interaction coverage. This is a focused inventory, not a claim that every test or historical Actions run has been exhaustively classified.
 
@@ -18,17 +18,15 @@ The strongest existing coverage tests pure behavior through exported functions, 
 - Inspector pan limits, zoom anchoring, navigation edge zones and keyboard direction: `tests/inspector-geometry.test.ts`, `tests/inspector-navigation.test.ts`
 - Inspector preview loading/available/failed state: the pure cases in `tests/inspector-preview-fallback.test.ts`
 - Session/CSRF and flash-message behavior: `tests/session.test.ts`
-- Windows Explorer argument construction and grayscale shortcut decisions: `tests/windows-explorer.test.ts`, `tests/grayscale-preview.test.ts`
+- Grayscale shortcut decisions: `tests/grayscale-preview.test.ts`
 
 These tests are generally stable under refactoring because they exercise exported behavior instead of depending on the spelling or layout of implementation code.
 
 ### 2. Integration and platform tests
 
-- `tests/runtime-smoke.test.ts` exercises the real Node server, MariaDB indexing, image analysis and preview endpoints, plus transactional SQLite import/rollback. It is enabled explicitly with `FOLIO_RUNTIME_SMOKE=1`.
-- `tests/windows-runtime.test.ts` covers the Windows launcher version gate and supervised restart behavior; the Explorer integration is separately enabled with `FOLIO_RUN_EXPLORER_INTEGRATION=1`.
-- `Runtime smoke tests` runs MariaDB integration on Linux and launcher/Explorer checks on Windows. Keep this split: Windows behavior is not covered by a Linux-only test run.
-
-The Windows job also runs `npm run check:update`, which overlaps the general regression suite. This currently provides an additional Windows execution of the portable tests, not just duplicated coverage. Do not remove it without evidence that the platform run is unnecessary or too costly.
+- `tests/runtime-smoke.test.ts` exercises the real Node server, MariaDB indexing, image analysis and preview endpoints, transactional SQLite import/rollback, and the Chromium browser matrix. It is enabled explicitly with `FOLIO_RUNTIME_SMOKE=1` in the Linux MariaDB job.
+- The `Runtime smoke tests` workflow has two Linux jobs: MariaDB-backed application/index/import/browser coverage and a Docker Compose deployment smoke covering authentication, storage/network boundaries, backup/restore, and catalog path mapping.
+- The Windows launcher and Explorer runtime job was removed in PR #150 after the move to Docker Compose. The optional Folio Manager companion has a separate native build workflow; that is not a website runtime test.
 
 ### 3. Source, template and stylesheet contract tests
 
@@ -36,9 +34,8 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 
 - `tests/gallery-filter-controls.test.ts`
 - `tests/inspector-project-picker.test.ts`
-- `tests/inspector-preview-fallback.test.ts` (DOM wiring assertions)
-- `tests/notifications.test.ts`
-- `tests/sidebar-navigation.test.ts`, `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
+- `tests/notifications.test.ts` (remaining notification module-delegation contract)
+- `tests/sidebar-navigation.test.ts` (remaining sidebar/backdrop structure contract), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
 - `tests/folio-manager-update.test.ts`, `tests/typescript-migration.test.ts`
 
@@ -71,13 +68,31 @@ The `build:client` command now removes orphaned generated JavaScript from `stati
 
 The package uses Node's built-in test runner for unit and runtime tests. Playwright 1.65.1 is now a pinned development dependency for a narrow Chromium integration check in the existing Linux/MariaDB runtime-smoke job. The current VM-based bootstrap tests remain useful for simple first-paint scripts, but are not a substitute for a browser.
 
-Chromium now exercises the mobile sidebar's open state, initial focus, workspace inertness, background scroll lock, Escape/backdrop closing, focus restoration and desktop-breakpoint recovery. Visual review and broader keyboard traversal remain manual.
+Chromium now exercises the mobile sidebar's open state, initial focus, workspace inertness, background scroll lock, Escape/backdrop closing, the drawer's own close button, focus restoration and desktop-breakpoint recovery. Visual review and broader keyboard traversal remain manual.
 
-Remaining browser coverage gaps:
-- end-to-end propagation of live scan progress from the HTMX-updated source into the notification history and toast lifecycle;
-- inspector image-error handling, accessible unavailable state and zoom-control recovery.
+Chromium also exercises the global-search shortcuts through actual keyboard input: `/` and `Ctrl+K` focus and select the search field, typing in the search field remains ordinary text input, Alt-modified shortcuts do not steal focus, and slash closes an open mobile drawer before focusing search. Composition and repeat flags are covered by dispatching keyboard events with those browser event states because they cannot be reliably generated with an ordinary Playwright key press. The corresponding source-string guard test was removed.
 
-The scan-progress copy update has a focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. The DOM lookup and HTMX lifecycle still need browser-level coverage.
+The workspace-controls toolbar is covered through Chromium's accessibility tree and real interactions. The test finds the labelled `Workspace controls` group, verifies all three action buttons and their placement after global search, toggles grayscale and light/dark appearance while checking their pressed/label state, and opens/closes the native notifications popover while checking its expanded state. This replaces the former source-string toolbar grouping assertion.
+
+The remaining sidebar CSS-source contract was replaced with rendered Chromium assertions rather than deleted without equivalent coverage. The browser checks the toolbar group's flex alignment and separator, the mobile drawer's hidden/visible states, the full-viewport backdrop's display and accessibility attributes, the mobile-only drawer close control across the desktop breakpoint, the background scroll lock, and the 28px project action alongside the existing 40px collapsed navigation-row checks. The independent template structure contract remains for the sidebar target, close affordance and backdrop sibling/semantics.
+
+The density selector now has a dedicated MariaDB-backed Chromium interaction check: all three choices are activated through the visible control, the pressed/selected accessibility state and page-level density state are verified, and the final choice is confirmed in local storage after a full reload. The existing pure first-paint state tests remain as unit coverage for invalid values and storage failures; this browser check covers the integration between the React control, page-level controller, and early-load preference script.
+
+The responsive gallery matrix also opens and closes the real Filters disclosure at each viewport profile. After activating its close control, Chromium verifies that the panel is closed and keyboard focus returns to the Filters trigger. This replaces the source-string assertion for the delegated close handler and focus restoration.
+
+Server-backed scan-progress and inspector recovery coverage:
+
+The scan-progress path is now exercised through the real running app and its browser polling lifecycle. Chromium loads the actual gallery page while the disposable MariaDB scan row reports an active scan, then waits for the app's normal polling `fetch` request with `HX-Request: true`. The test lets that request reach the real `/gallery` route, asserts the server-rendered `#content-region` fragment contains the updated progress, and verifies the browser synchronizes the history and toast copies under the same notification ID. A second real poll observes the completed scan row and verifies the same notification transitions to the completion message. No source nodes are inserted by the test and no synthetic `htmx:afterSwap` event is dispatched.
+
+The test holds the app's named MariaDB scan lock while changing only the disposable runtime fixture's `scan_state` row. This prevents the background scanner from consuming the controlled progress states; the row is restored to the one-image completed state before the lock is released.
+
+The same browser scenario now opens the actual notification popover after scan completion, focuses Clear all, activates it with Enter, and verifies the history and toast entries are removed, the empty state becomes visible, and keyboard focus moves to that empty state. This replaces the former source-string focus-restoration assertion in `tests/notifications.test.ts`.
+
+The inspector image-error path is covered by Chromium for both timing cases. One browser page aborts a pending thumbnail request and verifies the accessible unavailable state and disabled zoom controls, then reloads the valid preview and verifies zoom-in, zoom-out and Fit recover. A second page holds the app controller script until a real thumbnail 404 has completed and the image reports `complete` with no intrinsic dimensions; after the controller initializes, the same accessible fallback and disabled controls are verified. This replaces the former source-string assertions for runtime wiring and the already-completed failure branch. The pure state-classifier unit cases remain.
+
+The inspector project picker now has MariaDB-backed Chromium coverage: the rendered project row receives its generated project colour, Add opens the popover below the trigger without overflowing the viewport, search and the no-results state work, and the real add/remove endpoints update the option's action and accessible name. Escape closes the picker and restores focus to Add. This replaces the former source assertions for popover placement and project-ID colour hooks; the pure project-colour helper tests and unrelated inspector layout contracts remain.
+
+The scan-progress copy update retains its focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. PR #161 added a real MariaDB/Chromium test for the visible-folder progress path from the rendered gallery fragment through both notification copies and completion. The duplicate source-string test for the same template/controller linkage was therefore removed from `tests/notifications.test.ts`; its separate module-delegation contract remains; keyboard clear-all focus restoration is now verified through the real MariaDB/Chromium interaction.
 
 **Playwright placement:** keep browser tests in the Linux/MariaDB runtime-smoke job, which already starts the real app against a disposable database. The general CI job does not start the server or database. Pin the Playwright package in the npm lockfile, cache the Chromium browser payload by lockfile hash, and install only Chromium plus its system dependencies. Keep the browser suite narrow and extend it incrementally; do not replace it with a large hand-written DOM emulator.
 
@@ -91,7 +106,5 @@ The scan-progress copy update has a focused executable seam in `client/notificat
 ## Next steps
 
 1. Continue converting source-coupled tests only where a meaningful executable seam already exists.
-2. Extend Chromium coverage to HTMX scan-progress propagation from the updated source element into notification history and toast copies.
-3. Add inspector image-error/unavailable-state and zoom-control recovery coverage.
-4. Keep inspector geometry/navigation and preview-state unit tests; improve only missing behavior cases rather than duplicating existing coverage.
-5. Preserve Linux/MariaDB and Windows verification until evidence supports reducing overlap.
+2. Keep inspector geometry/navigation and preview-state unit tests; the Chromium runtime smoke now covers the image error, accessible fallback, and zoom-control recovery path.
+3. Preserve Linux/MariaDB and Docker Compose runtime coverage. Do not reintroduce Windows launcher/Explorer runtime checks unless the product direction or a new requirement justifies them; the optional Folio Manager remains separately scoped.

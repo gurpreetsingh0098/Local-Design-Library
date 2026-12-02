@@ -1,5 +1,5 @@
-import { createColorSample, getFormatInfo, isDiscoverableExtension, mimeTypeForExtension, previewFailureState, } from '../image-formats.ts';
-import { assertSafeSvg } from '../image-formats.ts';
+import { createColorSample, getFormatInfo, isDiscoverableExtension, mimeTypeForExtension, previewFailureState, } from '../src/catalog/image-formats.ts';
+import { assertSafeSvg } from '../src/catalog/image-formats.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs/promises';

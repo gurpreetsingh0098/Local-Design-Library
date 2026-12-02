@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "resource.h"
+#include "compose-status.h"
 
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "user32.lib")
@@ -53,6 +54,8 @@ constexpr UINT kFolderId = 107;
 constexpr UINT kAutoStartId = 108;
 constexpr UINT kWindowsStartId = 109;
 constexpr UINT kExitId = 110;
+constexpr UINT kDockerModeId = 111;
+constexpr UINT kBackupId = 112;
 constexpr DWORD kStartupTimeoutMs = 240000;
 constexpr DWORD kStopTimeoutMs = 15000;
 
@@ -61,12 +64,16 @@ struct Settings {
     std::wstring managerToken;
     bool startWithWindows = true;
     bool autoStartFolio = true;
+    bool useDockerCompose = false;
 };
 
 struct Status {
     bool running = false;
     bool managed = false;
     DWORD pid = 0;
+    bool available = true;
+    bool healthy = false;
+    std::wstring detail;
 };
 
 struct Result {
@@ -98,6 +105,7 @@ int g_port = 5057;
 bool g_busy = false;
 bool g_exiting = false;
 bool g_trayAdded = false;
+bool g_modeSettingExists = false;
 UINT g_taskbarCreatedMessage = 0;
 
 std::wstring Join(const std::wstring& left, const std::wstring& right) {
@@ -389,12 +397,18 @@ std::wstring NewManagerToken() {
     return token;
 }
 
+bool HasDockerConfiguration(const std::wstring& root) {
+    return !root.empty() && FileExists(Join(root, L"compose.yaml"))
+        && FileExists(Join(root, L"docker.env"));
+}
+
 bool SaveSettings() {
     std::wostringstream json;
     json << L"{\n"
          << L"  \"ProjectRoot\": \"" << JsonEscape(g_settings.projectRoot) << L"\",\n"
          << L"  \"ManagerToken\": \"" << JsonEscape(g_settings.managerToken) << L"\",\n"
          << L"  \"StartWithWindows\": " << (g_settings.startWithWindows ? L"true" : L"false") << L",\n"
+         << L"  \"UseDockerCompose\": " << (g_settings.useDockerCompose ? L"true" : L"false") << L",\n"
          << L"  \"AutoStartFolio\": " << (g_settings.autoStartFolio ? L"true" : L"false") << L"\n"
          << L"}\n";
     const std::wstring temporary = g_settingsPath + L".tmp";
@@ -411,12 +425,16 @@ bool LoadSettings() {
     if (!ReadTextUtf8(g_settingsPath, json))
         ReadTextUtf8(g_legacySettingsPath, json);
 
+    g_modeSettingExists = json.find(L"\"UseDockerCompose\"") != std::wstring::npos;
     if (!json.empty()) {
         g_settings.projectRoot = JsonStringProperty(json, L"ProjectRoot");
         g_settings.managerToken = JsonStringProperty(json, L"ManagerToken");
         g_settings.startWithWindows = JsonBoolProperty(json, L"StartWithWindows", true);
         g_settings.autoStartFolio = JsonBoolProperty(json, L"AutoStartFolio", true);
+        g_settings.useDockerCompose = JsonBoolProperty(json, L"UseDockerCompose", false);
     }
+    if (!g_modeSettingExists)
+        g_settings.useDockerCompose = HasDockerConfiguration(g_settings.projectRoot);
     if (g_settings.managerToken.size() != 64)
         g_settings.managerToken = NewManagerToken();
     if (g_settings.managerToken.empty()) {
@@ -608,7 +626,7 @@ std::wstring Tail(const std::wstring& value, size_t maximum) {
 
 CommandResult RunCommand(const std::wstring& executable, const std::wstring& commandLine,
     const std::wstring& workingDirectory, DWORD timeoutMs,
-    const std::vector<std::wstring>& environment = {}) {
+    const std::vector<std::wstring>& environment = {}, bool writeLog = true) {
     SECURITY_ATTRIBUTES security = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
     HANDLE readPipe = nullptr, writePipe = nullptr;
     if (!CreatePipe(&readPipe, &writePipe, &security, 0)) {
@@ -692,9 +710,45 @@ CommandResult RunCommand(const std::wstring& executable, const std::wstring& com
 
     std::wstring wideOutput = Utf8ToWide(output);
     if (timedOut) wideOutput += L"\r\nCommand timed out.";
-    Log(L"Command: " + commandLine + L"\r\nExit: " + std::to_wstring(exitCode)
-        + L"\r\n" + Tail(wideOutput, 12000));
+    if (writeLog) {
+        Log(L"Command: " + commandLine + L"\r\nExit: " + std::to_wstring(exitCode)
+            + L"\r\n" + Tail(wideOutput, 12000));
+    }
     return { !timedOut && exitCode == 0, exitCode, wideOutput };
+}
+
+std::wstring FindDockerExecutable() {
+    std::vector<wchar_t> buffer(32768);
+    const DWORD length = SearchPathW(nullptr, L"docker.exe", nullptr,
+        static_cast<DWORD>(buffer.size()), buffer.data(), nullptr);
+    if (length > 0 && length < buffer.size()) return std::wstring(buffer.data(), length);
+
+    wchar_t* programFiles = nullptr;
+    size_t size = 0;
+    if (SUCCEEDED(_wdupenv_s(&programFiles, &size, L"ProgramFiles")) && programFiles) {
+        const std::wstring candidate = Join(
+            Join(std::wstring(programFiles), L"Docker\\Docker\\resources\\bin"), L"docker.exe");
+        free(programFiles);
+        if (FileExists(candidate)) return candidate;
+    }
+    return L"";
+}
+
+CommandResult RunDockerCompose(const std::vector<std::wstring>& arguments,
+    DWORD timeoutMs = 120000, bool writeLog = true) {
+    if (!HasDockerConfiguration(g_settings.projectRoot))
+        return { false, 2, L"compose.yaml or docker.env is missing from the selected project folder." };
+
+    const std::wstring executable = FindDockerExecutable();
+    if (executable.empty())
+        return { false, 127, L"Docker CLI was not found. Start or install Docker Desktop and ensure docker.exe is on PATH." };
+
+    std::wstring commandLine = QuoteArgument(executable) + L" compose --env-file "
+        + QuoteArgument(Join(g_settings.projectRoot, L"docker.env"));
+    for (const auto& argument : arguments)
+        commandLine += L" " + QuoteArgument(argument);
+
+    return RunCommand(executable, commandLine, g_settings.projectRoot, timeoutMs, {}, writeLog);
 }
 
 std::wstring FindGitExecutable() {
@@ -851,33 +905,57 @@ bool IsPortOpen(int port) {
     return selected > 0 && error == 0;
 }
 
-int ReadPort() {
+std::wstring ReadEnvironmentValue(const std::wstring& filename, const std::wstring& key) {
     std::wstring env;
-    if (ReadTextUtf8(Join(g_settings.projectRoot, L".env"), env)) {
-        std::wistringstream lines(env);
-        std::wstring line;
-        while (std::getline(lines, line)) {
-            line = Trim(line);
-            if (StartsWithI(line, L"PORT=")) {
-                std::wstring value = Trim(line.substr(5));
-                if (value.size() >= 2 && ((value.front() == L'"' && value.back() == L'"')
-                    || (value.front() == L'\'' && value.back() == L'\'')))
-                    value = value.substr(1, value.size() - 2);
-                const int port = _wtoi(value.c_str());
-                if (port > 0 && port <= 65535) return port;
-            }
-        }
+    if (!ReadTextUtf8(filename, env)) return L"";
+    std::wistringstream lines(env);
+    std::wstring line;
+    while (std::getline(lines, line)) {
+        line = Trim(line);
+        if (!StartsWithI(line, key + L"=")) continue;
+        std::wstring value = Trim(line.substr(key.size() + 1));
+        if (value.size() >= 2 && ((value.front() == L'"' && value.back() == L'"')
+            || (value.front() == L'\'' && value.back() == L'\'')))
+            value = value.substr(1, value.size() - 2);
+        return value;
     }
-    return 5057;
+    return L"";
+}
+
+int ReadPort() {
+    const std::wstring filename = Join(g_settings.projectRoot,
+        g_settings.useDockerCompose ? L"docker.env" : L".env");
+    const std::wstring key = g_settings.useDockerCompose ? L"FOLIO_PORT" : L"PORT";
+    const int port = _wtoi(ReadEnvironmentValue(filename, key).c_str());
+    return port > 0 && port <= 65535 ? port : 5057;
+}
+
+Status GetDockerStatus() {
+    if (!HasDockerConfiguration(g_settings.projectRoot))
+        return { false, false, 0, false, false, L"compose.yaml or docker.env is missing." };
+
+    const auto result = RunDockerCompose(
+        { L"ps", L"--all", L"--format", L"{{.Service}}|{{.State}}|{{.Health}}", L"app" },
+        3000, false);
+    if (!result.success)
+        return { false, false, 0, false, false, L"Docker Desktop or Docker Compose is unavailable." };
+
+    const auto app = folio::compose::ParseAppStatus(result.output);
+    return { app.running, app.found, 0, true, app.running && app.healthy,
+        app.health.empty() ? (app.state.empty() ? L"stopped" : app.state) : app.health };
+}
+
+Status GetWindowsStatus() {
+    DWORD code = 0;
+    std::wstring response;
+    if (HttpRequest(L"GET", L"/_folio-manager/status", code, response) && code == 200)
+        return { true, true, JsonInteger(response, L"pid"), true, true, L"healthy" };
+    const bool running = IsPortOpen(g_port);
+    return { running, false, 0, true, false, running ? L"external" : L"stopped" };
 }
 
 Status GetStatus() {
-    DWORD code = 0;
-    std::wstring response;
-    if (HttpRequest(L"GET", L"/_folio-manager/status", code, response) && code == 200) {
-        return { true, true, JsonInteger(response, L"pid") };
-    }
-    return { IsPortOpen(g_port), false, 0 };
+    return g_settings.useDockerCompose ? GetDockerStatus() : GetWindowsStatus();
 }
 
 void CloseLauncherHandle() {
@@ -898,7 +976,39 @@ bool LauncherRunning() {
 
 Result StopFolio();
 
-Result StartFolio() {
+Result StartDockerFolio(bool rebuildImage) {
+    Status status = GetDockerStatus();
+    if (!status.available)
+        return { false, status.detail };
+
+    if (status.running && status.healthy && IsPortOpen(g_port))
+        return { true, L"Folio Docker app is already running and healthy." };
+
+    std::vector<std::wstring> arguments = { L"up", L"-d" };
+    if (rebuildImage) arguments.push_back(L"--build");
+    if (status.running && status.detail == L"unhealthy")
+        arguments.push_back(L"--force-recreate");
+    arguments.push_back(L"app");
+
+    const auto started = RunDockerCompose(arguments, 600000);
+    if (!started.success)
+        return { false, L"Docker Compose could not start Folio. Open View Logs for details. "
+            + Tail(started.output, 900) };
+
+    const ULONGLONG deadline = GetTickCount64() + kStartupTimeoutMs;
+    while (GetTickCount64() < deadline) {
+        status = GetDockerStatus();
+        if (!status.available) return { false, status.detail };
+        if (status.running && status.healthy && IsPortOpen(g_port))
+            return { true, L"Folio Docker app is running and healthy. MariaDB remains available." };
+        Sleep(1000);
+    }
+
+    return { false, L"Folio's Docker app did not become healthy on 127.0.0.1:"
+        + std::to_wstring(g_port) + L" within four minutes. Check Docker Desktop and View Logs." };
+}
+
+Result StartFolio(bool rebuildDockerImage = false) {
     const std::wstring folderProblem = ProjectFolderProblem(g_settings.projectRoot);
     if (!folderProblem.empty())
         return { false, L"Configured project folder is unavailable: " + folderProblem
@@ -906,6 +1016,9 @@ Result StartFolio() {
             + L"\nUse Change project folder to select the Git checkout." };
 
     g_port = ReadPort();
+    if (g_settings.useDockerCompose)
+        return StartDockerFolio(rebuildDockerImage);
+
     Status status = GetStatus();
     if (status.running) {
         if (status.managed) return { true, L"Folio is already running." };
@@ -981,6 +1094,19 @@ bool TerminateNodeProcess(DWORD processId) {
 }
 
 Result StopFolio() {
+    if (g_settings.useDockerCompose) {
+        const Status status = GetDockerStatus();
+        if (!status.available) return { false, status.detail };
+        if (!status.running)
+            return { true, L"Folio's Docker app is already stopped. MariaDB and persistent volumes remain available." };
+
+        const auto stopped = RunDockerCompose({ L"stop", L"app" }, 120000);
+        if (!stopped.success)
+            return { false, L"Docker Compose could not stop the Folio app. Open View Logs for details. "
+                + Tail(stopped.output, 700) };
+        return { true, L"Folio app stopped. MariaDB and persistent data volumes remain running and unchanged." };
+    }
+
     g_port = ReadPort();
     Status status = GetStatus();
     if (!status.running) {
@@ -1065,7 +1191,7 @@ Result UpdateFromGitHub() {
 
     auto remote = RunGit({ L"remote", L"get-url", L"origin" });
     if (!remote.success || !IsExpectedOrigin(FirstLine(remote.output)))
-        return { false, L"The origin remote does not match the configured private Folio GitHub repository. Update was refused." };
+        return { false, L"The origin remote does not match the configured Folio GitHub repository. Update was refused." };
 
     auto workingTree = RunGit({ L"status", L"--porcelain", L"--untracked-files=normal" });
     if (!workingTree.success) return { false, L"Git could not inspect the working tree: " + workingTree.output };
@@ -1104,19 +1230,21 @@ Result UpdateFromGitHub() {
         auto changed = RunGit({ L"diff", L"--name-only", oldCommit, L"HEAD" });
         if (!changed.success) {
             failure = L"Could not inspect updated files: " + changed.output;
+        } else if (g_settings.useDockerCompose) {
+            const auto build = RunDockerCompose({ L"build", L"--pull", L"app" }, 600000);
+            if (!build.success)
+                failure = L"Docker image build failed. Open Folio Manager > View Logs for the full output.";
         } else {
-            // Install exact locked dependencies before validating the updated source.
             auto install = RunNpm(L"ci --include=dev", 480000);
-            if (!install.success) failure = L"Dependency installation failed (exit code " + std::to_wstring(install.exitCode) + L"). Open Folio Manager > View Logs for the full npm output.";
-            // The checked-in UI bundle is built and verified by CI on Windows.
-            // Rebuilding it on every user's machine can produce platform/toolchain
-            // differences and must not block an otherwise valid source update.
+            if (!install.success)
+                failure = L"Dependency installation failed (exit code " + std::to_wstring(install.exitCode) + L"). Open Folio Manager > View Logs for the full npm output.";
             if (failure.empty()) {
                 auto check = RunNpm(L"run check:update", 480000);
-                if (!check.success) failure = L"Update validation failed (exit code " + std::to_wstring(check.exitCode) + L"). Open Folio Manager > View Logs for the full npm output.";
+                if (!check.success)
+                    failure = L"Update validation failed (exit code " + std::to_wstring(check.exitCode) + L"). Open Folio Manager > View Logs for the full npm output.";
             }
-            updateSucceeded = failure.empty();
         }
+        updateSucceeded = failure.empty();
     }
 
     if (!updateSucceeded) {
@@ -1126,12 +1254,14 @@ Result UpdateFromGitHub() {
             Log(L"CRITICAL: rollback failed: " + rollback.output);
             return { false, L"Update failed and automatic rollback also failed. Do not run Folio until the checkout is inspected. " + failure };
         }
-        auto restore = RunNpm(L"ci --include=dev", 480000);
-        if (!restore.success) Log(L"Dependency restoration after rollback failed: " + restore.output);
-        auto restarted = StartFolio();
+        if (!g_settings.useDockerCompose) {
+            auto restore = RunNpm(L"ci --include=dev", 480000);
+            if (!restore.success) Log(L"Dependency restoration after rollback failed: " + restore.output);
+        }
+        auto restarted = StartFolio(true);
         if (restarted.success)
             return { false, L"Update was rolled back. The previous version has been restored and restarted. " + failure };
-        return { false, L"Update was rolled back, but Folio could not restart. " + failure + L" " + restarted.message };
+        return { false, L"Update was rolled back, but the previous version could not restart. " + failure + L" " + restarted.message };
     }
 
     auto started = StartFolio();
@@ -1140,14 +1270,18 @@ Result UpdateFromGitHub() {
         auto rollback = RunGit({ L"reset", L"--hard", oldCommit }, 120000);
         if (!rollback.success)
             return { false, L"The new version failed to start and automatic rollback failed. Do not run Folio until the checkout is inspected. " + started.message };
-        auto restore = RunNpm(L"ci --include=dev", 480000);
-        if (!restore.success) Log(L"Dependency restoration failed: " + restore.output);
-        auto restoredStart = StartFolio();
+        if (!g_settings.useDockerCompose) {
+            auto restore = RunNpm(L"ci --include=dev", 480000);
+            if (!restore.success) Log(L"Dependency restoration failed: " + restore.output);
+        }
+        auto restoredStart = StartFolio(true);
         if (restoredStart.success)
             return { false, L"The update was rolled back because the new version could not start. The previous version is running. " + started.message };
         return { false, L"The update was rolled back, but the previous version also failed to start. " + restoredStart.message };
     }
-    return { true, L"Folio updated from GitHub, checked, and restarted." };
+    return { true, g_settings.useDockerCompose
+        ? L"Folio Docker image updated from GitHub, rebuilt, and restarted healthy."
+        : L"Folio updated from GitHub, checked, and restarted." };
 }
 
 void Notify(const std::wstring& title, const std::wstring& message, DWORD flags = NIIF_INFO) {
@@ -1163,9 +1297,19 @@ void Notify(const std::wstring& title, const std::wstring& message, DWORD flags 
 void UpdateTrayStatus() {
     g_port = ReadPort();
     const Status status = GetStatus();
-    std::wstring label = status.running
-        ? (status.managed ? L"Folio Manager - Running" : L"Folio Manager - External server")
-        : L"Folio Manager - Stopped";
+    std::wstring label;
+    if (!status.available) {
+        label = g_settings.useDockerCompose ? L"Folio Manager - Docker unavailable"
+            : L"Folio Manager - Status unavailable";
+    } else if (g_settings.useDockerCompose) {
+        label = status.running
+            ? (status.healthy ? L"Folio Manager - Docker healthy" : L"Folio Manager - Docker " + status.detail)
+            : L"Folio Manager - Docker stopped";
+    } else {
+        label = status.running
+            ? (status.managed ? L"Folio Manager - Running" : L"Folio Manager - External server")
+            : L"Folio Manager - Stopped";
+    }
     wcsncpy_s(g_tray.szTip, label.c_str(), _TRUNCATE);
     g_tray.uFlags = NIF_TIP;
     if (g_trayAdded) Shell_NotifyIconW(NIM_MODIFY, &g_tray);
@@ -1173,6 +1317,12 @@ void UpdateTrayStatus() {
 
 void OpenLogs() {
     EnsureDirectory(Join(g_installDir, L"logs"));
+    if (g_settings.useDockerCompose) {
+        const auto result = RunDockerCompose(
+            { L"logs", L"--tail", L"200", L"--no-color", L"app", L"db" }, 30000);
+        if (!result.success)
+            Log(L"Could not retrieve Docker app/database logs: " + Tail(result.output, 1000));
+    }
     if (!FileExists(g_logPath)) {
         HANDLE file = CreateFileW(g_logPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
             CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -1185,19 +1335,84 @@ void OpenLogs() {
 void OpenFolio() {
     g_port = ReadPort();
     Status status = GetStatus();
-    if (!status.running) {
+    if (!status.available) {
+        Notify(L"Folio Manager", status.detail, NIIF_WARNING);
+        return;
+    }
+    if (!status.running || (g_settings.useDockerCompose && !status.healthy)) {
         Result started = StartFolio();
         if (!started.success) {
             Notify(L"Folio Manager", started.message, NIIF_WARNING);
             return;
         }
-    } else if (!status.managed) {
+    } else if (!g_settings.useDockerCompose && !status.managed) {
         Notify(L"Folio Manager",
             L"Folio is running outside Folio Manager. Stop the other launcher before managing it here.",
             NIIF_WARNING);
     }
     const std::wstring url = L"http://127.0.0.1:" + std::to_wstring(g_port) + L"/";
     ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+void SetDockerMode(bool enabled) {
+    if (g_busy || enabled == g_settings.useDockerCompose) return;
+
+    const Status dockerStatus = GetDockerStatus();
+    if (!dockerStatus.available) {
+        Notify(L"Folio Manager", dockerStatus.detail, NIIF_WARNING);
+        return;
+    }
+    if (enabled) {
+        if (!dockerStatus.running) {
+            g_port = ReadPort();
+            const Status windowsStatus = GetWindowsStatus();
+            if (windowsStatus.running) {
+                Notify(L"Folio Manager",
+                    L"Stop the Windows-launched Folio server before switching to Docker Compose.",
+                    NIIF_WARNING);
+                return;
+            }
+        }
+    } else if (dockerStatus.running) {
+        Notify(L"Folio Manager",
+            L"Stop the Docker Folio app before switching back to Start.bat mode.",
+            NIIF_WARNING);
+        return;
+    }
+
+    const bool previous = g_settings.useDockerCompose;
+    g_settings.useDockerCompose = enabled;
+    if (!SaveSettings()) {
+        g_settings.useDockerCompose = previous;
+        Notify(L"Folio Manager", L"Could not save the runtime mode in settings.json.", NIIF_ERROR);
+        return;
+    }
+    g_port = ReadPort();
+    Log(enabled ? L"Runtime mode changed to Docker Compose." : L"Runtime mode changed to Windows Start.bat.");
+    Notify(L"Folio Manager", enabled
+        ? L"Docker Compose mode enabled."
+        : L"Windows Start.bat mode enabled.");
+    UpdateTrayStatus();
+}
+
+void RunDockerBackup() {
+    if (g_busy || !g_settings.useDockerCompose) return;
+    const Status status = GetDockerStatus();
+    if (!status.available) {
+        Notify(L"Folio Manager", status.detail, NIIF_WARNING);
+        return;
+    }
+
+    g_busy = true;
+    Notify(L"Folio Manager", L"Creating a MariaDB backup...");
+    const auto backup = RunDockerCompose(
+        { L"--profile", L"maintenance", L"run", L"--rm", L"db-tools", L"backup" }, 600000);
+    Notify(L"Folio Manager", backup.success
+        ? L"Database backup completed. See View Logs for the archive name and checksum."
+        : L"Database backup failed. Open View Logs for details.",
+        backup.success ? NIIF_INFO : NIIF_ERROR);
+    g_busy = false;
+    UpdateTrayStatus();
 }
 
 void SetAutoStart(bool enabled) {
@@ -1224,8 +1439,14 @@ void ChangeProjectFolder() {
             L"Folder not recognized", MB_ICONWARNING | MB_OK);
         return;
     }
-    const std::wstring previousRoot = g_settings.projectRoot;
     const std::wstring selectedRoot = FullPath(selected);
+    if (g_settings.useDockerCompose && !HasDockerConfiguration(selectedRoot)) {
+        MessageBoxW(g_window,
+            L"Docker Compose mode requires compose.yaml and docker.env in the selected repository folder.",
+            L"Docker configuration missing", MB_ICONWARNING | MB_OK);
+        return;
+    }
+    const std::wstring previousRoot = g_settings.projectRoot;
     g_settings.projectRoot = selectedRoot;
     if (!SaveSettings()) {
         g_settings.projectRoot = previousRoot;
@@ -1263,8 +1484,10 @@ void RunStartAction() {
 
 void RunStopAction() {
     if (g_busy) return;
-    if (MessageBoxW(g_window,
-        L"Stop the Folio website server? MariaDB will remain running so the local database stays available.",
+    const wchar_t* stopPrompt = g_settings.useDockerCompose
+        ? L"Stop only the Folio app container? MariaDB and both persistent data volumes will remain running."
+        : L"Stop the Folio website server? MariaDB will remain running so the local database stays available.";
+    if (MessageBoxW(g_window, stopPrompt,
         L"Stop Folio", MB_ICONQUESTION | MB_YESNO) != IDYES) return;
     g_busy = true;
     Result result = StopFolio();
@@ -1286,13 +1509,17 @@ void RunRestartAction() {
 
 void RunUpdateAction() {
     if (g_busy) return;
-    if (MessageBoxW(g_window,
-        L"Folio Manager will update the local checkout from origin/main.\n\n"
-        L"The website will be stopped during the update. Updates are refused when the "
-        L"local Git branch is not main or when there are local source-code changes.\n\n"
-        L"If Git needs to re-authenticate, Git Credential Manager may open a browser sign-in window.\n\n"
-        L"Continue?",
-        L"Update Folio from GitHub", MB_ICONQUESTION | MB_YESNO) != IDYES) return;
+    const std::wstring prompt = g_settings.useDockerCompose
+        ? L"Folio Manager will update the clean local main checkout from origin/main, build the Docker app image, and restart the app.\n\n"
+          L"Only the app container is stopped during the update. MariaDB and persistent volumes remain running and unchanged.\n\n"
+          L"Git Credential Manager may open a browser sign-in window if Git needs to re-authenticate.\n\nContinue?"
+        : L"Folio Manager will update the local checkout from origin/main.\n\n"
+          L"The website will be stopped during the update. Updates are refused when the "
+          L"local Git branch is not main or when there are local source-code changes.\n\n"
+          L"If Git needs to re-authenticate, Git Credential Manager may open a browser sign-in window.\n\n"
+          L"Continue?";
+    if (MessageBoxW(g_window, prompt.c_str(), L"Update Folio from GitHub",
+        MB_ICONQUESTION | MB_YESNO) != IDYES) return;
 
     g_busy = true;
     Notify(L"Folio Manager", L"Checking GitHub and preparing the update...");
@@ -1304,8 +1531,10 @@ void RunUpdateAction() {
 
 void RunExitAction() {
     if (g_exiting || g_busy) return;
-    if (MessageBoxW(g_window,
-        L"Exit Folio Manager and stop the Folio website server? MariaDB will remain running.",
+    const wchar_t* exitPrompt = g_settings.useDockerCompose
+        ? L"Exit Folio Manager and stop only the Folio app container? MariaDB and both persistent data volumes will remain running."
+        : L"Exit Folio Manager and stop the Folio website server? MariaDB will remain running.";
+    if (MessageBoxW(g_window, exitPrompt,
         L"Exit Folio Manager", MB_ICONQUESTION | MB_YESNO) != IDYES) return;
     g_busy = true;
     Result stopped = StopFolio();
@@ -1323,19 +1552,41 @@ void ShowTrayMenu() {
     if (!menu) return;
 
     const Status status = GetStatus();
-    const std::wstring statusText = !status.running ? L"Folio: Stopped"
-        : status.managed ? L"Folio: Running" : L"Folio: Running (external launcher)";
+    std::wstring statusText;
+    if (!status.available) {
+        statusText = g_settings.useDockerCompose ? L"Folio: Docker unavailable"
+            : L"Folio: Status unavailable";
+    } else if (g_settings.useDockerCompose) {
+        statusText = status.running
+            ? (status.healthy ? L"Folio: Docker healthy" : L"Folio: Docker " + status.detail)
+            : L"Folio: Docker stopped";
+    } else {
+        statusText = !status.running ? L"Folio: Stopped"
+            : status.managed ? L"Folio: Running" : L"Folio: Running (external launcher)";
+    }
+
+    const UINT disabled = g_busy || !status.available ? MF_GRAYED : 0;
     AppendMenuW(menu, MF_STRING | MF_GRAYED, kStatusId, statusText.c_str());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING | (g_busy ? MF_GRAYED : 0), kOpenId, L"Open Folio");
-    AppendMenuW(menu, MF_STRING | (g_busy || status.running ? MF_GRAYED : 0), kStartId, L"Start Folio");
-    AppendMenuW(menu, MF_STRING | (g_busy || !status.running || !status.managed ? MF_GRAYED : 0), kStopId, L"Stop Folio");
-    AppendMenuW(menu, MF_STRING | (g_busy || !status.running || !status.managed ? MF_GRAYED : 0), kRestartId, L"Restart Folio");
+    AppendMenuW(menu, MF_STRING | (g_busy || !status.available ? MF_GRAYED : 0), kOpenId, L"Open Folio");
+    const bool startDisabled = status.running
+        && (!g_settings.useDockerCompose || status.healthy);
+    AppendMenuW(menu, MF_STRING | (disabled || startDisabled ? MF_GRAYED : 0),
+        kStartId, L"Start Folio");
+    AppendMenuW(menu, MF_STRING | (disabled || !status.running || (!g_settings.useDockerCompose && !status.managed) ? MF_GRAYED : 0),
+        kStopId, L"Stop Folio");
+    AppendMenuW(menu, MF_STRING | (disabled || !status.running || (!g_settings.useDockerCompose && !status.managed) ? MF_GRAYED : 0),
+        kRestartId, L"Restart Folio");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING | (g_busy || (status.running && !status.managed) ? MF_GRAYED : 0), kUpdateId, L"Update from GitHub");
+    AppendMenuW(menu, MF_STRING | (disabled || (status.running && !status.managed && !g_settings.useDockerCompose) ? MF_GRAYED : 0),
+        kUpdateId, L"Update from GitHub");
+    AppendMenuW(menu, MF_STRING | (disabled || !g_settings.useDockerCompose ? MF_GRAYED : 0),
+        kBackupId, L"Create database backup");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kLogsId, L"View logs");
-    AppendMenuW(menu, MF_STRING, kFolderId, L"Change project folder...");
+    AppendMenuW(menu, MF_STRING | (g_busy || !status.available ? MF_GRAYED : 0)
+        | (g_settings.useDockerCompose ? MF_CHECKED : 0), kDockerModeId, L"Manage Docker Compose");
+    AppendMenuW(menu, MF_STRING, kFolderId, L"Change project folder");
     AppendMenuW(menu, MF_STRING | (g_settings.autoStartFolio ? MF_CHECKED : 0), kAutoStartId, L"Start Folio automatically");
     AppendMenuW(menu, MF_STRING | (g_settings.startWithWindows ? MF_CHECKED : 0), kWindowsStartId, L"Launch Manager at Windows sign-in");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -1398,6 +1649,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
         case kAutoStartId: SetAutoStart(!g_settings.autoStartFolio); break;
         case kWindowsStartId: SetWindowsStart(!g_settings.startWithWindows); break;
         case kExitId: RunExitAction(); break;
+        case kDockerModeId: SetDockerMode(!g_settings.useDockerCompose); break;
+        case kBackupId: RunDockerBackup(); break;
         }
         return 0;
     case WM_DESTROY:
@@ -1561,6 +1814,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             return 0;
         }
         g_settings.projectRoot = FullPath(selected);
+        if (!g_modeSettingExists)
+            g_settings.useDockerCompose = HasDockerConfiguration(g_settings.projectRoot);
         if (!SaveSettings()) {
             Log(L"Could not save project folder selected during first launch: " + g_settings.projectRoot);
             MessageBoxW(nullptr, L"Folio Manager could not save the selected project folder. Check the manager log and settings folder permissions.",

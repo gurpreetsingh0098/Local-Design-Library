@@ -1,7 +1,7 @@
 import 'dotenv/config';
-import { pool, initializeDatabase } from '../database.ts';
-import { runOneBatch } from '../scanner.ts';
-import { runOneVisualAnalysisBatch } from '../visual-analysis.ts';
+import { pool, initializeDatabase } from '../src/database/database.ts';
+import { runOneBatch } from '../src/catalog/scanner.ts';
+import { runOneVisualAnalysisBatch } from '../src/catalog/visual-analysis.ts';
 
 (async () => {
   try {

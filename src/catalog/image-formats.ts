@@ -3,8 +3,8 @@ import * as path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import type { Metadata } from 'sharp';
-import type { PreviewFailure, ImageDimensions } from './types/domain.ts';
-import type { ColorSample, ImageInspection } from './types/image.ts';
+import type { PreviewFailure, ImageDimensions } from '../../types/domain.ts';
+import type { ColorSample, ImageInspection } from '../../types/image.ts';
 type SharpInputOptions = NonNullable<Parameters<typeof sharp>[1]>;
 import { decodeBmp, parseBmpHeader } from './bmp-decoder.ts';
 

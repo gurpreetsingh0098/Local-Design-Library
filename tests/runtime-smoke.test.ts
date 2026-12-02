@@ -223,97 +223,201 @@ function createSqliteCatalog(
 }
 
 
-async function verifyScanNotificationInteractions(baseUrl: string): Promise<void> {
-  const browser = await chromium.launch({ headless: true });
+async function verifyScanNotificationInteractions(
+  baseUrl: string,
+  runtimePool: Pool,
+  sourcePath: string,
+): Promise<void> {
+  const [sourceRows] = await runtimePool.execute<Array<RowDataPacket & { id: number }>>(
+    'SELECT id FROM sources WHERE path = ?',
+    [sourcePath],
+  );
+  assert.equal(sourceRows.length, 1, 'The runtime fixture source must exist before scan-progress testing.');
+  const sourceId = Number(sourceRows[0].id);
+  const scanConnection = await runtimePool.getConnection();
+  let scanLockAcquired = false;
+
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const [lockRows] = await scanConnection.execute<Array<RowDataPacket & { acquired: number | null }>>(
+      'SELECT GET_LOCK(?, 10) AS acquired',
+      ['local-design-library-indexer'],
+    );
+    scanLockAcquired = Number(lockRows[0]?.acquired) === 1;
+    assert.equal(scanLockAcquired, true, 'The scan-progress fixture must be isolated from background indexing.');
 
-    const notifications = page.locator('#notification-region');
-    const history = page.locator('[data-notification-list]');
-    const toastStack = page.locator('#notification-toast-stack');
-    await page.waitForFunction(() => document.querySelector('#notification-region')?.dataset.open === 'false');
-    assert.equal(await history.locator('.notification-entry').count(), 0);
+    const [initialScanRows] = await runtimePool.execute<Array<RowDataPacket & {
+      status: string;
+      processed: number;
+      discovered: number;
+      queue_built: number;
+    }>>(
+      'SELECT status, processed, discovered, queue_built FROM scan_state WHERE source_id = ?',
+      [sourceId],
+    );
+    assert.equal(initialScanRows.length, 1);
+    assert.equal(initialScanRows[0].status, 'complete');
+    assert.equal(initialScanRows[0].processed, 1);
+    assert.equal(initialScanRows[0].discovered, 1);
+    assert.equal(initialScanRows[0].queue_built, 1);
 
-    await page.evaluate(() => {
-      const content = document.querySelector<HTMLElement>('#content-region');
-      if (!content) throw new Error('The live gallery content region is missing.');
-      content.dataset.indexing = 'true';
-      const source = document.createElement('article');
-      source.hidden = true;
-      source.className = 'notification-entry notification-source notification--progress';
-      source.dataset.notificationSource = '';
-      source.dataset.scanProgress = '';
-      source.dataset.notificationLevel = 'progress';
-      source.dataset.notificationProgressDeterminate = 'false';
-      source.innerHTML = '<div class="notification-copy"><p class="notification-message">Scanning your visible folders.</p><progress data-notification-progress max="100"></progress><span data-notification-progress-label>Finding visible folders</span><time data-notification-age></time></div>';
-      content.append(source);
-      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
-    });
-    await page.waitForFunction(() => document.querySelector('[data-notification-list] .notification-entry')?.dataset.notificationLevel === 'progress');
-    const progressEntry = history.locator('.notification-entry').first();
-    const notificationId = await progressEntry.getAttribute('data-notification-id');
-    assert.ok(notificationId?.startsWith('scan-progress:'));
+    const createPollGate = () => {
+      let signalStarted = () => {};
+      let release = () => {};
+      const started = new Promise<void>((resolve) => { signalStarted = resolve; });
+      const blocked = new Promise<void>((resolve) => { release = resolve; });
+      return { started, signalStarted, blocked, release };
+    };
 
-    await page.evaluate(() => {
-      const content = document.querySelector<HTMLElement>('#content-region');
-      if (!content) throw new Error('The live gallery content region is missing.');
-      // The notification publisher moves the first progress source into notification history.
-      // A later scan update arrives as a fresh source in the swapped content region.
-      const source = document.createElement('article');
-      source.hidden = true;
-      source.className = 'notification-entry notification-source notification--progress';
-      source.dataset.notificationSource = '';
-      source.dataset.scanProgress = '';
-      source.dataset.notificationLevel = 'progress';
-      source.dataset.notificationProgressDeterminate = 'true';
-      source.dataset.notificationProgressValue = '37';
-      source.innerHTML = '<div class="notification-copy"><p class="notification-message">Scanning your visible folders.</p><progress data-notification-progress max="100"></progress><span data-notification-progress-label>37 of 100 images</span><time data-notification-age></time></div>';
-      content.append(source);
-      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
-    });
-    await page.waitForFunction(() => {
-      const item = document.querySelector<HTMLElement>('[data-notification-list] .notification-entry');
-      return item?.querySelector('progress')?.getAttribute('value') === '37';
-    });
-    assert.equal(await progressEntry.locator('[data-notification-progress]').getAttribute('aria-valuetext'), '37 of 100 images');
+    await runtimePool.execute(
+      "UPDATE scan_state SET status = 'running', processed = 1, discovered = 4, queue_built = 1 WHERE source_id = ?",
+      [sourceId],
+    );
 
-    const toast = toastStack.locator('[data-notification-toast]').first();
-    await toast.waitFor({ state: 'visible' });
-    assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
-    assert.equal(await toast.locator('[data-notification-progress]').getAttribute('value'), '37');
-    assert.equal(await toast.locator('[data-notification-progress-label]').textContent(), '37 of 100 images');
+    const browser = await chromium.launch({ headless: true });
+    let releaseBlockedPoll: (() => void) | null = null;
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      const firstPollGate = createPollGate();
+      let nextPollGate: ReturnType<typeof createPollGate> | null = firstPollGate;
+      await page.route('**/gallery*', async (route) => {
+        const request = route.request();
+        if (request.method() === 'GET' && request.headers()['hx-request']?.toLowerCase() === 'true' && nextPollGate) {
+          const gate = nextPollGate;
+          nextPollGate = null;
+          gate.signalStarted();
+          releaseBlockedPoll = gate.release;
+          await gate.blocked;
+          releaseBlockedPoll = null;
+        }
+        await route.continue();
+      });
 
-    await page.evaluate(() => {
-      const content = document.querySelector<HTMLElement>('#content-region');
-      if (!content) throw new Error('The live gallery content region is missing.');
-      const progressSource = content.querySelector<HTMLElement>('[data-scan-progress]');
-      progressSource?.remove();
-      content.dataset.indexing = 'false';
-      const completed = document.createElement('article');
-      completed.className = 'notification-entry notification-source notification--success';
-      completed.dataset.notificationSource = '';
-      completed.dataset.notificationId = 'scan:browser-complete';
-      completed.dataset.notificationLevel = 'success';
-      completed.dataset.notificationOrigin = 'scan';
-      completed.innerHTML = '<div class="notification-copy"><p class="notification-message">Folder scan complete.</p><time data-notification-age></time></div>';
-      content.append(completed);
-      document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: content } }));
-    });
-    await page.waitForFunction(() => {
-      const entry = document.querySelector('[data-notification-list] .notification-entry');
-      return entry?.getAttribute('data-notification-id') === 'scan:browser-complete' &&
-        entry.getAttribute('data-notification-level') === 'success';
-    });
-    await page.waitForFunction(() => document.querySelectorAll('#notification-toast-stack [data-notification-toast]').length === 1);
-    assert.equal(await toastStack.locator('[data-notification-toast]').first().getAttribute('data-notification-id'), 'scan:browser-complete');
-    assert.equal(await toastStack.locator('.notification-message').first().textContent(), 'Folder scan complete.');
-    assert.equal(await notifications.getAttribute('data-open'), 'false');
+      const waitForGalleryRefresh = () => page.waitForResponse((response) => {
+        const request = response.request();
+        return new URL(response.url()).pathname === '/gallery' &&
+          request.method() === 'GET' &&
+          request.headers()['hx-request']?.toLowerCase() === 'true';
+      }, { timeout: 15_000 });
+
+      await page.goto(baseUrl + '/gallery', { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => {
+        const content = document.querySelector<HTMLElement>('#content-region');
+        const entry = document.querySelector<HTMLElement>('[data-notification-list] .notification-entry');
+        const progress = entry?.querySelector<HTMLElement>('[data-notification-progress]');
+        return content?.dataset.indexing === 'true' &&
+          entry?.dataset.notificationLevel === 'progress' &&
+          entry.dataset.notificationId?.startsWith('scan-progress:') &&
+          progress?.getAttribute('value') === '25';
+      });
+
+      const historyEntry = page.locator('[data-notification-list] .notification-entry').first();
+      const notificationId = await historyEntry.getAttribute('data-notification-id');
+      assert.ok(notificationId?.startsWith('scan-progress:'));
+      const toast = page.locator('#notification-toast-stack [data-notification-toast]').first();
+      await toast.waitFor({ state: 'visible' });
+      assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
+      await toast.hover();
+
+      const progressResponsePromise = waitForGalleryRefresh();
+      const progressGate = firstPollGate;
+      await progressGate.started;
+      await runtimePool.execute(
+        "UPDATE scan_state SET processed = 3, discovered = 4 WHERE source_id = ? AND status = 'running'",
+        [sourceId],
+      );
+      progressGate.release();
+
+      const progressResponse = await progressResponsePromise;
+      assert.equal(progressResponse.status(), 200);
+      assert.equal(progressResponse.request().headers()['hx-request']?.toLowerCase(), 'true');
+      assert.equal(progressResponse.headers()['vary'], 'HX-Request');
+      const progressHtml = await progressResponse.text();
+      assert.match(progressHtml, /id="content-region"/);
+      assert.match(progressHtml, /data-indexing="true"/);
+      assert.match(progressHtml, /data-notification-progress-value="75"/);
+      assert.match(progressHtml, /Processing 3 of 4 images in this folder/);
+
+      await page.waitForFunction((id) => {
+        const findEntry = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector))
+          .find((entry) => entry.dataset.notificationId === id);
+        const history = findEntry('[data-notification-list] .notification-entry');
+        const toastEntry = findEntry('#notification-toast-stack [data-notification-toast]');
+        return [history, toastEntry].every((entry) => {
+          const progress = entry?.querySelector<HTMLElement>('[data-notification-progress]');
+          return progress?.getAttribute('value') === '75' &&
+            progress.getAttribute('aria-valuetext') === 'Processing 3 of 4 images in this folder';
+        });
+      }, notificationId);
+      assert.equal(await historyEntry.locator('[data-notification-progress]').getAttribute('value'), '75');
+      assert.equal(await toast.locator('[data-notification-progress]').getAttribute('value'), '75');
+      assert.equal(await toast.locator('[data-notification-progress-label]').textContent(), 'Processing 3 of 4 images in this folder');
+
+      const completionGate = createPollGate();
+      nextPollGate = completionGate;
+      const completionResponsePromise = waitForGalleryRefresh();
+      await completionGate.started;
+      await runtimePool.execute(
+        "UPDATE scan_state SET status = 'complete', processed = 4, discovered = 4, queue_built = 1 WHERE source_id = ?",
+        [sourceId],
+      );
+      completionGate.release();
+
+      const completionResponse = await completionResponsePromise;
+      assert.equal(completionResponse.status(), 200);
+      assert.equal(completionResponse.request().headers()['hx-request']?.toLowerCase(), 'true');
+      const completionHtml = await completionResponse.text();
+      assert.match(completionHtml, /id="content-region"/);
+      assert.match(completionHtml, /data-indexing="false"/);
+      assert.doesNotMatch(completionHtml, /data-scan-progress/);
+
+      await page.waitForFunction((id) => {
+        const findEntry = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector))
+          .find((entry) => entry.dataset.notificationId === id);
+        const history = findEntry('[data-notification-list] .notification-entry');
+        const toastEntry = findEntry('#notification-toast-stack [data-notification-toast]');
+        return [history, toastEntry].every((entry) =>
+          entry?.dataset.notificationLevel === 'success' &&
+          entry.querySelector('.notification-message')?.textContent?.trim() === 'Folder scan complete.',
+        );
+      }, notificationId);
+      assert.equal(await historyEntry.getAttribute('data-notification-level'), 'success');
+      assert.equal(await historyEntry.locator('.notification-message').textContent(), 'Folder scan complete.');
+      assert.equal(await toast.getAttribute('data-notification-id'), notificationId);
+      assert.equal(await toast.locator('.notification-message').textContent(), 'Folder scan complete.');
+      assert.equal(await page.locator('#notification-region').getAttribute('data-open'), 'false');
+
+      await page.locator('[data-notification-toggle]').click();
+      const clearAll = page.locator('[data-notification-clear-all]');
+      await clearAll.waitFor({ state: 'visible' });
+      assert.equal(await clearAll.isDisabled(), false);
+      await clearAll.focus();
+      assert.equal(await clearAll.evaluate((element) => element === document.activeElement), true);
+      await page.keyboard.press('Enter');
+
+      const emptyState = page.locator('[data-notification-empty]');
+      await page.waitForFunction(() => {
+        const list = document.querySelector<HTMLElement>('[data-notification-list]');
+        const empty = document.querySelector<HTMLElement>('[data-notification-empty]');
+        return list?.childElementCount === 0 && empty?.hidden === false;
+      });
+      assert.equal(await page.locator('#notification-toast-stack [data-notification-toast]').count(), 0);
+      assert.equal(await clearAll.isDisabled(), true);
+      assert.equal(await emptyState.evaluate((element) => element === document.activeElement), true);
+    } finally {
+      releaseBlockedPoll?.();
+      await browser.close();
+    }
   } finally {
-    await browser.close();
+    await runtimePool.execute(
+      "UPDATE scan_state SET status = 'complete', processed = 1, discovered = 1, queue_built = 1 WHERE source_id = ?",
+      [sourceId],
+    ).catch(() => {});
+    if (scanLockAcquired) {
+      await scanConnection.execute('SELECT RELEASE_LOCK(?)', ['local-design-library-indexer']).catch(() => {});
+    }
+    scanConnection.release();
   }
 }
-
 
 async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
@@ -321,17 +425,60 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
 
+    const mobileMetrics = await page.evaluate(() => {
+      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        brandHeight: rect('.brand-row').height,
+        brandTop: rect('.brand-row').top,
+        topbarHeight: rect('.topbar').height,
+        topbarTop: rect('.topbar').top,
+        logoHeight: rect('.brand-logo-full--light').height,
+      };
+    });
+    assert.equal(mobileMetrics.brandHeight, 64);
+    assert.equal(mobileMetrics.topbarHeight, 64);
+    assert.equal(mobileMetrics.brandTop, mobileMetrics.topbarTop);
+    assert.ok(mobileMetrics.logoHeight > 0 && mobileMetrics.logoHeight <= 48);
     const trigger = page.locator('[data-sidebar-toggle]');
     await page.waitForFunction(() =>
       document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.getAttribute('aria-label') === 'Open navigation',
     );
     assert.equal(await trigger.getAttribute('aria-controls'), 'library-sidebar');
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
     assert.notEqual(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
+    assert.deepEqual(await page.evaluate(() => ({
+      drawerVisibility: getComputedStyle(document.querySelector('#library-sidebar')!).visibility,
+      backdropDisplay: getComputedStyle(document.querySelector('.sidebar-backdrop')!).display,
+      closeButtonDisplay: getComputedStyle(document.querySelector('.sidebar-drawer-close')!).display,
+    })), {
+      drawerVisibility: 'hidden',
+      backdropDisplay: 'none',
+      closeButtonDisplay: 'grid',
+    }, 'the closed mobile drawer is hidden while its close affordance is styled for mobile');
 
     await trigger.click();
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'close');
+    assert.deepEqual(await page.evaluate(() => {
+      const backdrop = document.querySelector<HTMLButtonElement>('.sidebar-backdrop')!;
+      const bounds = backdrop.getBoundingClientRect();
+      return {
+        drawerVisibility: getComputedStyle(document.querySelector('#library-sidebar')!).visibility,
+        backdropDisplay: getComputedStyle(backdrop).display,
+        backdropCoversViewport: bounds.left <= 0 && bounds.top <= 0 &&
+          bounds.right >= window.innerWidth && bounds.bottom >= window.innerHeight,
+        backdropAriaHidden: backdrop.getAttribute('aria-hidden'),
+        backdropTabIndex: backdrop.tabIndex,
+      };
+    }), {
+      drawerVisibility: 'visible',
+      backdropDisplay: 'block',
+      backdropCoversViewport: true,
+      backdropAriaHidden: 'true',
+      backdropTabIndex: -1,
+    }, 'opening navigation reveals a full-viewport, non-tab-stop backdrop');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), true);
     assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), true);
     assert.equal(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
@@ -343,6 +490,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
 
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
 
@@ -350,7 +498,19 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
     await page.locator('.sidebar-backdrop').click({ position: { x: 350, y: 420 } });
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
+
+    await trigger.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    const drawerClose = page.locator('.sidebar-drawer-close');
+    await drawerClose.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.activeElement?.matches('.sidebar-drawer-close'));
+    await drawerClose.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
+    assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
+    assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), false);
 
     await page.evaluate(() => {
       localStorage.setItem('local-design-library-sidebar', 'true');
@@ -366,6 +526,905 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     );
     assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-sidebar')), 'true');
     assert.equal(await page.locator('[data-sidebar-toggle]').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('.sidebar-drawer-close').evaluate((element) => getComputedStyle(element).display), 'none',
+      'the drawer-only close button is hidden again at the desktop breakpoint');
+    assert.equal(await page.locator('.sidebar-backdrop').evaluate((element) => getComputedStyle(element).display), 'none');
+  } finally {
+    await browser.close();
+  }
+}
+
+
+async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const search = page.locator('#global-search');
+    const themeToggle = page.locator('[data-theme-toggle]');
+
+    await search.fill('palette inspiration');
+    await themeToggle.focus();
+    await page.keyboard.press('/');
+    await page.waitForFunction(() => document.activeElement?.id === 'global-search');
+    assert.deepEqual(await search.evaluate((input) => {
+      const field = input as HTMLInputElement;
+      return [field.selectionStart, field.selectionEnd];
+    }), [0, 'palette inspiration'.length]);
+
+    await search.fill('keyboard shortcut');
+    await themeToggle.focus();
+    await page.keyboard.press('Control+k');
+    await page.waitForFunction(() => document.activeElement?.id === 'global-search');
+    assert.deepEqual(await search.evaluate((input) => {
+      const field = input as HTMLInputElement;
+      return [field.selectionStart, field.selectionEnd];
+    }), [0, 'keyboard shortcut'.length]);
+
+    await search.fill('editable');
+    await search.focus();
+    await page.keyboard.press('/');
+    assert.equal(await search.inputValue(), 'editable/');
+    assert.equal(await search.evaluate((element) => element === document.activeElement), true);
+
+    const altCases = ['Alt+/', 'Control+Alt+k'];
+    for (const shortcut of altCases) {
+      await themeToggle.focus();
+      await page.keyboard.press(shortcut);
+      assert.equal(await themeToggle.evaluate((element) => element === document.activeElement),
+        true, shortcut + ' must not steal focus from the active control');
+    }
+
+    await themeToggle.focus();
+    const composingDefaultPrevented = await page.evaluate(() => {
+      const event = new KeyboardEvent('keydown', {
+        key: '/',
+        bubbles: true,
+        cancelable: true,
+        isComposing: true,
+      });
+      document.activeElement?.dispatchEvent(event as unknown as Event);
+      return event.defaultPrevented;
+    });
+    assert.equal(composingDefaultPrevented, false);
+    assert.equal(await themeToggle.evaluate((element) => element === document.activeElement), true,
+      'composition events must not steal focus');
+
+    await themeToggle.focus();
+    const repeatDefaultPrevented = await page.evaluate(() => {
+      const event = new KeyboardEvent('keydown', {
+        key: '/',
+        bubbles: true,
+        cancelable: true,
+        repeat: true,
+      });
+      document.activeElement?.dispatchEvent(event as unknown as Event);
+      return event.defaultPrevented;
+    });
+    assert.equal(repeatDefaultPrevented, false);
+    assert.equal(await themeToggle.evaluate((element) => element === document.activeElement), true,
+      'repeated events must not steal focus');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sidebarToggle = page.locator('[data-sidebar-toggle]');
+    await sidebarToggle.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.activeElement?.closest('#library-sidebar') !== null);
+    await page.keyboard.press('/');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false' &&
+      document.activeElement?.id === 'global-search',
+    );
+    assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
+    assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), false);
+  } finally {
+    await browser.close();
+  }
+}
+
+
+async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+
+    const toolbar = page.getByRole('group', { name: 'Workspace controls' });
+    await toolbar.waitFor({ state: 'visible' });
+    assert.equal(await toolbar.getByRole('button').count(), 3);
+    assert.equal(await page.getByRole('search').count(), 1);
+    assert.equal(await toolbar.evaluate((element) => {
+      const search = element.parentElement?.querySelector('[role="search"]');
+      return Boolean(search && (search.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
+    }), true, 'workspace controls follow global search in the topbar');
+    assert.deepEqual(await toolbar.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        display: style.display,
+        alignItems: style.alignItems,
+        borderInlineStartWidth: style.borderInlineStartWidth,
+      };
+    }), {
+      display: 'flex',
+      alignItems: 'center',
+      borderInlineStartWidth: '1px',
+    }, 'workspace controls retain their aligned utility group and separator');
+
+    const grayscale = toolbar.locator('[data-grayscale-toggle]');
+    assert.equal(await grayscale.getAttribute('aria-label'), 'Toggle grayscale preview');
+    assert.equal(await grayscale.getAttribute('aria-pressed'), 'false');
+    await grayscale.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.grayscalePreview === 'true' &&
+      document.querySelector('[data-grayscale-toggle]')?.getAttribute('aria-pressed') === 'true',
+    );
+    await grayscale.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.grayscalePreview === 'false' &&
+      document.querySelector('[data-grayscale-toggle]')?.getAttribute('aria-pressed') === 'false',
+    );
+
+    const theme = toolbar.locator('[data-theme-toggle]');
+    assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+    assert.equal(await theme.getAttribute('aria-label'), 'Switch to dark appearance');
+    await theme.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.theme === 'dark' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'true' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to light appearance',
+    );
+    await theme.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.theme === 'light' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'false' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to dark appearance',
+    );
+
+    const notifications = toolbar.getByRole('button', { name: 'Notifications' });
+    assert.equal(await notifications.getAttribute('aria-controls'), 'notification-region');
+    assert.equal(await notifications.getAttribute('aria-expanded'), 'false');
+    await notifications.click();
+    await page.waitForFunction(() =>
+      document.querySelector('#notification-region')?.matches(':popover-open') === true &&
+      document.querySelector('[data-notification-toggle]')?.getAttribute('aria-expanded') === 'true',
+    );
+    await notifications.click();
+    await page.waitForFunction(() =>
+      document.querySelector('#notification-region')?.matches(':popover-open') === false &&
+      document.querySelector('[data-notification-toggle]')?.getAttribute('aria-expanded') === 'false',
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
+
+async function verifyDesktopShell(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.category-link');
+    await page.mouse.move(1000, 120);
+
+    const expanded = await page.evaluate(() => {
+      const rect = (selector: string) => {
+        const value = document.querySelector(selector)!.getBoundingClientRect();
+        return { x: value.x, y: value.y, width: value.width, height: value.height };
+      };
+      const nav = document.querySelector('.sidebar-nav')!;
+      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.topbar .icon-button'));
+      return {
+        sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
+        sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
+        brand: rect('.brand-row'),
+        logo: rect('.brand-logo-full--light'),
+        projectAction: rect('.sidebar-project-add'),
+        topbar: rect('.topbar'),
+        searchWidth: rect('.search-form').width,
+        headerButtons: buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+          return { width: box.width, height: box.height, radius: getComputedStyle(button).borderRadius };
+        }),
+        documentClientHeight: document.documentElement.clientHeight,
+        documentScrollHeight: document.documentElement.scrollHeight,
+        bodyClientHeight: document.body.clientHeight,
+        bodyScrollHeight: document.body.scrollHeight,
+        contentOverflowY: getComputedStyle(document.querySelector('#content-region')!).overflowY,
+        scrollbarWidth: getComputedStyle(nav).getPropertyValue('scrollbar-width'),
+        webkitScrollbarWidth: getComputedStyle(nav, '::-webkit-scrollbar').width,
+        toggleIcon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+      };
+    });
+
+    assert.ok(expanded.documentScrollHeight <= expanded.documentClientHeight + 1, 'the outer document must not create a redundant vertical scrollbar');
+    assert.ok(expanded.bodyScrollHeight <= expanded.bodyClientHeight + 1, 'the desktop body must remain viewport-locked');
+    assert.equal(expanded.contentOverflowY, 'auto', 'the content pane owns vertical scrolling');
+    assert.equal(expanded.sidebar, 'rgb(244, 244, 244)');
+    assert.equal(expanded.sidebarText, 'rgb(40, 42, 48)');
+    assert.equal(expanded.brand.height, 70);
+    assert.equal(expanded.topbar.height, 70);
+    assert.equal(expanded.brand.y, expanded.topbar.y);
+    assert.ok(expanded.logo.height > 0 && expanded.logo.height <= 54);
+    assert.equal(expanded.projectAction.width, 28);
+    assert.equal(expanded.projectAction.height, 28);
+    assert.ok(expanded.searchWidth <= 520, 'global search remains compact on wide screens');
+    assert.ok(expanded.headerButtons.length >= 4);
+    assert.ok(expanded.headerButtons.every((button) =>
+      button.width === 44 && button.height === 44 && button.radius === '10px',
+    ), 'topbar icon actions share one 44px square shape');
+    assert.equal(expanded.scrollbarWidth, 'thin');
+    assert.equal(expanded.webkitScrollbarWidth, '3px', 'idle scrollbar is only 3px wide');
+    assert.equal(expanded.toggleIcon, 'left_panel_close');
+
+    await page.mouse.move(1000, 120);
+    const idleThumb = await page.locator('.sidebar-nav').evaluate((element) =>
+      getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+    );
+    await page.locator('.sidebar').hover();
+    const hoveredScrollbarWidth = await page.locator('.sidebar-nav').evaluate((element) =>
+      getComputedStyle(element, '::-webkit-scrollbar').width,
+    );
+    const hoveredThumb = await page.locator('.sidebar-nav').evaluate((element) =>
+      getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+    );
+    assert.equal(hoveredScrollbarWidth, '6px', 'scrollbar widens only while the sidebar is hovered');
+    assert.notEqual(hoveredThumb, idleThumb, 'scrollbar thumb appears on hover');
+
+    await page.evaluate(() => {
+      const nav = document.querySelector('.sidebar-nav')!;
+      const fixture = document.createElement('div');
+      fixture.className = 'sidebar-collapse-fixture';
+      fixture.innerHTML = `
+        <div class="sidebar-project-row">
+          <a class="sidebar-project-link" href="#">
+            <span class="material-symbols-outlined sidebar-project-icon">folder</span>
+            <span class="sidebar-project-name">Fixture project</span>
+          </a>
+        </div>
+        <details class="sidebar-archived-projects">
+          <summary>
+            <span class="material-symbols-outlined">archive</span>
+            <span class="sidebar-archived-label">Archived projects</span>
+            <span class="material-symbols-outlined sidebar-archived-chevron">chevron_right</span>
+          </summary>
+        </details>`;
+      nav.append(fixture);
+    });
+
+    await page.locator('[data-sidebar-toggle]').click();
+    const collapsed = await page.evaluate(() => {
+      const metrics = (selector: string) => {
+        const element = document.querySelector(selector)!;
+        const box = element.getBoundingClientRect();
+        return { width: box.width, height: box.height, radius: getComputedStyle(element).borderRadius };
+      };
+      const iconLeft = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
+      return {
+        expanded: document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded'),
+        icon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+        category: metrics('.category-link'),
+        project: metrics('.sidebar-project-link'),
+        archived: metrics('.sidebar-archived-projects > summary'),
+        iconLefts: [
+          iconLeft('.category-link .category-icon'),
+          iconLeft('.sidebar-project-link .sidebar-project-icon'),
+          iconLeft('.sidebar-archived-projects > summary > .material-symbols-outlined'),
+        ],
+        archiveChevron: getComputedStyle(document.querySelector('.sidebar-archived-chevron')!).display,
+      };
+    });
+    assert.equal(collapsed.expanded, 'false');
+    assert.equal(collapsed.icon, 'left_panel_open');
+    for (const control of [collapsed.category, collapsed.project, collapsed.archived]) {
+      assert.equal(control.width, 40);
+      assert.equal(control.height, 40);
+      assert.equal(control.radius, '10px');
+    }
+    assert.ok(collapsed.iconLefts.every((value) => value === collapsed.iconLefts[0]),
+      'category, project and archived icons share one fixed left-aligned rail');
+    assert.equal(collapsed.archiveChevron, 'none', 'archived chevron does not distort the collapsed tile');
+
+    await page.locator('[data-sidebar-toggle]').click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    assert.equal(await page.locator('[data-sidebar-toggle] .material-symbols-outlined').textContent(), 'left_panel_close');
+  } finally {
+    await browser.close();
+  }
+}
+
+async function verifyDensityControlInteractions(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    const densityButtons = page.locator('.gallery-density .density-button');
+    await densityButtons.first().waitFor({ state: 'visible' });
+    assert.equal(await densityButtons.count(), 3, 'the gallery exposes all three density choices');
+
+    const expected = [
+      { value: 'roomy' },
+      { value: 'comfortable' },
+      { value: 'compact' },
+    ];
+    for (let index = 0; index < expected.length; index += 1) {
+      const button = densityButtons.nth(index);
+      await button.click();
+      await page.waitForFunction((value) =>
+        document.documentElement.dataset.galleryDensity === value,
+      expected[index].value);
+      assert.equal(await button.getAttribute('aria-pressed'), 'true',
+        `${expected[index].value} density is announced as selected`);
+      assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').count(), 1,
+        'exactly one density choice is selected');
+    }
+
+    const persistence = await page.evaluate(() => ({
+      density: document.documentElement.dataset.galleryDensity,
+      stored: localStorage.getItem('local-design-library-density'),
+    }));
+    assert.equal(persistence.density, 'compact');
+    assert.equal(persistence.stored, 'compact', 'a selection is retained for the current browser');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.documentElement.dataset.galleryDensity === 'compact');
+    assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').count(), 1,
+      'the selected density remains represented after a full page load');
+    assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'), 'Compact: Show more images',
+      'the persisted choice remains accessible by its action label');
+  } finally {
+    await browser.close();
+  }
+}
+
+async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  const profiles = [
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'laptop', width: 1280, height: 800 },
+    { name: 'tablet portrait', width: 768, height: 1024 },
+    { name: 'mobile portrait', width: 390, height: 844 },
+    { name: 'mobile landscape', width: 844, height: 390 },
+    { name: 'narrow mobile / 400% reflow width', width: 320, height: 568 },
+  ];
+  const routes = [
+    { name: 'gallery', path: '/', selector: '.gallery-filter-trigger' },
+    { name: 'Settings Libraries', path: '/settings', selector: '.settings-layout' },
+    { name: 'Settings Server', path: '/settings/server', selector: '.settings-server-facts' },
+    { name: 'image inspector', path: `/images/${imageId}`, selector: '.inspector-dialog' },
+  ];
+
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    for (const profile of profiles) {
+      await page.setViewportSize({ width: profile.width, height: profile.height });
+      for (const route of routes) {
+        await page.goto(baseUrl + route.path, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector(route.selector);
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        if (route.name === 'image inspector') {
+          await page.locator('.inspector-dialog').evaluate(async (dialog) => {
+            await Promise.all(dialog.getAnimations().map((animation) =>
+              animation.finished.catch(() => undefined),
+            ));
+          });
+        }
+
+        const layout = await page.evaluate(() => {
+          const bounds = (selector: string) => {
+            const element = document.querySelector<HTMLElement>(selector);
+            if (!element) return null;
+            const rect = element.getBoundingClientRect();
+            return {
+              left: rect.left,
+              right: rect.right,
+              top: rect.top,
+              bottom: rect.bottom,
+              width: rect.width,
+              height: rect.height,
+              clientWidth: element.clientWidth,
+              scrollWidth: element.scrollWidth,
+            };
+          };
+          return {
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
+            documentWidth: document.documentElement.scrollWidth,
+            bodyWidth: document.body.scrollWidth,
+            overflowCandidates: Array.from(document.querySelectorAll<HTMLElement>('body *'))
+              .map((element) => {
+                const rect = element.getBoundingClientRect();
+                const style = getComputedStyle(element);
+                return {
+                  selector: element.tagName.toLowerCase() +
+                    (element.id ? `#${element.id}` : '') +
+                    Array.from(element.classList).map((name) => `.${name}`).join(''),
+                  left: Math.round(rect.left),
+                  right: Math.round(rect.right),
+                  width: Math.round(rect.width),
+                  scrollWidth: element.scrollWidth,
+                  clientWidth: element.clientWidth,
+                  display: style.display,
+                  position: style.position,
+                  minWidth: style.minWidth,
+                  whiteSpace: style.whiteSpace,
+                };
+              })
+              .filter((element) => element.width > 0 &&
+                (element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1))
+              .sort((left, right) => Math.max(right.right - window.innerWidth, right.scrollWidth - right.clientWidth) -
+                Math.max(left.right - window.innerWidth, left.scrollWidth - left.clientWidth))
+              .slice(0, 16),
+            appShell: bounds('#app-shell'),
+            mainColumn: bounds('.main-column'),
+            contentRegion: bounds('#content-region'),
+            settingsLayout: bounds('.settings-layout'),
+            inspector: bounds('.inspector-dialog'),
+            inspectorStyle: (() => {
+              const element = document.querySelector<HTMLElement>('.inspector-dialog');
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              return {
+                position: style.position,
+                inset: style.inset,
+                top: style.top,
+                right: style.right,
+                bottom: style.bottom,
+                left: style.left,
+                width: style.width,
+                height: style.height,
+                minWidth: style.minWidth,
+                maxWidth: style.maxWidth,
+                minHeight: style.minHeight,
+                maxHeight: style.maxHeight,
+                margin: style.margin,
+                boxSizing: style.boxSizing,
+              };
+            })(),
+            inspectorDetails: bounds('.inspector-details'),
+            inspectorPreview: bounds('.inspector-preview-shell'),
+          };
+        });
+
+        const context = `${route.name} at ${profile.name} (${profile.width}×${profile.height})`;
+        assert.ok(layout.documentWidth <= profile.width + 1,
+          `${context}: document created horizontal overflow (${layout.documentWidth}px); candidates: ${JSON.stringify(layout.overflowCandidates)}`);
+        assert.ok(layout.bodyWidth <= profile.width + 1,
+          `${context}: body created horizontal overflow (${layout.bodyWidth}px)`);
+
+        for (const [name, region] of [
+          ['app shell', layout.appShell],
+          ['main column', layout.mainColumn],
+          ['content region', layout.contentRegion],
+        ] as const) {
+          assert.ok(region, `${context}: ${name} is missing`);
+          assert.ok(region.left >= -1 && region.right <= profile.width + 1,
+            `${context}: ${name} escapes the viewport (${region.left}–${region.right}px)`);
+          assert.ok(region.scrollWidth <= region.clientWidth + 1,
+            `${context}: ${name} has horizontal content overflow (${region.scrollWidth} > ${region.clientWidth}px)`);
+        }
+
+        if (route.name === 'gallery') {
+          await page.evaluate(() => {
+            const list = document.querySelector<HTMLElement>('.sidebar-project-list');
+            if (list) {
+              const row = document.createElement('li');
+              row.className = 'sidebar-project-row';
+              const link = document.createElement('a');
+              link.className = 'sidebar-project-link';
+              link.href = '#responsive-fixture';
+              const icon = document.createElement('span');
+              icon.className = 'material-symbols-outlined sidebar-project-icon';
+              icon.textContent = 'folder';
+              const name = document.createElement('span');
+              name.className = 'sidebar-project-name';
+              name.textContent = 'Long project name for responsive layout coverage '.repeat(8);
+              link.append(icon, name);
+              row.append(link);
+              list.append(row);
+            }
+
+            const stack = document.querySelector<HTMLElement>('#notification-toast-stack');
+            if (stack) {
+              stack.dataset.open = 'true';
+              const toast = document.createElement('article');
+              toast.className = 'notification-toast notification--warning';
+              const icon = document.createElement('span');
+              icon.className = 'notification-icon';
+              icon.setAttribute('aria-hidden', 'true');
+              icon.textContent = 'info';
+              const copy = document.createElement('div');
+              copy.className = 'notification-copy';
+              const message = document.createElement('p');
+              message.className = 'notification-message';
+              message.textContent = 'A deliberately long notification message for responsive layout testing. '.repeat(12);
+              copy.append(message);
+              const close = document.createElement('button');
+              close.className = 'notification-close';
+              close.type = 'button';
+              close.setAttribute('aria-label', 'Dismiss test notification');
+              close.textContent = '×';
+              toast.append(icon, copy, close);
+              stack.append(toast);
+            }
+          });
+
+          const overlayBounds = await page.evaluate(() => {
+            const bounds = (selector: string) => {
+              const element = document.querySelector<HTMLElement>(selector);
+              if (!element) return null;
+              const rect = element.getBoundingClientRect();
+              return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width };
+            };
+            return {
+              toastStack: bounds('#notification-toast-stack'),
+              toast: bounds('#notification-toast-stack .notification-toast'),
+            };
+          });
+          assert.ok(overlayBounds.toastStack, `${context}: notification stack is missing`);
+          assert.ok(overlayBounds.toastStack.left >= -1 && overlayBounds.toastStack.right <= profile.width + 1,
+            `${context}: long notification stack escapes the viewport`);
+          assert.ok(overlayBounds.toast, `${context}: long notification fixture is missing`);
+          assert.ok(overlayBounds.toast.left >= -1 && overlayBounds.toast.right <= profile.width + 1,
+            `${context}: long notification escapes the viewport`);
+          await page.locator('#notification-toast-stack').evaluate((stack) => {
+            (stack as HTMLElement).dataset.open = 'false';
+            stack.replaceChildren();
+          });
+
+          await page.locator('.gallery-filter-trigger').click();
+          await page.waitForFunction(() =>
+            document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === true,
+          );
+          const filterPanel = await page.locator('.gallery-filter-form--panel').boundingBox();
+          assert.ok(filterPanel, `${context}: Filters panel is not rendered`);
+          assert.ok(filterPanel.x >= -1 && filterPanel.x + filterPanel.width <= profile.width + 1,
+            `${context}: Filters panel escapes the viewport horizontally`);
+          assert.ok(filterPanel.y >= -1 && filterPanel.y + filterPanel.height <= profile.height + 1,
+            `${context}: Filters panel escapes the viewport vertically (${filterPanel.y}–${filterPanel.y + filterPanel.height}px)`);
+          await page.locator('.gallery-filter-panel-close').click();
+          await page.waitForFunction(() => {
+            const disclosure = document.querySelector('details.gallery-filter-disclosure--panel');
+            const trigger = disclosure?.querySelector(':scope > summary');
+            return disclosure?.matches(':open') === false && document.activeElement === trigger;
+          });
+        }
+
+        if (route.name === 'Settings Libraries') {
+          const pathInput = page.locator('.source-path-control input').first();
+          if (await pathInput.count()) {
+            await pathInput.fill(`Z:\\${'very-long-folder-name\\'.repeat(24)}design-references`);
+          }
+
+          const settingsBounds = await page.locator('.settings-layout').boundingBox();
+          assert.ok(settingsBounds, `${context}: Settings layout is not rendered`);
+          assert.ok(settingsBounds.x >= -1 && settingsBounds.x + settingsBounds.width <= profile.width + 1,
+            `${context}: Settings layout escapes the viewport horizontally`);
+
+          await page.locator('[data-open-add-folder]').click();
+          await page.waitForFunction(() =>
+            document.querySelector<HTMLDialogElement>('#add-folder-dialog')?.open === true,
+          );
+          const addDialog = await page.locator('#add-folder-dialog').boundingBox();
+          assert.ok(addDialog, `${context}: Add folder dialog is not rendered`);
+          assert.ok(addDialog.x >= -1 && addDialog.x + addDialog.width <= profile.width + 1,
+            `${context}: Add folder dialog escapes the viewport horizontally`);
+          assert.ok(addDialog.y >= -1 && addDialog.y + addDialog.height <= profile.height + 1,
+            `${context}: Add folder dialog escapes the viewport vertically`);
+          await page.locator('[data-close-add-folder]').first().click();
+          await page.waitForFunction(() =>
+            document.querySelector<HTMLDialogElement>('#add-folder-dialog')?.open === false,
+          );
+        }
+
+        if (route.name === 'image inspector') {
+          await page.evaluate(() => {
+            for (const path of document.querySelectorAll<HTMLElement>('.inspector-details .detail-path')) {
+              path.textContent = 'D:\\' + 'long-reference-folder-name\\'.repeat(24) + 'final-image-reference.png';
+            }
+          });
+          const inspector = layout.inspector;
+          const details = layout.inspectorDetails;
+          const preview = layout.inspectorPreview;
+          assert.ok(inspector && inspector.width > 0 && inspector.height > 0,
+            `${context}: inspector dialog is not visible`);
+          assert.ok(inspector.left >= -1 && inspector.right <= profile.width + 1 &&
+            inspector.top >= -1 && inspector.bottom <= profile.height + 1,
+          `${context}: inspector dialog escapes the viewport; bounds=${JSON.stringify({ inspector, style: layout.inspectorStyle })}`);
+          assert.ok(details && details.width > 0 && details.height > 0,
+            `${context}: inspector details rail is not visible`);
+          assert.ok(preview && preview.width > 0 && preview.height > 0,
+            `${context}: inspector preview stage is not visible`);
+          const detailOverflow = await page.locator('.inspector-details').evaluate((element) => ({
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+          }));
+          assert.ok(detailOverflow.scrollWidth <= detailOverflow.clientWidth + 1,
+            `${context}: long inspector paths create horizontal details overflow (${detailOverflow.scrollWidth} > ${detailOverflow.clientWidth}px)`);
+          const postFixtureWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+          assert.ok(postFixtureWidth <= profile.width + 1,
+            `${context}: long inspector paths expand the document horizontally`);
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+
+async function verifyInspectorProjectPickerInteractions(
+  baseUrl: string,
+  imageId: string,
+  projectName: string,
+): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+
+    const toggle = page.locator('[data-inspector-project-picker-toggle]');
+    const search = page.locator('[data-inspector-project-search]');
+    const row = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
+    await toggle.waitFor({ state: 'visible' });
+    assert.equal(await row.count(), 1, 'the inspector picker renders the active database project');
+    const projectId = await row.getAttribute('data-project-id');
+    assert.ok(projectId, 'the rendered project option exposes its database ID');
+
+    const colorDot = row.locator('.inspector-project-picker-color');
+    const name = row.locator('.inspector-project-picker-name');
+    assert.equal(await colorDot.getAttribute('data-project-id'), projectId);
+    assert.equal(await name.getAttribute('data-project-id'), projectId);
+    await page.waitForFunction(() => {
+      const dot = document.querySelector<HTMLElement>('[data-inspector-project-option] .inspector-project-picker-color');
+      const label = document.querySelector<HTMLElement>('[data-inspector-project-option] .inspector-project-picker-name');
+      return Boolean(dot && label &&
+        getComputedStyle(dot).backgroundColor === 'rgb(255, 0, 170)' &&
+        getComputedStyle(label).color === 'rgb(255, 0, 170)');
+    });
+
+    await toggle.click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('[data-inspector-project-picker]')?.matches(':popover-open') === true,
+    );
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    await page.waitForFunction(() => {
+      const searchInput = document.querySelector<HTMLElement>('[data-inspector-project-search]');
+      return searchInput !== null && document.activeElement === searchInput;
+    });
+
+    const placement = await page.evaluate(() => {
+      const trigger = document.querySelector<HTMLElement>('[data-inspector-project-picker-toggle]')!.getBoundingClientRect();
+      const panel = document.querySelector<HTMLElement>('[data-inspector-project-picker]')!.getBoundingClientRect();
+      return {
+        triggerBottom: trigger.bottom,
+        panelTop: panel.top,
+        panelLeft: panel.left,
+        panelRight: panel.right,
+        viewportWidth: window.innerWidth,
+      };
+    });
+    assert.ok(placement.panelTop >= placement.triggerBottom - 1,
+      `the project picker opens below Add: ${JSON.stringify(placement)}`);
+    assert.ok(placement.panelLeft >= -1 && placement.panelRight <= placement.viewportWidth + 1,
+      `the project picker stays within the viewport near the right edge: ${JSON.stringify(placement)}`);
+
+    await search.fill('no matching project');
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('[data-inspector-project-option]')?.hidden === true &&
+      document.querySelector<HTMLElement>('[data-inspector-project-picker-no-results]')?.hidden === false,
+    );
+    await search.fill(projectName);
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('[data-inspector-project-option]')?.hidden === false,
+    );
+
+    const addAction = row.locator('[data-inspector-project-picker-action]');
+    assert.equal(await addAction.getAttribute('data-project-action'), 'add');
+    assert.equal(await addAction.getAttribute('aria-label'), `Add image to ${projectName}`);
+    await addAction.click();
+    await page.waitForFunction((expectedProjectId) => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
+        .find((candidate) => candidate.dataset.projectId === expectedProjectId);
+      return button?.dataset.projectAction === 'remove';
+    }, projectId);
+    const removeAction = row.locator('[data-inspector-project-picker-action]');
+    assert.equal(await removeAction.getAttribute('aria-label'), `Remove image from ${projectName}`);
+
+    await removeAction.click();
+    await page.waitForFunction((expectedProjectId) => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
+        .find((candidate) => candidate.dataset.projectId === expectedProjectId);
+      return button?.dataset.projectAction === 'add';
+    }, projectId);
+
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => {
+      const panel = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
+      const trigger = document.querySelector<HTMLElement>('[data-inspector-project-picker-toggle]');
+      return panel?.matches(':popover-open') === false &&
+        trigger?.getAttribute('aria-expanded') === 'false' &&
+        document.activeElement === trigger;
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
+async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const thumbnailPattern = `**/thumbnails/${imageId}*`;
+    await page.route(thumbnailPattern, async (route) => {
+      // Keep the request pending long enough for the real image error handler to bind.
+      await delay(500);
+      await route.abort();
+    });
+    await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+
+    const viewport = page.locator('[data-inspector-viewport]');
+    const unavailable = page.locator('.inspector-preview-unavailable[role="status"]');
+    await unavailable.waitFor({ state: 'visible' });
+    assert.equal(await unavailable.locator('strong').textContent(), 'Preview unavailable');
+    assert.match(await unavailable.locator('p').textContent() || '', /thumbnail could not be loaded/i);
+    assert.equal(await viewport.getAttribute('aria-label'), 'Image preview unavailable.');
+    assert.equal(await page.locator('[data-inspector-image]').count(), 0);
+
+    const zoomIn = page.locator('[data-inspector-zoom="in"]');
+    const zoomOut = page.locator('[data-inspector-zoom="out"]');
+    const fit = page.locator('[data-inspector-zoom="reset"]');
+    const level = page.locator('[data-inspector-zoom-level]');
+    assert.equal(await zoomIn.isDisabled(), true);
+    assert.equal(await zoomOut.isDisabled(), true);
+    assert.equal(await fit.isDisabled(), true);
+    assert.equal(await level.textContent(), '100%');
+
+    await page.unroute(thumbnailPattern);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => {
+      const image = document.querySelector<HTMLImageElement>('[data-inspector-image]');
+      return Boolean(image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
+    });
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLButtonElement>('[data-inspector-zoom="in"]')?.disabled === false,
+    );
+
+    assert.equal(await zoomIn.isDisabled(), false);
+    assert.equal(await zoomOut.isDisabled(), true);
+    assert.equal(await fit.isDisabled(), true);
+    await zoomIn.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '125%');
+    assert.equal(await zoomOut.isDisabled(), false);
+    assert.equal(await fit.isDisabled(), false);
+
+    await zoomOut.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '100%');
+    await zoomIn.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '125%');
+    await fit.click();
+    await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '100%');
+    assert.equal(await zoomOut.isDisabled(), true);
+    assert.equal(await fit.isDisabled(), true);
+
+    const alreadyFailedPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    let thumbnailFailedBeforeController = false;
+    let releaseAppScript: () => void = () => undefined;
+    const thumbnailFailureObserved = new Promise<void>((resolve) => {
+      releaseAppScript = resolve;
+    });
+    await alreadyFailedPage.route(thumbnailPattern, async (route) => {
+      try {
+        await route.fulfill({ status: 404, contentType: 'image/png', body: '' });
+        await alreadyFailedPage.waitForFunction(() => {
+          const image = document.querySelector<HTMLImageElement>('[data-inspector-image]');
+          return Boolean(image?.complete && image.naturalWidth === 0 && image.naturalHeight === 0);
+        });
+        thumbnailFailedBeforeController = true;
+      } finally {
+        releaseAppScript();
+      }
+    });
+    await alreadyFailedPage.route('**/static/js/app.js*', async (route) => {
+      await thumbnailFailureObserved;
+      await route.continue();
+    });
+    await alreadyFailedPage.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+    assert.equal(thumbnailFailedBeforeController, true,
+      'the real thumbnail request has completed unsuccessfully before the app controller initializes');
+
+    const alreadyUnavailable = alreadyFailedPage.locator('.inspector-preview-unavailable[role="status"]');
+    await alreadyUnavailable.waitFor({ state: 'visible' });
+    assert.equal(await alreadyUnavailable.locator('strong').textContent(), 'Preview unavailable');
+    assert.match(await alreadyUnavailable.locator('p').textContent() || '', /thumbnail could not be loaded/i);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-viewport]').getAttribute('aria-label'),
+      'Image preview unavailable.');
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-image]').count(), 0);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-zoom="in"]').isDisabled(), true);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-zoom="out"]').isDisabled(), true);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-zoom="reset"]').isDisabled(), true);
+  } finally {
+    await browser.close();
+  }
+}
+
+
+async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.inspector-details');
+    assert.equal(await page.locator('[data-open-file-location]').count(), 0,
+      'the image inspector no longer exposes a Windows Explorer action');
+
+    const light = await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'light';
+      return {
+        dialog: getComputedStyle(document.querySelector('.inspector-dialog')!).backgroundColor,
+        header: getComputedStyle(document.querySelector('.inspector-header')!).backgroundColor,
+        heading: getComputedStyle(document.querySelector('.inspector-header h2')!).color,
+        details: getComputedStyle(document.querySelector('.inspector-details')!).backgroundColor,
+        detailText: getComputedStyle(document.querySelector('.inspector-details .detail-list dd')!).color,
+        projectActions: getComputedStyle(document.querySelector('.inspector-project-actions')!).backgroundColor,
+        category: getComputedStyle(document.querySelector('.detail-category')!).backgroundColor,
+        sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
+        sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
+        previewShell: getComputedStyle(document.querySelector('.inspector-preview-shell')!).backgroundColor,
+        preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+        previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
+        previewControlText: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).color,
+      };
+    });
+    assert.deepEqual(light, {
+      dialog: 'rgb(255, 255, 255)',
+      header: 'rgb(255, 255, 255)',
+      heading: 'rgb(40, 42, 48)',
+      details: 'rgb(255, 255, 255)',
+      detailText: 'rgb(60, 65, 73)',
+      projectActions: 'rgb(255, 255, 255)',
+      category: 'rgb(241, 241, 255)',
+      sidebar: 'rgb(244, 244, 244)',
+      sidebarText: 'rgb(40, 42, 48)',
+      previewShell: 'rgb(240, 241, 243)',
+      preview: 'rgb(240, 241, 243)',
+      previewControls: 'rgb(255, 255, 255)',
+      previewControlText: 'rgb(40, 42, 48)',
+    });
+
+    const dark = await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'dark';
+      return {
+        dialog: getComputedStyle(document.querySelector('.inspector-dialog')!).backgroundColor,
+        header: getComputedStyle(document.querySelector('.inspector-header')!).backgroundColor,
+        heading: getComputedStyle(document.querySelector('.inspector-header h2')!).color,
+        details: getComputedStyle(document.querySelector('.inspector-details')!).backgroundColor,
+        detailText: getComputedStyle(document.querySelector('.inspector-details .detail-list dd')!).color,
+        projectActions: getComputedStyle(document.querySelector('.inspector-project-actions')!).backgroundColor,
+        category: getComputedStyle(document.querySelector('.detail-category')!).backgroundColor,
+        sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
+        sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
+        previewShell: getComputedStyle(document.querySelector('.inspector-preview-shell')!).backgroundColor,
+        preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+        previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
+        previewControlText: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).color,
+      };
+    });
+    assert.deepEqual(dark, {
+      dialog: 'rgb(15, 16, 17)',
+      header: 'rgb(15, 16, 17)',
+      heading: 'rgb(247, 248, 248)',
+      details: 'rgb(15, 16, 17)',
+      detailText: 'rgb(208, 214, 224)',
+      projectActions: 'rgb(24, 25, 26)',
+      category: 'rgb(24, 24, 47)',
+      sidebar: 'rgb(8, 9, 10)',
+      sidebarText: 'rgb(247, 248, 248)',
+      previewShell: 'rgb(8, 9, 10)',
+      preview: 'rgb(8, 9, 10)',
+      previewControls: 'rgb(24, 25, 26)',
+      previewControlText: 'rgb(247, 248, 248)',
+    });
   } finally {
     await browser.close();
   }
@@ -426,7 +1485,9 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
-    await verifyScanNotificationInteractions(baseUrl);
+    await verifyGlobalSearchShortcuts(baseUrl);
+    await verifyWorkspaceToolbar(baseUrl);
+    await verifyDesktopShell(baseUrl);
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
@@ -434,6 +1495,17 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    const projectName = 'Folio runtime smoke picker project';
+    await runtimePool.execute(
+      'INSERT INTO projects (name, color) VALUES (?, ?)',
+      [projectName, '#ff00aa'],
+    );
+    await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
+    await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
+    await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
+    await verifyDensityControlInteractions(baseUrl);
+    await verifyInspectorThemeColors(baseUrl, indexedImage.id);
+    await verifyInspectorPreviewFailureAndZoomRecovery(baseUrl, indexedImage.id);
     const [scanProgressRows] = await runtimePool.query<ScanProgressSmokeRow[]>(
       "SELECT processed, discovered, queue_built FROM scan_state WHERE status = 'complete' ORDER BY updated_at DESC LIMIT 1",
     );
@@ -444,7 +1516,11 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
 
     const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
     assert.equal(inspector.status, 200);
-    assert.match(await inspector.text(), /runtime-smoke-image\.png/);
+    const inspectorHtml = await inspector.text();
+    assert.match(inspectorHtml, /runtime-smoke-image\.png/);
+    assert.doesNotMatch(inspectorHtml, /data-open-file-location|open-location|File Explorer/i);
+    const removedExplorerEndpoint = await fetch(`${baseUrl}/images/${indexedImage.id}/open-location`, { method: 'POST' });
+    assert.equal(removedExplorerEndpoint.status, 404, 'the Windows Explorer endpoint is no longer registered');
 
     const thumbnail = await fetch(`${baseUrl}/thumbnails/${indexedImage.id}`);
     assert.equal(thumbnail.status, 200);

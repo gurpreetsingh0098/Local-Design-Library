@@ -1,12 +1,12 @@
 import * as fs from 'node:fs/promises';
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
-import { pool } from './database.ts';
+import { pool } from '../database/database.ts';
 import { imagePathFor } from './scanner.ts';
 import { createColorSample } from './image-formats.ts';
 import { bucketForOklab, oklabToHex, srgbToOklab } from './color-space.ts';
-import type { LockAcquisitionRow, PaletteColorInsertRow, VisualAnalysisCandidateRow } from './types/database.ts';
-import type { OklabColor } from './types/domain.ts';
-import type { PaletteColor, PixelSample } from './types/image.ts';
+import type { LockAcquisitionRow, PaletteColorInsertRow, VisualAnalysisCandidateRow } from '../../types/database.ts';
+import type { OklabColor } from '../../types/domain.ts';
+import type { PaletteColor, PixelSample } from '../../types/image.ts';
 
 const ANALYSIS_VERSION = 1;
 const MAX_PALETTE_COLORS = 5;

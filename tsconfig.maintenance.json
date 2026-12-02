@@ -7,7 +7,6 @@
     "noEmit": true
   },
   "include": [
-    "windows-explorer.ts",
     "scripts/index-batch.ts",
     "scripts/export-windows-catalog.ts",
     "scripts/remap-source-paths.ts",

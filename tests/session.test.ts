@@ -5,7 +5,8 @@ import {
   isValidCsrfToken,
   pushSessionFlash,
   consumeSessionFlashes,
-} from '../session.ts';
+  sessionCookieSecure,
+} from '../src/security/session.ts';
 import type { AppSessionData } from '../types/session.ts';
 
 test('creates one CSRF token per session', () => {
@@ -53,4 +54,21 @@ test('consumes flash messages and clears them from the session', () => {
   assert.equal(consumed[0]?.category, 'notice');
   assert.deepEqual(session.flashes, []);
   assert.deepEqual(consumeSessionFlashes(session), []);
+});
+
+
+test('uses secure session cookies by default in production', () => {
+  assert.equal(sessionCookieSecure('production', undefined), true);
+});
+
+test('does not require secure cookies outside production by default', () => {
+  assert.equal(sessionCookieSecure('development', undefined), false);
+});
+
+test('allows the loopback-only HTTP Docker deployment to disable secure cookies explicitly', () => {
+  assert.equal(sessionCookieSecure('production', 'false'), false);
+});
+
+test('allows an HTTPS deployment to explicitly require secure cookies', () => {
+  assert.equal(sessionCookieSecure('development', 'true'), true);
 });

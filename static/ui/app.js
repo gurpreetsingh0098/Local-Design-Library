@@ -10850,23 +10850,23 @@ var Et = /* @__PURE__ */ o(((e) => {
 	e.Fragment = n, e.jsx = r, e.jsxs = r;
 })), M = (/* @__PURE__ */ o(((e, t) => {
 	t.exports = Et();
-})))(), Dt = ne("inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0", {
+})))(), Dt = ne("folio-button", {
 	variants: {
 		variant: {
-			default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
-			destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90",
-			outline: "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
-			secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
-			ghost: "hover:bg-accent hover:text-accent-foreground",
-			link: "text-primary underline-offset-4 hover:underline"
+			default: "folio-button--default",
+			destructive: "folio-button--destructive",
+			outline: "folio-button--outline",
+			secondary: "folio-button--secondary",
+			ghost: "folio-button--ghost",
+			link: "folio-button--link"
 		},
 		size: {
-			default: "h-9 px-4 py-2",
-			xs: "h-6 gap-1 rounded-md px-2 text-xs",
-			sm: "h-8 rounded-md px-3",
-			lg: "h-10 rounded-md px-6",
-			icon: "size-9",
-			"icon-sm": "size-8"
+			default: "folio-button--default-size",
+			xs: "folio-button--xs",
+			sm: "folio-button--sm",
+			lg: "folio-button--lg",
+			icon: "folio-button--icon",
+			"icon-sm": "folio-button--icon-sm"
 		}
 	},
 	defaultVariants: {
@@ -10892,7 +10892,7 @@ var kt = _.forwardRef(function({ className: e, type: t = "text", ...n }, r) {
 	return /* @__PURE__ */ (0, M.jsx)("input", {
 		"data-slot": "input",
 		type: t,
-		className: Tt("h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50", e),
+		className: Tt("folio-input", e),
 		ref: r,
 		...n
 	});

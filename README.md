@@ -13,6 +13,23 @@ Before making changes, read [AGENTS.md](AGENTS.md) for verification and project 
 
 The product is named **Local Design Library**; **Folio** is its logo and visual brand. Original images stay in their configured folders and are never modified by the app.
 
+
+## Repository layout
+
+Keep runtime entrypoints and operational configuration easy to discover at the root: `server.ts`, `Start.bat`, `Start-MariaDB.ps1`, `Dockerfile`, `compose.yaml`, environment examples, and package/TypeScript configuration stay there. Reusable Node server modules live under `src/`:
+
+- `src/catalog/` — image discovery, image formats and decoding, scan progress, search, gallery filters, and visual analysis.
+- `src/database/` — database connection configuration and MariaDB access.
+- `src/projects/` — project routes and project presentation helpers.
+- `src/security/` — session and CSRF helpers.
+- `src/platform/` — operating-system integrations such as Windows Explorer.
+- `scripts/` — executable maintenance, migration, build, and repository tooling; `tests/` remains flat because the Node test command targets `tests/*.test.ts`.
+- `client/`, `ui/`, and `views/` — browser controllers, React components, and Nunjucks templates. `static/js/` and `static/ui/` are generated output (except the vendored HTMX file).
+- `types/` — shared TypeScript data contracts; `tools/` — standalone utilities such as Folio Manager; `docs/` — contributor, deployment, design, and historical planning records.
+- `.agents/`, `.codex/`, `.development/`, and `.impeccable/` — installed skills, agent configuration, skill registry, and shared design resources. Preserve their internal layouts because installers and project instructions refer to those paths.
+
+When moving a module, update its ESM imports, tests, strict TypeScript project includes, and documentation together. Keep `server.ts` at the repository root because Windows and Docker launchers execute it directly.
+
 ## Run on this PC
 
 Node.js 24.15 or newer and a local MySQL-compatible database are required. `Start.bat` checks the Node major/minor version before starting the native TypeScript server. The server and maintenance scripts run directly from TypeScript; TypeScript and frontend build tools are development dependencies.
@@ -53,17 +70,19 @@ Stop the containers with `docker compose --env-file docker.env down`. This prese
 
 Use `main` as the stable branch. Make changes on a separate feature, fix, or refactor branch and open a pull request to `main`.
 
-GitHub Actions provides three repository workflows:
+GitHub Actions provides five repository workflows. The Folio Manager build is scoped to native-manager and Windows-launcher changes; the full-history secret scan is also scheduled weekly:
 
 - **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`. This is the authoritative full gate: strict (`noImplicitAny` and `strictNullChecks`) checks, regression tests, browser-controller compilation, the React/Vite build, and the shipped-asset performance comparison. Review the result in the pull request's **Checks** tab.
-- **Runtime smoke tests** runs for pull requests targeting `main`. Its MariaDB job creates disposable databases and a temporary image folder, starts the actual Express server, verifies indexing, palette generation and image delivery, then exercises successful SQLite import and transaction rollback. Its Docker job builds and starts the Compose stack, verifies the authenticated health boundary, and checks non-root execution, read-only storage and database network isolation. Its Windows job checks the `Start.bat` Node-version guard, supervised restart loop and Explorer selection handoff on `windows-latest`. This integration gate remains separate from `npm run check`.
+- **Runtime smoke tests** runs for pull requests targeting `main`. Its Linux MariaDB job creates disposable databases and a temporary image folder, starts the actual Express server, verifies indexing, palette generation and image delivery, exercises successful SQLite import and transaction rollback, and runs the Chromium browser matrix. Its Linux Docker job builds and starts the Compose stack, verifies the authenticated health boundary, and checks non-root execution, read-only storage, database network isolation, backup/restore and catalog path mapping. There is no Windows launcher/Explorer runtime job; those checks were removed in PR #150 after the Docker migration. This integration gate remains separate from `npm run check`.
 - **Build and sync generated frontend assets** runs on branch pushes that change browser controllers, React UI sources, shared frontend types, their build configuration or package manifests. It runs `npm ci`, builds only the generated `static/js/` and `static/ui/` outputs, and commits those outputs when changed. It intentionally does not rerun the full test suite; the PR CI workflow performs full verification on the resulting PR head. Superseded same-branch asset builds are cancelled to prevent stale generated commits.
+- **Folio Manager Build** runs for pull requests and pushes to `main` when the native manager, `server.ts`, Windows launchers, or this workflow change, plus manual dispatch. It compiles the native x64 Win32/C++ tray manager with MSVC on Windows, runs its Compose-status regression tests, verifies the executable icon, and uploads the `FolioManager-native-win-x64` artifact for 30 days. It does not build or deploy the web application.
+- **Full-history secret scan** runs on pull requests to `main`, on pushes to `main` that change its workflow file, weekly on Mondays at 04:17 UTC, and on manual dispatch. It uses pinned Gitleaks 8.30.1 to scan the current files and every commit reachable from repository refs, with findings redacted.
 
-For ChatGPT Web-assisted development, use GitHub branches and pull requests as the source of truth. ChatGPT Web does not automatically run commands in your Windows checkout or use its local Git configuration. Batch related edits into a coherent PR, let the generated-assets workflow commit frontend build output, and use the PR's CI and runtime-smoke checks as the verification gate. Read failing job logs and fix the underlying cause before rerunning checks.
+For ChatGPT Web-assisted development, use GitHub branches and pull requests as the source of truth. ChatGPT Web does not automatically run commands in your Windows checkout or use its local Git configuration. Use `.github/pull_request_template.md` and `docs/development/repository-quality-gates.md` as the shared delivery protocol, and use `docs/development/recurring-errors.md` for evidence-backed prevention notes. Keep the PR in draft until the latest-head application CI, MariaDB smoke, Docker Compose smoke and full-history secret scan all pass; record exact run links and human-only check statuses. Let the generated-assets workflow commit frontend build output, and read failing job logs to fix the root cause before rerunning checks.
 
 The generated-assets workflow requires GitHub Actions to be allowed to write repository contents. Its workflow-level permission is limited to `contents: write`; the CI and runtime smoke workflows use `contents: read`. None of these workflows deploys the application.
 
-The MariaDB smoke job uses only temporary CI databases and generated test images; it does not access the local image library or production data. The Windows runner verifies the batch launcher and Explorer process handoff, but it does not automate the interactive folder-picker dialog. Complete that final desktop check locally. After merging a pull request, use GitHub Desktop to **Fetch origin** and **Pull origin**, then test the application locally with its configured database and image folders.
+The MariaDB and Docker smoke jobs use only disposable CI databases, generated test images and an isolated fixture folder; they do not access your configured image library or production data. Automated Chromium coverage does not replace human review against the local Docker deployment, physical touch-device testing, or screen-reader testing. Record any such manual review as `Run`, `Not run`, or `Not applicable` in the PR template. After merging a pull request, use GitHub Desktop to **Fetch origin** and **Pull origin**, then test the application locally with its configured database and image folders.
 
 
 ## Local development quality gates
@@ -90,29 +109,29 @@ The workflow matrix and rationale are documented in [Repository quality gates](d
 
 ## Optional Windows tray manager
 
-Folio Manager is a small Windows-only system-tray companion for the temporary local-PC installation. It controls the existing Node.js website; it does not replace the web server or database.
+Folio Manager is a native Win32/C++ Windows system-tray companion. It can control either the existing Windows Start.bat installation or a Docker Compose deployment; it does not replace the Node.js web server or MariaDB.
 
 ### Build and download
 
-The repository workflow `.github/workflows/folio-manager-build.yml` builds a native Windows x64 executable in C++ with MSVC and Windows system APIs. It does not bundle the .NET runtime, Electron, or another application runtime. After the workflow succeeds on `main`, download the `FolioManager-native-win-x64` artifact from that GitHub Actions run. The PC still needs the app's existing Node.js 24.15+ and MariaDB prerequisites; Git for Windows is also needed for tray-based updates.
+The repository workflow .github/workflows/folio-manager-build.yml builds a native Windows x64 executable with MSVC and Windows system APIs. It does not bundle the .NET runtime, Electron, or another application runtime. After the workflow succeeds on main, download the FolioManager-native-win-x64 artifact from that GitHub Actions run. Git for Windows is needed for tray-based updates. Windows Start.bat mode also requires Node.js 24.15+ and a local MariaDB instance; Docker Compose mode requires Docker Desktop with Compose and does not require host-installed Node.js or MariaDB.
 
 ### First launch
 
-1. Make sure the local GitHub Desktop checkout is on the latest `main` branch and that the original `Start.bat`, `server.ts`, and `.git` folder are present.
-2. Stop any website instance currently launched by the old `Start.bat` before handing control to Folio Manager. The tray manager will not take over or force-stop an externally launched instance.
-3. Run `FolioManager.exe`. On first launch it copies itself to `%LOCALAPPDATA%\Programs\Folio Manager` and asks you to select the local repository checkout. When you launch a newer `FolioManager.exe` downloaded from GitHub, it compares the new binary with the per-user installed copy and replaces it automatically before starting. If the older manager is already running, exit it from its tray menu and run the new EXE again.
+1. Make sure the local GitHub Desktop checkout is on the latest main branch and that Start.bat, server.ts, and the .git folder are present.
+2. If both compose.yaml and your local, untracked docker.env exist, a new manager installation defaults to Docker Compose mode; otherwise it defaults to Windows Start.bat mode. Existing runtime preferences are saved in settings.json.
+3. Run FolioManager.exe. On first launch it copies itself to %LOCALAPPDATA%\Programs\Folio Manager and asks you to select the local repository checkout. A newer executable replaces the installed copy when launched. If the older manager is running, exit it from its tray menu before starting the new EXE.
 4. By default, the manager registers itself to start at the current Windows user's sign-in and starts Folio automatically. Both preferences can be changed from the tray menu.
-5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, or change startup preferences. The install folder should contain `FolioManager.exe`, `settings.json`, and a `logs` directory.
+5. Right-click the Folio icon in the Windows notification area to Open, Start, Stop, Restart, Update from GitHub, view logs, change the checkout folder, switch Manage Docker Compose, create a database backup in Docker mode, or change startup preferences. In Docker mode, Stop and Exit affect only the app service; MariaDB and both named data volumes remain available.
 
-The installed executable, `settings.json`, and logs are kept together under `%LOCALAPPDATA%\Programs\Folio Manager\`. Settings from earlier releases under `%LOCALAPPDATA%\FolioManager\` are migrated on first launch. The manager's random local-control token stays in `settings.json`, is passed only to the local server process, and is never committed or sent to GitHub.
+The installed executable, settings.json, and logs are kept together under %LOCALAPPDATA%\Programs\Folio Manager\. Settings from earlier releases under %LOCALAPPDATA%\FolioManager\ are migrated on first launch. The manager's random local-control token remains local and is used only by Windows Start.bat mode; it is never sent to GitHub.
 
 ### Update and recovery behavior
 
-Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean `main` branch whose `origin` points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from `origin/main`, always reinstalls dependencies from `package-lock.json` with `npm ci` to avoid stale local packages affecting generated output, runs `npm run check`, and confirms that generated browser controllers under `static/js/` and the React bundle under `static/ui/` remain synchronized. If validation fails, it resets to the prior commit and restores dependencies before attempting to restart the old version.
+Update from GitHub uses the local Git checkout and the user's existing Git for Windows/Git Credential Manager sign-in. It only updates a clean main branch whose origin points to this repository. It refuses uncommitted/untracked files, local-only commits, a different branch, or a different remote. It fetches and fast-forwards from origin/main. In Windows mode it reinstalls locked dependencies and runs npm run check:update; in Docker mode it rebuilds the app image with Compose. The manager waits for the app's Docker health check before reporting success. If validation or startup fails, it restores the previous commit and runtime. CI remains the authoritative full source and image-build verification gate.
 
-Stopping or exiting Folio Manager requests graceful website shutdown. If the server does not stop within the timeout, the manager can terminate only the verified `node.exe` process reported by its private local endpoint; it does not recursively kill the process tree. MariaDB remains running. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
+In Windows mode, stopping or exiting Folio Manager requests graceful website shutdown and can terminate only the verified node.exe process reported by its private local endpoint; it does not recursively kill the process tree. In Docker mode it runs docker compose stop app only. It never stops MariaDB, deletes Docker volumes, or runs docker compose down -v. Original image folders, the MariaDB catalog, and thumbnail data are not part of the Git update.
 
-To update the tray manager executable itself, exit the current tray instance, download the latest `FolioManager.exe` artifact, and launch it from Downloads. It copies itself into the per-user install folder, verifies the copy, and starts the updated executable. The tray manager's own build does not deploy the website.
+To update the tray manager executable itself, exit the current tray instance, download the latest FolioManager.exe artifact, and launch it from Downloads. It copies itself into the per-user install folder, verifies the copy, and starts the updated executable. The tray manager's own build does not deploy the website.
 
 ## Image source and catalog
 
