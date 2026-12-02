@@ -77,11 +77,6 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/folio-library" "$RUNNER_TEMP/folio-backups"
-          cat > "$RUNNER_TEMP/folio-library/docker-worker-smoke.svg" <<'SVG'
-          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
-            <rect width="32" height="24" fill="#e24b30"/>
-          </svg>
-          SVG
           cat > docker.env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
@@ -119,30 +114,6 @@ jobs:
           done
 
           curl --silent --show-error --fail http://127.0.0.1:5057/health
-          worker_id="$(docker compose --env-file docker.env ps -q worker)"
-          test -n "$worker_id"
-          test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "running"
-          test "$(docker inspect --format '{{.Config.User}}' "$worker_id")" = "node"
-          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$worker_id")" = "true"
-          worker_library_writable="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/library"}}{{.RW}}{{end}}{{end}}' "$worker_id")"
-          test "$worker_library_writable" = "false"
-
-          for attempt in $(seq 1 120); do
-            indexed_count="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM images WHERE file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
-            analysed_count="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_visual_analysis a JOIN images i ON i.id = a.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'' AND a.status = '\''complete'\'';"' | tr -d '\r')"
-            palette_count="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_palette_colors c JOIN images i ON i.id = c.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
-            if [ "$indexed_count" -ge 1 ] && [ "$analysed_count" -ge 1 ] && [ "$palette_count" -ge 1 ]; then
-              echo "Docker worker indexed the fixture and generated palette colors."
-              break
-            fi
-            if [ "$attempt" -eq 120 ]; then
-              docker compose --env-file docker.env logs worker app db
-              echo "Docker worker did not complete indexing and visual analysis." >&2
-              exit 1
-            fi
-            sleep 2
-          done
-
           protected_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5057/)"
           test "$protected_status" = "302"
 

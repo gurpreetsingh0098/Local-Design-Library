@@ -76,42 +76,6 @@ services:
     networks:
       - folio
 
-  worker:
-    image: folio:local
-    restart: unless-stopped
-    init: true
-    depends_on:
-      app:
-        condition: service_healthy
-    entrypoint: ["node", "scripts/index-worker.ts"]
-    environment:
-      NODE_ENV: production
-      DB_HOST: db
-      DB_PORT: "3306"
-      DB_NAME: "${DB_NAME:-folio}"
-      DB_USER: "${DB_USER:-folio}"
-      DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in docker.env}"
-      IMAGE_ROOT: /library
-      SCAN_BATCH_SIZE: "${SCAN_BATCH_SIZE:-250}"
-    volumes:
-      - type: bind
-        source: "${FOLIO_LIBRARY_PATH:?Set FOLIO_LIBRARY_PATH in docker.env}"
-        target: /library
-        read_only: true
-        bind:
-          create_host_path: false
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,nodev,size=32m
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    pids_limit: 128
-    stop_grace_period: 60s
-    networks:
-      - folio
-
   db-tools:
     profiles: ["maintenance"]
     image: mariadb:11.4
