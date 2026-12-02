@@ -547,14 +547,15 @@ async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
 
     for (const flags of [{ isComposing: true }, { repeat: true }]) {
       await themeToggle.focus();
-      const defaultPrevented = await page.evaluate((eventFlags) => {
+      const defaultPrevented = await page.evaluate((eventFlags: { isComposing?: boolean; repeat?: boolean }) => {
         const event = new KeyboardEvent('keydown', {
           key: '/',
           bubbles: true,
           cancelable: true,
-          ...eventFlags,
+          isComposing: eventFlags.isComposing ?? false,
+          repeat: eventFlags.repeat ?? false,
         });
-        document.activeElement?.dispatchEvent(event);
+        document.activeElement?.dispatchEvent(event as unknown as Event);
         return event.defaultPrevented;
       }, flags);
       assert.equal(defaultPrevented, false);
