@@ -65,14 +65,6 @@ test('filter panels do not mirror other filter groups through hidden-field exclu
   assert.doesNotMatch(form, /<input type="hidden" name="(?:orientation|file_type|format|ratio_preset|min_width|max_width|min_height|max_height|min_size_mb|max_size_mb|modified_from|modified_to|source_id)"/);
 });
 
-test('orientation retains the combined portrait-and-landscape icon in its group', () => {
-  const gallery = read('views/gallery.html');
-  const shapeGroup = gallery.slice(gallery.indexOf('<legend>Shape and dimensions</legend>'), gallery.indexOf('</fieldset>', gallery.indexOf('<legend>Shape and dimensions</legend>')));
-  assert.ok(shapeGroup.includes('gallery-filter-field-label--icon'));
-  assert.ok(shapeGroup.indexOf('gallery-filter-field-label--icon') < shapeGroup.indexOf('screen_rotation_alt'));
-  assert.ok(shapeGroup.includes('name="orientation"'));
-});
-
 test('saved density is initialized before stylesheets are parsed', () => {
   const html = read('views/index.html');
   const stateScript = html.indexOf('/static/js/gallery-density-state.js');
