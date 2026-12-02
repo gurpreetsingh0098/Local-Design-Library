@@ -254,3 +254,18 @@ test('Phase 3 local Caddy CA is trusted by clients, not installed by the contain
   assert.match(adr, /Never export or distribute `root\.key`/);
   assert.match(roadmap, /local-CA client trust procedures/);
 });
+
+
+test('Master roadmap baseline and Phase 3 implementation gate match current design decisions', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `8144dfbdfd79933bca98e17d7eec86cf32be6193`/);
+  assert.match(roadmap, /runtime work is blocked until ADR-001 is Accepted/);
+  assert.match(roadmap, /Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3/);
+  assert.match(readiness, /ADR acceptance required before runtime changes/);
+  assert.match(readiness, /operators export only `root\.crt`/);
+  assert.match(readiness, /`root\.key` is never distributed/);
+  assert.match(adr, /^## Status\n\nProposed/m);
+});
