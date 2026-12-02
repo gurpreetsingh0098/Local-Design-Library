@@ -1,6 +1,6 @@
 # Docker deployment
 
-Folio's Docker Compose deployment is designed for one local machine. It supports Docker Desktop on Windows and Docker Engine with the Compose plugin on Linux. The app runs on Node.js 26 and is published on host loopback only; this deployment does not configure LAN access, a reverse proxy, or public HTTPS.
+Docker Compose is the only supported way to run or deploy Folio. It supports Docker Desktop using Linux containers on Windows and Docker Engine with the Compose plugin on Linux. The app and its background indexing worker run on Node.js 26 in Linux containers. The app is published on host loopback only; this default deployment does not configure LAN access, a reverse proxy, or public HTTPS.
 
 ## Architecture
 
@@ -10,13 +10,15 @@ Browser (this computer)
 127.0.0.1:<FOLIO_PORT>
         |
 Folio app container (Node.js 26)
-        |                    \
-        |                     \ read-only bind mount
-        |                      \
-MariaDB container             Host image library
-        |                      /library
         |
-Persistent named volume
+        +-------------------------+
+        |                         |
+MariaDB container       Indexing worker container
+        |                         |
+Persistent named volume           +--- read-only bind mount --- Host image library
+                                  |                              /library
+                                  |
+                                  +--- database queue access
 
 Folio app data (thumbnail cache)
         |
@@ -27,9 +29,10 @@ Host backup folder
 Maintenance-only MariaDB client container
 ```
 
-- The app and MariaDB are separate services on a private Compose network.
+- The web app, indexing worker and MariaDB are separate services on a private Compose network.
+- The worker continuously processes pending folder scans and visual palette analysis. It starts after the app has initialized the schema and seeded initial scan state; no host cron job or host-installed Node.js runtime is required.
 - MariaDB has no published host port.
-- The app runs as the unprivileged `node` user with a read-only container filesystem. Only `/app/data` is a writable named volume; `/tmp` is a size-limited temporary filesystem.
+- The app and indexing worker run as the unprivileged `node` user with read-only container filesystems, dropped Linux capabilities and `no-new-privileges`. The app's `/app/data` is a writable named volume; `/tmp` is a size-limited temporary filesystem.
 - The host image folder is mounted at `/library` read-only. Folio does not modify original images.
 - MariaDB data and Folio thumbnail data live in named volumes and survive container recreation and ordinary `docker compose down`.
 - Database maintenance uses a separate, opt-in Compose profile. It is not started during normal app operation.
@@ -63,7 +66,7 @@ Maintenance-only MariaDB client container
 
 7. Open `http://127.0.0.1:5057` (or the configured `FOLIO_PORT`) and sign in with `AUTH_PASSWORD`.
 
-The first startup initializes the MariaDB schema. If the database is empty, Folio registers `/library` as its initial image source and starts indexing it. Initial indexing and palette analysis can continue after the web server becomes available.
+The first app startup initializes the MariaDB schema and, if the database is empty, registers `/library` as the initial image source. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
 
 ## Database backup and restore
 
@@ -102,8 +105,8 @@ Run commands from the repository directory and include `--env-file docker.env`:
 # View service status
 docker compose --env-file docker.env ps
 
-# Follow app and database logs
-docker compose --env-file docker.env logs -f app db
+# Follow app, indexing worker and database logs
+docker compose --env-file docker.env logs -f app worker db
 
 # Stop containers without deleting persistent data
 docker compose --env-file docker.env down
@@ -128,9 +131,9 @@ Do not use `docker compose down -v` for routine stops or upgrades. The `-v` opti
 - The host backup folder stores logical SQL archives and their checksum/metadata sidecars. Keep it outside the repository or in an ignored `backups` folder.
 - Any additional image source must be mounted into the container at a path beneath `/library`. When adding a folder through Settings, enter its container path (for example, `/library/Brand References`), not its Windows or Linux host path. This initial Compose file mounts one host root; mount a common parent directory if you have several source folders.
 
-## Existing Windows catalog migration
+## One-time legacy Windows catalog migration
 
-Folio can migrate the existing Windows MariaDB catalog without exposing the Windows database to Docker. The Windows exporter connects to the loopback-only MariaDB instance on the host, writes a compressed logical dump and the same checksum/metadata sidecars used by the Docker restore command, and never changes the source database.
+This one-time migration utility can move an existing legacy Windows MariaDB catalog into the Docker deployment without exposing the old database to Docker. It is migration tooling, not a supported Windows application runtime. The Windows exporter connects to the loopback-only MariaDB instance on the host, writes a compressed logical dump and the same checksum/metadata sidecars used by the Docker restore command, and never changes the source database.
 
 Before starting:
 
@@ -179,14 +182,14 @@ docker compose --env-file docker.env --profile maintenance run --rm catalog-tool
 
 The remapper updates only `sources.path` and its platform-specific `sources.path_hash`, in one MariaDB transaction. Image rows and their relative paths, projects, project-image ordering, scan state, visual-analysis records and palette colors remain unchanged. No source image is opened for writing, moved, renamed or deleted.
 
-Start Folio in Docker and verify the migrated catalog:
+Start the Docker app and worker, then verify the migrated catalog:
 
 ```powershell
-docker compose --env-file docker.env up -d app
+docker compose --env-file docker.env up -d
 docker compose --env-file docker.env ps
 ```
 
-Check the project list and ordering, archived/pinned projects, gallery counts, filters, image previews and palette search. Compare a few known folders and images against the still-preserved Windows installation. Keep the Windows catalog and the exported backup until the Docker copy has been reviewed; do not uninstall the Windows database or repoint Folio Manager as part of this migration.
+Check the project list and ordering, archived/pinned projects, gallery counts, filters, image previews and palette search. Compare a few known folders and images against the still-preserved source catalog. Keep the original catalog and exported backup until the Docker copy has been reviewed.
 
 Do not copy the Windows MariaDB data directory directly into the Linux MariaDB volume. The logical dump preserves the database records while the explicit remapping step changes only the absolute source roots and recomputes hashes using Linux path semantics.
 
@@ -196,10 +199,9 @@ Do not copy the Windows MariaDB data directory directly into the Linux MariaDB v
 - The database is not published to the host network.
 - Production authentication is enabled; the health endpoint exposes only a plain `ok` response and no database or configuration details.
 - Session cookies remain `HttpOnly` and `SameSite=Lax`. The Compose app explicitly sets `SESSION_COOKIE_SECURE=false` because this deployment is HTTP-only and bound to host loopback; production deployments default to secure cookies unless they explicitly override this setting. Do not expose this local HTTP service outside the host.
-- The app container runs non-root, drops Linux capabilities, enables `no-new-privileges`, and uses a read-only root filesystem.
+- The app and indexing worker run non-root, drop Linux capabilities, enable `no-new-privileges`, and use read-only root filesystems. Both mount `/library` read-only; the worker has no published port.
 - The maintenance profile is opt-in and runs the official MariaDB client image with a read-only script mount, a non-root host-mapped user, and write access only to the configured backup folder. It receives the MariaDB root password only when explicitly invoked.
 - `TRUST_PROXY=false` is set because this deployment connects directly to the local host without a reverse proxy. Do not enable proxy trust unless you add and correctly configure a trusted proxy.
 - Keep `docker.env` private. It contains database credentials and authentication secrets and must never be committed or included in backups shared publicly.
-- The optional Win32 Folio Manager supports both the legacy Windows `Start.bat` runtime and Docker Compose mode (PR #145). In Docker mode it starts/restarts/stops only the `app` service, waits for app health, captures recent logs and can invoke the opt-in database backup action. It must not stop MariaDB, run `docker compose down`, or delete named volumes. The Compose commands in this guide remain available for direct operation.
 
 This Compose configuration is intentionally local-only. Do not expose the port to your LAN or the internet by changing the host binding until a separate network-access and HTTPS design has been reviewed.

@@ -15,7 +15,7 @@ test('one canonical Folio product roadmap is linked from repository entry points
   assert.match(roadmap, /## 2\. Canonical product redesign plan — Phases 0–6/);
   assert.match(agents, /docs\/roadmap\/MASTER-ROADMAP\.md/);
   assert.match(readme, /docs\/roadmap\/MASTER-ROADMAP\.md/);
-  assert.match(roadmap, /## 3\. Docker Compose conversion and catalog migration track/);
+  assert.match(roadmap, /## 3\. Docker-only deployment and production-readiness workstream/);
   assert.match(roadmap, /## 4\. TypeScript migration plan/);
   assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
 });
@@ -33,17 +33,33 @@ test('implementation completion is kept separate from manual acceptance and gate
   }
 });
 
-test('Docker migration and TypeScript migration are indexed as separate completed implementations', () => {
+test('Docker-only production readiness is a first-class master-roadmap workstream', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const docker = read('docs/deployment/docker.md');
+  const dockerPlan = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const compose = read('compose.yaml');
+  const worker = read('scripts/index-worker.ts');
   const typescript = read('docs/superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md');
 
-  assert.match(roadmap, /there is no remaining Docker deployment implementation phase/i);
-  assert.match(roadmap, /one-time operational verification/i);
+  assert.match(roadmap, /## 3\. Docker-only deployment and production-readiness workstream/);
+  assert.match(roadmap, /Docker Compose is the only supported application deployment path/);
+  assert.match(roadmap, /\| 0 \| Audit existing runtime paths and establish Docker-only policy \| \*\*Complete\*\*/);
+  assert.match(roadmap, /\| 1 \| Complete production Docker runtime with an indexing\/visual-analysis worker \| \*\*Implementation in draft PR #174\*\*/);
+  assert.match(roadmap, /\| 2 \| Retire native Windows and shared-hosting deployment paths \| \*\*Next; planned\*\*/);
+  assert.match(roadmap, /\| 3 \| Production network and secret boundary \| \*\*Planned\*\*/);
+  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
+  assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
+  assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
+  assert.match(roadmap, /Public production-readiness exit gate/);
+  assert.match(roadmap, /one-time legacy catalog cutover/i);
+  assert.match(dockerPlan, /Phase 2 — Retire native Windows and shared-hosting deployment/);
+  assert.match(docker, /Docker Compose is the only supported way to run or deploy Folio/);
+  assert.match(docker, /indexing worker/);
+  assert.match(compose, /^  worker:/m);
+  assert.match(worker, /SIGTERM/);
   assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
   assert.match(typescript, /Audit Phase 0 and implementation Phases 1–7 are complete and merged/);
-  assert.match(docker, /Folio Manager supports both the legacy Windows `Start\.bat` runtime and Docker Compose mode/);
-  assert.doesNotMatch(docker, /Folio Manager currently controls the Windows `Start\.bat` installation; it does not manage Docker Compose containers/);
+  assert.doesNotMatch(roadmap, /there is no remaining Docker deployment implementation phase/i);
 });
 
 test('historical phase records agree with merged implementation status', () => {
