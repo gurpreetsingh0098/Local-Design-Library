@@ -69,6 +69,8 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(compose, /^  worker:/m);
   assert.match(worker, /SIGTERM/);
   assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
+  assert.match(roadmap, /historical implementation plan's status header and residual checklist were reconciled in PR #192/);
+  assert.doesNotMatch(roadmap, /Update the old status header/);
   assert.match(typescript, /Audit Phase 0 and implementation Phases 1–7 are complete and merged/);
   assert.doesNotMatch(roadmap, /there is no remaining Docker deployment implementation phase/i);
 });

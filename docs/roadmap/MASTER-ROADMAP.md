@@ -185,7 +185,7 @@ Residuals recorded by the old migration plan:
 - Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177. They are no longer active acceptance requirements; keep the legacy catalog exporter/remapper only as one-time migration tools until the real data cutover is verified.
 - A local MariaDB smoke item in the old migration checklist is superseded for shared verification by the disposable MariaDB/Chromium Runtime smoke workflow. Do not duplicate that test as a separate development phase.
 
-The migration's implementation phases should not be restarted. Update the old status header so it no longer reads as though implementation phases are still gated.
+The migration's implementation phases should not be restarted. The historical implementation plan's status header and residual checklist were reconciled in PR #192; the remaining Docker-host restore and browser acceptance checks are tracked in their owning workstreams.
 
 ## 5. Repository quality and test-quality plan
 
