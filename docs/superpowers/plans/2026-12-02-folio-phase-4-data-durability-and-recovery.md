@@ -1,6 +1,6 @@
 # Docker readiness Phase 4 — data durability and recovery
 
-**Status (2026-12-02):** Planning only. Runtime implementation has not started. Implementation remains blocked until Docker readiness Phase 3 is accepted, implemented and verified against its accepted ADR. This plan does not accept ADR-001 or authorize Phase 4 code changes.
+**Status (2026-12-02):** Planning only. Runtime implementation remains blocked until Docker readiness Phase 3 is accepted and implemented, and its required security/runtime gates are verified. This plan does not accept ADR-001 or authorize Phase 4 code changes.
 **Owner of phase numbering:** Docker-only production-readiness workstream. This is not a new Folio redesign phase.
 **Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [Docker-only readiness audit](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md), [Phase 3 network and secrets plan](./2026-12-02-folio-phase-3-network-and-secrets.md), [Docker operator guide](../../deployment/docker.md).
 
@@ -24,7 +24,7 @@ The phase must build on the existing logical MariaDB backup/restore command and 
 | Asset | Recovery treatment | Canonical owner / boundary |
 |---|---|---|
 | MariaDB catalog volume (folio-db-data) | Versioned logical dump, encrypted at rest, checksum and metadata validated; retain pre-restore safety backup | Existing db-tools utility, extended in this phase |
-| Original image folders mounted at /library | Back up independently with the operator's host storage backup system; restore the same directory structure and verify the read-only mount | Host/operator; Folio never writes or copies originals |
+| Source image library (original image folders mounted at /library) | Back up independently with the operator's host storage backup system; restore the same directory structure and verify the read-only mount | Host/operator; Folio never writes or copies originals |
 | Host secrets directory created by Phase 3 | Export separately as an encrypted archive; restore with restrictive host ACLs before starting services | Host/operator and Phase 3 Compose file-secret contract |
 | docker.env and Compose/runtime configuration | Preserve a versioned non-secret configuration snapshot and recovery manifest; restrict paths and host-specific values | Operator; docker.env must be non-secret after Phase 3 |
 | Caddy /data and /config named volumes (created by Phase 3) | Separate encrypted volume archives with ownership, mode, ACL and extended-attribute preservation; verify before enabling ingress | Volume-maintenance helper; /data is sensitive key storage |
@@ -50,7 +50,7 @@ The manifest must not contain passwords, session secrets, private keys, raw secr
 
 ### Encryption and key custody
 
-Use age recipient-based file encryption for sensitive recovery archives. age supports streaming input/output, public recipients and offline private identities; see the [age command documentation](https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn) and [age project](https://github.com/FiloSottile/age).
+Use age encryption in recipient-based mode for sensitive recovery archives. age supports streaming input/output, public recipients and offline private identities; see the [age command documentation](https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn) and [age project](https://github.com/FiloSottile/age).
 
 - Encrypt SQL dumps, secret/config archives and Caddy volume archives before they are published to the host backup directory or copied off-host. Use the recipient public key(s) for encryption; the corresponding private identity is kept separately from the backups and outside the Docker volumes being backed up.
 - Permit multiple recipients so the operator can configure an independent recovery identity/custodian when desired. Require at least one configured recipient before enabling encrypted backup; record only public recipient fingerprints in metadata.
@@ -73,7 +73,7 @@ Add an opt-in Compose backup profile with a dedicated unprivileged maintenance s
 
 The service runs its own bounded schedule loop in the container; it must not call Docker from inside itself. The normal Compose app/worker runtime remains unchanged when the backup profile is disabled. Require an explicit UTC interval/schedule to enable the service. Record the last success, last failure and backup-set ID without logging credential values. A transient failure must not create a manifest that marks an incomplete set as recoverable.
 
-Retention is a separate opt-in policy. Default retention is disabled, and no archive is deleted merely because a new backup succeeded. When configured, pruning must reject symlinks/unsafe paths, verify candidate metadata and checksums before removal, retain the configured minimum number and age window of known-good sets, and never prune the only valid recovery set. Off-host replication remains the operator's existing storage responsibility; do not invent or couple Folio to a cloud provider.
+Retention is a separate opt-in policy. Automatic retention pruning is disabled by default, and no archive is deleted merely because a new backup succeeded. When configured, pruning must reject symlinks/unsafe paths, verify candidate metadata and checksums before removal, retain the configured minimum number and age window of known-good sets, and never prune the only valid recovery set. Off-host replication remains the operator's existing storage responsibility; do not invent or couple Folio to a cloud provider.
 
 ### Named-volume archive helper
 
