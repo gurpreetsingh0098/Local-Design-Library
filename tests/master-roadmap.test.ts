@@ -194,3 +194,20 @@ test('Phase 3 ingress network keeps ACME egress available and documents the app 
   assert.match(adr, /ingress network must remain a normal externally connected bridge/);
   assert.match(adr, /this Phase 3 topology does not provide outbound Internet isolation for the app/);
 });
+
+
+test('Docker readiness Phase 4 protects Caddy certificate and local CA private state', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const dockerPlan = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const phase3Plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(roadmap, /independently protect originals, secrets and Caddy certificate\/CA private keys/i);
+  assert.match(dockerPlan, /Caddy's persistent `\/data` and `\/config` volumes/);
+  assert.match(dockerPlan, /managed certificate private keys and the local CA root key/i);
+  assert.match(dockerPlan, /encrypt the archive at rest and restrict access/i);
+  assert.match(dockerPlan, /restore Caddy `\/data` and `\/config` before enabling ingress/i);
+  assert.match(dockerPlan, /client re-trust procedure/i);
+  assert.match(adr, /Caddy `\/data` contains managed certificate private keys and the local CA root private key/i);
+  assert.match(phase3Plan, /Caddy `\/data` is sensitive key storage, not a disposable cache/i);
+});
