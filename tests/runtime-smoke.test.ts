@@ -1107,7 +1107,6 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
 }
 
 
-
 async function verifyInspectorProjectPickerInteractions(
   baseUrl: string,
   imageId: string,
@@ -1119,7 +1118,6 @@ async function verifyInspectorProjectPickerInteractions(
     await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
 
     const toggle = page.locator('[data-inspector-project-picker-toggle]');
-    const picker = page.locator('[data-inspector-project-picker]');
     const search = page.locator('[data-inspector-project-search]');
     const row = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
     await toggle.waitFor({ state: 'visible' });
