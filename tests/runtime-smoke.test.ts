@@ -1464,6 +1464,13 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
         sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
         previewShell: getComputedStyle(document.querySelector('.inspector-preview-shell')!).backgroundColor,
         preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+        previewGrid: (() => {
+          const styles = getComputedStyle(document.querySelector('.inspector-preview')!);
+          return {
+            backgroundSize: styles.backgroundSize,
+            gradientLayerCount: (styles.backgroundImage.match(/linear-gradient\(/g) || []).length,
+          };
+        })(),
         previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
         previewControlText: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).color,
       };
@@ -1480,6 +1487,7 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
       sidebarText: 'rgb(40, 42, 48)',
       previewShell: 'rgb(240, 241, 243)',
       preview: 'rgb(240, 241, 243)',
+      previewGrid: { backgroundSize: '28px 28px', gradientLayerCount: 2 },
       previewControls: 'rgb(255, 255, 255)',
       previewControlText: 'rgb(40, 42, 48)',
     });
@@ -1498,6 +1506,13 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
         sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
         previewShell: getComputedStyle(document.querySelector('.inspector-preview-shell')!).backgroundColor,
         preview: getComputedStyle(document.querySelector('.inspector-preview')!).backgroundColor,
+        previewGrid: (() => {
+          const styles = getComputedStyle(document.querySelector('.inspector-preview')!);
+          return {
+            backgroundSize: styles.backgroundSize,
+            gradientLayerCount: (styles.backgroundImage.match(/linear-gradient\(/g) || []).length,
+          };
+        })(),
         previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
         previewControlText: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).color,
       };
@@ -1514,6 +1529,7 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
       sidebarText: 'rgb(247, 248, 248)',
       previewShell: 'rgb(8, 9, 10)',
       preview: 'rgb(8, 9, 10)',
+      previewGrid: { backgroundSize: '28px 28px', gradientLayerCount: 2 },
       previewControls: 'rgb(24, 25, 26)',
       previewControlText: 'rgb(247, 248, 248)',
     });
