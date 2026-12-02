@@ -1,6 +1,6 @@
 # Docker-only production readiness
 
-**Status:** Audit completed; implementation is tracked in the phases below.  
+**Status:** Audit completed; implementation is tracked in the phases below.
 **Decision:** Docker Compose is the only supported way to deploy and run the Folio application. Windows remains a supported *Docker host* through Docker Desktop; a native Windows application runtime, host-installed MariaDB deployment, or host-run Node.js production deployment is not supported.
 
 ## Objective
