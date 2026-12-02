@@ -53,6 +53,6 @@ test('historical phase records agree with merged implementation status', () => {
 
   assert.match(gallery, /\[x\] Run the full check and inspect generated synchronization/);
   assert.match(gallery, /\[x\] Open and merge PR #95/);
-  assert.match(quality, /Phase 3 remains an incremental workstream/);
+  assert.match(quality, /Phase 3 \(testing quality\) remains an incremental workstream/);
   assert.match(roadmap, /Phase 3 remains an incremental testing-quality workstream/);
 });
