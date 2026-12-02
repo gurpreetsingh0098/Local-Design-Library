@@ -1677,7 +1677,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       '  await scanner.runOneBatch({ shouldStop: () => ++checks >= 55 });',
       "  const [interruptedRows] = await pool.execute('SELECT status, queue_built, discovered FROM scan_state WHERE source_id = ?', [sourceId]);",
       "  const [queuedRows] = await pool.execute('SELECT COUNT(*) AS count FROM scan_queue WHERE source_id = ?', [sourceId]);",
-      "  if (interruptedRows[0]?.status !== 'running' || Number(interruptedRows[0]?.queue_built) !== 0 || Number(queuedRows[0]?.count) !== 25) throw new Error('An interrupted queue build must keep its incomplete checkpoint and partial queue for a safe restart.');",
+      "  if (interruptedRows[0]?.status !== 'running' || Number(interruptedRows[0]?.queue_built) !== 0 || Number(queuedRows[0]?.count) !== 25) throw new Error('Unexpected interrupted scan checkpoint: ' + JSON.stringify({ checks, state: interruptedRows[0], queued: Number(queuedRows[0]?.count) }));",
       "  console.log('INTERRUPTED_SCAN=' + JSON.stringify({ checks, state: interruptedRows[0], queued: Number(queuedRows[0].count) }));",
       '  for (let attempt = 0; attempt < 8; attempt += 1) {',
       '    await scanner.runOneBatch();',
