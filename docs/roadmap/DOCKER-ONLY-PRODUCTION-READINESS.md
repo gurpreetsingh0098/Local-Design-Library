@@ -101,6 +101,8 @@ The plan includes public DNS/firewall prerequisites for ACME certificates, a doc
 
 **Planned**
 
+**Phase 4 implementation plan:** [Data durability and recovery](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md). The plan is prepared, but runtime implementation remains blocked until ADR-001 is Accepted and Docker readiness Phase 3 is implemented and verified.
+
 - Define backup cadence, archive retention, off-host storage and restore-point objectives.
 - Back up MariaDB, original image folders and private environment/secrets independently. Back up Caddy's persistent `/data` and `/config` volumes separately from the SQL archive; `/data` contains managed certificate private keys and the local CA root key, so encrypt the archive at rest and restrict access as tightly as the runtime secret files.
 - Add scheduled backup execution using a containerized maintenance service, without mounting the Docker socket or granting the backup job Docker daemon control.
