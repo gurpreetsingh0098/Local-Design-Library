@@ -1,6 +1,6 @@
 # Docker-only production readiness
 
-**Status:** Audit completed; implementation is tracked in the phases below.
+**Status:** Audit and Phase 1 implementation complete; Phase 2 native/shared-host runtime retirement is in draft PR #177. The local Docker-host restore drill and real user catalog cutover remain manual, not run.
 **Decision:** Docker Compose is the only supported way to deploy and run the Folio application. Windows remains a supported *Docker host* through Docker Desktop; a native Windows application runtime, host-installed MariaDB deployment, or host-run Node.js production deployment is not supported.
 
 ## Objective
@@ -49,7 +49,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 1 — Complete the Docker runtime
 
-**Worker implementation merged in PR #174; restore and shutdown hardening follow-up in progress**
+**Implementation merged in PR #174 and PR #176; local Docker-host restore acceptance remains Not run**
 
 - Add a dedicated always-on `worker` service using the same application image and database credentials as the app.
 - Run image discovery/indexing and visual palette analysis from that worker in production.
@@ -65,7 +65,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 2 — Retire native Windows and shared-hosting deployment
 
-**Planned**
+**Implementation in draft PR #177; awaiting latest-head verification**
 
 Remove:
 
