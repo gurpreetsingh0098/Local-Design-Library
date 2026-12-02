@@ -970,6 +970,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
     { name: 'desktop', width: 1440, height: 900 },
     { name: 'laptop', width: 1280, height: 800 },
     { name: 'tablet portrait', width: 768, height: 1024 },
+    { name: 'small tablet portrait', width: 700, height: 900 },
     { name: 'mobile portrait', width: 390, height: 844 },
     { name: 'mobile landscape', width: 844, height: 390 },
     { name: 'narrow mobile / 400% reflow width', width: 320, height: 568 },
@@ -1070,6 +1071,16 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
                 margin: style.margin,
                 boxSizing: style.boxSizing,
               };
+            })(),
+            inspectorContentStyle: (() => {
+              const element = document.querySelector<HTMLElement>('.inspector-content');
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              return { display: style.display, flexDirection: style.flexDirection };
+            })(),
+            inspectorDetailsOverflowY: (() => {
+              const element = document.querySelector<HTMLElement>('.inspector-details');
+              return element ? getComputedStyle(element).overflowY : null;
             })(),
             inspectorDetails: bounds('.inspector-details'),
             inspectorPreview: bounds('.inspector-preview-shell'),
@@ -1227,6 +1238,26 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             `${context}: inspector details rail is not visible`);
           assert.ok(preview && preview.width > 0 && preview.height > 0,
             `${context}: inspector preview stage is not visible`);
+          if (profile.width <= 760) {
+            assert.equal(layout.inspectorContentStyle?.display, 'flex',
+              `${context}: mobile inspector content must use a flex layout`);
+            assert.equal(layout.inspectorContentStyle?.flexDirection, 'column',
+              `${context}: mobile inspector preview and details must be stacked vertically`);
+            assert.equal(layout.inspectorDetailsOverflowY, 'auto',
+              `${context}: mobile inspector details must remain independently scrollable`);
+            assert.ok(preview.bottom <= details.top + 1,
+              `${context}: inspector details must follow the preview stage`);
+            assert.ok(inspector.width >= profile.width - 14 && inspector.width <= profile.width + 1,
+              `${context}: tablet/mobile inspector dialog must remain within its 12px viewport inset`);
+            assert.ok(inspector.height >= profile.height - 14 && inspector.height <= profile.height + 1,
+              `${context}: tablet/mobile inspector dialog must remain within its 12px viewport inset vertically`);
+          }
+          if (profile.width <= 420) {
+            assert.ok(Math.abs(inspector.width - profile.width) <= 1,
+              `${context}: narrow mobile inspector must use the full viewport width`);
+            assert.ok(Math.abs(inspector.height - profile.height) <= 1,
+              `${context}: narrow mobile inspector must use the full viewport height`);
+          }
           const detailOverflow = await page.locator('.inspector-details').evaluate((element) => ({
             clientWidth: element.clientWidth,
             scrollWidth: element.scrollWidth,
