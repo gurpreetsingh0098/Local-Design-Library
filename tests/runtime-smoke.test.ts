@@ -1558,8 +1558,8 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const settingsPage = await fetch(`${baseUrl}/settings`);
     assert.equal(settingsPage.status, 200);
     const settingsHtml = await settingsPage.text();
-    assert.doesNotMatch(settingsHtml, /Browse this PC|Restart server|hosting control panel|>\\s*Server\\s*</i);
-    assert.match(settingsHtml, /\\/library\\/design-references/);
+    assert.doesNotMatch(settingsHtml, /Browse this PC|Restart server|hosting control panel|>\s*Server\s*</i);
+    assert.match(settingsHtml, /\/library\/design-references/);
 
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyGlobalSearchShortcuts(baseUrl);
