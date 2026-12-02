@@ -265,7 +265,7 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(roadmap, /runtime work is blocked until ADR-001 is Accepted/);
   assert.match(roadmap, /Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3/);
   assert.match(readiness, /ADR acceptance required before runtime changes/);
-  assert.match(readiness, /operators export only `root\.crt`/);
+  assert.match(readiness, /operator exports only `root\.crt`/);
   assert.match(readiness, /`root\.key` is never distributed/);
   assert.match(adr, /^## Status\n\nProposed/m);
 });
