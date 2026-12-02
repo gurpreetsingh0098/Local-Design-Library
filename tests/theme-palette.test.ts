@@ -9,6 +9,8 @@ const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8
 const themeStateSource = fs.readFileSync(path.join(__dirname, '../client/theme-state.ts'), 'utf8');
 const themeStateBuild = fs.readFileSync(path.join(__dirname, '../static/js/theme-state.js'), 'utf8');
 const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
+const appSource = fs.readFileSync(path.join(__dirname, '../client/app.ts'), 'utf8');
+const appBuild = fs.readFileSync(path.join(__dirname, '../static/js/app.js'), 'utf8');
 const design = fs.readFileSync(path.join(__dirname, '../DESIGN.md'), 'utf8');
 
 function token(block: string, name: string): string {
@@ -41,6 +43,8 @@ test('light theme uses neutral surfaces and the restrained indigo accent', () =>
   assert.equal(token(light, 'canvas'), '#F8F8F8');
   assert.equal(token(light, 'surface'), '#FFFFFF');
   assert.equal(token(light, 'sidebar'), '#F4F4F4');
+  assert.equal(token(light, 'sidebar-active'), '#EDEEFF');
+  assert.equal(token(light, 'sidebar-active-ink'), '#3B428F');
   assert.equal(token(light, 'ink'), '#282A30');
   assert.equal(token(light, 'muted'), '#6F6E77');
   assert.equal(token(light, 'accent'), '#5E6AD2');
@@ -52,6 +56,8 @@ test('dark theme uses charcoal surfaces and a brighter violet-indigo accent', ()
   assert.equal(token(dark, 'canvas'), '#08090A');
   assert.equal(token(dark, 'surface'), '#0F1011');
   assert.equal(token(dark, 'surface-raised'), '#18191A');
+  assert.equal(token(dark, 'sidebar-active'), '#18182F');
+  assert.equal(token(dark, 'sidebar-active-ink'), '#F1F1FF');
   assert.equal(token(dark, 'ink'), '#F7F8F8');
   assert.equal(token(dark, 'muted'), '#8A8F98');
   assert.equal(token(dark, 'accent'), '#7170FF');
@@ -79,9 +85,13 @@ test('primary, secondary, and muted text meet WCAG AA contrast in both themes', 
 test('theme metadata and cache keys match the updated palette assets', () => {
   assert.match(index, /<meta name="theme-color" content="#F8F8F8">/);
   assert.match(index, /theme-state\.js\?v=20261201-2/);
-  assert.match(index, /app\.css\?v=20261201-\d+/);
+  assert.match(index, /app\.js\?v=20261202-1/);
+  assert.match(index, /app\.css\?v=20261202-1/);
   for (const source of [themeStateSource, themeStateBuild]) {
     assert.match(source, /theme === "dark" \? "#08090A" : "#F8F8F8"/);
+  }
+  for (const source of [appSource, appBuild]) {
+    assert.match(source, /themeMeta\.content = getComputedStyle\(document\.documentElement\)\.getPropertyValue\("--canvas"\)\.trim\(\);/);
   }
 });
 
