@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
-**Last audited:** 2026-12-02  
-**Repository baseline:** `main` at `d96879d8e022c608931c05e26ed4c6ee40161d29`  
+**Last audited:** 2026-12-02
+**Repository baseline:** `main` at `d96879d8e022c608931c05e26ed4c6ee40161d29`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -22,7 +22,7 @@ The current position is:
 
 ## 2. Canonical product redesign plan — Phases 0–6
 
-**Source of truth:** [Full visual overhaul implementation plan](../superpowers/plans/2026-11-24-folio-full-visual-overhaul.md)  
+**Source of truth:** [Full visual overhaul implementation plan](../superpowers/plans/2026-11-24-folio-full-visual-overhaul.md)
 **Design contract:** [Full visual overhaul specification](../superpowers/specs/2026-11-24-folio-full-visual-overhaul-design.md)
 
 | Master phase | Scope | Current status | Implementation record / exit condition |
