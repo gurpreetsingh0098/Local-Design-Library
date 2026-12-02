@@ -49,7 +49,7 @@ The implementation is not the same as acceptance. The [Phase 5 manual acceptance
 
 Automated browser coverage has advanced considerably since the original run sheet:
 
-- PR #158 added a real Chromium responsive matrix for Gallery, Settings → Libraries, Settings → Server and Image Inspector at six viewport profiles (1440×900, 1280×800, 768×1024, 390×844, 844×390 and 320×568), checking overflow, dialogs/panels and long-content fixtures.
+- PR #158 added a real Chromium responsive matrix for Gallery, Settings → Libraries, Settings → Server and Image Inspector. It now covers seven viewport profiles (1440×900, 1280×800, 768×1024, 700×900, 390×844, 844×390 and 320×568), checking overflow, dialogs/panels and long-content fixtures.
 - PRs #160–#171 added or extended real-browser checks for inspector preview recovery, scan/notification lifecycle, notification Clear all focus, sidebar drawer close/focus, global-search shortcuts, workspace controls, sidebar CSS behavior, inspector project picker, gallery-filter focus restoration and density preference persistence.
 - PR #172 corrected the selected-category sidebar treatment and runtime theme metadata, and added Chromium checks for computed active colours and hover retention in both themes.
 
