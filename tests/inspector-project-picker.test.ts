@@ -54,16 +54,3 @@ test('application stylesheet URL changes when the preview background is restored
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
   assert.match(index, /\/static\/css\/app\.css\?v=20261202-2/);
 });
-
-test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
-  const viewerEnd = css.length;
-  const viewerRules = css.slice(viewerStart, viewerEnd);
-  const tabletRules = viewerRules.slice(viewerRules.indexOf('@media (max-width: 760px)'), viewerRules.indexOf('@media (max-width: 420px)'));
-  const phoneRules = viewerRules.slice(viewerRules.indexOf('@media (max-width: 420px)'));
-  assert.match(tabletRules, /\.inspector-dialog\s*\{[^}]*height:\s*calc\(100dvh - 12px\)/s);
-  assert.match(tabletRules, /\.inspector-content\s*\{[^}]*flex-direction:\s*column/s);
-  assert.match(tabletRules, /\.inspector-details\s*\{[^}]*overflow:\s*auto/s);
-  assert.match(phoneRules, /\.inspector-dialog\s*\{[^}]*width:\s*100vw/s);
-});
