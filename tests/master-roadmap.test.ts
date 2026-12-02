@@ -262,7 +262,7 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
   const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `8144dfbdfd79933bca98e17d7eec86cf32be6193`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `6a04beff15df8bcac3365545460bdba50bb52d08`/);
   assert.match(roadmap, /runtime work is blocked until ADR-001 is Accepted/);
   assert.match(roadmap, /Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3/);
   assert.match(readiness, /ADR acceptance required before runtime changes/);
