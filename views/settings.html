@@ -4,24 +4,10 @@
     <header class="library-header">
       <div class="heading-copy">
         <h1>Settings</h1>
-        <p class="library-subheading">Control your library folders and server.</p>
+        <p class="library-subheading">Manage the read-only image folders mounted into Folio.</p>
       </div>
     </header>
-
     <div class="settings-layout">
-      <nav class="settings-section-nav" aria-label="Settings sections">
-        <a class="settings-section-link{% if settings_section == 'folders' %} is-active{% endif %}" href="/settings" hx-get="/settings" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-push-url="true" data-settings-section="folders"{% if settings_section == 'folders' %} aria-current="page"{% endif %}>
-          <span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
-          <span>Libraries</span>
-          <span class="material-symbols-outlined settings-section-arrow" aria-hidden="true">arrow_forward</span>
-        </a>
-        <a class="settings-section-link{% if settings_section == 'server' %} is-active{% endif %}" href="/settings/server" hx-get="/settings/server" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-push-url="true" data-settings-section="server"{% if settings_section == 'server' %} aria-current="page"{% endif %}>
-          <span class="material-symbols-outlined" aria-hidden="true">dns</span>
-          <span>Server</span>
-          <span class="material-symbols-outlined settings-section-arrow" aria-hidden="true">arrow_forward</span>
-        </a>
-      </nav>
-
       <div class="settings-panel">
         {% include "settings-panel.html" %}
       </div>

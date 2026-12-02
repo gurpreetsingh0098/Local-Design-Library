@@ -5,7 +5,7 @@
           <span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add folder</span>
         </button>
       </div>
-    <p class="sources-note">The library only reads your folders. Hiding or removing one never changes the files inside it.</p>
+    <p class="sources-note">The library only reads your folders. Add folders already mounted inside <code>/library</code>; original files remain read-only and untouched.</p>
 
     {% for flash in flashes %}
     <article hidden class="notification-entry notification-source notification--{{ flash.category }}" data-notification-source data-notification-id="flash:{{ flash.id }}" data-notification-level="{{ flash.category }}" data-notification-created="{{ flash.createdAt }}" role="status">
@@ -67,7 +67,7 @@
       <div>
         <p class="source-dialog-kicker">Library sources</p>
         <h2 id="add-folder-heading">Add a folder</h2>
-        <p id="add-folder-description">{% if can_browse %}Choose a folder with Browse or enter its full path.{% elif hosted %}Enter the full path inside the private server image directory.{% else %}Enter the full path to an existing folder on this computer.{% endif %}</p>
+        <p id="add-folder-description">Enter an absolute path inside the mounted <code>/library</code> directory. The folder must already exist and be mounted read-only.</p>
       </div>
       <button data-slot="button" data-variant="ghost" class="icon-button" type="button" data-close-add-folder aria-label="Close" title="Close">
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
@@ -75,27 +75,13 @@
     </div>
     <form class="source-add-form" action="/sources" method="post" hx-post="/sources" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      {% if can_browse %}
-      <div class="source-browse-option">
-        <span class="source-browse-icon material-symbols-outlined" aria-hidden="true">folder_open</span>
-        <div class="source-browse-copy">
-          <strong>Browse this PC</strong>
-          <span>Pick a folder and its path will fill in below.</span>
-        </div>
-        <button data-slot="button" data-variant="outline" class="source-button source-button--browse" data-browse-folder data-browse-url="/sources/browse" type="button">
-          <span class="material-symbols-outlined" aria-hidden="true">folder_open</span><span data-browse-label>Browse</span>
-        </button>
-      </div>
-      <div class="source-add-divider"><span>or enter a path</span></div>
-      {% endif %}
       <div class="source-add-path">
         <label for="new-source-path">Folder path</label>
-        <input id="new-source-path" name="path" type="text" data-slot="input" value="{{ source_form_error.path if source_form_error and source_form_error.kind == 'add' else '' }}" maxlength="4096" placeholder="{{ 'Enter the full server folder path' if hosted else 'D:/Design References' }}" autocomplete="off" spellcheck="false" required autofocus{% if source_form_error and source_form_error.kind == 'add' %} aria-invalid="true" aria-describedby="add-folder-error"{% endif %}>
+        <input id="new-source-path" name="path" type="text" data-slot="input" value="{{ source_form_error.path if source_form_error and source_form_error.kind == 'add' else '' }}" maxlength="4096" placeholder="/library/design-references" autocomplete="off" spellcheck="false" required autofocus{% if source_form_error and source_form_error.kind == 'add' %} aria-invalid="true" aria-describedby="add-folder-error"{% endif %}>
         {% if source_form_error and source_form_error.kind == 'add' %}
         <p id="add-folder-error" class="source-form-error" role="alert" data-source-form-error>{{ source_form_error.message }}</p>
         {% endif %}
       </div>
-      {% if can_browse %}<p class="source-browse-status" data-browse-status role="status" aria-live="polite"></p>{% endif %}
       <div class="source-add-actions">
         <button data-slot="button" data-variant="outline" class="source-button" type="button" data-close-add-folder>Cancel</button>
         <button data-slot="button" data-variant="default" class="source-button source-button--primary" type="submit">

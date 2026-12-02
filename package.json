@@ -2,11 +2,9 @@
   "name": "local-design-library",
   "version": "1.0.0",
   "private": true,
-  "description": "Personal image archive with a local-first gallery and shared-hosting deployment option.",
+  "description": "Personal image archive with a Docker Compose runtime.",
   "main": "server.ts",
   "scripts": {
-    "start": "node server.ts",
-    "index:batch": "node scripts/index-batch.ts",
     "import:sqlite": "node scripts/import-sqlite.ts",
     "test": "node --test \"tests/*.test.ts\"",
     "typecheck:domain": "tsc --noEmit -p tsconfig.domain.json",

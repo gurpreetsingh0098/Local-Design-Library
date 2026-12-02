@@ -4,7 +4,6 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Server } from 'node:http';
-import { execFile } from 'node:child_process';
 import express from 'express';
 import nunjucks from 'nunjucks';
 import cookieSession from 'cookie-session';
@@ -57,14 +56,12 @@ const SORT_ORDERS = Object.freeze({
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
 const TRUST_PROXY: false | number = process.env.TRUST_PROXY === 'false' ? false : IS_PRODUCTION ? 1 : false;
-const CAN_RESTART_SERVER = !IS_PRODUCTION && process.platform === 'win32' && process.env.FOLIO_SUPERVISED === '1';
-const HOSTED_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
+const IMAGE_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
 let localIndexer: Promise<void> | null = null;
 let httpServer: Server | null = null;
-let restartRequested = false;
 
-if (IS_PRODUCTION && !HOSTED_ROOT) {
-  throw new Error('Set IMAGE_ROOT to a private folder containing the images on the server.');
+if (IS_PRODUCTION && !IMAGE_ROOT) {
+  throw new Error('Set IMAGE_ROOT to the mounted, read-only image library path.');
 }
 if (IS_PRODUCTION && (!process.env.AUTH_PASSWORD || process.env.AUTH_PASSWORD.length < 16)) {
   throw new Error('Set AUTH_PASSWORD to a password with at least 16 characters before production startup.');
@@ -169,106 +166,6 @@ function requireCsrf(req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
-function chooseWindowsFolder(): Promise<string> {
-  return new Promise<string>((resolve, reject) => {
-    const script = [
-      '$ErrorActionPreference = "Stop"',
-      'Add-Type -AssemblyName System.Windows.Forms',
-      '$dialog = New-Object System.Windows.Forms.FolderBrowserDialog',
-      '$dialog.Description = "Choose an image folder"',
-      '$dialog.ShowNewFolderButton = $false',
-      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
-      'if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Write($dialog.SelectedPath) }',
-    ].join('; ');
-    execFile('powershell.exe', ['-NoProfile', '-STA', '-Command', script], {
-      windowsHide: true,
-      encoding: 'utf8',
-      timeout: 300000,
-      maxBuffer: 8192,
-    }, (error, stdout) => {
-      if (error) return reject(error);
-      resolve(String(stdout || '').trim());
-    });
-  });
-}
-const FOLIO_MANAGER_TOKEN = process.env.FOLIO_MANAGER_TOKEN || '';
-const MANAGER_CONTROL_ENABLED = !IS_PRODUCTION
-  && process.platform === 'win32'
-  && process.env.FOLIO_MANAGER === '1'
-  && /^[a-f0-9]{64}$/i.test(FOLIO_MANAGER_TOKEN);
-let managerStopRequested = false;
-
-function isLoopbackRequest(req: Request): boolean {
-  const address = req.socket?.remoteAddress || '';
-  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
-}
-
-function isValidManagerRequest(req: Request): boolean {
-  if (!MANAGER_CONTROL_ENABLED || !isLoopbackRequest(req)) return false;
-  const supplied = Buffer.from(String(req.get('X-Folio-Manager-Token') || ''));
-  const expected = Buffer.from(FOLIO_MANAGER_TOKEN);
-  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-}
-
-// Private loopback-only control endpoints used by the Folio tray manager.
-// They are enabled only when the manager starts this local Windows process
-// with a random per-installation token. They are never enabled in production.
-if (MANAGER_CONTROL_ENABLED) {
-  app.get('/_folio-manager/status', (req, res) => {
-    if (!isValidManagerRequest(req)) return res.sendStatus(404);
-    res.set('Cache-Control', 'no-store').json({
-      running: true,
-      managed: true,
-      pid: process.pid,
-      port: PORT,
-      uptimeSeconds: Math.floor(process.uptime()),
-    });
-  });
-
-  app.post('/_folio-manager/stop', (req, res) => {
-    if (!isValidManagerRequest(req)) return res.sendStatus(404);
-    if (managerStopRequested) return res.status(409).json({ stopping: true });
-
-    managerStopRequested = true;
-    res.status(202).json({ stopping: true });
-    res.once('finish', () => {
-      setTimeout(() => {
-        void (async () => {
-          // Let an active image-index batch finish before closing the database pool.
-          if (localIndexer) {
-            await Promise.race([
-              localIndexer.catch(() => {}),
-              new Promise((resolve) => setTimeout(resolve, 5000)),
-            ]);
-          }
-
-          if (!httpServer) {
-            await pool.end().catch(() => {});
-            process.exit(0);
-          }
-
-          const forceClose = setTimeout(() => {
-            httpServer?.closeAllConnections?.();
-            pool.end().catch(() => {}).finally(() => process.exit(0));
-          }, 9000);
-          forceClose.unref();
-
-          httpServer.close(() => {
-            clearTimeout(forceClose);
-            pool.end().catch(() => {}).finally(() => process.exit(0));
-          });
-          httpServer.closeIdleConnections?.();
-          setTimeout(() => httpServer?.closeAllConnections?.(), 2500).unref();
-        })().catch(async (error) => {
-          console.error('Folio Manager shutdown failed:', error.message);
-          await pool.end().catch(() => {});
-          process.exit(1);
-        });
-      }, 150).unref();
-    });
-  });
-}
-
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
 app.use((req, res, next) => {
   if (!AUTH_REQUIRED || req.path === '/login' || req.path.startsWith('/static/')) return next();
@@ -317,9 +214,9 @@ async function normalizeSourcePath(value: unknown): Promise<string> {
   try { stat = await fs.stat(realPath); } catch { throw new Error('That folder could not be opened.'); }
   if (!stat.isDirectory()) throw new Error('Choose an existing folder.');
   if (IS_PRODUCTION) {
-    if (!HOSTED_ROOT) throw new Error('The server image folder is unavailable.');
+    if (!IMAGE_ROOT) throw new Error('The mounted image folder is unavailable.');
     let root: string;
-    try { root = await fs.realpath(HOSTED_ROOT); } catch { throw new Error('The server image folder is unavailable.'); }
+    try { root = await fs.realpath(IMAGE_ROOT); } catch { throw new Error('The mounted image folder is unavailable.'); }
     if (!isInside(root, realPath)) throw new Error('Choose a folder inside the configured server image folder.');
   }
   return realPath;
@@ -785,91 +682,18 @@ function sourceValidationMessage(error: unknown): string | null {
     message.startsWith('Enter ') ||
     message.startsWith('That ') ||
     message.startsWith('Choose ') ||
-    message === 'The server image folder is unavailable.'
+    message === 'The mounted image folder is unavailable.'
   ) return message;
   return null;
 }
 
-async function renderSettings(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-  section: 'folders' | 'server',
-  sourceFormError?: SourceFormError,
-): Promise<void> {
-  try {
-    const partial = isHtmx(req);
-    const page = partial ? null : await pageData();
-    const csrf = csrfToken(req);
-    const settingsContext = {
-      page,
-      csrf_token: csrf,
-      settings_section: section,
-      hosted: IS_PRODUCTION,
-      server_port: PORT,
-      can_restart_server: CAN_RESTART_SERVER,
-      sources: section === 'folders' ? await sourceRecords() : [],
-      source_form_error: sourceFormError ?? null,
-      flashes: section === 'folders' ? takeFlashes(req) : [],
-      can_browse: !IS_PRODUCTION && process.platform === 'win32',
-    };
-    if (partial) {
-      res.set('Vary', 'HX-Request').render('settings-panel.html', settingsContext);
-    } else {
-      res.render('index.html', {
-        page,
-        region: nunjucks.render('settings.html', settingsContext),
-        inspector: '',
-        open_inspector: 'false',
-        auth_required: AUTH_REQUIRED,
-        csrf_token: csrf,
-        settings_page: true,
-        projects_sidebar: await app.locals.projectSidebarData?.() || { active: [], archived: [] },
-      });
-    }
-    if (section === 'folders') scheduleLocalIndexing();
-  } catch (error) { next(error); }
-}
-app.get('/settings', (req, res, next) => renderSettings(req, res, next, 'folders'));
-app.get('/settings/server', (req, res, next) => renderSettings(req, res, next, 'server'));
-
-if (CAN_RESTART_SERVER) {
-  app.post('/settings/restart', requireCsrf, (_req, res) => {
-    if (restartRequested) return res.status(409).json({ error: 'A restart is already in progress.' });
-    restartRequested = true;
-    res.once('finish', () => {
-      setTimeout(() => {
-        const server = httpServer;
-        if (!server) return process.exit(75);
-        server.close(() => {
-          pool.end().catch(() => {}).finally(() => process.exit(75));
-        });
-        server.closeIdleConnections?.();
-        setTimeout(() => server.closeAllConnections?.(), 2500).unref();
-        setTimeout(() => process.exit(75), 10000).unref();
-      }, 250);
-    });
-    res.status(202).json({ restarting: true });
-  });
-}
-app.get('/sources', (_req, res) => res.redirect('/settings'));
-
-if (!IS_PRODUCTION && process.platform === 'win32') {
-  app.post('/sources/browse', requireCsrf, async (_req, res) => {
-    try {
-      res.json({ path: await chooseWindowsFolder() });
-    } catch {
-      res.status(503).json({ error: 'The folder picker could not be opened. Enter the path instead.' });
-    }
-  });
-}
 function finishSourceAction(
   req: Request,
   res: Response,
   next: NextFunction,
   sourceFormError?: SourceFormError,
 ) {
-  if (isHtmx(req) || sourceFormError) return renderSettings(req, res, next, 'folders', sourceFormError);
+  if (isHtmx(req) || sourceFormError) return renderSettings(req, res, next, sourceFormError);
   return res.redirect('/settings');
 }
 
@@ -1091,8 +915,8 @@ async function safeSourceImage(row: GalleryImageRow): Promise<string> {
   if (!sourceRows.length || !sourceRows[0].visible) throw new Error('Source unavailable');
   const root = await fs.realpath(sourceRows[0].path);
   if (IS_PRODUCTION) {
-    if (!HOSTED_ROOT) throw new Error('The server image folder is unavailable.');
-    const allowedRoot = await fs.realpath(HOSTED_ROOT);
+    if (!IMAGE_ROOT) throw new Error('The mounted image folder is unavailable.');
+    const allowedRoot = await fs.realpath(IMAGE_ROOT || '');
     if (!isInside(allowedRoot, root)) throw new Error('Source is outside the server image folder');
   }
   const target = await fs.realpath(path.join(root, ...parts));
@@ -1208,9 +1032,6 @@ async function start() {
     const port = address && typeof address !== 'string' ? address.port : PORT;
     const url = `http://${host === '127.0.0.1' ? host : 'localhost'}:${port}/`;
     console.log(`Local Design Library is listening at ${url}`);
-    if (!IS_PRODUCTION && process.env.OPEN_BROWSER !== 'false' && process.platform === 'win32') {
-      setTimeout(() => execFile('cmd.exe', ['/c', 'start', '', url], { windowsHide: true }, () => {}), 800);
-    }
     if (!IS_PRODUCTION) scheduleLocalIndexing();
   });
 }
