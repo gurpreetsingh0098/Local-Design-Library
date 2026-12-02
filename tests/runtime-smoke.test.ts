@@ -593,6 +593,70 @@ async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
 }
 
 
+async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+
+    const toolbar = page.getByRole('group', { name: 'Workspace controls' });
+    await toolbar.waitFor({ state: 'visible' });
+    assert.equal(await toolbar.getByRole('button').count(), 3);
+    assert.equal(await page.getByRole('search').count(), 1);
+    assert.equal(await toolbar.evaluate((element) => {
+      const search = element.parentElement?.querySelector('[role="search"]');
+      return Boolean(search && (search.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
+    }), true, 'workspace controls follow global search in the topbar');
+
+    const grayscale = toolbar.locator('[data-grayscale-toggle]');
+    assert.equal(await grayscale.getAttribute('aria-label'), 'Toggle grayscale preview');
+    assert.equal(await grayscale.getAttribute('aria-pressed'), 'false');
+    await grayscale.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.grayscalePreview === 'true' &&
+      document.querySelector('[data-grayscale-toggle]')?.getAttribute('aria-pressed') === 'true',
+    );
+    await grayscale.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.grayscalePreview === 'false' &&
+      document.querySelector('[data-grayscale-toggle]')?.getAttribute('aria-pressed') === 'false',
+    );
+
+    const theme = toolbar.locator('[data-theme-toggle]');
+    assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+    assert.equal(await theme.getAttribute('aria-label'), 'Switch to dark appearance');
+    await theme.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.theme === 'dark' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'true' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to light appearance',
+    );
+    await theme.click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.theme === 'light' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'false' &&
+      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to dark appearance',
+    );
+
+    const notifications = toolbar.getByRole('button', { name: 'Notifications' });
+    assert.equal(await notifications.getAttribute('aria-controls'), 'notification-region');
+    assert.equal(await notifications.getAttribute('aria-expanded'), 'false');
+    await notifications.click();
+    await page.waitForFunction(() =>
+      document.querySelector('#notification-region')?.matches(':popover-open') === true &&
+      document.querySelector('[data-notification-toggle]')?.getAttribute('aria-expanded') === 'true',
+    );
+    await notifications.click();
+    await page.waitForFunction(() =>
+      document.querySelector('#notification-region')?.matches(':popover-open') === false &&
+      document.querySelector('[data-notification-toggle]')?.getAttribute('aria-expanded') === 'false',
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyDesktopShell(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -1196,6 +1260,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyGlobalSearchShortcuts(baseUrl);
+    await verifyWorkspaceToolbar(baseUrl);
     await verifyDesktopShell(baseUrl);
 
     const home = await fetch(baseUrl + '/');

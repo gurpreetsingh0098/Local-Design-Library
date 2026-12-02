@@ -36,7 +36,7 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 - `tests/inspector-project-picker.test.ts`
 - `tests/inspector-preview-fallback.test.ts` (remaining DOM wiring assertion for the already-completed-image failure path)
 - `tests/notifications.test.ts` (remaining notification module-delegation contract)
-- `tests/sidebar-navigation.test.ts` (remaining markup, toolbar and desktop geometry contracts), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
+- `tests/sidebar-navigation.test.ts` (remaining markup and desktop geometry contracts), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
 - `tests/folio-manager-update.test.ts`, `tests/typescript-migration.test.ts`
 
@@ -72,6 +72,8 @@ The package uses Node's built-in test runner for unit and runtime tests. Playwri
 Chromium now exercises the mobile sidebar's open state, initial focus, workspace inertness, background scroll lock, Escape/backdrop closing, the drawer's own close button, focus restoration and desktop-breakpoint recovery. Visual review and broader keyboard traversal remain manual.
 
 Chromium also exercises the global-search shortcuts through actual keyboard input: `/` and `Ctrl+K` focus and select the search field, typing in the search field remains ordinary text input, Alt-modified shortcuts do not steal focus, and slash closes an open mobile drawer before focusing search. Composition and repeat flags are covered by dispatching keyboard events with those browser event states because they cannot be reliably generated with an ordinary Playwright key press. The corresponding source-string guard test was removed.
+
+The workspace-controls toolbar is covered through Chromium's accessibility tree and real interactions. The test finds the labelled `Workspace controls` group, verifies all three action buttons and their placement after global search, toggles grayscale and light/dark appearance while checking their pressed/label state, and opens/closes the native notifications popover while checking its expanded state. This replaces the former source-string toolbar grouping assertion.
 
 Server-backed scan-progress and inspector recovery coverage:
 
