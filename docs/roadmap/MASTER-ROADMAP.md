@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-02
-**Repository baseline:** `main` at `8fe2b276e4428c6410639e0219765291f2b3d044`
+**Repository baseline:** `main` at `81f1a9b26ec8885660b2ae0e8f78ea4ed62560c7`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -113,7 +113,7 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 | 0 | Audit existing runtime paths and establish Docker-only policy | **Complete** | Audit captured in [detailed plan](DOCKER-ONLY-PRODUCTION-READINESS.md); Docker Compose is the sole supported runtime target |
 | 1 | Complete production Docker runtime with an indexing/visual-analysis worker | **Implementation merged; local restore acceptance open** | PRs #174 and #176 merged; automated restore and scan-resumption checks pass. Record the separate local Docker-host restore drill before closing operator acceptance |
 | 2 | Retire native Windows and shared-hosting deployment paths | **Merged** | PR #177 merged on 2026-12-02 (`6c6ec88`); native runtime paths retired while one-time migration tools remain |
-| 3 | Production network and secret boundary | **Design documented; implementation not started** | Proposed architecture in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md); keep loopback-only default until reviewed and implemented |
+| 3 | Production network and secret boundary | **Design documented; implementation not started** | Proposed architecture in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md), including explicit IPv4 subnet/gateway/Caddy IP validation; keep loopback-only default until reviewed and implemented |
 | 4 | Data durability and recovery | **Planned** | Define backup cadence/retention/off-host copies; independently protect originals, secrets and Caddy certificate/CA private keys; exercise a clean-host restore and recovery |
 | 5 | Reproducible image build and release | **Planned** | Publish immutable versioned images with SBOM/provenance, vulnerability scanning and promotion of the exact tested image digest |
 | 6 | Operations and streamlined development workflow | **Planned** | Add worker/queue health visibility and an operator runbook; use Docker as the shared integration environment while keeping fast source checks distinct from deployment |

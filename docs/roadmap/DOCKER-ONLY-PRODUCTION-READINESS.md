@@ -83,7 +83,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 3 — Production network and secret boundary
 
-**Design documented; implementation not started.** See [ADR-001: Docker ingress and file-backed runtime secrets](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [Phase 3 implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md).
+**Design documented; implementation not started.** See [ADR-001: Docker ingress and file-backed runtime secrets](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [Phase 3 implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). The ingress address contract explicitly sets its IPv4 subnet, gateway and Caddy address rather than relying on an implicit Docker gateway selection.
 
 The proposal preserves the loopback-only Compose default. An opt-in Caddy profile provides TLS termination; the app trusts only the configured Caddy container address on a dedicated ingress network. Database and worker services stay on a separate backend network. Caddy's default reverse-proxy behavior ignores client-supplied values for the sensitive `X-Forwarded-*` headers unless an upstream proxy is explicitly trusted: [Caddy reverse_proxy headers](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy). Sensitive values are mounted from host files through Compose service-scoped secrets and read by the app/maintenance tools from `/run/secrets`; the host files are not encrypted by Compose and still require restrictive host permissions. The ADR includes a STRIDE pass for forwarded-header spoofing, secret/config tampering, auditability, credential disclosure, service abuse and privilege boundaries.
 

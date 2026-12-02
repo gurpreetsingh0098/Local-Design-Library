@@ -135,13 +135,14 @@ test('Phase 3 ingress address configuration fails closed for invalid or unsafe I
 
   assert.match(plan, /strict IPv4 CIDR/);
   assert.match(plan, /valid IPv4 address/);
-  assert.match(plan, /proxy IP outside the subnet/);
-  assert.match(plan, /network address, broadcast address and reserved Docker gateway address/);
-  assert.match(plan, /host, VPN or existing Docker route/);
+  assert.match(plan, /gateway or Caddy IP outside the subnet/);
+  assert.match(plan, /neither equal to the network nor broadcast address/);
+  assert.match(plan, /Caddy IP equal to the configured gateway/);
+  assert.match(plan, /host, VPN and existing Docker routes/);
   assert.match(plan, /malformed IPv4\/CIDR values/);
   assert.match(adr, /IPv4 CIDR/);
   assert.match(adr, /reject malformed values/);
-  assert.match(adr, /reserved gateway address/);
+  assert.match(adr, /Caddy address equal to the gateway/);
 });
 
 
@@ -171,7 +172,7 @@ test('Phase 3 Compose defaults and TLS ingress bind proxy trust to Secure cookie
 
   assert.ok(plan.includes('SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"'));
   assert.ok(plan.includes('TRUST_PROXY: "${TRUST_PROXY:-false}"'));
-  assert.ok(plan.includes('FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-}"'));
+  assert.ok(plan.includes('FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-10.255.240.2}"'));
   assert.match(plan, /docker\.env\.example.*SESSION_COOKIE_SECURE=false.*TRUST_PROXY=false.*FOLIO_PROXY_IP/s);
   assert.ok(plan.includes('loopback HTTP: `TRUST_PROXY=false`, `SESSION_COOKIE_SECURE=false`'));
   assert.ok(plan.includes('Caddy TLS ingress: `TRUST_PROXY` equals the exact static `FOLIO_PROXY_IP`'));
@@ -210,4 +211,22 @@ test('Docker readiness Phase 4 protects Caddy certificate and local CA private s
   assert.match(dockerPlan, /client re-trust procedure/i);
   assert.match(adr, /Caddy `\/data` contains managed certificate private keys and the local CA root private key/i);
   assert.match(phase3Plan, /Caddy `\/data` is sensitive key storage, not a disposable cache/i);
+});
+
+
+test('Phase 3 ingress IPAM pins an explicit gateway distinct from the Caddy address', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+
+  assert.match(plan, /FOLIO_PROXY_GATEWAY=10\.255\.240\.1/);
+  assert.match(plan, /FOLIO_PROXY_SUBNET=10\.255\.240\.0\/24/);
+  assert.match(plan, /FOLIO_PROXY_IP=10\.255\.240\.2/);
+  assert.match(plan, /gateway must be explicit in Compose/);
+  assert.match(plan, /gateway and Caddy IP to be distinct usable addresses inside the subnet/);
+  assert.match(plan, /gateway omission/);
+  assert.match(adr, /explicit valid IPv4 gateway/);
+  assert.match(adr, /do not rely on Docker's gateway auto-selection/);
+  assert.match(adr, /Caddy address equal to the gateway/);
+  assert.match(roadmap, /explicit IPv4 subnet\/gateway\/Caddy IP validation/);
 });
