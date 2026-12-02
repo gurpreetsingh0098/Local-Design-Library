@@ -1022,6 +1022,10 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             mainColumn: bounds('.main-column'),
             contentRegion: bounds('#content-region'),
             settingsLayout: bounds('.settings-layout'),
+            settingsGridColumns: (() => {
+              const element = document.querySelector<HTMLElement>('.settings-layout');
+              return element ? getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length : 0;
+            })(),
             inspector: bounds('.inspector-dialog'),
             inspectorStyle: (() => {
               const element = document.querySelector<HTMLElement>('.inspector-dialog');
@@ -1163,6 +1167,8 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           assert.ok(settingsBounds, `${context}: Settings layout is not rendered`);
           assert.ok(settingsBounds.x >= -1 && settingsBounds.x + settingsBounds.width <= profile.width + 1,
             `${context}: Settings layout escapes the viewport horizontally`);
+          assert.equal(layout.settingsGridColumns, 1,
+            `${context}: Settings must remain a single-column layout`);
 
           await page.locator('[data-open-add-folder]').click();
           await page.waitForFunction(() =>

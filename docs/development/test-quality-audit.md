@@ -78,7 +78,7 @@ The remaining sidebar CSS-source contract was replaced with rendered Chromium as
 
 The density selector now has a dedicated MariaDB-backed Chromium interaction check: all three choices are activated through the visible control, the pressed/selected accessibility state and page-level density state are verified, and the final choice is confirmed in local storage after a full reload. The existing pure first-paint state tests remain as unit coverage for invalid values and storage failures; this browser check covers the integration between the React control, page-level controller, and early-load preference script.
 
-The responsive gallery matrix also opens and closes the real Filters disclosure at each viewport profile. After activating its close control, Chromium verifies that the panel is closed and keyboard focus returns to the Filters trigger. This replaces the source-string assertion for the delegated close handler and focus restoration.
+The responsive Chromium matrix also verifies the Settings Libraries layout's computed grid track count is exactly one at all six viewport profiles (desktop, laptop, tablet portrait, mobile portrait/landscape, and narrow mobile). This replaces the source-CSS assertion for the single-column rule with the rendered result; the separate source guard against retired server-section styles remains. The same matrix opens and closes the real Gallery Filters disclosure at every profile and verifies keyboard focus returns to its trigger.
 
 Server-backed scan-progress and inspector recovery coverage:
 
