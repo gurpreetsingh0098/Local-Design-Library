@@ -448,10 +448,37 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
     assert.notEqual(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
+    assert.deepEqual(await page.evaluate(() => ({
+      drawerVisibility: getComputedStyle(document.querySelector('#library-sidebar')!).visibility,
+      backdropDisplay: getComputedStyle(document.querySelector('.sidebar-backdrop')!).display,
+      closeButtonDisplay: getComputedStyle(document.querySelector('.sidebar-drawer-close')!).display,
+    })), {
+      drawerVisibility: 'hidden',
+      backdropDisplay: 'none',
+      closeButtonDisplay: 'grid',
+    }, 'the closed mobile drawer is hidden while its close affordance is styled for mobile');
 
     await trigger.click();
     await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'close');
+    assert.deepEqual(await page.evaluate(() => {
+      const backdrop = document.querySelector<HTMLButtonElement>('.sidebar-backdrop')!;
+      const bounds = backdrop.getBoundingClientRect();
+      return {
+        drawerVisibility: getComputedStyle(document.querySelector('#library-sidebar')!).visibility,
+        backdropDisplay: getComputedStyle(backdrop).display,
+        backdropCoversViewport: bounds.left <= 0 && bounds.top <= 0 &&
+          bounds.right >= window.innerWidth && bounds.bottom >= window.innerHeight,
+        backdropAriaHidden: backdrop.getAttribute('aria-hidden'),
+        backdropTabIndex: backdrop.tabIndex,
+      };
+    }), {
+      drawerVisibility: 'visible',
+      backdropDisplay: 'block',
+      backdropCoversViewport: true,
+      backdropAriaHidden: 'true',
+      backdropTabIndex: -1,
+    }, 'opening navigation reveals a full-viewport, non-tab-stop backdrop');
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), true);
     assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), true);
     assert.equal(await page.locator('html').evaluate((element) => getComputedStyle(element).overflow), 'hidden');
@@ -499,6 +526,9 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     );
     assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-sidebar')), 'true');
     assert.equal(await page.locator('[data-sidebar-toggle]').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('.sidebar-drawer-close').evaluate((element) => getComputedStyle(element).display), 'none',
+      'the drawer-only close button is hidden again at the desktop breakpoint');
+    assert.equal(await page.locator('.sidebar-backdrop').evaluate((element) => getComputedStyle(element).display), 'none');
   } finally {
     await browser.close();
   }
@@ -607,6 +637,18 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       const search = element.parentElement?.querySelector('[role="search"]');
       return Boolean(search && (search.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
     }), true, 'workspace controls follow global search in the topbar');
+    assert.deepEqual(await toolbar.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        display: style.display,
+        alignItems: style.alignItems,
+        borderInlineStartWidth: style.borderInlineStartWidth,
+      };
+    }), {
+      display: 'flex',
+      alignItems: 'center',
+      borderInlineStartWidth: '1px',
+    }, 'workspace controls retain their aligned utility group and separator');
 
     const grayscale = toolbar.locator('[data-grayscale-toggle]');
     assert.equal(await grayscale.getAttribute('aria-label'), 'Toggle grayscale preview');
@@ -677,6 +719,7 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
         sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
         brand: rect('.brand-row'),
         logo: rect('.brand-logo-full--light'),
+        projectAction: rect('.sidebar-project-add'),
         topbar: rect('.topbar'),
         searchWidth: rect('.search-form').width,
         headerButtons: buttons.map((button) => {
@@ -703,6 +746,8 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     assert.equal(expanded.topbar.height, 70);
     assert.equal(expanded.brand.y, expanded.topbar.y);
     assert.ok(expanded.logo.height > 0 && expanded.logo.height <= 54);
+    assert.equal(expanded.projectAction.width, 28);
+    assert.equal(expanded.projectAction.height, 28);
     assert.ok(expanded.searchWidth <= 520, 'global search remains compact on wide screens');
     assert.ok(expanded.headerButtons.length >= 4);
     assert.ok(expanded.headerButtons.every((button) =>
