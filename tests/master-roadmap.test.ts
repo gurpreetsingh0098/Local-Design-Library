@@ -160,5 +160,6 @@ test('Phase 3 secret handling requires production file secrets and limits mainte
   assert.match(plan, /Do not use `MYSQL_PWD`/);
   assert.match(plan, /not passed as an argument or `MYSQL_PWD` environment variable/);
   assert.match(adr, /direct secret environment values are rejected/i);
-  assert.match(adr, /not to unrelated helper processes/);
+  assert.match(adr, /temporary permission-restricted client option file on tmpfs/);
+  assert.match(adr, /avoid both password command-line arguments and `MYSQL_PWD`/);
 });
