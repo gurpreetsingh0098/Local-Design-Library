@@ -17,11 +17,11 @@
 - Docker Compose remains the only supported application runtime; Docker Desktop Linux containers on Windows and Docker Engine/Compose on Linux remain the supported hosts.
 - The existing application host binding remains `127.0.0.1`; MariaDB has no published host port.
 - The `ingress` profile is opt-in. Caddy host ports 80/443 bind to loopback by default; public exposure requires an explicit `FOLIO_INGRESS_BIND` change to an externally reachable interface and firewall/router access.
-- Express trusts only the fixed Caddy proxy address configured on the dedicated ingress subnet. Never trust all forwarded headers, all private networks, or a hop count.
+- Express trusts only the exact stable Caddy container IP configured as `FOLIO_PROXY_IP` on the dedicated ingress subnet. `FOLIO_PROXY_SUBNET` defines Docker network addressing only; it is not an Express trust range. Never trust all forwarded headers, all private networks, a proxy subnet, or a hop count.
 - Caddy is the only service attached to ingress besides the app. Database, worker, db-tools and catalog-tools must not join that network.
 - The source image library remains read-only. App and worker retain non-root users, read-only root filesystems, dropped capabilities and `no-new-privileges`.
 - Secret files are host files mounted read-only under `/run/secrets`; Compose file secrets do not encrypt the host files or protect against host/Docker administrators.
-- For file-sourced Compose secrets, `uid`, `gid` and `mode` overrides are not implemented because Compose bind-mounts the source file. Host ownership, mode and ACL must permit the actual non-root service UID/GID to read the file; never make host secret files world-readable.
+- For file-sourced Compose secrets, `uid`, `gid` and `mode` overrides are ignored because Compose bind-mounts the source file. On Linux Docker Engine, verify source owner/group/mode/ACL against each non-root service identity. On Windows Docker Desktop with Linux containers, Windows ACLs and Docker Desktop file sharing govern host access; do not assume container UID/GID values map to Windows accounts or use container `stat` output as proof of host ACL enforcement. Restrict the host secret directory and verify the actual Docker Desktop behavior. Never widen host permissions to make a mount work.
 - Secret values must not be placed in `docker.env`, image layers, build args, logs, command-line arguments, CI output or committed files. Exclude the host-only `secrets/` directory from Git and Docker build context.
 - MariaDB initialization variables and their `_FILE` forms do not rotate an existing database user's password when a data volume already exists. DB rotation must explicitly update the database account and the secret file.
 - Preserve the one-time legacy Windows catalog exporter and path remapper until the user's real catalog migration is verified.
@@ -33,7 +33,7 @@
 3. **Ingress profile disabled:** a normal `docker compose up` must retain loopback-only access and must not start or publish Caddy.
 4. **Local versus public TLS:** a localhost/internal Caddy certificate requires client trust of its local CA; public ACME issuance requires correct DNS and externally reachable ports 80/443.
 5. **Missing or malformed secret files:** startup must fail closed with a useful message that never includes a secret value; files with a trailing newline must be read consistently.
-6. **Host file permissions and container identities:** Compose file-secret `uid/gid/mode` overrides do not work for file sources. Verify actual source ownership/ACLs allow the `node` UID/GID and the maintenance container's configured UID/GID to read the secret, without making the host files world-readable.
+6. **Host file permissions and container identities:** Compose file-secret `uid/gid/mode` overrides are ignored for file sources. On Linux Engine, verify actual source owner/group/mode/ACL against the `node` and maintenance UIDs/GIDs. On Windows Docker Desktop, verify host ACLs and service readability; do not assume Linux UIDs/GIDs map to Windows accounts or treat container `stat` output as an ACL check.
 
 ---
 
@@ -72,7 +72,7 @@ Expected: PASS for every loader case.
 
 - [ ] **Step 5: Wire the loader into application credentials.** Update the DB config, auth password and cookie signing key reads to use it. Preserve development/test environment compatibility. Production Compose must provide only `*_FILE` paths.
 - [ ] **Step 6: Wire Compose and the maintenance script.** Declare separate file-backed Compose secrets for DB password, MariaDB root password, sign-in password and session key; grant only the required secrets to each service. Update the maintenance shell reader without printing or passing the secret as a CLI argument. Remove secret values from `docker.env.example`; ignore `secrets/` in Git and Docker build context.
-- [ ] **Step 7: Extend regression tests.** Assert that the app/worker do not receive the MariaDB root secret, db-tools does not receive app sign-in/session secrets, secret paths are read-only mounts, and no Compose service has the literal secret values in its environment. Add a Docker integration assertion that the app/worker running as `node` and the maintenance container running as its configured non-root UID/GID can read only the secrets granted to them. Do not rely on Compose `uid/gid/mode` overrides for file-source permissions.
+- [ ] **Step 7: Extend regression tests.** Assert that the app/worker do not receive the MariaDB root secret, db-tools does not receive app sign-in/session secrets, secret paths are read-only mounts, and no Compose service has the literal secret values in its environment. On Linux Docker Engine, verify granted-secret readability and unmounted-secret absence under the actual non-root UIDs/GIDs. Add a separate Docker Desktop for Windows acceptance check for the same service-scoped mounts and host ACL setup; do not assume Linux UIDs/GIDs map to Windows accounts or treat container `stat` output as proof of Windows ACL enforcement. Do not rely on Compose `uid/gid/mode` overrides for file-source permissions.
 - [ ] **Step 8: Run the focused integration tests.**
 
 Run: `node --test tests/secrets.test.ts tests/database-config.test.ts tests/session.test.ts tests/docker-only-deployment.test.ts`
@@ -102,7 +102,7 @@ git commit -m "feat(security): load Compose credentials from secret files"
 - `FOLIO_DOMAIN` selects the Caddy site address. Default to `localhost` for a local integration test; no real public domain is assumed.
 - `FOLIO_INGRESS_BIND` defaults to `127.0.0.1`; public use requires an explicit operator change to a reachable interface.
 - `FOLIO_PROXY_SUBNET` and `FOLIO_PROXY_IP` configure a dedicated ingress subnet and stable Caddy address. The default subnet must be documented as replaceable when it overlaps a host, VPN or existing Docker route.
-- `TRUST_PROXY` defaults to `false`; an ingress operator sets it to the exact `FOLIO_PROXY_IP`. The server passes that address/subnet to Express, not `true` or a numeric hop count.
+- `TRUST_PROXY` defaults to `false`; in ingress mode, set it to the exact `FOLIO_PROXY_IP`. `FOLIO_PROXY_SUBNET` is used only for Docker network addressing and must never be passed to Express as a trust range. Do not pass a subnet, boolean `true`, or a hop count to Express.
 - Caddy's host HTTP/HTTPS bindings default to `127.0.0.1:80` and `127.0.0.1:443`. Public deployment requires an explicit bind change to an externally reachable interface while retaining ports 80/443 for the normal ACME HTTP/TLS challenges.
 
 - [ ] **Step 1: Write the failing ingress contract and runtime tests first.** Assert that Caddy is profile-gated, host bindings default to loopback, the app remains loopback-published, MariaDB has no host ports, and only the app and Caddy join ingress. Add a Docker smoke fixture that creates dummy secret files, starts the localhost TLS ingress, verifies a Secure session cookie and Caddy-to-app routing, and sends forged `X-Forwarded-For` values while exercising the login limiter. The forwarded-header test must prove that changing the client-supplied header does not evade the per-client limit.
@@ -112,8 +112,8 @@ Run: `node --test tests/docker-only-deployment.test.ts` and the new ingress Dock
 Expected: FAIL because the ingress profile, proxy network and Caddy container do not exist yet.
 
 - [ ] **Step 3: Implement the ingress network contract.** Give app both backend and ingress membership; keep MariaDB, worker and maintenance services on backend only. Give Caddy only ingress membership and a stable address. Keep database host ports unpublished and preserve the existing loopback app binding.
-- [ ] **Step 4: Add the Caddy reverse-proxy service.** Gate it behind the `ingress` profile, proxy only to `app:5057`, persist its data/config volumes, and pin a reviewed Caddy version by immutable image digest. Keep its default host bindings on loopback at 8080/8443. Rely on Caddy's normal forwarded-header handling; do not add a CDN/upstream proxy mode in this phase.
-- [ ] **Step 5: Make proxy trust fail closed.** Change the server default to `false`; accept only the explicitly configured proxy IP/subnet. Remove the production one-hop fallback. Keep `SESSION_COOKIE_SECURE=false` for the default HTTP loopback mode and require the operator to set it to `true` for HTTPS ingress.
+- [ ] **Step 4: Add the Caddy reverse-proxy service.** Gate it behind the `ingress` profile, proxy only to `app:5057`, persist its data/config volumes, and pin a reviewed Caddy version by immutable image digest. Keep its default host bindings at `127.0.0.1:80` and `127.0.0.1:443` so the documented local HTTPS and public ACME flows use the standard HTTP/HTTPS ports. Rely on Caddy's normal forwarded-header handling; do not add a CDN/upstream proxy mode in this phase.
+- [ ] **Step 5: Make proxy trust fail closed.** Change the server default to `false`; when ingress is enabled, accept only the exact configured `FOLIO_PROXY_IP`. Remove the production one-hop fallback and reject subnet, boolean-true and hop-count trust configurations. Keep `SESSION_COOKIE_SECURE=false` for the default HTTP loopback mode and require the operator to set it to `true` for HTTPS ingress.
 - [ ] **Step 6: Wire the Docker runtime smoke fixture.** Use disposable secret files and isolated Compose project names. Exercise default mode and ingress mode separately; for ingress use Caddy's localhost certificate and an insecure test client rather than public DNS or a public ACME endpoint. Verify the spoofed forwarded-header case, Secure cookie, no published DB port and that Caddy cannot reach the backend-only DB network.
 - [ ] **Step 7: Run unit, structural and Docker tests and verify GREEN.**
 
@@ -135,16 +135,16 @@ git commit -m "feat(security): add opt-in isolated Caddy ingress"
 - Modify: `docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md`
 - Modify: `docs/roadmap/MASTER-ROADMAP.md`
 
-- [ ] **Step 1: Document local secret-file provisioning.** Explain the four file names, safe generation, host ACLs, ignored path, backup/recovery of secret files, missing-file failure, and that Compose file secrets do not encrypt host storage.
+- [ ] **Step 1: Document local secret-file provisioning.** Explain the four file names, safe generation, Linux owner/group/mode requirements, Windows Docker Desktop host ACL behavior, ignored path, backup/recovery of secret files, missing-file failure, and that Compose file secrets do not encrypt host storage.
 - [ ] **Step 2: Document secret rotation.** Separate DB account rotation (SQL credential update plus secret-file replacement and dependent container recreation) from sign-in password rotation and session-secret rotation (which invalidates existing sessions). Include safe rollback if a recreated service cannot authenticate.
 - [ ] **Step 3: Document the opt-in ingress profile.** Explain the default loopback bindings, the required explicit profile, the proxy subnet/address, secure cookie and trusted-proxy configuration, Caddy local CA trust, and public DNS/firewall/80/443 requirements. Do not add a real domain or public host binding to the example file.
-- [ ] **Step 4: Document boundaries and recovery.** State that Caddy terminates TLS, proxy-to-app traffic remains inside the single-host Docker network, DB is never published, app and worker are not directly public, originals remain read-only, and secret files/DB/library require separate recovery paths. Explain that file-sourced Compose secrets bind-mount host files; the host source ownership/mode/ACL must be readable by the actual container UID/GID because Compose `uid/gid/mode` overrides are ignored for file sources.
+- [ ] **Step 4: Document boundaries and recovery.** State that Caddy terminates TLS, proxy-to-app traffic remains inside the single-host Docker network, DB is never published, app and worker are not directly public, originals remain read-only, and secret files/DB/library require separate recovery paths. Explain that file-sourced Compose secrets bind-mount host files and `uid/gid/mode` overrides are ignored: Linux hosts rely on source owner/group/mode/ACL, while Windows Docker Desktop uses Windows ACLs and its host file-sharing context, not a Linux UID-to-Windows-account mapping.
 - [ ] **Step 5: Run documentation/roadmap assertions and the full quality gate.**
 
 Run: `npm run check` plus `docker compose --env-file docker.env config --quiet` and `docker compose --env-file docker.env --profile ingress config --quiet` using disposable secret fixtures.
 Expected: all source, test, asset and Compose checks pass; documentation describes exactly the behavior verified by the runtime smoke test.
 
-- [ ] **Step 6: Commit Task 4.**
+- [ ] **Step 6: Commit Task 3.**
 
 ```bash
 git add docs/deployment/docker.md docker.env.example docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md docs/roadmap/MASTER-ROADMAP.md
@@ -155,7 +155,7 @@ git commit -m "docs(docker): document ingress and secret rotation"
 
 ## Plan self-review
 
-- **Spec coverage:** each Phase 3 requirement is mapped: safe loopback default (Tasks 2–3), TLS/reverse proxy (Tasks 2–3), service-scoped file secrets (Task 1), trusted proxy and cookies (Tasks 2–3), rotations/recovery/firewall (Task 4), no published DB port and network isolation (Tasks 2–3).
+- **Spec coverage:** each Phase 3 requirement is mapped: safe loopback default (Tasks 2–3), TLS/reverse proxy (Tasks 2–3), service-scoped file secrets (Task 1), trusted proxy and cookies (Tasks 2–3), rotations/recovery/firewall (Task 3), no published DB port and network isolation (Tasks 2–3).
 - **Scope boundary:** no public domain, DNS change, firewall edit, cloud account, external secrets manager, database-volume migration, or removal of one-time legacy catalog migration tools is part of this plan.
 - **Tests:** source-level secret and proxy unit tests; Compose structure tests; Docker runtime tests with dummy secrets and a local Caddy certificate. Public ACME issuance is an operator prerequisite, not a CI dependency.
 - **Known limit:** Compose file secrets are bind-mounted host files. They reduce environment-variable exposure and scope container access, but do not protect against a host/Docker administrator or provide encrypted secret storage.

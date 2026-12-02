@@ -62,7 +62,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   const ingressAdr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
   assert.ok(ingressAdr);
   assert.ok(ingressAdr.includes('uid`, `gid` and `mode` fields'));
-  assert.ok(ingressAdr.includes('host source file\'s real ownership, mode and host ACL'));
+  assert.ok(ingressAdr.includes('source file\'s Linux owner, group, mode and ACL govern access'));
   assert.ok(read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md'));
   assert.match(docker, /Docker Compose is the only supported way to run or deploy Folio/);
   assert.match(docker, /indexing worker/);
@@ -82,4 +82,30 @@ test('historical phase records agree with merged implementation status', () => {
   assert.match(gallery, /\[x\] Open and merge PR #95/);
   assert.match(quality, /Phase 3 \(testing quality\) remains an incremental workstream/);
   assert.match(roadmap, /Phase 3 remains an incremental testing-quality workstream/);
+});
+
+test('Phase 3 plan keeps ingress ports and the exact proxy trust boundary consistent', () => {
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /Caddy host ports 80\/443 bind to loopback by default/);
+  assert.match(plan, /127\.0\.0\.1:80/);
+  assert.match(plan, /127\.0\.0\.1:443/);
+  assert.doesNotMatch(plan, /\b(?:8080|8443)\b/);
+  assert.match(plan, /FOLIO_PROXY_SUBNET.*network addressing only.*not an Express trust range/i);
+  assert.match(plan, /TRUST_PROXY.*exact.*FOLIO_PROXY_IP/);
+  assert.doesNotMatch(plan, /proxy IP\/subnet/i);
+  assert.match(plan, /Commit Task 3/);
+  assert.doesNotMatch(plan, /Task 4/);
+});
+
+test('Phase 3 secret guidance distinguishes Linux permissions from Windows Docker Desktop ACLs', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(adr, /Linux with Docker Engine/);
+  assert.match(adr, /Windows with Docker Desktop using Linux containers/);
+  assert.match(adr, /do not assume a Linux container UID\/GID maps to a Windows account/i);
+  assert.match(adr, /Docker Desktop check is a host-specific acceptance item/);
+  assert.match(plan, /separate Docker Desktop for Windows acceptance check/i);
+  assert.match(plan, /do not assume Linux UIDs\/GIDs map to Windows accounts/i);
 });
