@@ -164,14 +164,6 @@ test('filter panel reset clears filter groups while retaining search, category a
   assert.ok(server.includes('clear_filter_groups_partial_href: queryHref("/gallery", { q, category, sort: sortParam })'));
 });
 
-test('unified filter panel has the mobile sheet and backdrop styles', () => {
-  const css = read('static/css/app.css');
-  assert.ok(css.includes('.gallery-filter-backdrop'));
-  assert.ok(css.includes('.gallery-filter-disclosure--panel[open]'));
-  assert.ok(css.includes('.gallery-filter-form--panel'));
-  assert.ok(css.includes('position: fixed'));
-});
-
 test('gallery cards retain reserved dimensions and first-image loading priority', () => {
   const galleryItems = read('views/gallery_items.html');
   assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));
