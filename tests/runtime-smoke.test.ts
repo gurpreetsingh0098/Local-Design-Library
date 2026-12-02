@@ -1052,6 +1052,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             })(),
             inspector: bounds('.inspector-dialog'),
             inspectorWrapper: bounds('#inspector-content'),
+            inspectorWrapperIsDirectChild: document.querySelector('#inspector-content')?.parentElement?.matches('dialog.inspector-dialog') ?? false,
             inspectorHeader: bounds('.inspector-header'),
             inspectorContent: bounds('.inspector-content'),
             inspectorWrapperStyle: (() => {
@@ -1284,6 +1285,8 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             const content = layout.inspectorContent;
             assert.ok(wrapper && header && content,
               `${context}: desktop inspector wrapper/header/content regions are required`);
+            assert.equal(layout.inspectorWrapperIsDirectChild, true,
+              `${context}: the inspector content wrapper must be a direct child of the dialog`);
             assert.equal(layout.inspectorWrapperStyle?.display, 'flex',
               `${context}: inspector wrapper must use a flex layout`);
             assert.equal(layout.inspectorWrapperStyle?.flexGrow, '1',
