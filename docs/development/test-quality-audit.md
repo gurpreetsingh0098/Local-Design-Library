@@ -1,8 +1,8 @@
 # Folio test-quality audit
 
-**Status:** Initial inventory completed; Phase 3 browser coverage and source-test cleanup in progress
+**Status (reconciled 2026-12-02):** Initial inventory complete; browser coverage substantially expanded through PRs #158 and #160–#171; source-test cleanup remains incremental.
 **Repository baseline:** `main` at `56b560510072789cef228568f91af16bffbe99bc`
-**Scope:** Regression-test quality, platform coverage, and practical UI interaction coverage. This is a focused inventory, not a claim that every test or historical Actions run has been exhaustively classified.
+**Scope:** Regression-test quality, platform coverage, and practical UI interaction coverage. This is a focused inventory, not a claim that every test or historical Actions run has been exhaustively classified. The [master roadmap](../roadmap/MASTER-ROADMAP.md) records how this work relates to the Folio product phases.
 
 ## Test categories
 
@@ -98,13 +98,13 @@ The scan-progress copy update retains its focused executable seam in `client/not
 
 ## Portability and flakiness candidates
 
-- The Linux/MariaDB and Windows jobs provide actual OS separation; retain platform-specific tests and avoid assuming Windows path/process behavior from Linux.
+- The MariaDB-backed Chromium job and Docker Compose deployment job provide the active runtime coverage. The former Windows launcher/Explorer runtime job was retired in PR #150; the optional native Folio Manager build/runtime is a separate Windows companion concern. Do not describe the retired Windows runtime job as active.
 - The runtime-smoke ephemeral-port race identified in the initial audit was addressed in PR #117 by letting the OS assign the application port and reading the bound port from `httpServer.address()`. A follow-up in PR #118 corrected a variable-shadowing regression so all test-side MariaDB connections continue using `DB_PORT`, while HTTP requests use the assigned application port. The final Linux/MariaDB integration and Windows runtime jobs passed on the fix branch.
 - Timeouts in the runtime smoke test are bounded and accompanied by process/database cleanup. Do not adjust them without run-duration evidence.
 - No test has been labelled flaky or removed in this first pass: the repository's current source inventory alone does not establish a flake rate. Use Actions history and repeat-run evidence before making that classification.
 
 ## Next steps
 
-1. Continue converting source-coupled tests only where a meaningful executable seam already exists.
-2. Keep inspector geometry/navigation and preview-state unit tests; the Chromium runtime smoke now covers the image error, accessible fallback, and zoom-control recovery path.
-3. Preserve Linux/MariaDB and Docker Compose runtime coverage. Do not reintroduce Windows launcher/Explorer runtime checks unless the product direction or a new requirement justifies them; the optional Folio Manager remains separately scoped.
+1. Continue converting source-coupled tests only where a meaningful executable seam already exists; keep source contracts that protect a real invariant when no executable seam is appropriate.
+2. Keep inspector geometry/navigation and preview-state unit tests; Chromium now covers image error timing, accessible fallback, zoom recovery, project picker interactions, sidebar/search/toolbar flows, Filters focus restoration and density persistence.
+3. Preserve the MariaDB/Chromium and Docker Compose runtime jobs. Do not reintroduce Windows launcher/Explorer runtime checks unless the product direction or a new requirement justifies them; the optional Folio Manager remains a separately scoped Windows utility.
