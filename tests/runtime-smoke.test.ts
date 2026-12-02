@@ -1204,6 +1204,45 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             `${context}: Filters panel escapes the viewport horizontally`);
           assert.ok(filterPanel.y >= -1 && filterPanel.y + filterPanel.height <= profile.height + 1,
             `${context}: Filters panel escapes the viewport vertically (${filterPanel.y}–${filterPanel.y + filterPanel.height}px)`);
+
+          const filterSurface = await page.evaluate(() => {
+            const backdrop = document.querySelector<HTMLElement>('.gallery-filter-backdrop');
+            const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+            if (!backdrop || !panel) return null;
+            const bounds = (element: HTMLElement) => {
+              const rect = element.getBoundingClientRect();
+              return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+            };
+            const backdropStyle = getComputedStyle(backdrop);
+            const panelStyle = getComputedStyle(panel);
+            return {
+              backdrop: { ...bounds(backdrop), display: backdropStyle.display, position: backdropStyle.position },
+              panel: { ...bounds(panel), display: panelStyle.display, position: panelStyle.position },
+              viewport: { width: window.innerWidth, height: window.innerHeight },
+            };
+          });
+          assert.ok(filterSurface, `${context}: Filters sheet and backdrop must be rendered`);
+          if (profile.width <= 760) {
+            assert.equal(filterSurface.backdrop.display, 'block',
+              `${context}: mobile Filters must show its backdrop`);
+            assert.equal(filterSurface.backdrop.position, 'fixed',
+              `${context}: mobile Filters backdrop must remain fixed to the viewport`);
+            assert.equal(filterSurface.panel.position, 'fixed',
+              `${context}: mobile Filters sheet must be fixed to the viewport`);
+            for (const [name, surface] of [
+              ['backdrop', filterSurface.backdrop],
+              ['sheet', filterSurface.panel],
+            ] as const) {
+              assert.ok(Math.abs(surface.left) <= 1 && Math.abs(surface.top) <= 1 &&
+                Math.abs(surface.width - filterSurface.viewport.width) <= 1 &&
+                Math.abs(surface.height - filterSurface.viewport.height) <= 1,
+              `${context}: mobile Filters ${name} must cover the viewport; bounds=${JSON.stringify(surface)}, viewport=${JSON.stringify(filterSurface.viewport)}`);
+            }
+          } else {
+            assert.equal(filterSurface.backdrop.display, 'none',
+              `${context}: desktop Filters must not render the mobile backdrop`);
+          }
+
           await page.locator('.gallery-filter-panel-close').click();
           await page.waitForFunction(() => {
             const disclosure = document.querySelector('details.gallery-filter-disclosure--panel');
