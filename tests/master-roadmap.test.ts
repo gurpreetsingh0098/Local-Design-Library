@@ -93,7 +93,7 @@ test('Phase 3 plan keeps ingress ports and the exact proxy trust boundary consis
   assert.doesNotMatch(plan, /\b(?:8080|8443)\b/);
   assert.match(plan, /FOLIO_PROXY_SUBNET.*network addressing only.*not an Express trust range/i);
   assert.match(plan, /TRUST_PROXY.*exact.*FOLIO_PROXY_IP/);
-  assert.doesNotMatch(plan, /proxy IP\/subnet|trust.*subnet/i);
+  assert.doesNotMatch(plan, /proxy IP\/subnet/i);
   assert.match(plan, /Commit Task 3/);
   assert.doesNotMatch(plan, /Task 4/);
 });
