@@ -67,8 +67,10 @@
 - [x] Consolidate groups into one panel and add close/reset behavior.
 - [x] Refine toolbar, active chips, image framing and captions without changing image loading.
 - [x] Synchronize product, design, README and surface briefs; update earlier plan records.
-- [ ] Run full check and inspect generated synchronization.
-- [ ] Open a PR against `main`; leave it unmerged pending user review.
+- [x] Run the full check and inspect generated synchronization; CI and generated-assets verification passed.
+- [x] Open and merge PR #95 against `main` on 2026-11-24.
+
+> **Reconciled status (2026-12-02):** This phase's implementation and exit criteria were delivered in PR #95. Later gallery refinements and browser regression coverage are tracked in the master roadmap; the remaining manual Phase 5 acceptance gate is not a reason to leave this implementation plan's merge tasks unchecked.
 
 ## Exit Criteria
 
