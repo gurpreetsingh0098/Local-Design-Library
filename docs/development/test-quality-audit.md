@@ -34,7 +34,6 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 
 - `tests/gallery-filter-controls.test.ts`
 - `tests/inspector-project-picker.test.ts`
-- `tests/inspector-preview-fallback.test.ts` (pure loading/available/failed state-classifier cases)
 - `tests/notifications.test.ts` (remaining notification module-delegation contract)
 - `tests/sidebar-navigation.test.ts` (remaining sidebar/backdrop structure contract), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
