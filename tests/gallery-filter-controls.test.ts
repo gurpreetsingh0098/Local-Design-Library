@@ -73,8 +73,6 @@ test('orientation retains the combined portrait-and-landscape icon in its group'
   assert.ok(shapeGroup.includes('name="orientation"'));
 });
 
-
-
 test('saved density is initialized before stylesheets are parsed', () => {
   const html = read('views/index.html');
   const stateScript = html.indexOf('/static/js/gallery-density-state.js');
