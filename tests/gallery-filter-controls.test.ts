@@ -164,8 +164,6 @@ test('filter panel reset clears filter groups while retaining search, category a
   assert.ok(server.includes('clear_filter_groups_partial_href: queryHref("/gallery", { q, category, sort: sortParam })'));
 });
 
-
-
 test('gallery cards retain reserved dimensions and first-image loading priority', () => {
   const galleryItems = read('views/gallery_items.html');
   assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));
