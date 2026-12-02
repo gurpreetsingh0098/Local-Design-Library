@@ -49,17 +49,19 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 1 — Complete the Docker runtime
 
-**In progress — worker implementation and CI verification are in this PR**
+**Worker implementation merged in PR #174; restore and shutdown hardening follow-up in progress**
 
 - Add a dedicated always-on `worker` service using the same application image and database credentials as the app.
 - Run image discovery/indexing and visual palette analysis from that worker in production.
 - Mount the image library read-only; run as the unprivileged `node` user with a read-only root filesystem, dropped capabilities and a bounded temporary filesystem.
 - Use the MariaDB advisory locks already present in the indexing and visual-analysis modules to prevent concurrent workers from processing the same queue at once.
-- Handle SIGTERM/SIGINT by finishing the current bounded batch, close the database pool, and let Compose restart the worker after unexpected exit.
-- Extend Docker smoke coverage with a real SVG fixture. The test must observe its image row, completed visual-analysis row and palette colors before it passes.
+- Handle SIGTERM/SIGINT by stopping directory traversal and between-file processing, preserve an incomplete queue as resumable (`queue_built = 0`), close the database pool, and let Compose restart the worker after unexpected exit.
+- Stop both app and worker during database restoration; keep both stopped until the restore and validation finish.
+- Extend Docker smoke coverage with a real SVG fixture. The test must observe its image row, completed visual-analysis row and palette colors before it passes, and the restore test must verify no writer service remains active during import.
+- Extend MariaDB runtime coverage to interrupt a scan queue build, verify the checkpoint remains resumable, restart the scan, and confirm all fixture images are eventually indexed.
 - Verify the worker runs as non-root with a read-only root filesystem and a read-only `/library` mount.
 
-**Acceptance:** a fresh Docker Compose deployment indexes a mounted image and stores its palette without a host cron job, host-installed Node.js runtime or user action in the Settings page.
+**Acceptance:** a fresh Docker Compose deployment indexes a mounted image and stores its palette without a host cron job, host-installed Node.js runtime or user action in the Settings page; database restore runs only while both writer services are stopped; worker shutdown during directory traversal leaves the scan safely resumable and a subsequent run completes it.
 
 ### Phase 2 — Retire native Windows and shared-hosting deployment
 

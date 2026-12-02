@@ -12,7 +12,7 @@ const shutdown = new AbortController();
 
 function requestShutdown(signal: NodeJS.Signals): void {
   if (shutdown.signal.aborted) return;
-  console.info(`Folio indexing worker received ${signal}; finishing the current batch before shutdown.`);
+  console.info(`Folio indexing worker received ${signal}; stopping after the current file operation.`);
   shutdown.abort();
 }
 
@@ -36,8 +36,12 @@ async function runWorker(): Promise<void> {
       let worked = false;
 
       try {
-        const scan = await runOneBatch();
-        const visualAnalysis = await runOneVisualAnalysisBatch();
+        const scan = await runOneBatch({ shouldStop: () => shutdown.signal.aborted });
+        if (shutdown.signal.aborted) break;
+
+        const visualAnalysis = await runOneVisualAnalysisBatch({
+          shouldStop: () => shutdown.signal.aborted,
+        });
         worked = scan.worked || visualAnalysis.worked;
 
         if (consecutiveFailures > 0) {

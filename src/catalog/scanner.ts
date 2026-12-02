@@ -27,9 +27,13 @@ function isInside(root: string, target: string): boolean {
   return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
-async function* walkImages(root: string, onProblem: (error: NodeJS.ErrnoException, path: string) => void): AsyncGenerator<string, void, void> {
+async function* walkImages(
+  root: string,
+  onProblem: (error: NodeJS.ErrnoException, path: string) => void,
+  shouldStop: () => boolean,
+): AsyncGenerator<string, void, void> {
   const pending = [root];
-  while (pending.length) {
+  while (pending.length && !shouldStop()) {
     const current = pending.pop();
     if (!current) continue;
     let entries;
@@ -39,7 +43,9 @@ async function* walkImages(root: string, onProblem: (error: NodeJS.ErrnoExceptio
       onProblem(error as NodeJS.ErrnoException, current);
       continue;
     }
+    if (shouldStop()) return;
     for (const entry of entries) {
+      if (shouldStop()) return;
       const fullPath = path.join(current, entry.name);
       if (entry.isSymbolicLink()) continue;
       if (entry.isDirectory()) {
@@ -67,7 +73,14 @@ async function addWarning(connection: PoolConnection, sourceId: number, scanId: 
   );
 }
 
-async function buildQueue(connection: PoolConnection, sourceId: number, scanId: string, storedRoot: string): Promise<void> {
+async function buildQueue(
+  connection: PoolConnection,
+  sourceId: number,
+  scanId: string,
+  storedRoot: string,
+  shouldStop: () => boolean,
+): Promise<boolean> {
+  if (shouldStop()) return false;
   let root;
   try {
     root = await fs.realpath(storedRoot);
@@ -78,18 +91,20 @@ async function buildQueue(connection: PoolConnection, sourceId: number, scanId: 
       if (!isInside(allowedRoot, root)) throw new Error('Source is outside IMAGE_ROOT');
     }
   } catch {
+    if (shouldStop()) return false;
     await addWarning(connection, sourceId, scanId);
     await connection.execute(
       'UPDATE scan_state SET status = \'complete\' WHERE source_id = ? AND scan_id = ?',
       [sourceId, scanId],
     );
-    return;
+    return true;
   }
 
   let warned = false;
   let batch: ScanQueueInsertRow[] = [];
-  for await (const filePath of walkImages(root, () => { warned = true; })) {
-    if (!(await currentScan(connection, sourceId, scanId))) return;
+  for await (const filePath of walkImages(root, () => { warned = true; }, shouldStop)) {
+    if (shouldStop()) return false;
+    if (!(await currentScan(connection, sourceId, scanId))) return !shouldStop();
     try {
       const metadata = await fs.stat(filePath, { bigint: true });
       const relativePath = path.relative(root, filePath).split(path.sep).join('/');
@@ -114,8 +129,11 @@ async function buildQueue(connection: PoolConnection, sourceId: number, scanId: 
       batch = [];
     }
   }
+  if (shouldStop()) return false;
   if (batch.length) await insertQueueBatch(connection, batch);
+  if (shouldStop()) return false;
   if (warned) await addWarning(connection, sourceId, scanId);
+  return true;
 }
 
 async function insertQueueBatch(connection: PoolConnection, rows: ScanQueueInsertRow[]): Promise<void> {
@@ -143,7 +161,13 @@ async function imagePathFor(sourceRoot: string, relativePath: string): Promise<s
   return target;
 }
 
-async function processImageBatch(connection: PoolConnection, sourceId: number, scanId: string, sourceRoot: string): Promise<number> {
+async function processImageBatch(
+  connection: PoolConnection,
+  sourceId: number,
+  scanId: string,
+  sourceRoot: string,
+  shouldStop: () => boolean,
+): Promise<number> {
   const [rows] = await connection.execute<ScanQueueRow[]>(
     'SELECT relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns FROM scan_queue WHERE source_id = ? AND scan_id = ? ORDER BY relative_path_hash LIMIT ?',
     [sourceId, scanId, BATCH_SIZE],
@@ -154,6 +178,7 @@ async function processImageBatch(connection: PoolConnection, sourceId: number, s
   const consumed: string[] = [];
   let warned = false;
   for (const row of rows) {
+    if (shouldStop()) break;
     consumed.push(row.relative_path_hash);
     let imagePath;
     try {
@@ -202,16 +227,20 @@ async function processImageBatch(connection: PoolConnection, sourceId: number, s
       [indexed],
     );
   }
-  await connection.query(
-    `DELETE FROM scan_queue WHERE source_id = ? AND scan_id = ? AND relative_path_hash IN (${consumed.map(() => '?').join(',')})`,
-    [sourceId, scanId, ...consumed],
-  );
+  if (consumed.length) {
+    await connection.query(
+      `DELETE FROM scan_queue WHERE source_id = ? AND scan_id = ? AND relative_path_hash IN (${consumed.map(() => '?').join(',')})`,
+      [sourceId, scanId, ...consumed],
+    );
+  }
   if (warned) await addWarning(connection, sourceId, scanId);
-  await connection.execute(
-    'UPDATE scan_state SET processed = processed + ? WHERE source_id = ? AND scan_id = ?',
-    [rows.length, sourceId, scanId],
-  );
-  return rows.length;
+  if (consumed.length) {
+    await connection.execute(
+      'UPDATE scan_state SET processed = processed + ? WHERE source_id = ? AND scan_id = ?',
+      [consumed.length, sourceId, scanId],
+    );
+  }
+  return consumed.length;
 }
 
 async function finishIfEmpty(connection: PoolConnection, sourceId: number, scanId: string): Promise<boolean> {
@@ -240,7 +269,7 @@ async function hasPendingScans(connection: PoolConnection): Promise<boolean> {
   return rows.length > 0;
 }
 
-async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
+async function runOneBatch({ shouldStop = () => false }: { shouldStop?: () => boolean } = {}): Promise<{ worked: boolean; more: boolean }> {
   const connection = await pool.getConnection();
   let locked = false;
   let activeScan: ActiveScanRow | null = null;
@@ -274,13 +303,14 @@ async function runOneBatch(): Promise<{ worked: boolean; more: boolean }> {
         [state.source_id, state.scan_id],
       );
       await connection.execute('DELETE FROM scan_queue WHERE source_id = ?', [state.source_id]);
-      await buildQueue(connection, state.source_id, state.scan_id, state.path);
+      const queueBuilt = await buildQueue(connection, state.source_id, state.scan_id, state.path, shouldStop);
+      if (!queueBuilt || shouldStop()) return { worked: false, more: true };
       await connection.execute('UPDATE scan_state SET queue_built = 1 WHERE source_id = ? AND scan_id = ? AND status = \'running\'', [state.source_id, state.scan_id]);
     }
 
     const current = await currentScan(connection, state.source_id, state.scan_id);
     if (current) {
-      await processImageBatch(connection, state.source_id, state.scan_id, current.path);
+      await processImageBatch(connection, state.source_id, state.scan_id, current.path, shouldStop);
       await finishIfEmpty(connection, state.source_id, state.scan_id);
     }
     return { worked: true, more: await hasPendingScans(connection) };

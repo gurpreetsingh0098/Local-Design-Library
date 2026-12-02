@@ -240,7 +240,10 @@ async function analyseOneImage(connection: PoolConnection, image: VisualAnalysis
   }
 }
 
-async function runOneVisualAnalysisBatch({ batchSize = ANALYSIS_BATCH_SIZE }: { batchSize?: number } = {}): Promise<{ worked: boolean; more: boolean; processed: number }> {
+async function runOneVisualAnalysisBatch({
+  batchSize = ANALYSIS_BATCH_SIZE,
+  shouldStop = () => false,
+}: { batchSize?: number; shouldStop?: () => boolean } = {}): Promise<{ worked: boolean; more: boolean; processed: number }> {
   const limit = Math.min(12, Math.max(1, Math.trunc(Number(batchSize) || ANALYSIS_BATCH_SIZE)));
   const connection = await pool.getConnection();
   let locked = false;
@@ -264,6 +267,7 @@ async function runOneVisualAnalysisBatch({ batchSize = ANALYSIS_BATCH_SIZE }: { 
     );
 
     for (const image of images) {
+      if (shouldStop()) break;
       await analyseOneImage(connection, image);
       processed += 1;
     }

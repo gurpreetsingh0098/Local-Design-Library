@@ -4,11 +4,11 @@ import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { createConnection, createPool } from 'mysql2/promise';
 import type { ChildProcess } from 'node:child_process';
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { chromium } from 'playwright';
 import { test } from 'node:test';
@@ -1627,6 +1627,61 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const authenticatedStopped = await waitForExit(server.child, 15_000);
     assert.equal(authenticatedStopped.code, 0, server.errors() + server.output());
     server = null;
+
+    const cancellationRoot = path.join(sourceRoot, 'shutdown-cancellation');
+    await fs.mkdir(cancellationRoot, { recursive: true });
+    await Promise.all(Array.from({ length: 50 }, async (_, index) => {
+      const name = `shutdown-fixture-${String(index).padStart(2, '0')}.png`;
+      await fs.writeFile(path.join(cancellationRoot, name), originalImage);
+    }));
+    const normalizedCancellationRoot = path.normalize(path.resolve(cancellationRoot));
+    const cancellationPathHash = createHash('sha256')
+      .update(process.platform === 'win32' ? normalizedCancellationRoot.toLowerCase() : normalizedCancellationRoot)
+      .digest('hex');
+    const [cancellationSource] = await runtimePool.execute<ResultSetHeader>(
+      'INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)',
+      [normalizedCancellationRoot, cancellationPathHash],
+    );
+    const cancellationSourceId = cancellationSource.insertId;
+    await runtimePool.execute(
+      "INSERT INTO scan_state (source_id, scan_id, status) VALUES (?, ?, 'pending')",
+      [cancellationSourceId, randomUUID()],
+    );
+
+    const scannerUrl = pathToFileURL(path.join(projectRoot, 'src/catalog/scanner.ts')).href;
+    const databaseUrl = pathToFileURL(path.join(projectRoot, 'src/database/database.ts')).href;
+    const cancellationScript = [
+      `const scanner = await import(${JSON.stringify(scannerUrl)});`,
+      `const { pool } = await import(${JSON.stringify(databaseUrl)});`,
+      `const sourceId = ${cancellationSourceId};`,
+      'try {',
+      '  let checks = 0;',
+      '  await scanner.runOneBatch({ shouldStop: () => ++checks >= 55 });',
+      "  const [interruptedRows] = await pool.execute('SELECT status, queue_built, discovered FROM scan_state WHERE source_id = ?', [sourceId]);",
+      "  const [queuedRows] = await pool.execute('SELECT COUNT(*) AS count FROM scan_queue WHERE source_id = ?', [sourceId]);",
+      "  if (interruptedRows[0]?.status !== 'running' || Number(interruptedRows[0]?.queue_built) !== 0 || Number(queuedRows[0]?.count) !== 25) throw new Error('An interrupted queue build must keep its incomplete checkpoint and partial queue for a safe restart.');",
+      "  console.log('INTERRUPTED_SCAN=' + JSON.stringify({ checks, state: interruptedRows[0], queued: queuedRows[0].count }));",
+      '  for (let attempt = 0; attempt < 8; attempt += 1) {',
+      '    await scanner.runOneBatch();',
+      "    const [states] = await pool.execute('SELECT status FROM scan_state WHERE source_id = ?', [sourceId]);",
+      "    if (states[0]?.status === 'complete') break;",
+      '  }',
+      "  const [finalStates] = await pool.execute('SELECT status, queue_built FROM scan_state WHERE source_id = ?', [sourceId]);",
+      "  const [imageCounts] = await pool.execute('SELECT COUNT(*) AS count FROM images WHERE source_id = ?', [sourceId]);",
+      "  if (finalStates[0]?.status !== 'complete' || Number(imageCounts[0]?.count) !== 50) throw new Error('The interrupted scan did not resume and index all fixture images.');",
+      "  console.log('RESUMED_SCAN=' + JSON.stringify({ state: finalStates[0], imageCount: imageCounts[0].count }));",
+      '} finally {',
+      '  await pool.end();',
+      '}',
+    ].join('\\n');
+    const cancellationResult = await runCommand(
+      process.execPath,
+      ['--input-type=module', '-e', cancellationScript],
+      childEnvironment(databases.server, { NODE_ENV: 'development', SCAN_BATCH_SIZE: '25' }),
+    );
+    assert.equal(cancellationResult.code, 0, cancellationResult.stderr + cancellationResult.stdout);
+    assert.match(cancellationResult.stdout, /INTERRUPTED_SCAN=.*"queued":25/);
+    assert.match(cancellationResult.stdout, /RESUMED_SCAN=.*"imageCount":50/);
 
     const importSqlite = path.join(temporaryRoot, 'legacy-catalog.sqlite');
     createSqliteCatalog(importSqlite, [{ id: 1, path: sourceRoot, visible: 1 }], [{
