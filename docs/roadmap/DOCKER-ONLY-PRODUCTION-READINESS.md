@@ -102,12 +102,12 @@ The plan includes public DNS/firewall prerequisites for ACME certificates, local
 **Planned**
 
 - Define backup cadence, archive retention, off-host storage and restore-point objectives.
-- Back up MariaDB, original image folders and private environment/secrets independently.
+- Back up MariaDB, original image folders and private environment/secrets independently. Back up Caddy's persistent `/data` and `/config` volumes separately from the SQL archive; `/data` contains managed certificate private keys and the local CA root key, so encrypt the archive at rest and restrict access as tightly as the runtime secret files.
 - Add scheduled backup execution using a containerized maintenance service, without mounting the Docker socket or granting the backup job Docker daemon control.
-- Add restore verification and a recurring disposable restore drill. Keep the existing checksum, metadata, pre-restore safety backup and rollback behavior.
+- Add restore verification and a recurring disposable restore drill. Keep the existing checksum, metadata, pre-restore safety backup and rollback behavior. Restore Caddy `/data` and `/config` before enabling ingress on a replacement host; verify the original local CA and managed certificates are present. Document the client re-trust procedure if the local CA root key cannot be recovered.
 - Document version upgrades, schema migration and rollback boundaries.
 
-**Acceptance:** a documented recovery exercise restores the database and reconnects the read-only image library on a clean Docker host without relying on the original host runtime.
+**Acceptance:** a documented clean-host recovery exercise restores the database, reconnects the read-only image library and restores Caddy certificate/CA state before ingress is enabled, without relying on the original host runtime. The sensitive Caddy storage backup is encrypted and access-restricted; loss of the local CA has an explicit client re-trust procedure.
 
 ### Phase 5 — Reproducible image build and release
 
