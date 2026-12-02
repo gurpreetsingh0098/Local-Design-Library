@@ -168,7 +168,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (themeButton)
             themeButton.title = label;
         if (themeMeta)
-            themeMeta.content = dark ? "#11161E" : "#F4F3EF";
+            themeMeta.content = getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim();
     }
     function updateSidebarLabel() {
         const mobileOpen = mobileQuery.matches && shell.dataset.sidebarOpen === "true";
