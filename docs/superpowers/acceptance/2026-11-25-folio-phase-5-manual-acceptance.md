@@ -2,7 +2,7 @@
 
 - **Status:** BLOCKED — manual browser results have not been recorded
 - **Main baseline:** `31043e6e4448604cb0efb413841d2a192fa5e449`
-- **Latest Phase 5 implementation:** `832de69e8a3c21302db2bb0cb7ad0ac21aaf4ee3` (PRs #100–#110)
+- **Phase 5 implementation baseline:** `832de69e8a3c21302db2bb0cb7ad0ac21aaf4ee3` (PRs #100–#110); later automated coverage and cross-phase fixes are recorded below and in the [master roadmap](../../roadmap/MASTER-ROADMAP.md).
 **Plan:** [Folio full visual overhaul implementation plan](../plans/2026-11-24-folio-full-visual-overhaul.md)
 
 This run sheet turns the Phase 5 manual acceptance gate into a recordable test. A blank or **Not run** result is not a pass. Do not close Phase 5 until every required group below is marked Pass and its evidence is available.
@@ -13,7 +13,12 @@ This run sheet turns the Phase 5 manual acceptance gate into a recordable test. 
 - [Runtime smoke run #45569567194](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/45569567194) — completed successfully for the same PR head; the PR reports Windows launcher/Explorer, Folio Manager update validation, MariaDB indexing, preview/palette generation, and SQLite import/rollback coverage.
 - Relevant Node tests include `project-workspace.test.ts`, `settings-workspace.test.ts`, `source-manager-workspace.test.ts`, `dialog-touch.test.ts`, `notification-touch.test.ts`, `notifications.test.ts`, and `scan-progress.test.ts`.
 
-The current tests use Node's built-in test runner. The Phase 5 touch tests assert CSS declarations, workspace tests assert template/client contracts, and scan-progress tests check progress calculations. They are useful source-level regression checks; they do **not** measure rendered element geometry, render the interface in a browser, or exercise a physical touch screen or screen reader.
+The current tests use Node's built-in test runner and the Linux/MariaDB runtime job's Playwright Chromium browser. Source-level touch and template contracts remain useful, while browser tests exercise real rendered layout/interaction behavior. Neither automated layer exercises a physical touch screen or a screen reader.
+
+
+Since the original run sheet was written, Chromium interaction coverage has expanded. PR #160 covers pending/already-failed inspector previews and zoom recovery; #161 covers server-backed scan progress and completion; #163 covers keyboard Clear all focus; #164 covers sidebar drawer close/focus; #165 covers global-search shortcuts; #166 covers workspace controls; #167 covers sidebar computed layout; #168 covers already-failed previews; #169 covers the inspector project picker; #170 covers gallery Filters focus restoration; #171 covers density preference persistence across reload; and #172 covers selected-category theme tokens, hover retention and runtime theme metadata. The corresponding CI, MariaDB/Chromium, Docker and secret-scan checks passed for PR #172 head `44b2001d6cd4477c776e85ec316317d0a0598386`.
+
+The run sheet's manual result table remains **Not run** until a reviewer inspects the rendered interface and records actual screenshots/device/browser evidence. Automated geometry and interaction assertions do not establish visual design acceptance, physical touch usability, reduced-motion behavior, high-zoom reflow or screen-reader quality.
 
 The runtime smoke suite also includes an automated Chromium responsive-layout matrix. It visits the gallery, Settings → Libraries, Settings → Server, and image inspector at 1440×900, 1280×800, 768×1024, 390×844, 844×390, and 320×568 CSS pixels. It checks document and content-region horizontal overflow, inspector bounds, filter-panel and Add-folder dialog bounds, and long project-name, folder-path, inspector-path, and notification-message fixtures. This is a real-browser automated regression check, but it is not a visual screenshot comparison, a human visual review, physical-device touch testing, or screen-reader testing. The manual matrix below therefore remains **Not run** until a reviewer records browser/device evidence.
 
