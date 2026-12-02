@@ -76,6 +76,8 @@ The workspace-controls toolbar is covered through Chromium's accessibility tree 
 
 The remaining sidebar CSS-source contract was replaced with rendered Chromium assertions rather than deleted without equivalent coverage. The browser checks the toolbar group's flex alignment and separator, the mobile drawer's hidden/visible states, the full-viewport backdrop's display and accessibility attributes, the mobile-only drawer close control across the desktop breakpoint, the background scroll lock, and the 28px project action alongside the existing 40px collapsed navigation-row checks. The independent template structure contract remains for the sidebar target, close affordance and backdrop sibling/semantics.
 
+The density selector now has a dedicated MariaDB-backed Chromium interaction check: all three choices are activated through the visible control, the pressed/selected accessibility state and page-level density state are verified, and the final choice is confirmed in local storage after a full reload. The existing pure first-paint state tests remain as unit coverage for invalid values and storage failures; this browser check covers the integration between the React control, page-level controller, and early-load preference script.
+
 The responsive gallery matrix also opens and closes the real Filters disclosure at each viewport profile. After activating its close control, Chromium verifies that the panel is closed and keyboard focus returns to the Filters trigger. This replaces the source-string assertion for the delegated close handler and focus restoration.
 
 Server-backed scan-progress and inspector recovery coverage:
