@@ -228,5 +228,29 @@ test('Phase 3 ingress IPAM pins an explicit gateway distinct from the Caddy addr
   assert.match(adr, /explicit valid IPv4 gateway/);
   assert.match(adr, /do not rely on Docker's gateway auto-selection/);
   assert.match(adr, /Caddy address equal to the gateway/);
-  assert.match(roadmap, /explicit IPv4 subnet\/gateway\/Caddy IP validation/);
+  assert.match(roadmap, /explicit IPv4 IPAM validation and local-CA client trust procedures/);
+});
+
+
+test('Phase 3 local Caddy CA is trusted by clients, not installed by the container', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+
+  assert.match(plan, /global `skip_install_trust` option/);
+  assert.match(plan, /export only `root\.crt`/);
+  assert.ok(plan.includes('docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt')) ;
+  assert.match(plan, /certutil -hashfile .* SHA256/);
+  assert.ok(plan.includes('certutil -addstore -f "ROOT"'));
+  assert.ok(plan.includes('sudo update-ca-certificates'));
+  assert.ok(plan.includes('/data/caddy/pki/authorities/local/root.key'));
+  assert.match(plan, /verify its SHA-256 fingerprint/);
+  assert.match(plan, /Never copy or distribute `root\.key`/);
+  assert.match(plan, /host\/browser\/client trust store/);
+  assert.match(plan, /Public ACME certificates do not require local-root trust installation/);
+  assert.match(plan, /Windows \(elevated terminal\): `certutil -addstore/);
+  assert.match(plan, /Linux: `sudo install -m 0644/);
+  assert.match(adr, /global `skip_install_trust` option/);
+  assert.match(adr, /Never export or distribute `root\.key`/);
+  assert.match(roadmap, /local-CA client trust procedures/);
 });
