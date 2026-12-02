@@ -1127,6 +1127,8 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
         }
 
         if (route.name === 'gallery') {
+          assert.equal(await page.locator('.gallery-filter-count').count(), 0,
+            `${context}: the Filters trigger must not show a count when no filter groups are active`);
           await page.evaluate(() => {
             const list = document.querySelector<HTMLElement>('.sidebar-project-list');
             if (list) {
@@ -1249,6 +1251,16 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             const trigger = disclosure?.querySelector(':scope > summary');
             return disclosure?.matches(':open') === false && document.activeElement === trigger;
           });
+          if (profile.width === 1440) {
+            await page.goto(
+              `${baseUrl}/gallery?orientation=landscape&format=PNG&min_width=800&min_height=600`,
+              { waitUntil: 'domcontentloaded' },
+            );
+            const activeFilterCount = page.locator('.gallery-filter-count');
+            await activeFilterCount.waitFor({ state: 'visible' });
+            assert.equal((await activeFilterCount.textContent())?.trim(), '3',
+              'the Filters trigger must show one count for each active filter group');
+          }
         }
 
         if (route.name === 'Settings Libraries') {
