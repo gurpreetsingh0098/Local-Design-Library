@@ -302,3 +302,20 @@ test('TypeScript migration completion does not retain retired Windows or displac
   assert.doesNotMatch(migration, /^- \[ \].*(?:MariaDB-backed scan|Windows folder-picker|Start\.bat|live desktop\/mobile browser|full local deployment)/m);
   assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
 });
+
+test('Docker readiness Phase 4 has a recovery plan but remains gated behind Phase 3', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md');
+
+  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
+  assert.match(roadmap, /Phase 4 implementation plan/);
+  assert.match(readiness, /Phase 4 implementation plan/);
+  assert.match(plan, /runtime implementation remains blocked until Docker readiness Phase 3 is accepted and implemented/i);
+  assert.match(plan, /age encryption/i);
+  assert.match(plan, /source image library.*independently/i);
+  assert.match(plan, /Caddy.*\/data.*\/config/i);
+  assert.match(plan, /Docker socket/i);
+  assert.match(plan, /thumbnail.*regenerable/i);
+  assert.match(plan, /retention.*disabled by default/i);
+});
