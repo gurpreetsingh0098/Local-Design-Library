@@ -455,7 +455,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     })), {
       drawerVisibility: 'hidden',
       backdropDisplay: 'none',
-      closeButtonDisplay: 'inline-grid',
+      closeButtonDisplay: 'grid',
     }, 'the closed mobile drawer is hidden while its close affordance is styled for mobile');
 
     await trigger.click();
