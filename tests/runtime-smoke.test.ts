@@ -1660,7 +1660,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       "  const [interruptedRows] = await pool.execute('SELECT status, queue_built, discovered FROM scan_state WHERE source_id = ?', [sourceId]);",
       "  const [queuedRows] = await pool.execute('SELECT COUNT(*) AS count FROM scan_queue WHERE source_id = ?', [sourceId]);",
       "  if (interruptedRows[0]?.status !== 'running' || Number(interruptedRows[0]?.queue_built) !== 0 || Number(queuedRows[0]?.count) !== 25) throw new Error('An interrupted queue build must keep its incomplete checkpoint and partial queue for a safe restart.');",
-      "  console.log('INTERRUPTED_SCAN=' + JSON.stringify({ checks, state: interruptedRows[0], queued: queuedRows[0].count }));",
+      "  console.log('INTERRUPTED_SCAN=' + JSON.stringify({ checks, state: interruptedRows[0], queued: Number(queuedRows[0].count) }));",
       '  for (let attempt = 0; attempt < 8; attempt += 1) {',
       '    await scanner.runOneBatch();',
       "    const [states] = await pool.execute('SELECT status FROM scan_state WHERE source_id = ?', [sourceId]);",
@@ -1669,7 +1669,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       "  const [finalStates] = await pool.execute('SELECT status, queue_built FROM scan_state WHERE source_id = ?', [sourceId]);",
       "  const [imageCounts] = await pool.execute('SELECT COUNT(*) AS count FROM images WHERE source_id = ?', [sourceId]);",
       "  if (finalStates[0]?.status !== 'complete' || Number(imageCounts[0]?.count) !== 50) throw new Error('The interrupted scan did not resume and index all fixture images.');",
-      "  console.log('RESUMED_SCAN=' + JSON.stringify({ state: finalStates[0], imageCount: imageCounts[0].count }));",
+      "  console.log('RESUMED_SCAN=' + JSON.stringify({ state: finalStates[0], imageCount: Number(imageCounts[0].count) }));",
       '} finally {',
       '  await pool.end();',
       '}',
@@ -1680,7 +1680,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       childEnvironment(databases.server, { NODE_ENV: 'development', SCAN_BATCH_SIZE: '25' }),
     );
     assert.equal(cancellationResult.code, 0, cancellationResult.stderr + cancellationResult.stdout);
-    assert.match(cancellationResult.stdout, /INTERRUPTED_SCAN=.*"queued":"25"/);
+    assert.match(cancellationResult.stdout, /INTERRUPTED_SCAN=.*"queued":25/);
     assert.match(cancellationResult.stdout, /RESUMED_SCAN=.*"imageCount":50/);
 
     const importSqlite = path.join(temporaryRoot, 'legacy-catalog.sqlite');
