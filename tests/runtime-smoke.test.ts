@@ -1248,9 +1248,9 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             assert.ok(preview.bottom <= details.top + 1,
               `${context}: inspector details must follow the preview stage`);
             assert.ok(inspector.width >= profile.width - 14 && inspector.width <= profile.width + 1,
-              `${context}: tablet/mobile inspector dialog must remain within its 12px viewport inset`);
+              `${context}: tablet/mobile inspector dialog must remain within the viewport bounds`);
             assert.ok(inspector.height >= profile.height - 14 && inspector.height <= profile.height + 1,
-              `${context}: tablet/mobile inspector dialog must remain within its 12px viewport inset vertically`);
+              `${context}: tablet/mobile inspector dialog must remain within the viewport bounds vertically`);
           }
           if (profile.width <= 420) {
             assert.ok(Math.abs(inspector.width - profile.width) <= 1,
