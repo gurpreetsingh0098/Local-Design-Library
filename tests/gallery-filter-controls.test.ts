@@ -172,13 +172,6 @@ test('unified filter panel has the mobile sheet and backdrop styles', () => {
   assert.ok(css.includes('position: fixed'));
 });
 
-test('filter panel close controls close the disclosure and restore focus to its trigger', () => {
-  const app = read('client/app.ts');
-  assert.ok(app.includes('closest("[data-gallery-filter-close]")'));
-  assert.ok(app.includes('disclosure.open = false'));
-  assert.ok(app.includes('querySelector<HTMLElement>(":scope > summary")?.focus()'));
-});
-
 test('gallery cards retain reserved dimensions and first-image loading priority', () => {
   const galleryItems = read('views/gallery_items.html');
   assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));

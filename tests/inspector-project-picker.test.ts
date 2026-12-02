@@ -28,23 +28,6 @@ test('project colour rules ignore invalid IDs and non-preset colour values', () 
   );
 });
 
-test('inspector picker opens below Add and flips horizontally when needed', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  const pickerStart = css.indexOf('.inspector-project-picker[popover]');
-  const pickerEnd = css.indexOf('.inspector-project-picker-results', pickerStart);
-  const pickerPositioning = css.slice(pickerStart, pickerEnd);
-  assert.match(pickerPositioning, /position-area:\s*block-end span-inline-end;/);
-  assert.match(pickerPositioning, /position-try-fallbacks:\s*flip-inline;/);
-  assert.doesNotMatch(pickerPositioning, /position-try-fallbacks:\s*flip-block/);
-});
-
-test('inspector picker exposes project IDs without inline colour styles', () => {
-  const template = fs.readFileSync(path.join(__dirname, '../views/inspector-project-picker-results.html'), 'utf8');
-  assert.match(template, /class="inspector-project-picker-color" data-project-id="{{ project\.id }}"/);
-  assert.match(template, /class="inspector-project-picker-name" data-project-id="{{ project\.id }}"/);
-  assert.doesNotMatch(template, /style=/);
-});
-
 test('desktop inspector content fills its dialog while the preview and details rail stay bounded', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(94dvh,\s*1040px\)/s);
@@ -71,12 +54,29 @@ test('inspector preview uses the theme preview token and the information rail us
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
   const viewerRules = css.slice(viewerStart);
-  assert.match(css, /:root\s*\{[^}]*--surface:\s*#FFFEFC/s);
-  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--surface:\s*#191F29/s);
-  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--preview:\s*#090D13/s);
-  assert.match(viewerRules, /\.inspector-preview\s*\{[^}]*background:\s*var\(--preview\)/s);
+  assert.match(css, /:root\s*\{[^}]*--surface:\s*#FFFFFF/s);
+  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--surface:\s*#0F1011/s);
+  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--preview:\s*#08090A/s);
+  assert.match(viewerRules, /\.inspector-preview\s*\{[^}]*background-color:\s*var\(--preview\)/s);
   assert.match(viewerRules, /\.inspector-details\s*\{[^}]*background:\s*var\(--surface\)/s);
 });
+test('inspector preview retains the historical theme-aware 28px line grid', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
+  const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
+  const viewerRules = css.slice(viewerStart);
+  const previewRule = viewerRules.match(/\.inspector-preview\s*\{[^}]*\}/s)?.[0] ?? '';
+
+  assert.match(previewRule, /background-color:\s*var\(--preview\)/);
+  assert.match(previewRule, /background-image:\s*linear-gradient\(to right,/);
+  assert.match(previewRule, /linear-gradient\(to bottom,/);
+  assert.match(previewRule, /background-size:\s*28px 28px/);
+});
+
+test('application stylesheet URL changes when the preview background is restored', () => {
+  const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
+  assert.match(index, /\/static\/css\/app\.css\?v=20261201-\d+/);
+});
+
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');

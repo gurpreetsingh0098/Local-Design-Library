@@ -1,6 +1,6 @@
 # Repository error prevention and GitHub Actions reliability
 
-**Status:** Phases 1 and 2 are implemented on `main`. GitHub Actions runs the repository's CI and runtime gates on pull requests; local hook installation and execution remain clone-local contributor checks. Phase 3 (testing quality) is in progress; Phase 4 (ChatGPT development protocol) is planned.
+**Status:** Phases 1 and 2 are implemented on `main`. Phase 3 (testing quality) remains in progress. Phase 4 (ChatGPT development protocol) is implemented in this change; operational adoption continues with each PR. GitHub Actions is authoritative for shared CI and runtime verification; local hooks remain clone-local contributor checks.
 **Scope:** Improve the engineering workflow without changing Folio product behavior, weakening TypeScript, deleting useful tests, or relaxing required PR checks.
 
 ## Goals
@@ -53,7 +53,7 @@ The current workflow responsibilities are intentionally separate:
 | Workflow | Trigger | Responsibility | Decision |
 |---|---|---|---|
 | `CI` | PRs to `main`; manual dispatch | Full `npm run check` plus shipped-asset performance comparison on Ubuntu | Preserve as the primary PR verification gate |
-| `Runtime smoke tests` | PRs to `main`; manual dispatch | MariaDB-backed runtime/index/import smoke tests on Ubuntu and Windows launcher/Explorer validation | Preserve both platforms; defer any reduction of Windows test overlap to Phase 3 |
+| `Runtime smoke tests` | PRs to `main`; manual dispatch | Linux MariaDB-backed server/index/import and Chromium browser smoke, plus a separate Linux Docker Compose deployment smoke | Preserve both isolated runtime surfaces; no Windows launcher/Explorer runtime job is configured |
 | `Build and sync generated frontend assets` | Branch pushes matching frontend source/build inputs; manual dispatch | `npm ci`, build browser and React assets, whitespace-check and commit only `static/js/` and `static/ui/` | Keep frontend-only scope and branch concurrency cancellation from PR #114 |
 | `Folio Manager Build` | PRs and pushes to `main` changing `tools/FolioManager/**`, `Start.bat`, `Start-MariaDB.ps1`, `server.ts`, or the workflow; manual dispatch | Compile and publish the native Windows tray-manager artifact | PR build validates changes; main-branch build publishes the post-merge artifact |
 | `Full-history secret scan` | PRs to `main`; workflow-file changes pushed to `main`; weekly schedule; manual dispatch | Pinned Gitleaks scans current files and complete Git history with findings redacted | Preserve as a dedicated security gate |
@@ -62,7 +62,7 @@ The current workflow responsibilities are intentionally separate:
 
 - CI and Runtime smoke tests are independent PR gates. Their different responsibilities justify separate workflows.
 - The Full-history secret scan is a separate security gate: it scans the current tree and every commit reachable from repository refs on pull requests, with a weekly scheduled scan even when no code changes.
-- The Windows runtime job repeats the broader `check:update` suite as well as Windows-specific tests. This is potential test overlap, but also verifies behavior on Windows. Do not remove it until Phase 3 identifies which tests are genuinely platform-neutral, portable, or redundant.
+- Runtime smoke currently has two Linux jobs: MariaDB-backed application/index/import/Chromium coverage and Docker Compose deployment coverage. The former Windows launcher/Explorer job was removed in PR #150 after the Docker migration; do not describe it as an active gate. The optional Windows Folio Manager build is separate and does not validate web-app runtime behavior.
 - The generated-assets workflow is not a second full CI suite: it builds generated outputs only. The full type/test/build gate remains in PR CI.
 - The generated-assets workflow uses the default checkout token and pushes only generated asset paths. GitHub documents that events created with `GITHUB_TOKEN` do not start additional workflow runs for ordinary push events; additionally, `static/js/` and `static/ui/` are not in that workflow's source path filter. No speculative actor filter or PAT/App token is needed.
 - The Folio Manager workflow runs for both PR validation and a relevant push to `main`; those runs serve different purposes (validate the proposed change, then publish the merged artifact).
@@ -76,14 +76,14 @@ No workflow trigger, required-check, or branch-protection settings are weakened 
 
 The preceding error audit inspected the latest 100 of 1,062 Actions runs and representative failure logs. It identified recurring categories, but it did not classify every historical failure. Do not present the sample as a complete root-cause breakdown.
 
-Use the next two development PRs as a measurement period. For each PR, record:
-- number of runs per workflow and distinct head commits;
-- success, failure, cancelled, skipped and pending outcomes separately;
-- failed job names and the first meaningful failure in each failed run;
-- duration and whether a run was superseded by a newer head;
-- whether the failure was a code defect, test expectation mismatch, formatting issue, environment/platform issue, or infrastructure failure.
+The first two post-audit development PRs in the observed sample were #157 and #158 (1 December 2026). Counts below are workflow runs per topic branch, with distinct commit heads shown separately. Elapsed time is measured from Actions `created_at` to `updated_at`; it includes queue time and is descriptive, not a pure execution benchmark.
 
-Compare rates per PR and per distinct head commit, not just raw totals. Do not count cancellations or superseded attempts as test failures.
+| PR | Distinct heads | CI | Runtime smoke | Full-history secret scan | Median elapsed (CI / runtime / scan) |
+|---|---:|---:|---:|---:|---:|
+| [#157](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/157) | 4 | 2 success / 2 failure | 4 success | 4 success | 25s / 55s / 47s |
+| [#158](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/158) | 29 | 16 success / 8 failure / 5 cancelled | 1 success / 16 failure / 12 cancelled | 21 success / 8 cancelled | 21s / 67s / 44s |
+
+This is a bounded sample, not an exhaustive audit of every failed attempt. The source-linked failures reviewed and their prevention actions are recorded in [recurring-errors.md](./recurring-errors.md). The unclassified failure attempts in PR #158 remain an explicit limitation; do not infer one common cause from the aggregate counts. Cancelled/superseded attempts are not failures and do not satisfy a required check. Compare rates per PR and per distinct head, not just raw totals.
 
 ## Phase 3 — Testing quality (in progress)
 
@@ -92,21 +92,36 @@ The first behavior-oriented slice is implemented in PR #116: gallery filter-stat
 - Keep pure behavior tests as the preferred seam for deterministic domain and state logic.
 - Retain source/template contract tests only where they protect a real cross-file invariant that cannot yet be observed through an executable interface.
 - Do not add a browser automation dependency solely to replace source assertions; evaluate the cost and value of a browser harness as a separate decision.
-- Preserve the Linux/MariaDB and Windows runtime checks while checking for genuine overlap and platform-specific value.
+- Preserve Linux/MariaDB and Docker Compose runtime coverage. Windows launcher/Explorer runtime checks are retired; the optional Folio Manager build remains a separate workflow.
 - Do not remove tests or claim flakiness without run-history evidence.
 
-## Phase 4 — ChatGPT development protocol (planned)
+## Phase 4 — ChatGPT development protocol (implemented)
 
-- Standardize the repository and Project instructions around a single implementation protocol.
-- Require a recorded verification path before a PR is marked ready.
-- Standardize PR descriptions, root-cause summaries, test evidence, and unverified items.
-- Add an explicit merge-readiness checklist while preserving repository branch protection and required checks.
-- Maintain a small recurring-error ledger with evidence, root cause, and prevention action; do not turn transient cancellations into error records.
+### Shared instructions and PR structure
 
-## Phase 1–2 exit criteria
+- `AGENTS.md`, this document, `.development/chatgpt/PROJECT-INSTRUCTIONS.md`, and the README describe the same GitHub-based delivery boundary and current CI/runtime matrix.
+- `.github/pull_request_template.md` is the default structure for authored PRs. It requests a scope summary, root cause and regression evidence for fixes, exact automated check links, manual-check status, risk/rollback notes, and a merge-readiness checklist.
+- For ChatGPT Web changes, use a draft PR as the verification surface when workflow dispatch is unavailable. Keep it draft until the latest PR head has successful application CI, MariaDB smoke, Docker Compose smoke, and full-history secret scan results.
+- Frontend source changes also require the generated-assets workflow to finish and its generated commit to be present in the PR head before final verification.
 
-- Local hooks are installable, clone-local, actionable, and covered by regression tests.
-- Editor and Git line-ending defaults agree with repository attributes.
-- The four existing workflows and their triggers have a documented responsibility and rationale.
+### Verification and merge readiness
+
+- Verify the exact latest PR head. A green result from an older commit does not verify a newer head.
+- The four PR gates are `Verify application`, `MariaDB server, indexing and SQLite import`, `Docker Compose deployment smoke test`, and `Scan current files and complete Git history`.
+- A gate is satisfied only by a completed successful run for that head. Pending, skipped, or cancelled results do not count as success. Cancellations and concurrency supersessions are not code failures.
+- Record manual visual, physical touch-device, screen-reader, and local Docker acceptance as `Run`, `Not run`, or `Not applicable`. CI does not perform those human-only checks.
+- Preserve branch protection, required checks, least-privilege workflow permissions, and the separation between CI, runtime smoke, generated assets, Folio Manager build, and secret scanning. This phase changes contributor protocol and documentation; it does not weaken or reconfigure repository protections.
+
+### Root-cause and recurring-error record
+
+- Bug-fix/regression PRs state the observed symptom, the primary-source evidence, the root cause, the fix, and the regression test.
+- [recurring-errors.md](./recurring-errors.md) contains a small evidence-linked sample from PRs #157 and #158. It distinguishes formatting/test failures from cancellation and records preventive actions.
+- The sample is intentionally not presented as a complete classification of all failed Actions attempts. Add entries only when logs or a reproducible test establish the first meaningful cause; do not record guesses or cancelled/superseded runs.
+
+## Phase 1–4 status and acceptance
+
+- Phases 1 and 2 remain implemented; the repository's workflows and local hooks retain their separate responsibilities.
+- Phase 3 remains in progress: the test-quality audit still tracks remaining browser interaction coverage.
+- Phase 4 is implemented by this protocol, template, test coverage, and evidence-linked error ledger.
 - No required PR check or branch-protection rule has been removed or weakened.
-- GitHub Actions on the maintenance PR pass; local Windows hook installation remains a user-side verification item because ChatGPT Web cannot execute commands in the user's checkout.
+- ChatGPT Web-created commits do not execute clone-local Git hooks. Local hook installation/execution and any human-only acceptance review remain user-side checks and must be reported separately.

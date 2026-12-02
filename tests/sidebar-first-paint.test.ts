@@ -147,12 +147,12 @@ test('expanded footer text aligns with the standard sidebar link inset', () => {
 
 
 test('theme bootstrap restores a saved appearance before stylesheets are parsed', () => {
-  assert.deepEqual(initialThemeState('dark'), { theme: 'dark', themeColor: '#11161E' });
-  assert.deepEqual(initialThemeState('light', true), { theme: 'light', themeColor: '#F4F3EF' });
+  assert.deepEqual(initialThemeState('dark'), { theme: 'dark', themeColor: '#08090A' });
+  assert.deepEqual(initialThemeState('light', true), { theme: 'light', themeColor: '#F8F8F8' });
 });
 
 test('theme bootstrap falls back to system appearance when preference is missing, invalid, or unavailable', () => {
-  assert.deepEqual(initialThemeState(null, true), { theme: 'dark', themeColor: '#11161E' });
-  assert.deepEqual(initialThemeState('system', false), { theme: 'light', themeColor: '#F4F3EF' });
-  assert.deepEqual(initialThemeState(null, true, true), { theme: 'dark', themeColor: '#11161E' });
+  assert.deepEqual(initialThemeState(null, true), { theme: 'dark', themeColor: '#08090A' });
+  assert.deepEqual(initialThemeState('system', false), { theme: 'light', themeColor: '#F8F8F8' });
+  assert.deepEqual(initialThemeState(null, true, true), { theme: 'dark', themeColor: '#08090A' });
 });
