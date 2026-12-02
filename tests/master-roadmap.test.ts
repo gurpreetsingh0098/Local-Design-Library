@@ -270,3 +270,17 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(readiness, /`root\.key` is never distributed/);
   assert.match(adr, /^## Status\n\nProposed/m);
 });
+
+
+test('testing-quality documentation excludes retired native Windows manager tests and workflows', () => {
+  const audit = read('docs/development/test-quality-audit.md');
+  const quality = read('docs/development/repository-quality-gates.md');
+
+  assert.match(audit, /native Windows Folio Manager build\/runtime path was retired in PR #177/);
+  assert.doesNotMatch(audit, /tests\/folio-manager-update\.test\.ts/);
+  assert.doesNotMatch(audit, /optional (?:native )?Folio Manager (?:companion|build|utility)/i);
+  assert.match(quality, /native Windows Folio Manager build\/runtime workflow was retired in PR #177/);
+  assert.doesNotMatch(quality, /\| `Folio Manager Build` \|/);
+  assert.doesNotMatch(quality, /Folio Manager workflow runs/);
+  assert.doesNotMatch(quality, /optional Folio Manager build remains/i);
+});
