@@ -248,7 +248,8 @@ test('Phase 3 local Caddy CA is trusted by clients, not installed by the contain
   assert.match(plan, /Never copy or distribute `root\.key`/);
   assert.match(plan, /host\/browser\/client trust store/);
   assert.match(plan, /Public ACME certificates do not require local-root trust installation/);
-  assert.match(plan, /Windows Docker Desktop and Linux host paths/);
+  assert.match(plan, /Windows \(elevated terminal\): `certutil -addstore/);
+  assert.match(plan, /Linux: `sudo install -m 0644/);
   assert.match(adr, /global `skip_install_trust` option/);
   assert.match(adr, /Never export or distribute `root\.key`/);
   assert.match(roadmap, /local-CA client trust procedures/);
