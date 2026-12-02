@@ -1468,7 +1468,7 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
           const styles = getComputedStyle(document.querySelector('.inspector-preview')!);
           return {
             backgroundSize: styles.backgroundSize,
-            gradientLayerCount: (styles.backgroundImage.match(/linear-gradient\\(/g) || []).length,
+            gradientLayerCount: (styles.backgroundImage.match(/linear-gradient\(/g) || []).length,
           };
         })(),
         previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
@@ -1510,7 +1510,7 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
           const styles = getComputedStyle(document.querySelector('.inspector-preview')!);
           return {
             backgroundSize: styles.backgroundSize,
-            gradientLayerCount: (styles.backgroundImage.match(/linear-gradient\\(/g) || []).length,
+            gradientLayerCount: (styles.backgroundImage.match(/linear-gradient\(/g) || []).length,
           };
         })(),
         previewControls: getComputedStyle(document.querySelector('.inspector-zoom-controls')!).backgroundColor,
