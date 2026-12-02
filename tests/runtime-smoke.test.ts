@@ -870,7 +870,7 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
     await page.waitForFunction(() => document.documentElement.dataset.galleryDensity === 'compact');
     assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').count(), 1,
       'the selected density remains represented after a full page load');
-    assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'), 'Compact density',
+    assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'), 'Compact: Show more images',
       'the persisted choice remains accessible by its action label');
   } finally {
     await browser.close();
