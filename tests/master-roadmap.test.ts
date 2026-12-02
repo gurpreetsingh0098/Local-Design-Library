@@ -40,7 +40,7 @@ test('Docker migration and TypeScript migration are indexed as separate complete
 
   assert.match(roadmap, /there is no remaining Docker deployment implementation phase/i);
   assert.match(roadmap, /one-time operational verification/i);
-  assert.match(roadmap, /TypeScript migration: implementation Phases 0–7 are merged/);
+  assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
   assert.match(typescript, /Audit Phase 0 and implementation Phases 1–7 are complete and merged/);
   assert.match(docker, /Folio Manager supports both the legacy Windows `Start\.bat` runtime and Docker Compose mode/);
   assert.doesNotMatch(docker, /Folio Manager currently controls the Windows `Start\.bat` installation; it does not manage Docker Compose containers/);
@@ -54,5 +54,5 @@ test('historical phase records agree with merged implementation status', () => {
   assert.match(gallery, /\[x\] Run the full check and inspect generated synchronization/);
   assert.match(gallery, /\[x\] Open and merge PR #95/);
   assert.match(quality, /Phase 3 remains an incremental workstream/);
-  assert.match(roadmap, /Phase 3 remains an incremental engineering-quality backlog/);
+  assert.match(roadmap, /Phase 3 remains an incremental testing-quality workstream/);
 });
