@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-02
-**Repository baseline:** `main` at `d96879d8e022c608931c05e26ed4c6ee40161d29`
+**Repository baseline:** `main` at `5c2e81803c739a77659ae5ef356cd61f2b6fbca0`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -89,7 +89,7 @@ This is a separate cross-cutting runtime/deployment workstream, not another numb
 - Supported Docker hosts are Docker Engine with the Compose plugin on Linux and Docker Desktop using Linux containers on Windows. Windows is a host platform only; it is not an application runtime.
 - Do not retain a host-run Node.js/MariaDB installation, Windows launcher, native tray manager, shared-hosting deployment or host cron job as an alternative way to run Folio.
 - The normal deployment keeps the source image library mounted read-only and persists the catalog and generated app data in Docker volumes. The database is not published to the host network.
-- Keep \`export:windows-catalog\` and source-path remapping temporarily as one-time legacy data migration tools until the user's real catalog has been exported, restored, remapped and verified. Keep the SQLite importer as a one-time import tool. These are not runtime/deployment modes.
+- Keep `export:windows-catalog` and source-path remapping temporarily as one-time legacy data migration tools until the user's real catalog has been exported, restored, remapped and verified. Keep the SQLite importer as a one-time import tool. These are not runtime/deployment modes.
 - Keep contributor-only utilities (for example local Git hook and agent-skill installers) when they do not start, stop or deploy the application.
 
 ### Completed Docker foundation
@@ -120,16 +120,16 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 
 #### Phase 1 — Current implementation
 
-[PR #174](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/174) adds a dedicated worker that waits for app initialization, processes folder scans and palette analysis continuously, runs non-root with a read-only filesystem and read-only \`/library\` mount, and handles graceful shutdown. The Docker runtime smoke test verifies the worker is running and actually indexes an SVG fixture and stores its palette. This is not yet marked complete until the implementation PR is merged.
+[PR #174](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/174) adds a dedicated worker that waits for app initialization, processes folder scans and palette analysis continuously, runs non-root with a read-only filesystem and read-only `/library` mount, and handles graceful shutdown. The Docker runtime smoke test verifies the worker is running and actually indexes an SVG fixture and stores its palette. This is not yet marked complete until the implementation PR is merged.
 
 #### Phase 2 — Native runtime retirement boundary
 
 Remove the following after Phase 1 is merged:
 
-- \`Start.bat\`, \`Start-MariaDB.ps1\`, host-runtime \`.env.example\`, and \`tools/FolioManager/\` including its Win32 build/test path.
-- The tray-manager token/control endpoints, PowerShell folder picker, supervised restart endpoint and Windows browser auto-launch in \`server.ts\`.
-- Settings → Server, the restart UI/client handler, the Windows “Browse this PC” control and \`/sources/browse\` route. Keep Libraries; source paths must refer to mounted container paths below \`/library\`.
-- The direct-host \`npm start\` and cron-driven \`index:batch\` deployment path once the worker is proven. Remove Hostinger/shared-hosting setup and associated tests/docs.
+- `Start.bat`, `Start-MariaDB.ps1`, host-runtime `.env.example`, and `tools/FolioManager/` including its Win32 build/test path.
+- The tray-manager token/control endpoints, PowerShell folder picker, supervised restart endpoint and Windows browser auto-launch in `server.ts`.
+- Settings → Server, the restart UI/client handler, the Windows “Browse this PC” control and `/sources/browse` route. Keep Libraries; source paths must refer to mounted container paths below `/library`.
+- The direct-host `npm start` and cron-driven `index:batch` deployment path once the worker is proven. Remove Hostinger/shared-hosting setup and associated tests/docs.
 - Obsolete manager build workflow references, styles, test contracts, ignore entries and setup instructions across README, PRODUCT, DESIGN, AGENTS and current planning docs.
 
 Do **not** remove the one-time Windows catalog exporter/source-path remapper before the user's real catalog cutover is complete. Do **not** remove PowerShell contributor utilities solely because Windows is a possible development host. Remove only application runtime/deployment functionality, not host-neutral contributor workflow support.
@@ -154,7 +154,7 @@ PR #142 provides the export, restore and path-remapping tooling, but the reposit
 
 1. Export the legacy catalog to a compressed logical backup with checksum/metadata sidecars.
 2. Restore into Docker MariaDB, retaining its pre-restore safety backup.
-3. Preview source-root mapping to the read-only \`/library\` mount.
+3. Preview source-root mapping to the read-only `/library` mount.
 4. Apply the mapping transactionally only after reviewing the dry run.
 5. Verify source folders, projects and ordering, pinned/archived state, gallery counts, filters, previews and palette search.
 6. Keep the original catalog and export backup until the Docker copy has been compared and trusted.

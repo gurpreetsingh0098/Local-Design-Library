@@ -15,7 +15,7 @@ test('one canonical Folio product roadmap is linked from repository entry points
   assert.match(roadmap, /## 2\. Canonical product redesign plan — Phases 0–6/);
   assert.match(agents, /docs\/roadmap\/MASTER-ROADMAP\.md/);
   assert.match(readme, /docs\/roadmap\/MASTER-ROADMAP\.md/);
-  assert.match(roadmap, /## 3\. Docker Compose conversion and catalog migration track/);
+  assert.match(roadmap, /## 3\. Docker-only deployment and production-readiness workstream/);
   assert.match(roadmap, /## 4\. TypeScript migration plan/);
   assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
 });
@@ -61,6 +61,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(typescript, /Audit Phase 0 and implementation Phases 1–7 are complete and merged/);
   assert.doesNotMatch(roadmap, /there is no remaining Docker deployment implementation phase/i);
 });
+
 test('historical phase records agree with merged implementation status', () => {
   const gallery = read('docs/superpowers/plans/2026-11-25-folio-phase-3-gallery-filters-density.md');
   const quality = read('docs/development/repository-quality-gates.md');
