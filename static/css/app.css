@@ -330,7 +330,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .sidebar-project-link { min-width: 0; flex: 1 1 auto; }
 
 .category-link:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
-.category-link.is-active { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.category-link.is-active { background: var(--sidebar-active); color: var(--sidebar-active-ink); font-weight: 650; }
 
 
 .category-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -674,8 +674,8 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .category-filter .category-filter-clear:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
 .category-filter input:focus, .category-filter input:focus-visible { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
 .category-link, .sidebar-project-link, .sidebar-archived-projects > summary { border-radius: 10px; }
-.category-link:hover, .sidebar-project-link:hover, .source-manage:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
-.category-link.is-active { background: var(--accent); color: var(--accent-ink); }
+.category-link:hover:not(.is-active), .sidebar-project-link:hover:not(.is-active), .source-manage:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
+
 .source-copy span { color: var(--sidebar-muted); }
 .source-manage { border-radius: 6px; color: var(--sidebar-muted); }
 .topbar { background: var(--surface); }

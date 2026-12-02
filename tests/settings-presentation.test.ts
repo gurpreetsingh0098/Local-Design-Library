@@ -91,6 +91,6 @@ test("Settings design documentation and stylesheet cache keys match", () => {
   assert.match(design, /quiet and unboxed/);
   assert.match(design, /one restrained facts surface/);
   assert.match(design, /two-destination switcher/);
-  assert.match(index, /\/static\/css\/app\.css\?v=20261201-\d+/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261202-1/);
   assert.match(login, /\/static\/css\/app\.css\?v=20261201-\d+/);
 });

@@ -631,6 +631,59 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
 
     const toolbar = page.getByRole('group', { name: 'Workspace controls' });
     await toolbar.waitFor({ state: 'visible' });
+
+    await page.locator('#category-links').evaluate((container) => {
+      const link = document.createElement('a');
+      link.className = 'category-link is-active';
+      link.href = '#visual-qa-category';
+      link.setAttribute('aria-current', 'page');
+      link.textContent = 'Visual QA category';
+      container.append(link);
+    });
+    const selectedCategory = page.locator('#category-links .category-link.is-active').last();
+    await selectedCategory.waitFor({ state: 'visible' });
+    const assertSelectedCategoryAppearance = async (): Promise<void> => {
+      await page.waitForFunction(() => {
+        const element = document.querySelector<HTMLElement>('#category-links .category-link.is-active:last-child');
+        if (!element) return false;
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--sidebar-active)';
+        probe.style.color = 'var(--sidebar-active-ink)';
+        document.body.append(probe);
+        const expectedStyle = getComputedStyle(probe);
+        const actualStyle = getComputedStyle(element);
+        const settled = actualStyle.backgroundColor === expectedStyle.backgroundColor &&
+          actualStyle.color === expectedStyle.color;
+        probe.remove();
+        return settled;
+      });
+      const expected = await selectedCategory.evaluate((element) => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--sidebar-active)';
+        probe.style.color = 'var(--sidebar-active-ink)';
+        document.body.append(probe);
+        const expectedStyle = getComputedStyle(probe);
+        const actualStyle = getComputedStyle(element);
+        const result = {
+          background: actualStyle.backgroundColor,
+          foreground: actualStyle.color,
+          expectedBackground: expectedStyle.backgroundColor,
+          expectedForeground: expectedStyle.color,
+        };
+        probe.remove();
+        return result;
+      });
+      assert.equal(expected.background, expected.expectedBackground, 'selected category uses the sidebar active surface');
+      assert.equal(expected.foreground, expected.expectedForeground, 'selected category uses the sidebar active text token');
+      await selectedCategory.hover();
+      assert.equal(
+        await selectedCategory.evaluate((element) => getComputedStyle(element).backgroundColor),
+        expected.expectedBackground,
+        'hovering a selected category must not replace its selected surface',
+      );
+      await page.mouse.move(0, 0);
+    };
+    await assertSelectedCategoryAppearance();
     assert.equal(await toolbar.getByRole('button').count(), 3);
     assert.equal(await page.getByRole('search').count(), 1);
     assert.equal(await toolbar.evaluate((element) => {
@@ -665,20 +718,31 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     );
 
     const theme = toolbar.locator('[data-theme-toggle]');
+    const themeColorMeta = page.locator('meta[name="theme-color"]');
+    const canvasColor = () => page.locator('html').evaluate((element) =>
+      getComputedStyle(element).getPropertyValue('--canvas').trim(),
+    );
     assert.equal(await theme.getAttribute('aria-pressed'), 'false');
     assert.equal(await theme.getAttribute('aria-label'), 'Switch to dark appearance');
+    assert.equal(await themeColorMeta.getAttribute('content'), await canvasColor());
     await theme.click();
-    await page.waitForFunction(() =>
-      document.documentElement.dataset.theme === 'dark' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'true' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to light appearance',
-    );
+    await page.waitForFunction(() => {
+      const canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+      return document.documentElement.dataset.theme === 'dark' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'true' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to light appearance' &&
+        document.querySelector('meta[name="theme-color"]')?.getAttribute('content') === canvas;
+    });
+    await assertSelectedCategoryAppearance();
     await theme.click();
-    await page.waitForFunction(() =>
-      document.documentElement.dataset.theme === 'light' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'false' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to dark appearance',
-    );
+    await page.waitForFunction(() => {
+      const canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+      return document.documentElement.dataset.theme === 'light' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'false' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to dark appearance' &&
+        document.querySelector('meta[name="theme-color"]')?.getAttribute('content') === canvas;
+    });
+    await assertSelectedCategoryAppearance();
 
     const notifications = toolbar.getByRole('button', { name: 'Notifications' });
     assert.equal(await notifications.getAttribute('aria-controls'), 'notification-region');

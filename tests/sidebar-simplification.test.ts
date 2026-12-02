@@ -20,6 +20,18 @@ test('sidebar navigation sections share an unboxed surface with one section divi
   );
 });
 
+test('selected category navigation uses the theme-aware sidebar active surface', () => {
+  const css = read('static/css/app.css');
+  const activeRules = Array.from(css.matchAll(/\.category-link\.is-active\s*\{([^}]*)\}/g));
+
+  assert.equal(activeRules.length, 1, 'one active-category rule avoids conflicting cascade overrides');
+  assert.match(activeRules[0][1], /background:\s*var\(--sidebar-active\)/);
+  assert.match(activeRules[0][1], /color:\s*var\(--sidebar-active-ink\)/);
+  assert.doesNotMatch(activeRules[0][1], /var\(--accent(?:-ink)?\)/);
+  assert.match(css, /\.category-link:hover:not\(\.is-active\)/);
+  assert.match(css, /\.sidebar-project-link:hover:not\(\.is-active\)/);
+});
+
 test('sidebar navigation leaves breathing room between content and its scrollbar', () => {
   const css = read('static/css/app.css');
   assert.match(css, /\.sidebar-nav\s*\{[^}]*padding-inline-end:\s*8px;/s);

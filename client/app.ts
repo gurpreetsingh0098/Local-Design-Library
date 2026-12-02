@@ -217,7 +217,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     themeButton?.setAttribute("aria-label", label);
     themeButton?.setAttribute("aria-pressed", String(dark));
     if (themeButton) themeButton.title = label;
-    if (themeMeta) themeMeta.content = dark ? "#11161E" : "#F4F3EF";
+    if (themeMeta) themeMeta.content = getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim();
   }
 
   function updateSidebarLabel() {
