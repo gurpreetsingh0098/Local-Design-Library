@@ -665,20 +665,29 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     );
 
     const theme = toolbar.locator('[data-theme-toggle]');
+    const themeColorMeta = page.locator('meta[name="theme-color"]');
+    const canvasColor = () => page.locator('html').evaluate((element) =>
+      getComputedStyle(element).getPropertyValue('--canvas').trim(),
+    );
     assert.equal(await theme.getAttribute('aria-pressed'), 'false');
     assert.equal(await theme.getAttribute('aria-label'), 'Switch to dark appearance');
+    assert.equal(await themeColorMeta.getAttribute('content'), await canvasColor());
     await theme.click();
-    await page.waitForFunction(() =>
-      document.documentElement.dataset.theme === 'dark' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'true' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to light appearance',
-    );
+    await page.waitForFunction(() => {
+      const canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+      return document.documentElement.dataset.theme === 'dark' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'true' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to light appearance' &&
+        document.querySelector('meta[name="theme-color"]')?.getAttribute('content') === canvas;
+    });
     await theme.click();
-    await page.waitForFunction(() =>
-      document.documentElement.dataset.theme === 'light' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'false' &&
-      document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to dark appearance',
-    );
+    await page.waitForFunction(() => {
+      const canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+      return document.documentElement.dataset.theme === 'light' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed') === 'false' &&
+        document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label') === 'Switch to dark appearance' &&
+        document.querySelector('meta[name="theme-color"]')?.getAttribute('content') === canvas;
+    });
 
     const notifications = toolbar.getByRole('button', { name: 'Notifications' });
     assert.equal(await notifications.getAttribute('aria-controls'), 'notification-region');
