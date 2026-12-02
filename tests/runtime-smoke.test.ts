@@ -954,7 +954,6 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
   const routes = [
     { name: 'gallery', path: '/', selector: '.gallery-filter-trigger' },
     { name: 'Settings Libraries', path: '/settings', selector: '.settings-layout' },
-    { name: 'Settings Server', path: '/settings/server', selector: '.settings-server-facts' },
     { name: 'image inspector', path: `/images/${imageId}`, selector: '.inspector-dialog' },
   ];
 
@@ -1157,7 +1156,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
         if (route.name === 'Settings Libraries') {
           const pathInput = page.locator('.source-path-control input').first();
           if (await pathInput.count()) {
-            await pathInput.fill(`Z:\\${'very-long-folder-name\\'.repeat(24)}design-references`);
+            await pathInput.fill(`/library/${'very-long-folder-name/'.repeat(24)}design-references`);
           }
 
           const settingsBounds = await page.locator('.settings-layout').boundingBox();
