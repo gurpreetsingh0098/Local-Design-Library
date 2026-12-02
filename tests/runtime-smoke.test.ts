@@ -1142,8 +1142,10 @@ async function verifyInspectorProjectPickerInteractions(
       document.querySelector<HTMLElement>('[data-inspector-project-picker]')?.matches(':popover-open') === true,
     );
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    assert.equal(await search.evaluate((element) => element === document.activeElement), true,
-      'opening the picker moves focus to project search');
+    await page.waitForFunction(() => {
+      const searchInput = document.querySelector<HTMLElement>('[data-inspector-project-search]');
+      return searchInput !== null && document.activeElement === searchInput;
+    });
 
     const placement = await page.evaluate(() => {
       const trigger = document.querySelector<HTMLElement>('[data-inspector-project-picker-toggle]')!.getBoundingClientRect();
