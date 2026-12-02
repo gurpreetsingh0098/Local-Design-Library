@@ -1430,92 +1430,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       else form.requestSubmit();
     }
   }, true);
-  document.addEventListener("submit", async (event) => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-restart-server")) return;
-    event.preventDefault();
-    const button = form.querySelector('button[type="submit"]');
-    const status = form.querySelector("[data-restart-status]");
-    if (!button || !status) return;
-    button.disabled = true;
-    status.textContent = "Restarting server…";
-    const restartNotificationId = "server-restart:" + crypto.randomUUID();
-    notifications.notify(restartNotificationId, "progress", "Restarting server…");
-    try {
-      const response = await fetch(form.action, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: new URLSearchParams(Array.from(new FormData(form).entries(), ([key, value]) => [key, String(value)])),
-        credentials: "same-origin",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "The server could not be restarted.");
-      status.textContent = "Restarting. This page will reconnect automatically.";
-      notifications.notify(restartNotificationId, "progress", "Server restarting. This page will reconnect automatically.");
-      const deadline = Date.now() + 60000;
-      const reconnect = async () => {
-        try {
-          const check = await fetch("/settings/server", { cache: "no-store", credentials: "same-origin" });
-          if (check.ok) { window.location.reload(); return; }
-        } catch (_) {}
-        if (Date.now() >= deadline) {
-          status.textContent = "The server has not returned yet. Refresh the page in a moment.";
-          notifications.notify(restartNotificationId, "error", status.textContent);
-          button.disabled = false;
-          return;
-        }
-        window.setTimeout(reconnect, 1200);
-      };
-      window.setTimeout(reconnect, 1500);
-    } catch (error) {
-      status.textContent = error instanceof Error ? error.message : "The server could not be restarted.";
-      notifications.notify(restartNotificationId, "error", status.textContent);
-      button.disabled = false;
-    }
-  });
   bindCurrentPage();
   restoreSourceFormFeedback(document);
   restoreProjectEditor();
-  document.addEventListener("click", async (event) => {
-    const button = event.target instanceof Element ? event.target.closest("[data-browse-folder]") : null;
-    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-    const form = button.closest("form");
-    const panel = button.closest("[data-add-folder-dialog]");
-    const input = form?.querySelector("#new-source-path");
-    const csrf = form?.querySelector('input[name="_csrf"]')?.value;
-    const status = panel?.querySelector("[data-browse-status]");
-    const label = button.querySelector("[data-browse-label]");
-    if (!form || !input || !csrf || !status) return;
-
-    event.preventDefault();
-    button.disabled = true;
-    if (label) label.textContent = "Opening…";
-    status.textContent = "Choose a folder in the dialog.";
-    try {
-      const response = await fetch(button.dataset.browseUrl || "/sources/browse", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: new URLSearchParams({ _csrf: csrf }),
-        credentials: "same-origin",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "The folder picker could not be opened.");
-      if (result.path) {
-        input.value = result.path;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        status.textContent = "Folder selected. Add it to start indexing.";
-        input.focus();
-      } else {
-        status.textContent = "No folder selected.";
-      }
-    } catch (error) {
-      status.textContent = error instanceof Error ? error.message : "The folder picker could not be opened.";
-    } finally {
-      button.disabled = false;
-      if (label) label.textContent = "Browse";
-    }
-  });
-
   document.body.addEventListener("htmx:afterRequest", (event) => {
     if (event.detail.target?.id === "inspector-content" && !event.detail.successful) {
       pendingInspectorNavigationUrl = null;
