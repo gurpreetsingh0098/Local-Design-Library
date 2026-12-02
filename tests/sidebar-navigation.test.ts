@@ -24,4 +24,3 @@ test('mobile sidebar trigger controls its drawer and the backdrop sits directly 
     /<\/div>\s*<button class="sidebar-backdrop"[^>]*data-sidebar-close[^>]*aria-hidden="true"[^>]*tabindex="-1"/,
   );
 });
-
