@@ -36,7 +36,7 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 - `tests/inspector-project-picker.test.ts`
 - `tests/inspector-preview-fallback.test.ts` (remaining DOM wiring assertion for the already-completed-image failure path)
 - `tests/notifications.test.ts` (remaining notification module-delegation contract)
-- `tests/sidebar-navigation.test.ts` (remaining markup, toolbar, desktop geometry and shortcut contracts), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
+- `tests/sidebar-navigation.test.ts` (remaining markup, toolbar and desktop geometry contracts), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
 - `tests/folio-manager-update.test.ts`, `tests/typescript-migration.test.ts`
 
@@ -69,7 +69,9 @@ The `build:client` command now removes orphaned generated JavaScript from `stati
 
 The package uses Node's built-in test runner for unit and runtime tests. Playwright 1.65.1 is now a pinned development dependency for a narrow Chromium integration check in the existing Linux/MariaDB runtime-smoke job. The current VM-based bootstrap tests remain useful for simple first-paint scripts, but are not a substitute for a browser.
 
-Chromium now exercises the mobile sidebar's open state, initial focus, workspace inertness, background scroll lock, Escape/backdrop closing, the drawer's own close button, focus restoration and desktop-breakpoint recovery. Visual review and broader keyboard traversal remain manual. The source-coupled test for mobile inertness, close-event delegation and focus restoration was removed because these behaviors are now exercised through the real browser scenario; the remaining sidebar source contracts cover markup relationships, toolbar grouping, desktop geometry and shortcut guards.
+Chromium now exercises the mobile sidebar's open state, initial focus, workspace inertness, background scroll lock, Escape/backdrop closing, the drawer's own close button, focus restoration and desktop-breakpoint recovery. Visual review and broader keyboard traversal remain manual.
+
+Chromium also exercises the global-search shortcuts through actual keyboard input: `/` and `Ctrl+K` focus and select the search field, typing in the search field remains ordinary text input, Alt-modified shortcuts do not steal focus, and slash closes an open mobile drawer before focusing search. Composition and repeat flags are covered by dispatching keyboard events with those browser event states because they cannot be reliably generated with an ordinary Playwright key press. The corresponding source-string guard test was removed.
 
 Server-backed scan-progress and inspector recovery coverage:
 

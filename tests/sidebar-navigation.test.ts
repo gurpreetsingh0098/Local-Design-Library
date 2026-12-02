@@ -53,11 +53,3 @@ test('sidebar and topbar adopt the Folio utility system without changing desktop
   assert.match(css, /--sidebar-row-size:\s*2\.5rem/);
   assert.match(css, /--sidebar-action-size:\s*1\.75rem/);
 });
-
-test('global search shortcuts ignore repeated, composing and modified-alt key events', () => {
-  const app = read('client/app.ts');
-
-  assert.match(app, /event\.isComposing/);
-  assert.match(app, /event\.repeat/);
-  assert.match(app, /!event\.altKey/);
-});
