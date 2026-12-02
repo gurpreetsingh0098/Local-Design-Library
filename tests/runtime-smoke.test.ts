@@ -843,16 +843,16 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
     assert.equal(await densityButtons.count(), 3, 'the gallery exposes all three density choices');
 
     const expected = [
-      { value: 'roomy', label: /Roomy/i },
-      { value: 'comfortable', label: /Balanced|Comfortable/i },
-      { value: 'compact', label: /Compact/i },
+      { value: 'roomy' },
+      { value: 'comfortable' },
+      { value: 'compact' },
     ];
     for (let index = 0; index < expected.length; index += 1) {
       const button = densityButtons.nth(index);
       await button.click();
       await page.waitForFunction((value) =>
         document.documentElement.dataset.galleryDensity === value,
-      , expected[index].value);
+      expected[index].value);
       assert.equal(await button.getAttribute('aria-pressed'), 'true',
         `${expected[index].value} density is announced as selected`);
       assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').count(), 1,
