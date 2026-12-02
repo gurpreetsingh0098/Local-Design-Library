@@ -83,17 +83,17 @@ Each backup consists of three files in the host backup folder: a compressed SQL 
 Restore a backup only when you explicitly intend to replace the Docker database:
 
 ```sh
-# Stop Folio so it cannot write to the database during restoration.
-docker compose --env-file docker.env stop app
+# Stop the indexing worker first, then the web app. Both can write to MariaDB.
+docker compose --env-file docker.env stop worker app
 
 # Replace the database from a backup in the configured host folder.
 docker compose --env-file docker.env --profile maintenance run --rm db-tools restore folio-db-<timestamp>.sql.gz --replace-database
 
-# Start Folio again after the restore completes.
-docker compose --env-file docker.env up -d app
+# Start the app and worker again after the restore completes.
+docker compose --env-file docker.env up -d app worker
 ```
 
-The restore command validates the filename, database metadata, SHA-256 checksum and gzip stream before changing the database. It then creates a fresh safety backup of the current database. If importing the requested archive fails, the maintenance command attempts to restore that safety backup automatically and reports its location. Keep the safety backup until the restored catalog has been checked. The app must be stopped before running a restore; the maintenance container does not control the Docker daemon or stop application containers itself.
+The restore command validates the filename, database metadata, SHA-256 checksum and gzip stream before changing the database. It then creates a fresh safety backup of the current database. If importing the requested archive fails, the maintenance command attempts to restore that safety backup automatically and reports its location. Keep the safety backup until the restored catalog has been checked. **Both the web app and indexing worker must remain stopped for the entire restore**, otherwise the worker can continue changing scan or palette tables while the database is being replaced. The maintenance container does not control the Docker daemon or stop application containers itself.
 
 These are database-only backups. They do not include the original image folders or the generated thumbnail cache. Back up original image folders independently; thumbnails can be regenerated. Back up `docker.env` separately and privately because it contains database and sign-in secrets. The current implementation is manual: it does not schedule backups or automatically prune older archives.
 

@@ -181,7 +181,9 @@ jobs:
           test -z "$database_host_ports"
 
           docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "CREATE TABLE docker_backup_fixture (id INT PRIMARY KEY, marker INT NOT NULL); INSERT INTO docker_backup_fixture (id, marker) VALUES (1, 1);"'
-          docker compose --env-file docker.env stop app
+          docker compose --env-file docker.env stop worker app
+          test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
+          test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
           docker compose --env-file docker.env --profile maintenance run --rm db-tools backup
 
           backup_file="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' -print -quit)"
@@ -192,6 +194,8 @@ jobs:
 
           docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
           docker compose --env-file docker.env --profile maintenance run --rm db-tools restore "$(basename "$backup_file")" --replace-database
+          test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
+          test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
           test "$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' | wc -l)" -ge 2
           restored_marker="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
           test "$restored_marker" = "1"
@@ -220,4 +224,4 @@ jobs:
           expected_hash="$(printf '/library' | sha256sum | awk '{print $1}')"
           test "$source_path" = "/library"
           test "$source_hash" = "$expected_hash"
-          docker compose --env-file docker.env start app
+          docker compose --env-file docker.env up -d app worker

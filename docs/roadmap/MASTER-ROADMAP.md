@@ -111,16 +111,22 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 | Phase | Scope | Current status | Dependency / exit condition |
 |---|---|---|---|
 | 0 | Audit existing runtime paths and establish Docker-only policy | **Complete** | Audit captured in [detailed plan](DOCKER-ONLY-PRODUCTION-READINESS.md); Docker Compose is the sole supported runtime target |
-| 1 | Complete production Docker runtime with an indexing/visual-analysis worker | **Implementation in draft PR #174** | Worker, least-privilege container settings and fixture-based indexing/palette smoke are implemented; merge after the latest required checks and review pass |
+| 1 | Complete production Docker runtime with an indexing/visual-analysis worker | **Worker merged; restore/shutdown hardening in progress** | PR #174 merged; close the restore-safety and interruptible-scan follow-up before Phase 2 |
 | 2 | Retire native Windows and shared-hosting deployment paths | **Next; planned** | Depends on Phase 1. Remove the launchers, native manager, host-runtime routes/restart controls, shared-hosting and cron path; keep one-time catalog migration utilities until real cutover is verified |
 | 3 | Production network and secret boundary | **Planned** | Define and test opt-in HTTPS/reverse-proxy ingress, trusted proxy handling, secure cookies, file-backed secrets and credential rotation; retain loopback-only default |
 | 4 | Data durability and recovery | **Planned** | Define backup cadence/retention/off-host copies; independently protect originals and secrets; exercise a clean-host restore and recovery |
 | 5 | Reproducible image build and release | **Planned** | Publish immutable versioned images with SBOM/provenance, vulnerability scanning and promotion of the exact tested image digest |
 | 6 | Operations and streamlined development workflow | **Planned** | Add worker/queue health visibility and an operator runbook; use Docker as the shared integration environment while keeping fast source checks distinct from deployment |
 
-#### Phase 1 — Current implementation
+#### Phase 1 — Merged worker and operational hardening
 
-[PR #174](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/174) adds a dedicated worker that waits for app initialization, processes folder scans and palette analysis continuously, runs non-root with a read-only filesystem and read-only `/library` mount, and handles graceful shutdown. The Docker runtime smoke test verifies the worker is running and actually indexes an SVG fixture and stores its palette. This is not yet marked complete until the implementation PR is merged.
+[PR #174](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/174) merged on 2026-12-02. It adds a dedicated worker that waits for app initialization, processes folder scans and palette analysis continuously, runs non-root with a read-only filesystem and read-only `/library` mount, and is exercised by a Docker fixture that verifies indexing and palette storage.
+
+The post-merge ECC review identified two lifecycle gaps being closed in a follow-up:
+- Database restoration must stop both the app and worker for the entire restore, and the Docker runtime smoke must assert they remain stopped until restoration is complete.
+- SIGTERM must be observed during long directory traversal and between file-analysis operations. An interrupted queue build must leave `queue_built=0` so the next worker run can safely rebuild it; it must not mark a scan failed or leave a partial queue checkpoint falsely complete.
+
+Do not close Phase 1 or start Phase 2 until the restore sequence and scan-resumption regression tests pass on the latest head.
 
 #### Phase 2 — Native runtime retirement boundary
 
@@ -202,7 +208,7 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are also imple
 
 ## 7. Ordered next work
 
-1. **Complete and merge Docker readiness Phase 1** through PR #174 after latest-head application CI, MariaDB/indexing/SQLite runtime, Docker worker smoke and full-history secret scan all pass.
+1. **Close Docker readiness Phase 1 operational hardening:** stop both app and worker during database restore; verify worker shutdown interrupts directory traversal cleanly and a later run resumes the scan without losing images.
 2. **Implement Docker readiness Phase 2:** remove the native Windows app runtime, Folio Manager, shared-hosting/cron deployment path, corresponding server routes, Settings controls, package commands, CI references and stale documentation. Preserve one-time legacy catalog migration tools until the user's real cutover is verified.
 3. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
 4. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.

@@ -44,7 +44,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(roadmap, /## 3\. Docker-only deployment and production-readiness workstream/);
   assert.match(roadmap, /Docker Compose is the only supported application deployment path/);
   assert.match(roadmap, /\| 0 \| Audit existing runtime paths and establish Docker-only policy \| \*\*Complete\*\*/);
-  assert.match(roadmap, /\| 1 \| Complete production Docker runtime with an indexing\/visual-analysis worker \| \*\*Implementation in draft PR #174\*\*/);
+  assert.match(roadmap, /\| 1 \| Complete production Docker runtime with an indexing\/visual-analysis worker \| \*\*Worker merged; restore\/shutdown hardening in progress\*\*/);
   assert.match(roadmap, /\| 2 \| Retire native Windows and shared-hosting deployment paths \| \*\*Next; planned\*\*/);
   assert.match(roadmap, /\| 3 \| Production network and secret boundary \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
