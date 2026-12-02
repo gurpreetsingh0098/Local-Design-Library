@@ -220,8 +220,9 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are also imple
 4. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
 5. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
 6. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
-7. **Continue Docker readiness Phases 4–6** in order: data durability/recovery, reproducible releases, then operations/development workflow. Do not declare public production readiness before its exit gate passes.
+7. **Keep Docker readiness Phases 4–6 planned behind Phase 3.** Phase 4 data durability/recovery must first receive an implementation plan that builds on the existing database backup/restore utility, treats original image folders and secret files as independent recovery assets, and encrypts/restricts Caddy certificate-state backups. Phase 5 owns immutable image releases and supply-chain evidence; Phase 6 owns operations and development workflow. Do not implement or mark these phases complete ahead of their dependencies.
 8. **Keep repository-quality Phase 3 incremental** as part of normal PR work; do not create another top-level Folio redesign phase numbering system.
+
 
 ## 8. Plan-management rules
 
