@@ -109,3 +109,21 @@ test('Phase 3 secret guidance distinguishes Linux permissions from Windows Docke
   assert.match(plan, /separate Docker Desktop for Windows acceptance check/i);
   assert.match(plan, /do not assume Linux UIDs\/GIDs map to Windows accounts/i);
 });
+
+test('Phase 3 ingress plan covers forwarded-header spoofing and Caddy hardening', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  for (const header of ['X-Forwarded-For', 'X-Forwarded-Host', 'X-Forwarded-Proto']) {
+    assert.ok(plan.includes(header), `missing ${header} spoofing coverage`);
+  }
+  assert.match(plan, /disposable echo upstream/);
+  assert.match(plan, /backend-only peer/);
+  assert.match(plan, /unconfigured Host/);
+  assert.match(adr, /Run it as a non-root numeric UID\/GID/);
+  assert.match(adr, /read-only root filesystem/);
+  assert.match(adr, /drop all Linux capabilities/);
+  assert.match(adr, /NET_BIND_SERVICE/);
+  assert.match(plan, /no Docker socket/);
+  assert.match(plan, /no admin API publication/);
+});
