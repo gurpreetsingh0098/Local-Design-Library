@@ -964,6 +964,159 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
   }
 }
 
+async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(
+      `${baseUrl}/?q=runtime-smoke-image&category=Unsorted&sort=size`,
+      { waitUntil: 'domcontentloaded' },
+    );
+
+    const form = page.locator('form.gallery-filter-state-form');
+    await form.waitFor({ state: 'visible' });
+    assert.equal(await form.count(), 1, 'the gallery exposes one shared filter form');
+    assert.equal(await form.locator('form').count(), 0, 'filter controls do not create nested forms');
+
+    const filterNames = [
+      'orientation', 'file_type', 'color', 'color_match', 'color_tolerance',
+      'ratio_preset', 'ratio_min', 'ratio_max', 'min_width', 'max_width',
+      'min_height', 'max_height', 'format', 'min_size_mb', 'max_size_mb',
+      'modified_from', 'modified_to', 'source_id',
+    ];
+    for (const name of filterNames.filter((name) => name !== 'color')) {
+      assert.ok(await form.locator(`[name="${name}"]`).count() > 0,
+        `the shared form exposes the ${name} filter`);
+    }
+
+    const submit = form.locator('button[type="submit"]');
+    assert.equal(await submit.count(), 1, 'the filter panel exposes one Apply action');
+    assert.equal(await submit.evaluate((button) => (button as HTMLButtonElement).formNoValidate), true,
+      'Apply bypasses unrelated custom HEX editor validation');
+    assert.equal(await form.locator('input[name="q"]').inputValue(), 'runtime-smoke-image');
+    assert.equal(await form.locator('input[name="category"]').inputValue(), 'Unsorted');
+    assert.equal(await form.locator('input[name="sort"]').inputValue(), 'size');
+
+    await page.locator('.gallery-filter-trigger').click();
+    await page.waitForFunction(() =>
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true,
+    );
+
+    await form.locator('input[name="orientation"][value="landscape"]').check();
+    await form.locator('input[name="ratio_min"]').fill('1.2');
+    await form.locator('input[name="ratio_max"]').fill('1.5');
+    await form.locator('input[name="min_width"]').fill('16');
+    await form.locator('input[name="max_width"]').fill('64');
+    await form.locator('input[name="min_height"]').fill('12');
+    await form.locator('input[name="max_height"]').fill('48');
+    await form.locator('input[name="file_type"][value="raster"]').check();
+    await form.locator('input[name="format"][value="PNG"]').check();
+    await form.locator('input[name="min_size_mb"]').fill('0');
+    await form.locator('input[name="max_size_mb"]').fill('1');
+    await form.locator('input[name="modified_from"]').fill('2000-01-01');
+    await form.locator('input[name="modified_to"]').fill('2099-12-31');
+
+    const source = form.locator('input[name="source_id"]').first();
+    assert.ok(await form.locator('input[name="source_id"]').count() > 0,
+      'the runtime fixture exposes an available source folder');
+    await source.check();
+    const sourceId = await source.inputValue();
+
+    await form.locator('[data-gallery-color-swatch="#111827"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-gallery-color-selection] input[name="color"]')?.value === '#111827',
+    );
+    assert.equal(await form.locator('input[name="color"]').count(), 1,
+      'selecting a palette swatch adds its value to the submitted form');
+    await form.locator('select[name="color_match"]').selectOption('all');
+    await form.locator('input[name="color_tolerance"]').evaluate((element) => {
+      const input = element as HTMLInputElement;
+      input.value = '9.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const hexEditor = form.locator('[data-gallery-color-hex]');
+    await hexEditor.fill('not-a-hex-colour');
+    assert.equal(await hexEditor.getAttribute('aria-invalid'), 'true',
+      'an unfinished invalid HEX draft is represented as invalid without blocking Apply');
+
+    const matchesGalleryRequest = (request: { method(): string; url(): string; headers(): Record<string, string> }) => {
+      const url = new URL(request.url());
+      return request.method() === 'GET' &&
+        url.pathname === '/gallery' &&
+        url.searchParams.get('q') === 'runtime-smoke-image' &&
+        url.searchParams.get('orientation') === 'landscape' &&
+        request.headers()['hx-request']?.toLowerCase() === 'true';
+    };
+    const requestPromise = page.waitForRequest(matchesGalleryRequest);
+    const responsePromise = page.waitForResponse((response) =>
+      matchesGalleryRequest(response.request()),
+    );
+    await submit.click();
+    const [request, response] = await Promise.all([requestPromise, responsePromise]);
+    assert.equal(response.status(), 200, 'the live gallery route accepts the complete filter submission');
+
+    const params = new URL(request.url()).searchParams;
+    const expected = {
+      q: 'runtime-smoke-image',
+      category: 'Unsorted',
+      sort: 'size',
+      orientation: 'landscape',
+      ratio_min: '1.2',
+      ratio_max: '1.5',
+      min_width: '16',
+      max_width: '64',
+      min_height: '12',
+      max_height: '48',
+      min_size_mb: '0',
+      max_size_mb: '1',
+      modified_from: '2000-01-01',
+      modified_to: '2099-12-31',
+      color_match: 'all',
+      color_tolerance: '9.5',
+    };
+    for (const [name, value] of Object.entries(expected)) {
+      assert.equal(params.get(name), value, `the submitted request preserves ${name}`);
+    }
+    assert.deepEqual(params.getAll('file_type'), ['raster']);
+    assert.deepEqual(params.getAll('format'), ['PNG']);
+    assert.deepEqual(params.getAll('source_id'), [sourceId]);
+    assert.deepEqual(params.getAll('color'), ['#111827']);
+
+    await page.waitForFunction((expectedSourceId: string) => {
+      const updated = document.querySelector<HTMLFormElement>('form.gallery-filter-state-form');
+      return Boolean(
+        updated &&
+        updated.querySelector<HTMLInputElement>('input[name="orientation"][value="landscape"]')?.checked &&
+        updated.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]')?.checked &&
+        updated.querySelector<HTMLInputElement>('input[name="format"][value="PNG"]')?.checked &&
+        updated.querySelector<HTMLInputElement>('input[name="source_id"]')?.checked &&
+        updated.querySelector<HTMLInputElement>('input[name="source_id"]')?.value === expectedSourceId &&
+        updated.querySelector<HTMLInputElement>('input[name="color"]')?.value === '#111827',
+      );
+    }, sourceId);
+    const restored = page.locator('form.gallery-filter-state-form');
+    assert.equal(await restored.locator('input[name="q"]').inputValue(), 'runtime-smoke-image');
+    assert.equal(await restored.locator('input[name="category"]').inputValue(), 'Unsorted');
+    assert.equal(await restored.locator('input[name="sort"]').inputValue(), 'size');
+    assert.equal(await restored.locator('input[name="ratio_min"]').inputValue(), '1.2');
+    assert.equal(await restored.locator('input[name="ratio_max"]').inputValue(), '1.5');
+    assert.equal(await restored.locator('input[name="min_width"]').inputValue(), '16');
+    assert.equal(await restored.locator('input[name="max_width"]').inputValue(), '64');
+    assert.equal(await restored.locator('input[name="min_height"]').inputValue(), '12');
+    assert.equal(await restored.locator('input[name="max_height"]').inputValue(), '48');
+    assert.equal(await restored.locator('input[name="min_size_mb"]').inputValue(), '0');
+    assert.equal(await restored.locator('input[name="max_size_mb"]').inputValue(), '1');
+    assert.equal(await restored.locator('input[name="modified_from"]').inputValue(), '2000-01-01');
+    assert.equal(await restored.locator('input[name="modified_to"]').inputValue(), '2099-12-31');
+    assert.equal(await restored.locator('select[name="color_match"]').inputValue(), 'all');
+    assert.equal(await restored.locator('input[name="color_tolerance"]').inputValue(), '9.5');
+  } finally {
+    await browser.close();
+  }
+}
+
 async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   const profiles = [
@@ -1778,6 +1931,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     );
     await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
+    await verifyGalleryFilterSubmission(baseUrl);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
     await verifyDensityControlInteractions(baseUrl);
     await verifyInspectorThemeColors(baseUrl, indexedImage.id);

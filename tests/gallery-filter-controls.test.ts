@@ -30,31 +30,6 @@ function initialDensity(savedValue, shouldThrow = false) {
   return (documentElement as { dataset: Record<string, string> }).dataset.galleryDensity;
 }
 
-test('all quick and More filters submit one shared complete filter state', () => {
-  const gallery = read('views/gallery.html');
-  const form = filterFormMarkup(gallery);
-
-  assert.equal((gallery.match(/<form\b[^>]*gallery-filter-state-form/g) || []).length, 1);
-  const formContents = form.slice(form.indexOf('>') + 1, form.lastIndexOf('</form>'));
-  assert.doesNotMatch(formContents, /<form\b/, 'filter controls must not contain nested independent forms');
-
-  for (const field of [
-    'orientation', 'file_type', 'color', 'color_match', 'color_tolerance',
-    'ratio_preset', 'ratio_min', 'ratio_max', 'min_width', 'max_width',
-    'min_height', 'max_height', 'format', 'min_size_mb', 'max_size_mb',
-    'modified_from', 'modified_to', 'source_id',
-  ]) {
-    assert.ok(form.includes('name="' + field + '"'), 'shared form must submit ' + field);
-  }
-
-  const applyButtons = Array.from(form.matchAll(/<button\b[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/g));
-  assert.equal(applyButtons.length, 1, 'the unified panel has one Apply action');
-  assert.equal((form.match(/type="submit" formnovalidate/g) || []).length, 1, 'Apply bypasses unrelated custom HEX editor validation');
-  assert.match(form, /name="q"/);
-  assert.match(form, /name="category"/);
-  assert.match(form, /name="sort"/);
-});
-
 test('filter panels do not mirror other filter groups through hidden-field exclusion lists', () => {
   const gallery = read('views/gallery.html');
   const form = filterFormMarkup(gallery);
