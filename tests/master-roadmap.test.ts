@@ -62,7 +62,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   const ingressAdr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
   assert.ok(ingressAdr);
   assert.ok(ingressAdr.includes('uid`, `gid` and `mode` fields'));
-  assert.ok(ingressAdr.includes('host source file\'s real ownership, mode and host ACL'));
+  assert.ok(ingressAdr.includes('source file\'s Linux owner, group, mode and ACL govern access'));
   assert.ok(read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md'));
   assert.match(docker, /Docker Compose is the only supported way to run or deploy Folio/);
   assert.match(docker, /indexing worker/);
