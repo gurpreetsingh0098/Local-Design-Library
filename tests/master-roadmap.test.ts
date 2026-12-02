@@ -135,7 +135,7 @@ test('Phase 3 ingress address configuration fails closed for invalid or unsafe I
 
   assert.match(plan, /strict IPv4 CIDR/);
   assert.match(plan, /valid IPv4 address/);
-  assert.match(plan, /address outside the subnet/);
+  assert.match(plan, /proxy IP outside the subnet/);
   assert.match(plan, /network address, broadcast address and reserved Docker gateway address/);
   assert.match(plan, /host, VPN or existing Docker route/);
   assert.match(plan, /malformed IPv4\/CIDR values/);
