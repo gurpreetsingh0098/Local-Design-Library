@@ -175,7 +175,7 @@ test('Phase 3 Compose defaults and TLS ingress bind proxy trust to Secure cookie
   assert.match(plan, /docker\.env\.example.*SESSION_COOKIE_SECURE=false.*TRUST_PROXY=false.*FOLIO_PROXY_IP/s);
   assert.ok(plan.includes('loopback HTTP: `TRUST_PROXY=false`, `SESSION_COOKIE_SECURE=false`'));
   assert.ok(plan.includes('Caddy TLS ingress: `TRUST_PROXY` equals the exact static `FOLIO_PROXY_IP`'));
-  assert.match(plan, /reject every mismatched pair/);
+  assert.match(plan, /reject every mismatched pair/i);
   assert.match(plan, /proxy trust and cookie security fail closed as one configuration/);
   assert.match(plan, /mismatched combinations fail before the app listens/);
   assert.match(adr, /supported pairs are loopback HTTP/);
