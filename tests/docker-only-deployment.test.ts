@@ -40,3 +40,24 @@ test("one-time catalog migration tools and their package entrypoint remain avail
   assert.ok(pkg.scripts["import:sqlite"]);
   assert.ok(exists("docker.env.example"));
 });
+
+test("Docker image reuses one lockfile install for production dependencies", () => {
+  const dockerfile = read("Dockerfile");
+
+  assert.match(dockerfile, /COPY package\.json package-lock\.json \.\/[\r\n]+RUN npm ci\b/);
+  assert.match(dockerfile, /RUN npm prune --omit=dev\b/);
+  assert.doesNotMatch(dockerfile, /npm ci --omit=dev/);
+  assert.doesNotMatch(dockerfile, /rm -rf node_modules/);
+});
+
+test("Docker smoke builds import and export a pinned GitHub Actions layer cache", () => {
+  const workflow = read(".github/workflows/runtime-smoke.yml");
+
+  assert.match(workflow, /docker\/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4\.4\.1/);
+  assert.match(workflow, /docker\/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7\.4\.0/);
+  assert.match(workflow, /cache-from: type=gha,scope=folio-docker-smoke/);
+  assert.match(workflow, /cache-to: type=gha,mode=max,scope=folio-docker-smoke/);
+  assert.match(workflow, /tags: folio:local/);
+  assert.match(workflow, /load: true/);
+  assert.match(workflow, /docker compose --env-file docker\.env up -d --no-build/);
+});
