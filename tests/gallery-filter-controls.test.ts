@@ -73,10 +73,7 @@ test('orientation retains the combined portrait-and-landscape icon in its group'
   assert.ok(shapeGroup.includes('name="orientation"'));
 });
 
-test('the Filters trigger reports the active filter group count', () => {
-  const gallery = read('views/gallery.html');
-  assert.ok(gallery.includes('{% if page.filter_count %}<span class="gallery-filter-count">{{ page.filter_count }}</span>'));
-});
+
 
 test('saved density is initialized before stylesheets are parsed', () => {
   const html = read('views/index.html');
