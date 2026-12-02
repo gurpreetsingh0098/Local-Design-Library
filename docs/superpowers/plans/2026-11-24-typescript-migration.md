@@ -1,8 +1,10 @@
 # Full TypeScript Migration Implementation Plan
 
+**Status (reconciled 2026-12-02):** Implementation Phases 1–7 are complete and merged. Native Windows launcher, Explorer and folder-picker checks were superseded by Docker-only runtime retirement in PR #177. The MariaDB-backed runtime path is covered by the current disposable Runtime smoke workflow. Local Docker-host restore acceptance remains in Docker readiness Phase 1; live browser and accessibility acceptance remain in the master redesign Phase 5 run sheet. This historical migration plan is not an open implementation gate.
+
 > **For agentic workers:** Follow this plan task-by-task in the prescribed order. Keep the whole migration on one integration branch and do not publish an incomplete red test-first state.
 
-**Goal:** Convert all first-party application code, browser controllers, React UI, Node scripts and tests to TypeScript in one coordinated migration while preserving runtime behavior and deployment.
+**Goal:** Convert all first-party application code, browser controllers, React UI, Node scripts and tests to TypeScript in one coordinated migration while preserving runtime behavior and deployment contracts at the time of conversion.
 
 **Architecture:** Use Node 24.15+ native TypeScript type stripping for server/runtime modules; use `tsc` for type checking and emitting classic/ESM browser scripts to their existing paths; use the existing Vite build for TSX. Keep a separate strict domain project (`noImplicitAny` and `strictNullChecks` enabled) and progressively expand it; the legacy server/browser/UI projects remain transitional until their dynamic boundaries are migrated. Keep Nunjucks, HTMX, Express, MariaDB and the current product architecture.
 
@@ -24,8 +26,8 @@
 
 ## Review Focus
 
-- Windows local start path and supervised restart still invoke the TypeScript server and preserve exit-code handling.
-- Production/shared-hosting startup uses Node 24.15+ native type stripping and does not require dev dependencies.
+- At migration time, the Windows local start path and supervised restart invoked the TypeScript server; that native runtime was subsequently retired in PR #177 and must not be restored.
+- Docker production startup uses Node 24.15+ native type stripping and does not require dev dependencies.
 - Native ESM resolution uses explicit file extensions and does not break scripts importing each other.
 - Browser bootstrap scripts remain synchronous before stylesheets; module controllers still execute after the DOM and HTMX setup.
 - Generated browser assets, React assets and the package lock remain synchronized with their TypeScript sources.
@@ -85,7 +87,7 @@
 - [x] Type visual-analysis candidate rows, palette clusters, result contracts and persistence tuples.
 - [x] Extend the strict domain project to the database/scanner/image/visual-analysis modules and add regression coverage for RGB palette extraction and BIGINT string configuration.
 - [x] Run the complete CI suite and generated-assets workflow; BMP, image-format, palette and TypeScript regression tests pass.
-- [ ] Perform the real MariaDB-backed scan/index/visual-analysis smoke test locally; the automated runner does not provide this environment.
+- [x] Superseded: the disposable MariaDB Runtime smoke workflow now covers server startup, scanning, indexing and visual analysis. The separate operator restore drill remains tracked in Docker readiness Phase 1.
 
 ### Task 4: Convert project routes and the Express application
 
@@ -108,7 +110,7 @@
 - [x] Run the full strict typecheck, regression suite and browser/React builds in CI.
 - [x] Add a disposable MariaDB CI smoke test for server startup/shutdown, source scanning, image indexing, palette extraction, inspector/media/thumbnail delivery, SQLite import success and rollback.
 - [x] Add Windows CI smoke tests for the `Start.bat` Node-version guard, supervised restart loop and Explorer selection handoff.
-- [ ] Manually verify the interactive Windows folder-picker dialog and a user-profile `Start.bat`/MariaDB startup on a real Windows desktop.
+- [x] Superseded by Docker-only runtime retirement in PR #177: native Windows folder-picker and `Start.bat` application startup are no longer supported requirements.
 
 ### Task 5: Convert browser controllers and preserve their public URLs
 
@@ -128,7 +130,7 @@
 - [x] Keep the two first-paint state bootstraps as classic synchronous scripts with no module wrapper, parser-blocking and before stylesheets.
 - [x] Build generated `static/js/` output and regression-test every first-party controller URL; preserve cache-busting and vendored HTMX unchanged.
 - [x] Run browser-controller unit/regression tests, the strict client typecheck, the aggregate typecheck and generated client/UI builds.
-- [ ] Perform live desktop/mobile browser behavior and visual regression on a real browser session.
+- [x] Reclassified as product acceptance, not a TypeScript migration gate; see [Folio Phase 5 manual acceptance](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md).
 
 ### Task 6: Strictly type the React component layer
 
@@ -174,20 +176,20 @@ The remaining JavaScript files are deliberate exceptions: `ui/vite.config.mjs` i
 
 - [x] Phase 1 tooling/runtime foundation is wired into CI and the generated-assets workflow.
 - [x] Phase 2 pure-domain boundary is strictly checked with `noImplicitAny` and `strictNullChecks`; its filter/search/colour/BMP contracts and regression tests pass.
-- [x] Phase 3 database/scanner/image-format/visual-analysis modules now have dedicated contracts and are included in the strict domain project; disposable MariaDB/Windows runtime smoke coverage was added and passed during Phase 4, with interactive desktop checks tracked separately.
-- [x] Phase 4 backend typing and the repeatable MariaDB/Windows runtime smoke suites are implemented. The automated checks cover server startup/indexing/palette/HTTP delivery, SQLite import commit/rollback, `Start.bat` restart handling and Explorer handoff. The interactive folder picker and a full local Windows user-profile startup remain manual checks.
+- [x] Phase 3 database/scanner/image-format/visual-analysis modules have dedicated contracts and are included in the strict domain project; disposable MariaDB runtime smoke coverage was added and passed. Legacy Windows runtime coverage was later retired in PRs #150 and #177.
+- [x] Phase 4 backend typing and the repeatable MariaDB runtime smoke suite are implemented. Automated checks cover server startup/indexing/palette/HTTP delivery and SQLite import commit/rollback. The historical `Start.bat` and Explorer checks were retired in PRs #150 and #177; no native Windows application runtime remains.
 - [x] Phase 5 browser controllers are strictly checked across all `client/**/*.ts`; HTMX/DOM globals and application state are typed, current script URLs and classic first-paint ordering are regression-tested, 126 tests pass, and generated browser/UI builds succeed.
-- [ ] Phase 5 live desktop/mobile browser behavior and visual regression remains a manual verification step.
+- [x] Reclassified as product acceptance, not a TypeScript migration gate; see [Folio Phase 5 manual acceptance](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md).
 - [x] Phase 6 React UI source is already TSX and is now strictly checked through `ui/tsconfig.json` with `noImplicitAny` and `strictNullChecks`; component props/events, widget registration, density state and forwarded input refs are typed, and Vite output is built successfully.
 - [x] Phase 7 automated migration checks, workflow coverage, generated-asset ownership and documentation are complete; CI passes with 129 tests and clean diff formatting.
-- [ ] Phase 7 full local deployment, interactive Windows picker, and live desktop/mobile browser behavior and visual verification remain manual checks.
+- [x] Reclassified: Docker-host restore acceptance remains in Docker readiness Phase 1; the Windows picker is retired by PR #177; live browser and accessibility acceptance remain in the master redesign Phase 5 run sheet. These are not TypeScript migration implementation gates.
 
 ## Final verification
 
 Expected green checks:
 - Locked dependency installation (`npm ci`).
 - Strict domain, project-route, main server, maintenance, browser-controller and React UI TypeScript project checks, plus broader compatibility typechecks.
-- All Node behavior tests under TypeScript (currently 129 passing, including strict project, browser entrypoint/first-paint, strict React UI, and JavaScript-test regression guards).
+- All Node behavior tests under TypeScript, including strict project, browser entrypoint/first-paint, strict React UI, and JavaScript-test regression guards. Use the current CI run for the live test count.
 - Browser TypeScript output generated to `static/js/`.
 - Vite React/TSX output generated to `static/ui/`.
 - PR and pushed-branch `git diff --check`, plus generated-output staged-diff whitespace checking.

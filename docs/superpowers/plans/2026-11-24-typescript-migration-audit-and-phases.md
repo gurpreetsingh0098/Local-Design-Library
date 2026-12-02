@@ -1,11 +1,11 @@
 # TypeScript migration — audit and phased adoption
 
-**Status (reconciled 2026-12-02):** Audit Phase 0 and implementation Phases 1–7 are complete and merged through PRs #68–#77. Remaining manual checks are limited to the optional legacy Windows launch path and live browser visual acceptance; these are tracked in the [master roadmap](../../roadmap/MASTER-ROADMAP.md), not as an unfinished TypeScript source migration.
+**Status (reconciled 2026-12-02):** Audit Phase 0 and implementation Phases 1–7 are complete and merged through PRs #68–#77. No unfinished TypeScript conversion remains. Docker runtime and restore acceptance are tracked in Docker-only readiness; live browser, responsive, accessibility and visual acceptance are tracked in the master redesign run sheet. Native Windows launcher, Explorer and folder-picker checks were superseded by Docker-only runtime retirement in PR #177 and are no longer supported requirements.
 **Reference implementation:** PR #68 (`chore/full-typescript-migration`), 30 commits ahead of `main`, zero commits behind when audited.
 
 ## Goals
 
-Move first-party application code to TypeScript without changing product behavior, data model, deployment architecture, or public URL contracts. Preserve Node.js 24.15+, Express, Nunjucks, HTMX, MariaDB/MySQL, React, Vite, Tailwind, and the separate native Windows tray companion.
+Move first-party application code to TypeScript without changing product behavior, data model, deployment architecture, or public URL contracts at the time of conversion. Preserve Node.js 24.15+, Express, Nunjucks, HTMX, MariaDB/MySQL, React, Vite and Tailwind. The native Windows application runtime was subsequently retired by Docker-only readiness Phase 2.
 
 ## Audit findings
 

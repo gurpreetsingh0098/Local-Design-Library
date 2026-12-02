@@ -284,3 +284,17 @@ test('testing-quality documentation excludes retired native Windows manager test
   assert.doesNotMatch(quality, /Folio Manager workflow runs/);
   assert.doesNotMatch(quality, /optional Folio Manager build remains/i);
 });
+
+test('TypeScript migration completion does not retain retired Windows or displaced manual acceptance gates', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const audit = read('docs/superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md');
+  const migration = read('docs/superpowers/plans/2026-11-24-typescript-migration.md');
+
+  assert.match(audit, /No unfinished TypeScript conversion remains/);
+  assert.match(audit, /superseded by Docker-only runtime retirement in PR #177/);
+  assert.match(migration, /Implementation Phases 1–7 are complete and merged/);
+  assert.match(migration, /Docker readiness Phase 1/);
+  assert.match(migration, /Folio Phase 5 manual acceptance/);
+  assert.doesNotMatch(migration, /^- \[ \].*(?:MariaDB-backed scan|Windows folder-picker|Start\.bat|live desktop\/mobile browser|full local deployment)/m);
+  assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
+});
