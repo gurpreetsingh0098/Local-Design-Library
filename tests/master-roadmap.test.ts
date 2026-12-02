@@ -296,5 +296,5 @@ test('TypeScript migration completion does not retain retired Windows or displac
   assert.match(migration, /Docker readiness Phase 1/);
   assert.match(migration, /Folio Phase 5 manual acceptance/);
   assert.doesNotMatch(migration, /^- \[ \].*(?:MariaDB-backed scan|Windows folder-picker|Start\.bat|live desktop\/mobile browser|full local deployment)/m);
-  assert.match(roadmap, /TypeScript migration:\\*\\* implementation Phases 0–7 are merged/);
+  assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
 });
