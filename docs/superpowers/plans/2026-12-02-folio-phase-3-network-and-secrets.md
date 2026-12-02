@@ -17,7 +17,7 @@
 - Docker Compose remains the only supported application runtime; Docker Desktop Linux containers on Windows and Docker Engine/Compose on Linux remain the supported hosts.
 - The existing application host binding remains `127.0.0.1`; MariaDB has no published host port.
 - The `ingress` profile is opt-in. Caddy host ports 80/443 bind to loopback by default; public exposure requires an explicit `FOLIO_INGRESS_BIND` change to an externally reachable interface and firewall/router access.
-- Express trusts only the fixed Caddy proxy address configured on the dedicated ingress subnet. Never trust all forwarded headers, all private networks, or a hop count.
+- Express trusts only the exact stable Caddy container IP configured as `FOLIO_PROXY_IP` on the dedicated ingress subnet. `FOLIO_PROXY_SUBNET` defines Docker network addressing only; it is not an Express trust range. Never trust all forwarded headers, all private networks, a proxy subnet, or a hop count.
 - Caddy is the only service attached to ingress besides the app. Database, worker, db-tools and catalog-tools must not join that network.
 - The source image library remains read-only. App and worker retain non-root users, read-only root filesystems, dropped capabilities and `no-new-privileges`.
 - Secret files are host files mounted read-only under `/run/secrets`; Compose file secrets do not encrypt the host files or protect against host/Docker administrators.
@@ -102,7 +102,7 @@ git commit -m "feat(security): load Compose credentials from secret files"
 - `FOLIO_DOMAIN` selects the Caddy site address. Default to `localhost` for a local integration test; no real public domain is assumed.
 - `FOLIO_INGRESS_BIND` defaults to `127.0.0.1`; public use requires an explicit operator change to a reachable interface.
 - `FOLIO_PROXY_SUBNET` and `FOLIO_PROXY_IP` configure a dedicated ingress subnet and stable Caddy address. The default subnet must be documented as replaceable when it overlaps a host, VPN or existing Docker route.
-- `TRUST_PROXY` defaults to `false`; an ingress operator sets it to the exact `FOLIO_PROXY_IP`. The server passes that address/subnet to Express, not `true` or a numeric hop count.
+- `TRUST_PROXY` defaults to `false`; in ingress mode, set it to the exact `FOLIO_PROXY_IP`. `FOLIO_PROXY_SUBNET` is used only for Docker network addressing and must never be passed to Express as a trust range. Do not pass a subnet, boolean `true`, or a hop count to Express.
 - Caddy's host HTTP/HTTPS bindings default to `127.0.0.1:80` and `127.0.0.1:443`. Public deployment requires an explicit bind change to an externally reachable interface while retaining ports 80/443 for the normal ACME HTTP/TLS challenges.
 
 - [ ] **Step 1: Write the failing ingress contract and runtime tests first.** Assert that Caddy is profile-gated, host bindings default to loopback, the app remains loopback-published, MariaDB has no host ports, and only the app and Caddy join ingress. Add a Docker smoke fixture that creates dummy secret files, starts the localhost TLS ingress, verifies a Secure session cookie and Caddy-to-app routing, and sends forged `X-Forwarded-For` values while exercising the login limiter. The forwarded-header test must prove that changing the client-supplied header does not evade the per-client limit.
@@ -112,8 +112,8 @@ Run: `node --test tests/docker-only-deployment.test.ts` and the new ingress Dock
 Expected: FAIL because the ingress profile, proxy network and Caddy container do not exist yet.
 
 - [ ] **Step 3: Implement the ingress network contract.** Give app both backend and ingress membership; keep MariaDB, worker and maintenance services on backend only. Give Caddy only ingress membership and a stable address. Keep database host ports unpublished and preserve the existing loopback app binding.
-- [ ] **Step 4: Add the Caddy reverse-proxy service.** Gate it behind the `ingress` profile, proxy only to `app:5057`, persist its data/config volumes, and pin a reviewed Caddy version by immutable image digest. Keep its default host bindings on loopback at 8080/8443. Rely on Caddy's normal forwarded-header handling; do not add a CDN/upstream proxy mode in this phase.
-- [ ] **Step 5: Make proxy trust fail closed.** Change the server default to `false`; accept only the explicitly configured proxy IP/subnet. Remove the production one-hop fallback. Keep `SESSION_COOKIE_SECURE=false` for the default HTTP loopback mode and require the operator to set it to `true` for HTTPS ingress.
+- [ ] **Step 4: Add the Caddy reverse-proxy service.** Gate it behind the `ingress` profile, proxy only to `app:5057`, persist its data/config volumes, and pin a reviewed Caddy version by immutable image digest. Keep its default host bindings at `127.0.0.1:80` and `127.0.0.1:443` so the documented local HTTPS and public ACME flows use the standard HTTP/HTTPS ports. Rely on Caddy's normal forwarded-header handling; do not add a CDN/upstream proxy mode in this phase.
+- [ ] **Step 5: Make proxy trust fail closed.** Change the server default to `false`; when ingress is enabled, accept only the exact configured `FOLIO_PROXY_IP`. Remove the production one-hop fallback and reject subnet, boolean-true and hop-count trust configurations. Keep `SESSION_COOKIE_SECURE=false` for the default HTTP loopback mode and require the operator to set it to `true` for HTTPS ingress.
 - [ ] **Step 6: Wire the Docker runtime smoke fixture.** Use disposable secret files and isolated Compose project names. Exercise default mode and ingress mode separately; for ingress use Caddy's localhost certificate and an insecure test client rather than public DNS or a public ACME endpoint. Verify the spoofed forwarded-header case, Secure cookie, no published DB port and that Caddy cannot reach the backend-only DB network.
 - [ ] **Step 7: Run unit, structural and Docker tests and verify GREEN.**
 
@@ -144,7 +144,7 @@ git commit -m "feat(security): add opt-in isolated Caddy ingress"
 Run: `npm run check` plus `docker compose --env-file docker.env config --quiet` and `docker compose --env-file docker.env --profile ingress config --quiet` using disposable secret fixtures.
 Expected: all source, test, asset and Compose checks pass; documentation describes exactly the behavior verified by the runtime smoke test.
 
-- [ ] **Step 6: Commit Task 4.**
+- [ ] **Step 6: Commit Task 3.**
 
 ```bash
 git add docs/deployment/docker.md docker.env.example docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md docs/roadmap/MASTER-ROADMAP.md
@@ -155,7 +155,7 @@ git commit -m "docs(docker): document ingress and secret rotation"
 
 ## Plan self-review
 
-- **Spec coverage:** each Phase 3 requirement is mapped: safe loopback default (Tasks 2–3), TLS/reverse proxy (Tasks 2–3), service-scoped file secrets (Task 1), trusted proxy and cookies (Tasks 2–3), rotations/recovery/firewall (Task 4), no published DB port and network isolation (Tasks 2–3).
+- **Spec coverage:** each Phase 3 requirement is mapped: safe loopback default (Tasks 2–3), TLS/reverse proxy (Tasks 2–3), service-scoped file secrets (Task 1), trusted proxy and cookies (Tasks 2–3), rotations/recovery/firewall (Task 3), no published DB port and network isolation (Tasks 2–3).
 - **Scope boundary:** no public domain, DNS change, firewall edit, cloud account, external secrets manager, database-volume migration, or removal of one-time legacy catalog migration tools is part of this plan.
 - **Tests:** source-level secret and proxy unit tests; Compose structure tests; Docker runtime tests with dummy secrets and a local Caddy certificate. Public ACME issuance is an operator prerequisite, not a CI dependency.
 - **Known limit:** Compose file secrets are bind-mounted host files. They reduce environment-variable exposure and scope container access, but do not protect against a host/Docker administrator or provide encrypted secret storage.
