@@ -2,7 +2,7 @@
 
 For every prompt concerning this repository, first follow `.agents/skills/preferred-development-router/SKILL.md` and consult `.development/skills/registry.json`. This applies to new requests and follow-ups. Select only relevant preferred skills; do not load all ten indiscriminately. Consult the supplemental capability entries in the registry only when they add a distinct task capability; the preferred ten remain first priority. Follow `docs/development/agent-capabilities.md` for installation and safe use. For ChatGPT Web, use `.development/chatgpt/PROJECT-INSTRUCTIONS.md` in the relevant ChatGPT Project. This is not a global ChatGPT prompt interceptor.
 
-Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interface. Read `README.md` for local setup and deployment. Keep `PRODUCT.md`, `DESIGN.md`, `README.md`, `.impeccable/surfaces/views-index-html.md`, and its legacy compatibility copy in sync with user-facing product and interface changes. Keep README setup and deployment details current when those steps change.
+Read `docs/roadmap/MASTER-ROADMAP.md` before planning or continuing a phased workstream; it is the canonical phase register. Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interface. Read `README.md` for local setup and deployment. Keep `PRODUCT.md`, `DESIGN.md`, `README.md`, `.impeccable/surfaces/views-index-html.md`, and its legacy compatibility copy in sync with user-facing product and interface changes. Keep README setup and deployment details current when those steps change.
 
 ## Keep
 
@@ -41,8 +41,8 @@ Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interf
 
 ## Windows tray companion
 
-- `tools/FolioManager/` is a Windows-only native Win32 C++ system-tray controller for the existing local Node.js application. It supports the Windows Start.bat and Docker Compose runtime modes; do not port website behavior into the desktop utility.
-- The tray manager controls the local checkout through `Start.bat`. Its private loopback control endpoints must remain disabled in production and must require the generated per-installation token; never expose that token in the repository, logs, or browser UI.
+- `tools/FolioManager/` is an optional Windows-only native Win32 C++ system-tray controller for the local Folio deployment. It supports both the legacy Windows `Start.bat` mode and the Docker Compose mode; do not port website behavior into the desktop utility.
+- In Windows mode, the tray manager controls the local checkout through `Start.bat` and its private loopback control endpoints. Those endpoints must remain disabled in production and require the generated per-installation token; never expose that token in the repository, logs, or browser UI. In Docker mode, the manager controls only the Compose `app` service, waits for its health check, and must leave MariaDB and persistent volumes untouched.
 - The tray manager's GitHub update action is limited to a clean local `main` checkout of this repository. It must use the user's existing Git credential manager, refuse local changes/divergent commits, use fast-forward-only updates, check the app build, and roll back to the previous commit if the update cannot be validated.
 - The tray manager build is produced by `.github/workflows/folio-manager-build.yml`; it must remain self-contained for Windows x64 and must not require the .NET runtime to be installed on the user's PC.
 - Keep the tray-manager install, startup, update, and recovery instructions current in `README.md`.
