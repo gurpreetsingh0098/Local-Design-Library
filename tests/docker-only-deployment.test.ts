@@ -65,7 +65,7 @@ test("Docker smoke builds import and export a pinned GitHub Actions layer cache"
 test("loopback-only production never enables an implicit or unapproved trusted proxy", () => {
   const server = read("server.ts");
 
-  assert.doesNotMatch(server, /IS_PRODUCTION\\s*\\?\\s*1/);
-  assert.match(server, /resolveLoopbackProxyTrust\\(process\\.env\\.TRUST_PROXY\\)/);
-  assert.match(server, /app\\.set\\(['"]trust proxy['"], TRUST_PROXY\\)/);
+  assert.doesNotMatch(server, /IS_PRODUCTION\s*\?\s*1/);
+  assert.match(server, /resolveLoopbackProxyTrust\(process\.env\.TRUST_PROXY\)/);
+  assert.match(server, /app\.set\(['"]trust proxy['"], TRUST_PROXY\)/);
 });
