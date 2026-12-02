@@ -181,3 +181,16 @@ test('Phase 3 Compose defaults and TLS ingress bind proxy trust to Secure cookie
   assert.match(adr, /supported pairs are loopback HTTP/);
   assert.match(adr, /App startup rejects mismatched or partial configurations/);
 });
+
+
+test('Phase 3 ingress network keeps ACME egress available and documents the app egress limit', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /ingress bridge must retain outbound DNS\/HTTPS connectivity/);
+  assert.match(plan, /do not set Compose.*internal: true.*on it/);
+  assert.match(plan, /app is dual-homed on ingress and backend, so it can still use the non-internal ingress network/);
+  assert.match(plan, /public ACME reachability is a separate operator acceptance check/);
+  assert.match(adr, /ingress network must remain a normal externally connected bridge/);
+  assert.match(adr, /this Phase 3 topology does not provide outbound Internet isolation for the app/);
+});
