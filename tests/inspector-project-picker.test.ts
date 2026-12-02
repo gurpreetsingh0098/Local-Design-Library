@@ -50,6 +50,11 @@ test('desktop inspector content wrapper fills the dialog below its fixed header'
 });
 
 
+test('application stylesheet URL changes when the preview background is restored', () => {
+  const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
+  assert.match(index, /\/static\/css\/app\.css\?v=20261202-2/);
+});
+
 test('mobile inspector keeps preview and metadata in one viewport-bounded stacked surface', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
