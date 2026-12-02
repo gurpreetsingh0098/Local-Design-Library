@@ -1252,18 +1252,17 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             return disclosure?.matches(':open') === false && document.activeElement === trigger;
           });
           if (profile.width === 1440) {
+            await page.setExtraHTTPHeaders({ 'HX-Request': 'true' });
             await page.goto(
-              `${baseUrl}/gallery?orientation=landscape&format=PNG&min_width=800&min_height=600`,
+              `${baseUrl}/?orientation=landscape&format=PNG&min_width=800&min_height=600`,
               { waitUntil: 'domcontentloaded' },
             );
+            await page.setExtraHTTPHeaders({});
             const activeFilterCount = page.locator('.gallery-filter-count');
             await activeFilterCount.waitFor({ state: 'visible' });
             assert.equal((await activeFilterCount.textContent())?.trim(), '3',
               'the Filters trigger must show one count for each active filter group');
           }
-        }
-
-        if (route.name === 'Settings Libraries') {
           const pathInput = page.locator('.source-path-control input').first();
           if (await pathInput.count()) {
             await pathInput.fill(`/library/${'very-long-folder-name/'.repeat(24)}design-references`);
