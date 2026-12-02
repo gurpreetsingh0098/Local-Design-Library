@@ -117,7 +117,7 @@ Keep:
 - Use immutable release tags and test the exact image digest that is promoted.
 - Keep application source CI, container build CI and deployment/release workflows separate.
 
-**Acceptance:** a release can be deployed from a tagged image without cloning the source repository or compiling on the production host, and the image digest and build provenance are traceable to source and build provenance.
+**Acceptance:** a release can be deployed from a tagged image without cloning the source repository or compiling on the production host, and the image digest and build provenance are traceable to the source revision.
 
 ### Phase 6 — Operations and development workflow
 

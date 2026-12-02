@@ -10,13 +10,15 @@ Browser (this computer)
 127.0.0.1:<FOLIO_PORT>
         |
 Folio app container (Node.js 26)
-        |                    \
-        |                     \ read-only bind mount
-        |                      \
-MariaDB container             Host image library
-        |                      /library
         |
-Persistent named volume
+        +-------------------------+
+        |                         |
+MariaDB container       Indexing worker container
+        |                         |
+Persistent named volume           +--- read-only bind mount --- Host image library
+                                  |                              /library
+                                  |
+                                  +--- database queue access
 
 Folio app data (thumbnail cache)
         |
