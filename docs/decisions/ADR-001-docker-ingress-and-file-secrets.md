@@ -38,6 +38,9 @@ Compose file-backed secrets are a file-mount mechanism, not an encrypted secret 
 
 The official Docker Compose documentation describes per-service grants and mounted secret files at `/run/secrets/<secret_name>`: https://docs.docker.com/compose/how-tos/use-secrets/. MariaDB's official image supports `*_FILE` variables, but its initialization variables do not rotate credentials in a pre-existing data directory: https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables.
 
+
+**File-secret permission constraint:** for file-sourced Compose secrets, Compose uses a bind mount. The `uid`, `gid` and `mode` fields in long secret syntax are not implemented for file sources, so they must not be treated as a permission-setting mechanism. The host source file's real ownership, mode and host ACL determine whether a process in the container can read it. The implementation must verify access from the actual non-root service identities (the app/worker `node` user and the maintenance container's configured user) on Linux and Docker Desktop using Linux containers. Do not make host secret files world-readable to work around a UID/GID mismatch. See the [Compose service secrets reference](https://docs.docker.com/reference/compose-file/services/#secrets).
+
 Caddy's automatic HTTPS requires a public domain pointing at the host and externally reachable ports 80 and 443 for the normal public ACME flow; local/internal names use Caddy's local CA, which client devices must trust: https://caddyserver.com/docs/automatic-https. Express requires the trusted-proxy setting to match the actual proxy topology and warns against trusting forwarded headers from clients: https://expressjs.com/guide/behind-proxies/.
 
 ## Threat model (STRIDE)

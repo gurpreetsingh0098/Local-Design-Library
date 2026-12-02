@@ -21,6 +21,7 @@
 - Caddy is the only service attached to ingress besides the app. Database, worker, db-tools and catalog-tools must not join that network.
 - The source image library remains read-only. App and worker retain non-root users, read-only root filesystems, dropped capabilities and `no-new-privileges`.
 - Secret files are host files mounted read-only under `/run/secrets`; Compose file secrets do not encrypt the host files or protect against host/Docker administrators.
+- For file-sourced Compose secrets, `uid`, `gid` and `mode` overrides are not implemented because Compose bind-mounts the source file. Host ownership, mode and ACL must permit the actual non-root service UID/GID to read the file; never make host secret files world-readable.
 - Secret values must not be placed in `docker.env`, image layers, build args, logs, command-line arguments, CI output or committed files. Exclude the host-only `secrets/` directory from Git and Docker build context.
 - MariaDB initialization variables and their `_FILE` forms do not rotate an existing database user's password when a data volume already exists. DB rotation must explicitly update the database account and the secret file.
 - Preserve the one-time legacy Windows catalog exporter and path remapper until the user's real catalog migration is verified.
@@ -32,6 +33,7 @@
 3. **Ingress profile disabled:** a normal `docker compose up` must retain loopback-only access and must not start or publish Caddy.
 4. **Local versus public TLS:** a localhost/internal Caddy certificate requires client trust of its local CA; public ACME issuance requires correct DNS and externally reachable ports 80/443.
 5. **Missing or malformed secret files:** startup must fail closed with a useful message that never includes a secret value; files with a trailing newline must be read consistently.
+6. **Host file permissions and container identities:** Compose file-secret `uid/gid/mode` overrides do not work for file sources. Verify actual source ownership/ACLs allow the `node` UID/GID and the maintenance container's configured UID/GID to read the secret, without making the host files world-readable.
 
 ---
 
@@ -70,7 +72,7 @@ Expected: PASS for every loader case.
 
 - [ ] **Step 5: Wire the loader into application credentials.** Update the DB config, auth password and cookie signing key reads to use it. Preserve development/test environment compatibility. Production Compose must provide only `*_FILE` paths.
 - [ ] **Step 6: Wire Compose and the maintenance script.** Declare separate file-backed Compose secrets for DB password, MariaDB root password, sign-in password and session key; grant only the required secrets to each service. Update the maintenance shell reader without printing or passing the secret as a CLI argument. Remove secret values from `docker.env.example`; ignore `secrets/` in Git and Docker build context.
-- [ ] **Step 7: Extend regression tests.** Assert that the app/worker do not receive the MariaDB root secret, db-tools does not receive app sign-in/session secrets, secret paths are read-only mounts, and no Compose service has the literal secret values in its environment.
+- [ ] **Step 7: Extend regression tests.** Assert that the app/worker do not receive the MariaDB root secret, db-tools does not receive app sign-in/session secrets, secret paths are read-only mounts, and no Compose service has the literal secret values in its environment. Add a Docker integration assertion that the app/worker running as `node` and the maintenance container running as its configured non-root UID/GID can read only the secrets granted to them. Do not rely on Compose `uid/gid/mode` overrides for file-source permissions.
 - [ ] **Step 8: Run the focused integration tests.**
 
 Run: `node --test tests/secrets.test.ts tests/database-config.test.ts tests/session.test.ts tests/docker-only-deployment.test.ts`
@@ -136,7 +138,7 @@ git commit -m "feat(security): add opt-in isolated Caddy ingress"
 - [ ] **Step 1: Document local secret-file provisioning.** Explain the four file names, safe generation, host ACLs, ignored path, backup/recovery of secret files, missing-file failure, and that Compose file secrets do not encrypt host storage.
 - [ ] **Step 2: Document secret rotation.** Separate DB account rotation (SQL credential update plus secret-file replacement and dependent container recreation) from sign-in password rotation and session-secret rotation (which invalidates existing sessions). Include safe rollback if a recreated service cannot authenticate.
 - [ ] **Step 3: Document the opt-in ingress profile.** Explain the default loopback bindings, the required explicit profile, the proxy subnet/address, secure cookie and trusted-proxy configuration, Caddy local CA trust, and public DNS/firewall/80/443 requirements. Do not add a real domain or public host binding to the example file.
-- [ ] **Step 4: Document boundaries and recovery.** State that Caddy terminates TLS, proxy-to-app traffic remains inside the single-host Docker network, DB is never published, app and worker are not directly public, originals remain read-only, and secret files/DB/library require separate recovery paths.
+- [ ] **Step 4: Document boundaries and recovery.** State that Caddy terminates TLS, proxy-to-app traffic remains inside the single-host Docker network, DB is never published, app and worker are not directly public, originals remain read-only, and secret files/DB/library require separate recovery paths. Explain that file-sourced Compose secrets bind-mount host files; the host source ownership/mode/ACL must be readable by the actual container UID/GID because Compose `uid/gid/mode` overrides are ignored for file sources.
 - [ ] **Step 5: Run documentation/roadmap assertions and the full quality gate.**
 
 Run: `npm run check` plus `docker compose --env-file docker.env config --quiet` and `docker compose --env-file docker.env --profile ingress config --quiet` using disposable secret fixtures.
