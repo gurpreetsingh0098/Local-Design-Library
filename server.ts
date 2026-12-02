@@ -687,6 +687,43 @@ function sourceValidationMessage(error: unknown): string | null {
   return null;
 }
 
+async function renderSettings(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  sourceFormError?: SourceFormError,
+): Promise<void> {
+  try {
+    const partial = isHtmx(req);
+    const page = partial ? null : await pageData();
+    const csrf = csrfToken(req);
+    const settingsContext = {
+      page,
+      csrf_token: csrf,
+      sources: await sourceRecords(),
+      source_form_error: sourceFormError ?? null,
+      flashes: takeFlashes(req),
+    };
+    if (partial) {
+      res.set('Vary', 'HX-Request').render('settings-panel.html', settingsContext);
+    } else {
+      res.render('index.html', {
+        page,
+        region: nunjucks.render('settings.html', settingsContext),
+        inspector: '',
+        open_inspector: 'false',
+        auth_required: AUTH_REQUIRED,
+        csrf_token: csrf,
+        settings_page: true,
+        projects_sidebar: await app.locals.projectSidebarData?.() || { active: [], archived: [] },
+      });
+    }
+    scheduleLocalIndexing();
+  } catch (error) { next(error); }
+}
+app.get('/settings', (req, res, next) => renderSettings(req, res, next));
+app.get('/sources', (_req, res) => res.redirect('/settings'));
+
 function finishSourceAction(
   req: Request,
   res: Response,
