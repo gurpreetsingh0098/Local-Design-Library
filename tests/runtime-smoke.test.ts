@@ -1310,11 +1310,9 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             `${context}: inspector details rail must fill the content row vertically`);
             assert.ok(preview.right <= details.left + 1,
               `${context}: desktop inspector preview and details must occupy separate horizontal columns`);
-            const expectedHeight = profile.width > 1040
-              ? Math.min(profile.height * 0.9, 900)
-              : Math.min(profile.height * 0.94, 1000);
+            const expectedHeight = Math.min(profile.height * 0.9, 900);
             assert.ok(Math.abs(inspector.height - expectedHeight) <= 1,
-              `${context}: inspector dialog height should follow its responsive viewport cap (${expectedHeight}px)`);
+              `${context}: inspector dialog height should follow its desktop viewport cap (${expectedHeight}px)`);
           }
           const detailOverflow = await page.locator('.inspector-details').evaluate((element) => ({
             clientWidth: element.clientWidth,
