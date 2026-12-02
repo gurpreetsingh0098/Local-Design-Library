@@ -41,20 +41,6 @@ test('global search and its utility actions form one labelled toolbar group', ()
   assert.match(utilityGroup, /data-theme-toggle[^>]*title=/);
 });
 
-test('mobile drawer makes the workspace inert while open and restores focus to its trigger when closed', () => {
-  const app = read('client/app.ts');
-
-  assert.match(app, /mainColumn\.inert\s*=\s*mobileOpen/);
-  assert.match(app, /sidebar = document\.getElementById\("library-sidebar"\)/);
-  assert.match(app, /mainColumn = document\.querySelector<HTMLElement>\("\.main-column"\)/);
-  assert.match(app, /data-mobile-navigation-open/);
-  assert.match(app, /function setMobileSidebarOpen\(open: boolean\)/);
-  assert.match(app, /sidebarButton\?\.focus\(\)/);
-  assert.match(app, /target\.closest\("\[data-sidebar-close\]"\)/);
-  assert.match(app, /target\.closest\("\[data-sidebar-toggle\]"\)/);
-  assert.match(app, /event\.key !== "Escape"/);
-});
-
 test('sidebar and topbar adopt the Folio utility system without changing desktop navigation geometry', () => {
   const css = read('static/css/app.css');
 

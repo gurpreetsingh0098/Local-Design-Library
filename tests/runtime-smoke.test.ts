@@ -474,6 +474,17 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
 
+    await trigger.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    const drawerClose = page.locator('.sidebar-drawer-close');
+    await drawerClose.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.activeElement?.matches('.sidebar-drawer-close'));
+    await drawerClose.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
+    assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
+    assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), false);
+
     await page.evaluate(() => {
       localStorage.setItem('local-design-library-sidebar', 'true');
       document.documentElement.dataset.sidebarCollapsed = 'true';
