@@ -228,7 +228,7 @@ test('Phase 3 ingress IPAM pins an explicit gateway distinct from the Caddy addr
   assert.match(adr, /explicit valid IPv4 gateway/);
   assert.match(adr, /do not rely on Docker's gateway auto-selection/);
   assert.match(adr, /Caddy address equal to the gateway/);
-  assert.match(roadmap, /explicit IPv4 subnet\/gateway\/Caddy IP validation/);
+  assert.match(roadmap, /explicit IPv4 IPAM validation and local-CA client trust procedures/);
 });
 
 
