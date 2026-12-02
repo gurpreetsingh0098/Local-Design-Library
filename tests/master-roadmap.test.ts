@@ -85,7 +85,7 @@ test('historical phase records agree with merged implementation status', () => {
   assert.match(quality, /Phase 3 \(testing quality\) remains an incremental workstream/);
   assert.match(roadmap, /Phase 3 remains an incremental testing-quality workstream/);
   assert.match(roadmap, /gallery plan's implementation tasks and PR record are already marked complete against PR #95/);
-  assert.doesNotMatch(roadmap, /gallery plan's unchecked verification\\/PR boxes are stale/);
+  assert.doesNotMatch(roadmap, /unchecked verification.*boxes are stale/);
 });
 
 test('Phase 3 plan keeps ingress ports and the exact proxy trust boundary consistent', () => {
