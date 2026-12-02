@@ -1160,6 +1160,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         !updated.querySelector<HTMLInputElement>('input[name="orientation"][value="landscape"]')?.checked &&
         !updated.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]')?.checked &&
         !updated.querySelector<HTMLInputElement>('input[name="format"][value="PNG"]')?.checked &&
+        !updated.querySelector<HTMLInputElement>('input[name="source_id"]:checked') &&
         updated.querySelector('[data-gallery-selected-color]') === null &&
         document.querySelector('.gallery-filter-count') === null,
       );
