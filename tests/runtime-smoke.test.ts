@@ -643,6 +643,20 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     const selectedCategory = page.locator('#category-links .category-link.is-active').last();
     await selectedCategory.waitFor({ state: 'visible' });
     const assertSelectedCategoryAppearance = async (): Promise<void> => {
+      await page.waitForFunction(() => {
+        const element = document.querySelector<HTMLElement>('#category-links .category-link.is-active:last-child');
+        if (!element) return false;
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--sidebar-active)';
+        probe.style.color = 'var(--sidebar-active-ink)';
+        document.body.append(probe);
+        const expectedStyle = getComputedStyle(probe);
+        const actualStyle = getComputedStyle(element);
+        const settled = actualStyle.backgroundColor === expectedStyle.backgroundColor &&
+          actualStyle.color === expectedStyle.color;
+        probe.remove();
+        return settled;
+      });
       const expected = await selectedCategory.evaluate((element) => {
         const probe = document.createElement('span');
         probe.style.backgroundColor = 'var(--sidebar-active)';
