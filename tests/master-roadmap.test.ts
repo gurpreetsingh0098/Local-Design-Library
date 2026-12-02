@@ -83,3 +83,17 @@ test('historical phase records agree with merged implementation status', () => {
   assert.match(quality, /Phase 3 \(testing quality\) remains an incremental workstream/);
   assert.match(roadmap, /Phase 3 remains an incremental testing-quality workstream/);
 });
+
+test('Phase 3 plan keeps ingress ports and the exact proxy trust boundary consistent', () => {
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /Caddy host ports 80\/443 bind to loopback by default/);
+  assert.match(plan, /127\.0\.0\.1:80/);
+  assert.match(plan, /127\.0\.0\.1:443/);
+  assert.doesNotMatch(plan, /\b(?:8080|8443)\b/);
+  assert.match(plan, /FOLIO_PROXY_SUBNET.*network addressing only.*not an Express trust range/i);
+  assert.match(plan, /TRUST_PROXY.*exact.*FOLIO_PROXY_IP/);
+  assert.doesNotMatch(plan, /proxy IP\/subnet|trust.*subnet/i);
+  assert.match(plan, /Commit Task 3/);
+  assert.doesNotMatch(plan, /Task 4/);
+});
