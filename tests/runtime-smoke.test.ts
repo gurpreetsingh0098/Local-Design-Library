@@ -1039,9 +1039,11 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           assert.ok(filterPanel.y >= -1 && filterPanel.y + filterPanel.height <= profile.height + 1,
             `${context}: Filters panel escapes the viewport vertically (${filterPanel.y}–${filterPanel.y + filterPanel.height}px)`);
           await page.locator('.gallery-filter-panel-close').click();
-          await page.waitForFunction(() =>
-            document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === false,
-          );
+          await page.waitForFunction(() => {
+            const disclosure = document.querySelector('details.gallery-filter-disclosure--panel');
+            const trigger = disclosure?.querySelector(':scope > summary');
+            return disclosure?.matches(':open') === false && document.activeElement === trigger;
+          });
         }
 
         if (route.name === 'Settings Libraries') {
