@@ -9,6 +9,7 @@ import nunjucks from 'nunjucks';
 import cookieSession from 'cookie-session';
 import type { NextFunction, Request, Response } from 'express';
 import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash, sessionCookieSecure } from './src/security/session.ts';
+import { resolveLoopbackProxyTrust } from './src/security/trusted-proxy.ts';
 import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -55,7 +56,7 @@ const SORT_ORDERS = Object.freeze({
 } satisfies Record<GallerySortOrder, string>);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
-const TRUST_PROXY: false | number = process.env.TRUST_PROXY === 'false' ? false : IS_PRODUCTION ? 1 : false;
+const TRUST_PROXY = resolveLoopbackProxyTrust(process.env.TRUST_PROXY);
 const IMAGE_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
 let localIndexer: Promise<void> | null = null;
 let httpServer: Server | null = null;
@@ -72,7 +73,7 @@ if (IS_PRODUCTION && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.
 
 const app = express();
 app.disable('x-powered-by');
-if (TRUST_PROXY !== false) app.set('trust proxy', TRUST_PROXY);
+app.set('trust proxy', TRUST_PROXY);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
