@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-02  
-**Repository baseline:** \`main\` at \`d96879d8e022c608931c05e26ed4c6ee40161d29\`  
+**Repository baseline:** `main` at `d96879d8e022c608931c05e26ed4c6ee40161d29`  
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -98,14 +98,14 @@ This was a separate deployment workstream, not a numbered phase within the visua
 
 1. Export the Windows catalog to a compressed logical backup with checksum/metadata sidecars.
 2. Restore into the Docker MariaDB database, retaining the safety backup.
-3. Preview source-root mapping to the read-only \`/library\` mount.
+3. Preview source-root mapping to the read-only `/library` mount.
 4. Apply the mapping transactionally only after reviewing the dry run.
 5. Start the Docker app and verify source folders, project/pin/archive ordering, gallery counts, filters, image previews and palette search.
 6. Keep the original catalog and export backup until the Docker copy is trusted.
 
 The user has indicated Docker is the chosen runtime. The repository confirms the implementation but does not contain evidence of the user's private catalog contents or a final local data comparison. Treat this as a one-time operational verification, not another code-development phase. See [Docker deployment and migration guide](../deployment/docker.md).
 
-**Windows boundary:** the active CI no longer runs the former Windows launcher/Explorer runtime job. The optional Win32 Folio Manager and legacy \`Start.bat\` files remain in the repository; PR #145 added Docker mode to the tray companion. Do not confuse removal of Windows CI checks with deletion of every Windows-hosted utility. Whether to retire the legacy Start.bat mode is a separate product decision, not a blocker for the Docker deployment code.
+**Windows boundary:** the active CI no longer runs the former Windows launcher/Explorer runtime job. The optional Win32 Folio Manager and legacy `Start.bat` files remain in the repository; PR #145 added Docker mode to the tray companion. Do not confuse removal of Windows CI checks with deletion of every Windows-hosted utility. Whether to retire the legacy Start.bat mode is a separate product decision, not a blocker for the Docker deployment code.
 
 ## 4. TypeScript migration plan
 
@@ -162,4 +162,4 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are also imple
 - A PR merge marks an implementation task complete; it does not automatically satisfy manual acceptance or operational migration checks.
 - Do not close an acceptance gate on source inspection, unit tests or CI alone where the acceptance record requires real browser/device evidence.
 - Preserve historical plan files, but update their status headers/checklists when later PRs complete or supersede the recorded work.
-- Before starting a new phase, verify the latest \`main\`, read this register and the linked detailed plan, and confirm its entry criteria.
+- Before starting a new phase, verify the latest `main`, read this register and the linked detailed plan, and confirm its entry criteria.
