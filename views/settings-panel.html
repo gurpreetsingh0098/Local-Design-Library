@@ -1,45 +1,10 @@
-<div id="settings-panel-content" data-section="{{ settings_section }}">
-  {% if settings_section == 'server' %}
-  <section aria-labelledby="settings-panel-heading">
-    <header class="settings-panel-heading">
-      <p class="settings-panel-kicker">System</p>
-      <h2 id="settings-panel-heading">Server</h2>
-      <p>Check the local app state and restart it when needed.</p>
-    </header>
-
-    <dl class="settings-server-facts">
-      <div><dt>Status</dt><dd><span class="server-status-dot" aria-hidden="true"></span>Running</dd></div>
-      <div><dt>Mode</dt><dd>{{ 'Hosted' if hosted else 'Local' }}</dd></div>
-      <div><dt>Port</dt><dd>{{ server_port }}</dd></div>
-    </dl>
-
-    <section class="server-restart-option" aria-labelledby="restart-server-heading">
-      <span class="server-restart-icon"><span class="material-symbols-outlined" aria-hidden="true">restart_alt</span></span>
-      <div class="server-restart-copy">
-        <h3 id="restart-server-heading">Restart server</h3>
-        <p>The library will pause briefly while the local server starts again.</p>
-      </div>
-      {% if can_restart_server %}
-      <form class="server-restart-form" action="/settings/restart" method="post" data-restart-server data-app-confirm data-confirm-title="Restart the server?" data-confirm-message="The library will be briefly unavailable while the local server starts again." data-confirm-label="Restart server">
-        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-        <button data-slot="button" data-variant="outline" class="source-button server-restart-button" type="submit">
-          <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span><span>Restart server</span>
-        </button>
-        <p class="server-restart-status" data-restart-status role="status" aria-live="polite"></p>
-      </form>
-      {% else %}
-      <p class="server-restart-unavailable">{% if hosted %}Restart this app from your hosting control panel.{% else %}Run the app with Start.bat to restart it from Settings.{% endif %}</p>
-      {% endif %}
-    </section>
-  </section>
-  {% else %}
+<div id="settings-panel-content">
   <section aria-labelledby="settings-panel-heading">
     <header class="settings-panel-heading">
       <p class="settings-panel-kicker">Libraries</p>
-      <h2 id="settings-panel-heading">Libraries</h2>
-      <p>Choose which image folders appear in Folio. Files on disk stay untouched.</p>
+      <h2 id="settings-panel-heading">Image folders</h2>
+      <p>Choose which mounted folders appear in Folio. Original files stay read-only and untouched.</p>
     </header>
     {% include "source-manager.html" %}
   </section>
-  {% endif %}
 </div>

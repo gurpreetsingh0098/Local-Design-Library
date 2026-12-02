@@ -187,11 +187,11 @@ If a thumbnail request fails after the inspector is shown, replace only the prev
 
 ### Settings
 
-Use a dedicated page with a left section column and right content column. On desktop, keep the section navigation quiet and unboxed, with a restrained active-state marker and a contextual arrow. On narrow screens, present Libraries and Server as a two-destination switcher. Libraries includes add/browse, edit, hide/show, and remove controls; keep its read-only reassurance, validation beside the affected field, and recovery guidance for unavailable folders. Server presents Status, Mode, and Port together in one restrained facts surface; stack those facts as labelled rows on narrow screens. It offers a local restart only when `Start.bat` enables it; hosted restarts belong to the host panel. On narrow screens, stack the restart action beneath its description. Keep folder and server controls at least 44px high on touch surfaces. Use the shared custom confirmation dialog for destructive or disruptive actions.
+Use a single Libraries page with one focused content column. Keep the folder manager as the main content surface and explain that paths must resolve inside the mounted `/library` directory. Provide manual path entry, edit, hide/show and remove controls; there is no host folder picker or server restart control. Retain the read-only reassurance, recovery guidance for unavailable mounts, validation beside the affected field, and the shared confirmation dialog for destructive actions. Keep folder controls at least 44px high on touch surfaces.
 
 ### Notifications
 
-Use one notification system for scan progress, scan results, folder changes, project actions, server restart, and other user-facing status messages. Separate toast cards appear below the header with a countdown bar; successful toasts expire after about 5.5 seconds, warnings and errors after about 9 seconds. Expired cards stay in history until dismissed or cleared. Running processes remain visible with a spinner and elapsed time. Folder scans show an indeterminate bar while discovering files, then a measured processed/total bar for the current folder. Keep progress labels accessible, update the existing notification entry, and respect reduced-motion preferences. Distinct events may stack; repeated updates for one process reuse its notification entry. On touch surfaces, increase dismiss and Clear all controls to 44px and reserve the larger close-control column so messages remain readable. When Clear all is activated from the keyboard, move focus to the empty-history message rather than leaving it on the disabled button. Do not show a second notification block inside page content. Keep form-submission errors beside the affected form and blocking confirmations in a dialog.
+Use one notification system for scan progress, scan results, folder changes, project actions, and other user-facing status messages. Separate toast cards appear below the header with a countdown bar; successful toasts expire after about 5.5 seconds, warnings and errors after about 9 seconds. Expired cards stay in history until dismissed or cleared. Running processes remain visible with a spinner and elapsed time. Folder scans show an indeterminate bar while discovering files, then a measured processed/total bar for the current folder. Keep progress labels accessible, update the existing notification entry, and respect reduced-motion preferences. Distinct events may stack; repeated updates for one process reuse its notification entry. On touch surfaces, increase dismiss and Clear all controls to 44px and reserve the larger close-control column so messages remain readable. When Clear all is activated from the keyboard, move focus to the empty-history message rather than leaving it on the disabled button. Do not show a second notification block inside page content. Keep form-submission errors beside the affected form and blocking confirmations in a dialog.
 
 ## Components and icon rules
 
@@ -205,18 +205,6 @@ Use one notification system for scan progress, scan results, folder changes, pro
 ## Motion and accessibility
 
 Preserve visible focus, accessible names for icon-only controls, keyboard access, responsive layouts, theme persistence, source-folder operations, notification history, and inspector scroll restoration. Keep the current restrained card lift, image zoom, and inspector transition. Respect reduced-motion preferences. Use real buttons for actions and links for navigation. Give menus a stable anchor and viewport-aware flip behavior.
-
-## Windows tray companion
-
-Folio Manager is an optional Windows-only companion for the temporary local-hosted installation. It is a small, self-contained system-tray executable, not a second website interface.
-
-- Show the Folio symbol as the notification-area icon and use a native Windows context menu on right-click.
-- Keep the menu compact and action-oriented: Open Folio, Start, Stop, Restart, Update from GitHub, View logs, Change project folder, startup preferences, and Exit.
-- Show a concise status in the menu and tray tooltip: starting/working, running, stopped, external/unmanaged, Docker healthy/unhealthy, or status unavailable. Disable actions that cannot safely run in the current state.
-- Expose a saved runtime-mode toggle for Windows Start.bat or Docker Compose. In Docker mode, add a database-backup action and keep app-container controls separate from MariaDB and persistent volumes.
-- Confirm disruptive Stop, Update, and Exit actions. Use tray notifications for completion and errors; write diagnostics to the manager log.
-- The GitHub update flow must explain when it refuses to proceed because the checkout is not clean or is not on `main`. Never silently discard local changes.
-- The desktop companion uses native Windows menu styling. Do not add its styles to the web app CSS or change the shadcn/ui web visual system for it.
 
 ## Implementation rules
 

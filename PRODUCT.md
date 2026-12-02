@@ -1,14 +1,22 @@
+## Operating modes and data
+
+- Run Folio through Docker Compose only. The app, MariaDB, background indexing worker and maintenance tools are Linux containers; Windows users run them through Docker Desktop with Linux containers.
+- Mount the source image directory into the app and worker at `/library` as read-only. Persist the MariaDB catalog and generated thumbnail/app data in Docker named volumes.
+- Keep database backups, environment secrets and original source folders as separate recovery assets. The backup/restore workflow requires both writer services (`app` and `worker`) to remain stopped for the complete restore.
+- Keep the Windows catalog exporter, SQLite importer and source-path remapper as temporary one-time migration utilities. They do not start or deploy the application and must remain until the real user catalog is restored, mapped under `/library`, and compared with its original state.
+- WebP previews and derived palette metadata are regenerable. Original image files and the pre-migration catalog remain untouched until the user verifies the Docker catalog.
+
 # Product
 
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
 
-Local-first web application with a Docker Compose deployment for Windows and Linux, plus an optional shared-hosting deployment. The server is authored in TypeScript and runs directly on Node.js 24.15+ using native type stripping, with Express, Nunjucks, HTMX, and MariaDB/MySQL. The React/shadcn-style component layer is authored in TypeScript and built with Vite and Tailwind CSS. An optional native Win32 C++ Windows tray companion manages the local app during the temporary PC-hosted phase.
+Docker Compose is the only supported application runtime and deployment path. Docker Engine on Linux and Docker Desktop with Linux containers on Windows are supported hosts; Windows is not an application runtime. The containerized server is authored in TypeScript and uses Express, Nunjucks, HTMX and MariaDB/MySQL. A dedicated Compose worker runs indexing and visual palette analysis. The React/shadcn-style interface is authored in TypeScript and built with Vite and Tailwind CSS.
 
 ## Users
 
-The primary user is one person using a Windows PC to browse and organize design references stored in local image folders. Hosted use is supported when the owner provides a private server-side image root and database.
+The primary user is one person using Folio through Docker Desktop on Windows or Docker Engine on Linux to browse and organize design references mounted read-only into the app container.
 
 ## Product purpose
 
@@ -16,7 +24,7 @@ Local Design Library helps its owner find, inspect, and collect useful design im
 
 ## Brand and positioning
 
-The product is **Local Design Library**. **Folio** is the visual brand used by its logo and mark. The library reads configured image folders in place; it does not manage or alter original files. `D:\D Drive` is the default local source, not a required path for other installations or hosted deployments.
+The product is **Local Design Library**. **Folio** is the visual brand used by its logo and mark. The library reads configured image folders in place; it does not manage or alter original files. Existing Windows paths are legacy migration inputs; runtime source paths must resolve inside the read-only `/library` mount.
 
 ## Core capabilities
 
@@ -53,26 +61,10 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 
 ### Settings and notifications
 
-- Provide a dedicated Settings section with Libraries and Server options in a side navigation column and their controls in the content column. On narrow screens, use a compact two-destination switcher and keep folder/server actions comfortably reachable on touch devices.
-- Let the owner browse for a folder on Windows or enter a path, edit folder paths, hide or show folders, and remove folder entries. Unavailable folders explain that their path can be corrected and saved in place. Add-folder and Save-path validation errors stay beside the affected field and preserve the submitted path; successful changes remain in the shared notification history. Folder changes update the index but never modify folder contents.
-- Show server mode and port. Local restart is available when launched through `Start.bat`; hosted apps are restarted through their hosting control panel.
+- Provide one focused Settings page containing Libraries only. Keep the image-folder manager in a single content column and preserve comfortable 44px touch targets.
+- Let the owner enter a path inside the mounted `/library` directory, edit paths, hide or show folders, and remove folder entries. There is no host folder picker; the folder must be mounted into the container first. Unavailable folders explain that their path can be corrected and saved in place. Add-folder and Save-path validation errors stay beside the affected field and preserve the submitted path. Folder changes update the index but never modify folder contents.
+- Do not expose host process controls or server restart actions in Settings. Docker Compose owns application lifecycle.
 - Route status messages, toasts, and activity updates through the shared header notification system. Separate toast cards appear below the header, show age and a countdown, and remain in notification history after the toast expires. Running work stays visible with a spinner and elapsed time. Visible-folder scans show an indeterminate progress bar during discovery, then a measured processed/total bar for the current folder. Scan progress updates into its completion or warning result. On touch surfaces, notification dismiss and Clear all actions use 44px hit areas. When Clear all is activated from the keyboard, move focus to the empty-history message rather than leaving it on the disabled button.
-
-## Operating modes and data
-
-- Docker Compose runs the Node.js application and MariaDB in separate containers. It publishes the app on host loopback by default, mounts configured image roots read-only, and stores the catalog and thumbnail cache in persistent named volumes. The database is not published to the host.
-- On Windows, `Start.bat` prepares the UI, starts MariaDB when needed, launches the Node.js app, and opens it on loopback. The app also exposes a supervised restart under Settings when started this way.
-- For Hostinger shared hosting, use Node.js and MariaDB with a private server-side image root. The host's scheduled Node.js job runs `scripts/index-batch.ts` in bounded batches because shared hosting does not keep a long-running index worker alive.
-- The MariaDB catalog stores image paths and metadata. SQLite support is limited to the one-way legacy catalog importer, which does not modify the SQLite source.
-- Thumbnails are cached under the private app data directory. Hosted source files and app data must remain outside public web folders.
-
-### Local Windows tray companion
-
-- Offer an optional native Folio Manager executable for Windows that runs in the notification area and can start, stop, restart, open, update, view logs, and back up the local app.
-- Support two selectable runtime modes: the existing Windows Start.bat launcher and Docker Compose. In Docker mode, report the app container health, start/restart or stop only the app service, retrieve app/database logs, and run the existing maintenance-profile database backup.
-- Docker-mode stop, restart, backup, and exit must preserve the MariaDB service and both named volumes. Never issue docker compose down -v from the tray manager.
-- The GitHub update action pulls origin/main only from a clean local main checkout. Windows mode uses the existing npm validation; Docker mode rebuilds the app image and waits for the app health check. If validation or startup fails, restore the previous commit and runtime.
-- The tray manager is temporary local-operation tooling. It does not replace the Node.js server, alter the image library, or change the planned shared-hosting deployment.
 
 ## Product constraints
 

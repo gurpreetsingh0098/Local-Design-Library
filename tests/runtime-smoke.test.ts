@@ -954,7 +954,6 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
   const routes = [
     { name: 'gallery', path: '/', selector: '.gallery-filter-trigger' },
     { name: 'Settings Libraries', path: '/settings', selector: '.settings-layout' },
-    { name: 'Settings Server', path: '/settings/server', selector: '.settings-server-facts' },
     { name: 'image inspector', path: `/images/${imageId}`, selector: '.inspector-dialog' },
   ];
 
@@ -1157,7 +1156,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
         if (route.name === 'Settings Libraries') {
           const pathInput = page.locator('.source-path-control input').first();
           if (await pathInput.count()) {
-            await pathInput.fill(`Z:\\${'very-long-folder-name\\'.repeat(24)}design-references`);
+            await pathInput.fill(`/library/${'very-long-folder-name/'.repeat(24)}design-references`);
           }
 
           const settingsBounds = await page.locator('.settings-layout').boundingBox();
@@ -1548,6 +1547,19 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const httpPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
+
+    const removedServerSettings = await fetch(`${baseUrl}/settings/server`);
+    assert.equal(removedServerSettings.status, 404, "the native/hosted Server settings page is retired");
+    const removedBrowseEndpoint = await fetch(`${baseUrl}/sources/browse`, { method: "POST" });
+    assert.equal(removedBrowseEndpoint.status, 404, "the Windows folder-picker endpoint is retired");
+    const removedRestartEndpoint = await fetch(`${baseUrl}/settings/restart`, { method: "POST" });
+    assert.equal(removedRestartEndpoint.status, 404, "the supervised host restart endpoint is retired");
+    const settingsPage = await fetch(`${baseUrl}/settings`);
+    assert.equal(settingsPage.status, 200);
+    const settingsHtml = await settingsPage.text();
+    assert.doesNotMatch(settingsHtml, /Browse this PC|Restart server|hosting control panel|>\s*Server\s*</i);
+    assert.match(settingsHtml, /\/library\/design-references/);
+
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyGlobalSearchShortcuts(baseUrl);
     await verifyWorkspaceToolbar(baseUrl);

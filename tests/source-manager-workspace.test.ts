@@ -92,3 +92,12 @@ test("successful source actions restore focus to the changed or nearest survivin
   assert.ok(client.includes('sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]")'));
   assert.ok(client.includes('focusTarget?.focus({ preventScroll: true })'));
 });
+
+test("source management accepts container mount paths and has no host folder picker", () => {
+  assert.match(template, /absolute path inside the mounted \/library directory/i);
+  assert.match(template, /\/library\/design-references/);
+  assert.doesNotMatch(template, /Browse this PC|data-browse-folder|sources\/browse|can_browse|hosted/);
+  assert.doesNotMatch(server, /chooseWindowsFolder|sources\/browse|powershell\.exe|FOLIO_MANAGER|_folio-manager|CAN_RESTART_SERVER|settings\/restart|settings\/server/);
+  assert.doesNotMatch(client, /data-browse-folder|sources\/browse|data-restart-server|settings\/server|Restarting server/);
+  assert.doesNotMatch(css, /source-browse-option|source-browse-status/);
+});

@@ -19,8 +19,8 @@ test("Node runs the server and maintenance commands from TypeScript on the suppo
   assert.equal(manifest.type, "module");
   assert.equal(manifest.main, "server.ts");
   assert.equal(manifest.engines?.node, ">=24.15");
-  assert.equal(manifest.scripts.start, "node server.ts");
-  assert.equal(manifest.scripts["index:batch"], "node scripts/index-batch.ts");
+  assert.equal(manifest.scripts.start, undefined, "Docker Compose owns the application lifecycle");
+  assert.equal(manifest.scripts["index:batch"], undefined, "the dedicated Compose worker replaces host cron indexing");
   assert.equal(manifest.scripts["import:sqlite"], "node scripts/import-sqlite.ts");
 });
 
@@ -108,9 +108,10 @@ test("Maintenance TypeScript entrypoints are checked strictly", () => {
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  for (const entrypoint of ["scripts/index-batch.ts", "scripts/import-sqlite.ts", "scripts/git-hook.ts"]) {
-    assert.ok(config.include.includes(entrypoint));
+  for (const entrypoint of ["scripts/index-worker.ts", "scripts/export-windows-catalog.ts", "scripts/remap-source-paths.ts", "scripts/import-sqlite.ts", "scripts/source-path-mapping.ts", "scripts/git-hook.ts"]) {
+    assert.ok(config.include.includes(entrypoint), entrypoint);
   }
+  assert.equal(config.include.includes("scripts/index-batch.ts"), false, "host cron indexing is retired");
   assert.ok(manifest.scripts["typecheck:maintenance"].includes("tsconfig.maintenance.json"));
   assert.match(manifest.scripts.typecheck, /npm run typecheck:maintenance/);
 });

@@ -41,7 +41,6 @@ services:
       APP_DATA_DIR: /app/data
       AUTH_PASSWORD: "${AUTH_PASSWORD:?Set AUTH_PASSWORD in docker.env}"
       SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in docker.env}"
-      OPEN_BROWSER: "false"
       TRUST_PROXY: "false"
       SCAN_BATCH_SIZE: "${SCAN_BATCH_SIZE:-250}"
     ports:

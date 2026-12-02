@@ -61,7 +61,7 @@ test("intentional top-bar, touch and inspector control sizes remain explicit", (
   assert.ok(css.includes(".topbar .icon-button { width: 44px; height: 44px;"));
   assert.ok(css.includes(".inspector-zoom-button, .inspector-zoom-fit { position: relative; display: grid; width: 32px; height: 32px;"));
   assert.ok(css.includes(".app-dialog-actions .source-button { min-height: var(--control-height-touch); }"));
-  assert.ok(css.includes(".source-button.source-add-trigger, .source-button.server-restart-button { min-height: var(--control-height-touch); }"));
+  assert.ok(css.includes(".source-add-trigger { min-height: var(--control-height-touch); }"));
   assert.ok(css.includes(".project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }"));
   assert.ok(css.includes(".notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }"));
 });
@@ -81,10 +81,10 @@ test("the image inspector retains its historical orthogonal 28px grid", () => {
 });
 
 test("app and login screens use updated stylesheet cache keys", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261202-1/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261202-2/);
   assert.ok(index.includes("/static/ui/app.css?v=20261201-1"));
   assert.ok(index.includes("/static/ui/app.js?v=20261201-1"));
-  assert.match(login, /\/static\/css\/app\.css\?v=20261201-\d+/);
+  assert.ok(login.includes("/static/css/app.css?v=20261202-2"));
 });
 
 test("design documentation describes the shared CSS control contract", () => {
