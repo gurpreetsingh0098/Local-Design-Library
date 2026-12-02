@@ -154,9 +154,11 @@ test('Phase 3 secret handling requires production file secrets and limits mainte
   assert.match(plan, /reject empty or multi-line values/);
   assert.match(plan, /conflict when both forms are present/i);
   assert.match(plan, /MARIADB_ROOT_PASSWORD_FILE/);
-  assert.match(plan, /only to the .mariadb. and .mariadb-dump. client processes/);
-  assert.match(plan, /never export it globally/);
-  assert.match(plan, /is scoped to MariaDB client invocations/);
+  assert.match(plan, /short-lived MariaDB client option file/);
+  assert.match(plan, /mode `0700`\/`0600`/);
+  assert.match(plan, /`--defaults-file=<path>` as the first argument/);
+  assert.match(plan, /Do not use `MYSQL_PWD`/);
+  assert.match(plan, /not passed as an argument or `MYSQL_PWD` environment variable/);
   assert.match(adr, /direct secret environment values are rejected/i);
   assert.match(adr, /not to unrelated helper processes/);
 });
