@@ -163,3 +163,24 @@ test('Phase 3 secret handling requires production file secrets and limits mainte
   assert.match(adr, /temporary permission-restricted client option file on tmpfs/);
   assert.match(adr, /avoid both password command-line arguments and `MYSQL_PWD`/);
 });
+
+
+test('Phase 3 Compose defaults and TLS ingress bind proxy trust to Secure cookies', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+  const compose = read('compose.yaml');
+  const example = read('docker.env.example');
+
+  assert.match(compose, /SESSION_COOKIE_SECURE:\s*"\$\{SESSION_COOKIE_SECURE:-false\}"/);
+  assert.match(compose, /TRUST_PROXY:\s*"\$\{TRUST_PROXY:-false\}"/);
+  assert.match(compose, /FOLIO_PROXY_IP:\s*"\$\{FOLIO_PROXY_IP:-\}"/);
+  assert.match(example, /^SESSION_COOKIE_SECURE=false$/m);
+  assert.match(example, /^TRUST_PROXY=false$/m);
+  assert.match(plan, /loopback HTTP: \`TRUST_PROXY=false\`, \`SESSION_COOKIE_SECURE=false\`/);
+  assert.match(plan, /Caddy TLS ingress: \`TRUST_PROXY\` equals the exact static \`FOLIO_PROXY_IP\`/);
+  assert.match(plan, /reject every mismatched pair/);
+  assert.match(plan, /proxy trust and cookie security fail closed as one configuration/);
+  assert.match(plan, /mismatched combinations fail before the app listens/);
+  assert.match(adr, /supported pairs are loopback HTTP/);
+  assert.match(adr, /App startup rejects mismatched or partial configurations/);
+});
