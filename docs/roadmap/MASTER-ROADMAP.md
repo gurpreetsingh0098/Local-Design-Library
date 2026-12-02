@@ -210,7 +210,7 @@ These are historical task plans, not open roadmap phases:
 - [Preferred development skills router](../superpowers/plans/2026-11-23-preferred-development-router.md) — implemented in PR #54.
 - The earlier sidebar-brand-in-header plan is explicitly superseded; follow the later correction that keeps the brand in the sidebar and preserves the collapsed icon rail.
 
-The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are also implementation records for master phases, not extra parallel phases. The Phase 3 gallery plan's unchecked verification/PR boxes are stale and should be reconciled to PR #95.
+The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementation records for master phases, not extra parallel phases. The gallery plan's implementation tasks and PR record are already marked complete against PR #95; any remaining visual acceptance is tracked under the cross-phase QA tranche above.
 
 ## 7. Ordered next work
 
