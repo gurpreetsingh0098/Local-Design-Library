@@ -1024,7 +1024,7 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             settingsLayout: bounds('.settings-layout'),
             settingsGridColumns: (() => {
               const element = document.querySelector<HTMLElement>('.settings-layout');
-              return element ? getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length : 0;
+              return element ? getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length : 0;
             })(),
             inspector: bounds('.inspector-dialog'),
             inspectorStyle: (() => {
