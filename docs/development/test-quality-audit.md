@@ -36,7 +36,7 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 - `tests/inspector-project-picker.test.ts`
 - `tests/inspector-preview-fallback.test.ts` (remaining DOM wiring assertion for the already-completed-image failure path)
 - `tests/notifications.test.ts` (remaining notification module-delegation contract)
-- `tests/sidebar-navigation.test.ts` (remaining markup and desktop geometry contracts), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
+- `tests/sidebar-navigation.test.ts` (remaining sidebar/backdrop structure contract), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
 - `tests/folio-manager-update.test.ts`, `tests/typescript-migration.test.ts`
 
@@ -74,6 +74,8 @@ Chromium now exercises the mobile sidebar's open state, initial focus, workspace
 Chromium also exercises the global-search shortcuts through actual keyboard input: `/` and `Ctrl+K` focus and select the search field, typing in the search field remains ordinary text input, Alt-modified shortcuts do not steal focus, and slash closes an open mobile drawer before focusing search. Composition and repeat flags are covered by dispatching keyboard events with those browser event states because they cannot be reliably generated with an ordinary Playwright key press. The corresponding source-string guard test was removed.
 
 The workspace-controls toolbar is covered through Chromium's accessibility tree and real interactions. The test finds the labelled `Workspace controls` group, verifies all three action buttons and their placement after global search, toggles grayscale and light/dark appearance while checking their pressed/label state, and opens/closes the native notifications popover while checking its expanded state. This replaces the former source-string toolbar grouping assertion.
+
+The remaining sidebar CSS-source contract was replaced with rendered Chromium assertions rather than deleted without equivalent coverage. The browser checks the toolbar group's flex alignment and separator, the mobile drawer's hidden/visible states, the full-viewport backdrop's display and accessibility attributes, the mobile-only drawer close control across the desktop breakpoint, the background scroll lock, and the 28px project action alongside the existing 40px collapsed navigation-row checks. The independent template structure contract remains for the sidebar target, close affordance and backdrop sibling/semantics.
 
 Server-backed scan-progress and inspector recovery coverage:
 
