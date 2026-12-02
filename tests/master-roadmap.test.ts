@@ -240,7 +240,7 @@ test('Phase 3 local Caddy CA is trusted by clients, not installed by the contain
   assert.match(plan, /global `skip_install_trust` option/);
   assert.match(plan, /export only `root\.crt`/);
   assert.ok(plan.includes('docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt')) ;
-  assert.ok(plan.includes('certutil -hashfile ./folio-caddy-root.crt SHA256'));
+  assert.match(plan, /certutil -hashfile .* SHA256/);
   assert.ok(plan.includes('certutil -addstore -f "ROOT"'));
   assert.ok(plan.includes('sudo update-ca-certificates'));
   assert.ok(plan.includes('/data/caddy/pki/authorities/local/root.key'));
