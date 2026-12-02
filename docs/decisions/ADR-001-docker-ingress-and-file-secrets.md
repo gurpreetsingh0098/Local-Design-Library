@@ -40,6 +40,17 @@ The official Docker Compose documentation describes per-service grants and mount
 
 Caddy's automatic HTTPS requires a public domain pointing at the host and externally reachable ports 80 and 443 for the normal public ACME flow; local/internal names use Caddy's local CA, which client devices must trust: https://caddyserver.com/docs/automatic-https. Express requires the trusted-proxy setting to match the actual proxy topology and warns against trusting forwarded headers from clients: https://expressjs.com/guide/behind-proxies/.
 
+## Threat model (STRIDE)
+
+| Threat | Boundary / abuse case | Proposed mitigation and residual limit |
+|---|---|---|
+| **Spoofing** | An internet client submits fake `X-Forwarded-For`, `X-Forwarded-Host` or `X-Forwarded-Proto` values to influence app IP/protocol decisions. | Caddy is the first and only supported ingress proxy in this phase; its reverse-proxy handler ignores client-provided forwarded values by default. Express trusts only Caddy's configured static container IP. Do not place an unreviewed CDN or second proxy in front of Caddy. |
+| **Tampering** | A user/process alters a secret file, Compose file, Caddyfile or source library mount. | Secret directory is excluded from Git and image build context; host ACLs restrict secret files; Compose mounts each secret read-only; configuration is operator-controlled; original image library remains read-only. A host/Docker administrator can still modify mounted files and is trusted. |
+| **Repudiation** | An operator cannot distinguish credential/configuration changes or recovery actions after an incident. | Record operational procedures for credential rotation, container recreation and backup/restore; never include secret values in logs. This phase does not add a tamper-proof audit log or non-repudiation system. |
+| **Information disclosure** | Credentials leak through environment inspection, diagnostics, images, CI logs or an unencrypted proxy-to-app hop outside the host. | Use service-scoped Compose file secrets, keep the secret directory out of build context, keep secret values out of logs/arguments, and restrict app/worker access to the DB password rather than DB root. TLS terminates at Caddy; Caddy-to-app traffic stays on the single-host Docker network. Host/root access to the secret files and Docker daemon remains trusted. |
+| **Denial of service** | Public clients flood login or ingress endpoints, or a malformed configuration prevents service startup. | Retain login rate limiting, health checks, container resource/security limits and a loopback-only default; test startup/config failures and document firewall scope. The existing in-memory limiter is per app process; distributed rate limiting and DDoS protection are outside this single-host phase. |
+| **Elevation of privilege** | A compromised proxy reaches database/maintenance services, or the app obtains MariaDB administrative rights or Docker daemon control. | Put Caddy on ingress only; app is the only bridge between ingress and backend; DB/worker/maintenance remain backend-only; app and worker use the dedicated DB account; root secret is limited to MariaDB and db-tools; retain non-root/read-only/no-new-privileges controls and do not mount the Docker socket. |
+
 ## Alternatives Considered
 
 ### Expose the Folio app directly on a public host interface

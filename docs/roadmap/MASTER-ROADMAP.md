@@ -17,7 +17,7 @@ The current position is:
 - **Master redesign Phase 6:** not started; it is gated on Phase 5 acceptance.
 - **The recent “Phase 5 Stage A” shell/sidebar/gallery QA slice:** this is a cross-phase QA tranche, not the master plan's top-level Phase 5. Its focused code corrections and automated browser assertions merged in PR #172. Human screenshot-based visual review remains outstanding.
 - **Docker deployment foundation:** the Compose app/database stack, backup/restore, Windows-catalog export/remapping and background indexing worker are implemented. Docker-only runtime retirement (Phase 2) merged in PR #177 on 2026-12-02. Phase 3 network/secrets design is documented as a proposal; implementation has not started. The real user's catalog cutover and local Docker-host restore drill remain separate manual verifications.
-- **TypeScript migration:** implementation Phases 0–7 are merged. Remaining items are manual/legacy-runtime checks, not an unfinished source migration.
+- **TypeScript migration:** implementation Phases 0–7 are merged. Remaining browser/visual acceptance is tracked in the redesign gates; legacy Windows folder-picker and Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177 and are no longer active requirements.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
 
 ## 2. Canonical product redesign plan — Phases 0–6
@@ -180,7 +180,7 @@ See [Docker deployment and one-time migration guide](../deployment/docker.md). T
 Residuals recorded by the old migration plan:
 
 - Live desktop/mobile browser and visual regression is a manual acceptance task. It is consolidated under the master visual-overhaul acceptance gate rather than tracked as a second visual QA phase.
-- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks apply only if the legacy Windows launch path remains supported. They are not a prerequisite for the chosen Docker runtime.
+- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177. They are no longer active acceptance requirements; keep the legacy catalog exporter/remapper only as one-time migration tools until the real data cutover is verified.
 - A local MariaDB smoke item in the old migration checklist is superseded for shared verification by the disposable MariaDB/Chromium Runtime smoke workflow. Do not duplicate that test as a separate development phase.
 
 The migration's implementation phases should not be restarted. Update the old status header so it no longer reads as though implementation phases are still gated.
