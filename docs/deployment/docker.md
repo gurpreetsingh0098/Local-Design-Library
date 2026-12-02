@@ -200,6 +200,6 @@ Do not copy the Windows MariaDB data directory directly into the Linux MariaDB v
 - The maintenance profile is opt-in and runs the official MariaDB client image with a read-only script mount, a non-root host-mapped user, and write access only to the configured backup folder. It receives the MariaDB root password only when explicitly invoked.
 - `TRUST_PROXY=false` is set because this deployment connects directly to the local host without a reverse proxy. Do not enable proxy trust unless you add and correctly configure a trusted proxy.
 - Keep `docker.env` private. It contains database credentials and authentication secrets and must never be committed or included in backups shared publicly.
-- Folio Manager currently controls the Windows `Start.bat` installation; it does not manage Docker Compose containers. Use the Compose commands in this guide for Docker operations.
+- The optional Win32 Folio Manager supports both the legacy Windows `Start.bat` runtime and Docker Compose mode (PR #145). In Docker mode it starts/restarts/stops only the `app` service, waits for app health, captures recent logs and can invoke the opt-in database backup action. It must not stop MariaDB, run `docker compose down`, or delete named volumes. The Compose commands in this guide remain available for direct operation.
 
 This Compose configuration is intentionally local-only. Do not expose the port to your LAN or the internet by changing the host binding until a separate network-access and HTTPS design has been reviewed.

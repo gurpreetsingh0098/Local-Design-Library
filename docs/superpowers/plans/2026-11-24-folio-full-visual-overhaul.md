@@ -1,12 +1,12 @@
 # Folio full visual overhaul implementation plan
 
-**Status:** Phases 1–4 merged; Phase 5 implementation slices #100–#110 merged; Phase 5 acceptance pending manual browser review
+**Status (reconciled 2026-12-02):** Phases 0–4 implementation merged; Phase 5 implementation slices #100–#110 merged; automated Chromium coverage expanded through PRs #158 and #160–#172; Phase 5 manual acceptance remains open; Phase 6 is gated.
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** Phase 5 acceptance review — source-level dialog/notification focus audit and automated verification are complete; manual browser QA remains outstanding.
+**Current execution:** Complete the Phase 5 manual acceptance run sheet on the actual Docker-hosted app. Cross-phase QA Stage A (shell/sidebar/category selection and theme metadata) merged in PR #172; the remaining screenshot-based human visual review is not complete.
 
-**Latest merged slice:** PR #110 (`832de69`) restores keyboard focus to the empty-history message after notification history is cleared, without stealing focus on pointer activation.
+**Latest Phase 5 implementation slice:** PR #110 (`832de69`) restored keyboard focus to the empty-history message after notification history is cleared. Later browser coverage was added in PRs #158 and #160–#171. The latest cross-phase shell/sidebar correction is PR #172 (`d96879d`), merged on 2026-12-02.
 
 ## Delivery strategy
 
@@ -216,7 +216,7 @@ Automated type checks, regression tests, production builds, generated-asset sync
 
 Use the [Phase 5 manual acceptance run sheet](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md) to execute and record the required viewport, theme, keyboard/focus, touch, motion/zoom, screen-reader, and notification lifecycle checks. Its result fields start as **Not run**; leave them that way until a real browser/device check has been performed and evidence recorded.
 
-The current automated Phase 5 coverage uses Node's built-in test runner. Relevant tests inspect source/template contracts, CSS touch-target declarations, and scan-progress calculations; they do not render the application in a real browser or verify physical touch and assistive-technology behavior. PR #111's [CI run](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/45569567155) and [runtime smoke run](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/45569567194) both completed successfully, but neither replaces the manual gate.
+Automated coverage now includes real Chromium interaction and layout checks in addition to Node unit and source-contract tests. PR #158 adds the six-profile responsive matrix; PRs #160–#171 cover inspector preview recovery, scan/notification lifecycle and focus, mobile sidebar drawer behavior, global-search shortcuts, workspace controls, sidebar computed styles, inspector picker, gallery-filter focus restoration and density persistence. PR #172 verifies selected-category computed colours and hover retention across light/dark theme transitions. The latest PR #172 head also passed application CI, MariaDB/Chromium runtime smoke, Docker Compose deployment smoke and full-history secret scan. These checks are not screenshot comparison, human visual review, physical-device touch testing or screen-reader acceptance.
 
 ### Outstanding manual acceptance gate — required before Phase 5 exit
 
@@ -249,7 +249,7 @@ Do not mark Phase 5 complete or start Phase 6 until this gate has been reviewed 
 ### Verification
 
 - Run npm run typecheck and npm run check.
-- Run CI runtime smoke tests for MariaDB and Windows launcher behavior.
+- Run CI runtime smoke tests for MariaDB/Chromium application behavior and Docker Compose deployment. The former Windows launcher/Explorer runtime job was retired in PR #150.
 - Complete browser checks for every major screen in both themes and at all target sizes.
 - Exercise keyboard, touch, focus, reduced motion, and recovery states.
 - Compare the same performance measurements and conditions recorded in Phase 1; report actual observations, not assumptions.

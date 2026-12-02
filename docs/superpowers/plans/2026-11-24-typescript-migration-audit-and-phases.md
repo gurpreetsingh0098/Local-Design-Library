@@ -1,6 +1,6 @@
 # TypeScript migration — audit and phased adoption
 
-**Status:** Phase 0 complete; implementation phases are gated by their verification criteria.
+**Status (reconciled 2026-12-02):** Audit Phase 0 and implementation Phases 1–7 are complete and merged through PRs #68–#77. Remaining manual checks are limited to the optional legacy Windows launch path and live browser visual acceptance; these are tracked in the [master roadmap](../../roadmap/MASTER-ROADMAP.md), not as an unfinished TypeScript source migration.
 **Reference implementation:** PR #68 (`chore/full-typescript-migration`), 30 commits ahead of `main`, zero commits behind when audited.
 
 ## Goals

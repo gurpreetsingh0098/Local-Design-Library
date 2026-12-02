@@ -2,7 +2,7 @@
 
 A personal image browser for design references. The web server is authored in TypeScript and runs directly on Node.js 24.15+ using native type stripping, with Express, Nunjucks, HTMX, MySQL/MariaDB, and Sharp. The interface uses typed React/shadcn-style components built with Vite and Tailwind CSS, while keeping the existing gallery routes and image catalog.
 
-Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
+Before making changes, read [AGENTS.md](AGENTS.md) for verification and project workflow, the [Folio master roadmap](docs/roadmap/MASTER-ROADMAP.md) for current phase status and dependencies, [PRODUCT.md](PRODUCT.md) for product constraints, and [DESIGN.md](DESIGN.md) for interface and notification rules.
 ## What Folio includes
 
 - A responsive masonry image library with global search, category filtering, one grouped Filters panel for orientation, aspect ratio, dimensions, file type, format, size, date, source and palette-based colour matching, sorting, and saved Roomy, Balanced, and Compact density choices. Applying any filter panel preserves the other active filter groups; changing one group replaces only that group's selection. Applied filters carry between categories during the current visit, never appear in browser URLs or persist across a full page reload. The More filters panel stays collapsed on load unless validation errors need attention.

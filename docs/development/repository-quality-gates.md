@@ -1,6 +1,6 @@
 # Repository error prevention and GitHub Actions reliability
 
-**Status:** Phases 1 and 2 are implemented on `main`. Phase 3 (testing quality) remains in progress. Phase 4 (ChatGPT development protocol) is implemented in this change; operational adoption continues with each PR. GitHub Actions is authoritative for shared CI and runtime verification; local hooks remain clone-local contributor checks.
+**Status (reconciled 2026-12-02):** Phases 1 and 2 are implemented on `main`; Phase 4 (ChatGPT development protocol) is implemented. Phase 3 (testing quality) remains an incremental workstream: the Chromium browser matrix and interaction coverage were substantially extended through PRs #158 and #160–#171, while source-test cleanup continues only where meaningful executable seams exist. GitHub Actions is authoritative for shared CI and runtime verification; local hooks remain clone-local contributor checks. See the [master roadmap](../roadmap/MASTER-ROADMAP.md).
 **Scope:** Improve the engineering workflow without changing Folio product behavior, weakening TypeScript, deleting useful tests, or relaxing required PR checks.
 
 ## Goals
@@ -87,7 +87,7 @@ This is a bounded sample, not an exhaustive audit of every failed attempt. The s
 
 ## Phase 3 — Testing quality (in progress)
 
-The first behavior-oriented slice is implemented in PR #116: gallery filter-state handling now has a small pure module and tests for repeated form values, category-navigation context, canonical URL cleanup, and absent form state. The test-quality inventory and deferred browser-interaction coverage are recorded in [test-quality-audit.md](./test-quality-audit.md).
+The first behavior-oriented slice is implemented in PR #116: gallery filter-state handling now has a small pure module and tests for repeated form values, category-navigation context, canonical URL cleanup, and absent form state. Browser coverage has since expanded through PR #158 and PRs #160–#171 (responsive matrix, inspector recovery/picker, scan/notification lifecycle, sidebar/search/toolbar interactions, filter focus restoration and density persistence). The test-quality inventory and remaining incremental work are recorded in [test-quality-audit.md](./test-quality-audit.md).
 
 - Keep pure behavior tests as the preferred seam for deterministic domain and state logic.
 - Retain source/template contract tests only where they protect a real cross-file invariant that cannot yet be observed through an executable interface.
@@ -121,7 +121,7 @@ The first behavior-oriented slice is implemented in PR #116: gallery filter-stat
 ## Phase 1–4 status and acceptance
 
 - Phases 1 and 2 remain implemented; the repository's workflows and local hooks retain their separate responsibilities.
-- Phase 3 remains in progress: the test-quality audit still tracks remaining browser interaction coverage.
+- Phase 3 remains an ongoing quality backlog, not a missing product milestone. Real-browser coverage now covers the responsive matrix and the listed interactions; continue targeted source-test replacement and update the audit when a specific gap remains.
 - Phase 4 is implemented by this protocol, template, test coverage, and evidence-linked error ledger.
 - No required PR check or branch-protection rule has been removed or weakened.
 - ChatGPT Web-created commits do not execute clone-local Git hooks. Local hook installation/execution and any human-only acceptance review remain user-side checks and must be reported separately.
