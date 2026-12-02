@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-02
-**Repository baseline:** `main` at `5c2e81803c739a77659ae5ef356cd61f2b6fbca0`
+**Repository baseline:** `main` at `6c6ec88d7daa5826f61191de3ddf02ae0826840f`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -16,8 +16,8 @@ The current position is:
 - **Master redesign Phase 5:** implementation slices merged; the manual acceptance gate is still open.
 - **Master redesign Phase 6:** not started; it is gated on Phase 5 acceptance.
 - **The recent “Phase 5 Stage A” shell/sidebar/gallery QA slice:** this is a cross-phase QA tranche, not the master plan's top-level Phase 5. Its focused code corrections and automated browser assertions merged in PR #172. Human screenshot-based visual review remains outstanding.
-- **Docker deployment foundation:** the Compose app/database stack, backup/restore, Windows-catalog export/remapping and background indexing worker are implemented. Docker-only standardisation continues through Phase 2; native Windows/shared-host runtime retirement is in draft PR #177. Production ingress, recovery, release and operations work also remain. The real user's catalog cutover and local Docker-host restore drill remain separate manual verifications.
-- **TypeScript migration:** implementation Phases 0–7 are merged. Remaining items are manual/legacy-runtime checks, not an unfinished source migration.
+- **Docker deployment foundation:** the Compose app/database stack, backup/restore, Windows-catalog export/remapping and background indexing worker are implemented. Docker-only runtime retirement (Phase 2) merged in PR #177 on 2026-12-02. Phase 3 network/secrets design is documented as a proposal; implementation has not started. The real user's catalog cutover and local Docker-host restore drill remain separate manual verifications.
+- **TypeScript migration:** implementation Phases 0–7 are merged. Remaining browser/visual acceptance is tracked in the redesign gates; legacy Windows folder-picker and Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177 and are no longer active requirements.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
 
 ## 2. Canonical product redesign plan — Phases 0–6
@@ -112,8 +112,8 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 |---|---|---|---|
 | 0 | Audit existing runtime paths and establish Docker-only policy | **Complete** | Audit captured in [detailed plan](DOCKER-ONLY-PRODUCTION-READINESS.md); Docker Compose is the sole supported runtime target |
 | 1 | Complete production Docker runtime with an indexing/visual-analysis worker | **Implementation merged; local restore acceptance open** | PRs #174 and #176 merged; automated restore and scan-resumption checks pass. Record the separate local Docker-host restore drill before closing operator acceptance |
-| 2 | Retire native Windows and shared-hosting deployment paths | **Implementation in PR #177 (draft)** | Remove native launchers/manager, host-only routes and controls, shared-hosting/cron entrypoints and stale docs; preserve one-time catalog migration tools until real cutover is verified |
-| 3 | Production network and secret boundary | **Planned** | Define and test opt-in HTTPS/reverse-proxy ingress, trusted proxy handling, secure cookies, file-backed secrets and credential rotation; retain loopback-only default |
+| 2 | Retire native Windows and shared-hosting deployment paths | **Merged** | PR #177 merged on 2026-12-02 (`6c6ec88`); native runtime paths retired while one-time migration tools remain |
+| 3 | Production network and secret boundary | **Design documented; implementation not started** | Proposed architecture in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md); keep loopback-only default until reviewed and implemented |
 | 4 | Data durability and recovery | **Planned** | Define backup cadence/retention/off-host copies; independently protect originals and secrets; exercise a clean-host restore and recovery |
 | 5 | Reproducible image build and release | **Planned** | Publish immutable versioned images with SBOM/provenance, vulnerability scanning and promotion of the exact tested image digest |
 | 6 | Operations and streamlined development workflow | **Planned** | Add worker/queue health visibility and an operator runbook; use Docker as the shared integration environment while keeping fast source checks distinct from deployment |
@@ -126,7 +126,7 @@ PR #176 merged on 2026-12-02 and closes both post-merge ECC lifecycle findings. 
 
 #### Phase 2 — Native runtime retirement boundary
 
-Implementation is in progress in [PR #177](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/177). The draft removes the following application runtime paths:
+**Merged in [PR #177](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/177) on 2026-12-02.** The change removes the following application runtime paths:
 
 - `Start.bat`, `Start-MariaDB.ps1`, host-runtime `.env.example`, and `tools/FolioManager/` including its Win32 build/test path.
 - The tray-manager token/control endpoints, PowerShell folder picker, supervised restart endpoint and Windows browser auto-launch in `server.ts`.
@@ -135,6 +135,14 @@ Implementation is in progress in [PR #177](https://github.com/gurpreetsingh0098/
 - Obsolete manager build workflow references, styles, test contracts, ignore entries and setup instructions across README, PRODUCT, DESIGN, AGENTS and current planning docs.
 
 Do **not** remove the one-time Windows catalog exporter/source-path remapper before the user's real catalog cutover is complete. Do **not** remove PowerShell contributor utilities solely because Windows is a possible development host. Remove only application runtime/deployment functionality, not host-neutral contributor workflow support.
+
+#### Phase 3 — Production network and secret boundary
+
+**Design documented; implementation not started.** The proposed architecture is recorded in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the task-level sequence is in the [Phase 3 implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md).
+
+The proposal keeps the current direct app endpoint loopback-only and introduces an opt-in Caddy ingress profile. The app and proxy share a dedicated ingress network; database, worker and maintenance services remain on a separate backend network. Express trusts only the explicitly configured proxy address, never every forwarded header or an assumed hop count. App, worker and maintenance credentials move to service-scoped Compose file secrets; the host secret files remain plaintext files protected by host ACLs and are not a substitute for an external secrets manager.
+
+Do not enable the ingress profile for public access until a real domain, DNS records, host firewall/router rules, persistent Caddy certificate storage, proxy trust configuration and secure-cookie settings have been reviewed. The default deployment remains loopback-only. Compose file-backed secrets are mounted files, not encrypted host storage; this limitation is part of the ADR and operator documentation.
 
 #### Public production-readiness exit gate
 
@@ -172,7 +180,7 @@ See [Docker deployment and one-time migration guide](../deployment/docker.md). T
 Residuals recorded by the old migration plan:
 
 - Live desktop/mobile browser and visual regression is a manual acceptance task. It is consolidated under the master visual-overhaul acceptance gate rather than tracked as a second visual QA phase.
-- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks apply only if the legacy Windows launch path remains supported. They are not a prerequisite for the chosen Docker runtime.
+- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177. They are no longer active acceptance requirements; keep the legacy catalog exporter/remapper only as one-time migration tools until the real data cutover is verified.
 - A local MariaDB smoke item in the old migration checklist is superseded for shared verification by the disposable MariaDB/Chromium Runtime smoke workflow. Do not duplicate that test as a separate development phase.
 
 The migration's implementation phases should not be restarted. Update the old status header so it no longer reads as though implementation phases are still gated.
@@ -205,13 +213,13 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are also imple
 ## 7. Ordered next work
 
 1. **Complete Phase 1 operator acceptance:** perform the separate local Docker-host backup/restore drill with both `app` and `worker` stopped throughout restoration; retain the original image folders, MariaDB volume and app-data volume.
-2. **Complete Docker readiness Phase 2 through PR #177:** retire the native Windows/shared-hosting app runtime, host-only routes and Settings controls, cron entrypoint and stale docs. Preserve the one-time catalog exporter/importer/path remapper until the real user cutover is verified.
-3. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
-4. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
-5. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
-6. **Continue Docker readiness Phases 3–6** in order: production ingress/secrets, data recovery, reproducible releases, then operations/development workflow. Do not declare public production readiness before its exit gate passes.
-7. **Keep repository-quality Phase 3 incremental** as part of normal PR work; do not create another top-level Folio redesign phase numbering system.
-8. **Complete the one-time catalog cutover verification** only if it has not already been done; preserve original data until comparison passes.
+2. **Complete the one-time legacy catalog cutover verification** if it has not already been done: export, restore, preview/remap, compare projects and gallery content, and preserve the original catalog until the Docker copy is trusted. Do not remove the migration utilities before this is complete.
+3. **Review and implement Docker readiness Phase 3** from [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). Keep the public ingress profile opt-in and the default deployment loopback-only; do not configure a public domain or expose host ports without an operator decision.
+4. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
+5. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
+6. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
+7. **Continue Docker readiness Phases 4–6** in order: data durability/recovery, reproducible releases, then operations/development workflow. Do not declare public production readiness before its exit gate passes.
+8. **Keep repository-quality Phase 3 incremental** as part of normal PR work; do not create another top-level Folio redesign phase numbering system.
 
 ## 8. Plan-management rules
 
