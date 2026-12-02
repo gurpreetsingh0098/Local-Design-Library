@@ -1162,6 +1162,43 @@ async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, ima
     await page.waitForFunction(() => document.querySelector('[data-inspector-zoom-level]')?.textContent === '100%');
     assert.equal(await zoomOut.isDisabled(), true);
     assert.equal(await fit.isDisabled(), true);
+
+    const alreadyFailedPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    let thumbnailFailedBeforeController = false;
+    let releaseAppScript: () => void = () => undefined;
+    const thumbnailFailureObserved = new Promise<void>((resolve) => {
+      releaseAppScript = resolve;
+    });
+    await alreadyFailedPage.route(thumbnailPattern, async (route) => {
+      try {
+        await route.fulfill({ status: 404, contentType: 'image/png', body: '' });
+        await alreadyFailedPage.waitForFunction(() => {
+          const image = document.querySelector<HTMLImageElement>('[data-inspector-image]');
+          return Boolean(image?.complete && image.naturalWidth === 0 && image.naturalHeight === 0);
+        });
+        thumbnailFailedBeforeController = true;
+      } finally {
+        releaseAppScript();
+      }
+    });
+    await alreadyFailedPage.route('**/static/js/app.js*', async (route) => {
+      await thumbnailFailureObserved;
+      await route.continue();
+    });
+    await alreadyFailedPage.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+    assert.equal(thumbnailFailedBeforeController, true,
+      'the real thumbnail request has completed unsuccessfully before the app controller initializes');
+
+    const alreadyUnavailable = alreadyFailedPage.locator('.inspector-preview-unavailable[role="status"]');
+    await alreadyUnavailable.waitFor({ state: 'visible' });
+    assert.equal(await alreadyUnavailable.locator('strong').textContent(), 'Preview unavailable');
+    assert.match(await alreadyUnavailable.locator('p').textContent() || '', /thumbnail could not be loaded/i);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-viewport]').getAttribute('aria-label'),
+      'Image preview unavailable.');
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-image]').count(), 0);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-zoom="in"]').isDisabled(), true);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-zoom="out"]').isDisabled(), true);
+    assert.equal(await alreadyFailedPage.locator('[data-inspector-zoom="reset"]').isDisabled(), true);
   } finally {
     await browser.close();
   }

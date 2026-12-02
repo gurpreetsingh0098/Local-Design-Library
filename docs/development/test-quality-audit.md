@@ -34,7 +34,7 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 
 - `tests/gallery-filter-controls.test.ts`
 - `tests/inspector-project-picker.test.ts`
-- `tests/inspector-preview-fallback.test.ts` (remaining DOM wiring assertion for the already-completed-image failure path)
+- `tests/inspector-preview-fallback.test.ts` (pure loading/available/failed state-classifier cases)
 - `tests/notifications.test.ts` (remaining notification module-delegation contract)
 - `tests/sidebar-navigation.test.ts` (remaining sidebar/backdrop structure contract), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
@@ -85,7 +85,7 @@ The test holds the app's named MariaDB scan lock while changing only the disposa
 
 The same browser scenario now opens the actual notification popover after scan completion, focuses Clear all, activates it with Enter, and verifies the history and toast entries are removed, the empty state becomes visible, and keyboard focus moves to that empty state. This replaces the former source-string focus-restoration assertion in `tests/notifications.test.ts`.
 
-The inspector image-error path is also covered by Chromium: the test aborts a pending thumbnail request, verifies the accessible unavailable state and disabled zoom controls, reloads the valid preview, and verifies zoom-in, zoom-out and Fit recover correctly.
+The inspector image-error path is covered by Chromium for both timing cases. One browser page aborts a pending thumbnail request and verifies the accessible unavailable state and disabled zoom controls, then reloads the valid preview and verifies zoom-in, zoom-out and Fit recover. A second page holds the app controller script until a real thumbnail 404 has completed and the image reports `complete` with no intrinsic dimensions; after the controller initializes, the same accessible fallback and disabled controls are verified. This replaces the former source-string assertions for runtime wiring and the already-completed failure branch. The pure state-classifier unit cases remain.
 
 The scan-progress copy update retains its focused executable seam in `client/notifications.ts`. Its tests exercise both history and toast copies, determinate-value clamping, indeterminate reset (removing stale values), accessible value text, and invalid-value recovery. PR #161 added a real MariaDB/Chromium test for the visible-folder progress path from the rendered gallery fragment through both notification copies and completion. The duplicate source-string test for the same template/controller linkage was therefore removed from `tests/notifications.test.ts`; its separate module-delegation contract remains; keyboard clear-all focus restoration is now verified through the real MariaDB/Chromium interaction.
 
