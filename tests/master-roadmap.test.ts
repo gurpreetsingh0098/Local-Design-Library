@@ -143,3 +143,20 @@ test('Phase 3 ingress address configuration fails closed for invalid or unsafe I
   assert.match(adr, /reject malformed values/);
   assert.match(adr, /reserved gateway address/);
 });
+
+
+test('Phase 3 secret handling requires production file secrets and limits maintenance credential exposure', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /production requires the file form and rejects direct environment values/i);
+  assert.match(plan, /strict UTF-8/);
+  assert.match(plan, /reject empty or multi-line values/);
+  assert.match(plan, /conflict when both forms are present/i);
+  assert.match(plan, /MARIADB_ROOT_PASSWORD_FILE/);
+  assert.match(plan, /only to the .mariadb. and .mariadb-dump. client processes/);
+  assert.match(plan, /never export it globally/);
+  assert.match(plan, /MYSQL_PWD is scoped to MariaDB client invocations/);
+  assert.match(adr, /direct secret environment values are rejected/i);
+  assert.match(adr, /not to unrelated helper processes/);
+});
