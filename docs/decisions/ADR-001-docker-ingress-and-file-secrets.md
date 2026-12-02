@@ -1,0 +1,79 @@
+# ADR-001: Docker ingress and file-backed runtime secrets
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-02
+
+## Context
+
+Folio's supported application runtime is Docker Compose. The current default deliberately publishes the app on host loopback, keeps MariaDB off the host network, and runs the app and worker in hardened Linux containers. It is a private local deployment, not a public HTTPS deployment.
+
+Phase 3 of the Docker-only production-readiness plan needs an intentional route for optional TLS/reverse-proxy ingress and a safer way to provide database and application credentials. The current Compose file passes `DB_PASSWORD`, `MARIADB_ROOT_PASSWORD`, `AUTH_PASSWORD` and `SESSION_SECRET` through container environment variables. The Express application also has a production fallback that trusts one proxy hop when `TRUST_PROXY` is unset; Compose currently overrides that with `false`, but a production configuration should fail closed without relying on a Compose-only override.
+
+The data and trust boundaries are:
+
+- **Host operator:** controls the Docker daemon, Compose configuration, source library and secret files. Host/root administrators can read the underlying secret files and container mounts.
+- **Browser/client:** untrusted. Forwarded headers supplied by a client must never be treated as proxy-authenticated metadata.
+- **Ingress proxy:** the only service permitted to set trusted forwarding metadata for the app.
+- **Application and worker:** require the dedicated Folio database account, but not the MariaDB root credential.
+- **MariaDB and maintenance utility:** the root credential is required for initialization/administrative backup and restore; it must not be exposed to the web app or indexing worker.
+- **Original image library:** remains read-only and is not served directly by the proxy.
+
+## Decision
+
+Propose the following architecture for implementation in Docker readiness Phase 3:
+
+1. **Preserve the existing default.** The app remains published only on `127.0.0.1`; MariaDB remains unpublished. The proxy is an opt-in Compose `ingress` profile, not part of ordinary startup. The app's direct host binding is never changed to a public interface by this phase.
+2. **Use Caddy as the supported ingress implementation.** The opt-in Caddy container terminates TLS and reverse-proxies to the app over a dedicated ingress network. The default binding for Caddy's host ports is loopback with alternate local ports. Public exposure requires deliberate operator changes to the bind address and ports, a public DNS name, persistent certificate storage, and firewall/router access to ports 80 and 443.
+3. **Separate ingress and backend networks.** Caddy joins only the ingress network. The app joins the ingress and backend networks. MariaDB, worker and maintenance tools join only the backend network. The app trusts only the configured, stable Caddy IP on the dedicated ingress subnet; it does not trust every proxy, all private subnets, or a numeric hop count. The default trust setting remains `false`.
+4. **Use Compose file-backed secrets for runtime credentials.** Define separate files for the Folio DB password, MariaDB root password, sign-in password and session signing secret. Grant each secret only to the services that require it. The app and worker must never receive the MariaDB root credential. The application reads `*_FILE` paths from `/run/secrets`; MariaDB uses its official `*_FILE` initialization variables; the maintenance utility reads the root secret from its mounted file.
+5. **Keep `docker.env` non-secret.** It continues to hold non-secret configuration such as the image-library path, port and DB name/user. Secret files live under an ignored host-only directory excluded from the Docker build context. Provide generation, permission, rotation and recovery instructions.
+6. **Require secure cookies when using TLS ingress.** The operator explicitly sets `SESSION_COOKIE_SECURE=true` and the exact `TRUST_PROXY` IP when enabling the profile. The loopback HTTP default continues to use non-secure cookies because it is deliberately HTTP-only and host-local.
+
+Compose file-backed secrets are a file-mount mechanism, not an encrypted secret vault. The files remain readable to host/Docker administrators and need restrictive host ACLs. This ADR does not claim protection against a compromised Docker host or daemon administrator.
+
+The official Docker Compose documentation describes per-service grants and mounted secret files at `/run/secrets/<secret_name>`: https://docs.docker.com/compose/how-tos/use-secrets/. MariaDB's official image supports `*_FILE` variables, but its initialization variables do not rotate credentials in a pre-existing data directory: https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables.
+
+Caddy's automatic HTTPS requires a public domain pointing at the host and externally reachable ports 80 and 443 for the normal public ACME flow; local/internal names use Caddy's local CA, which client devices must trust: https://caddyserver.com/docs/automatic-https. Express requires the trusted-proxy setting to match the actual proxy topology and warns against trusting forwarded headers from clients: https://expressjs.com/guide/behind-proxies/.
+
+## Alternatives Considered
+
+### Expose the Folio app directly on a public host interface
+
+Rejected. It bypasses a reviewed TLS termination boundary and makes an accidental port-binding change sufficient to expose the app.
+
+### Trust all forwarded headers or use `trust proxy = true`
+
+Rejected. A client could supply forged `X-Forwarded-For`, `X-Forwarded-Host` or `X-Forwarded-Proto` values if the last trusted proxy does not overwrite them. Exact proxy-address trust is narrower and auditable.
+
+### Keep all credentials as container environment variables
+
+Rejected for the normal Compose runtime. Environment values are broadly visible to processes and can accidentally be included in diagnostics. File-backed Compose secrets give each service a narrower mount boundary. Direct environment values may remain supported for isolated development tests, but the supported production Compose path uses secret files.
+
+### Require an external cloud secrets manager in this phase
+
+Deferred. Folio is a single-host Compose application and has no cloud-provider dependency today. The proposed host-file source is the smallest compatible step, provided the documentation is explicit that it is not encrypted at rest and does not protect against host administrators. A future deployment target with an external secrets manager can add a new adapter/decision.
+
+### Support arbitrary reverse proxies in the first ingress delivery
+
+Deferred. Supporting a generic proxy topology would require operator-specific address and header contracts. The first implementation standardizes on Caddy as the supported Compose ingress; any additional upstream proxy/CDN requires a separate trust-boundary review.
+
+## Consequences
+
+- Local use remains unchanged unless the operator explicitly enables the `ingress` profile.
+- Public deployment requires deliberate DNS, firewall, port-binding, proxy-trust and secure-cookie configuration; the app is not automatically public after upgrade.
+- The app and worker use mounted file secrets. The DB root secret is restricted to MariaDB and the opt-in maintenance utility.
+- Secret files must be provisioned before Compose configuration for the relevant profile. The `secrets/` directory is ignored by Git and Docker build context.
+- DB password rotation requires changing the MariaDB account inside the existing data volume and synchronizing the secret file before recreating dependent containers. Changing the file alone does not rotate an initialized DB user's password.
+- Changing the sign-in password affects new logins; rotating the session secret invalidates existing signed sessions. The operator guide must explain this distinction.
+- Caddy's data/config volumes must persist so certificates and local CA state survive container recreation.
+- The ingress network uses a dedicated configurable subnet and stable Caddy address. Operators must choose a subnet that does not overlap existing host/VPN/Docker routes.
+- A public HTTPS profile is not equivalent to production readiness. Phase 1 restore acceptance, real catalog migration, backup/recovery, image release and operations gates remain separate.
+
+## Review and acceptance
+
+This ADR remains **Proposed** until the architecture is reviewed. Implementation must pass unit and integration tests for secret-file loading, proxy-header trust, cookie flags, ingress isolation, no published database port, Caddy TLS forwarding, backup/restore and the loopback-only default.

@@ -1,6 +1,6 @@
 # Docker-only production readiness
 
-**Status:** Audit and Phase 1 implementation complete; Phase 2 native/shared-host runtime retirement is in draft PR #177. The local Docker-host restore drill and real user catalog cutover remain manual, not run.
+**Status:** Phases 0–2 implementation merged; Phase 1 local Docker-host restore acceptance and real user catalog cutover remain manual, not run. Phase 3 network/secrets design is proposed in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md); implementation has not started.
 **Decision:** Docker Compose is the only supported way to deploy and run the Folio application. Windows remains a supported *Docker host* through Docker Desktop; a native Windows application runtime, host-installed MariaDB deployment, or host-run Node.js production deployment is not supported.
 
 ## Objective
@@ -65,7 +65,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 2 — Retire native Windows and shared-hosting deployment
 
-**Implementation in draft PR #177; awaiting latest-head verification**
+**Implementation merged in PR #177 on 2026-12-02**
 
 Remove:
 
@@ -87,7 +87,11 @@ Keep:
 
 ### Phase 3 — Production network and secret boundary
 
-**Planned**
+**Design documented; implementation not started.** See [ADR-001: Docker ingress and file-backed runtime secrets](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [Phase 3 implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md).
+
+The proposal preserves the loopback-only Compose default. An opt-in Caddy profile provides TLS termination; the app trusts only the configured Caddy container address on a dedicated ingress network. Database and worker services stay on a separate backend network. Sensitive values are mounted from host files through Compose service-scoped secrets and read by the app/maintenance tools from `/run/secrets`; the host files are not encrypted by Compose and still require restrictive host permissions.
+
+The plan includes the public DNS/firewall prerequisites for ACME certificates, local Caddy CA trust, secure cookie and proxy configuration, file-secret setup and rotation, database-volume initialization caveats, and CI coverage. No public domain or host binding is selected in this proposal.
 
 - Preserve loopback-only binding as the default local deployment.
 - Design an opt-in production Compose profile for a trusted reverse proxy and HTTPS. Require explicit trusted-proxy configuration; use secure session cookies on TLS deployments.
