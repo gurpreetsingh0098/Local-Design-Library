@@ -33,19 +33,26 @@ test('implementation completion is kept separate from manual acceptance and gate
   }
 });
 
-test('Docker migration and TypeScript migration are indexed as separate completed implementations', () => {
+test('Docker migration, Docker-only readiness and TypeScript migration have separate status records', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const docker = read('docs/deployment/docker.md');
+  const dockerPlan = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const compose = read('compose.yaml');
+  const worker = read('scripts/index-worker.ts');
   const typescript = read('docs/superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md');
 
   assert.match(roadmap, /there is no remaining Docker deployment implementation phase/i);
   assert.match(roadmap, /one-time operational verification/i);
   assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
   assert.match(typescript, /Audit Phase 0 and implementation Phases 1–7 are complete and merged/);
-  assert.match(docker, /Folio Manager supports both the legacy Windows `Start\.bat` runtime and Docker Compose mode/);
-  assert.doesNotMatch(docker, /Folio Manager currently controls the Windows `Start\.bat` installation; it does not manage Docker Compose containers/);
+  assert.match(roadmap, /Docker-only production readiness/);
+  assert.match(dockerPlan, /Phase 2 — Retire native Windows and shared-hosting deployment/);
+  assert.match(docker, /Docker Compose is the only supported way to run or deploy Folio/);
+  assert.match(docker, /indexing worker/);
+  assert.match(compose, /^  worker:/m);
+  assert.match(worker, /SIGTERM/);
+  assert.doesNotMatch(docker, /optional Win32 Folio Manager/);
 });
-
 test('historical phase records agree with merged implementation status', () => {
   const gallery = read('docs/superpowers/plans/2026-11-25-folio-phase-3-gallery-filters-density.md');
   const quality = read('docs/development/repository-quality-gates.md');
