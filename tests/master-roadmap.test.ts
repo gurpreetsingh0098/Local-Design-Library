@@ -211,3 +211,21 @@ test('Docker readiness Phase 4 protects Caddy certificate and local CA private s
   assert.match(adr, /Caddy `\/data` contains managed certificate private keys and the local CA root private key/i);
   assert.match(phase3Plan, /Caddy `\/data` is sensitive key storage, not a disposable cache/i);
 });
+
+
+test('Phase 3 ingress IPAM pins an explicit gateway distinct from the Caddy address', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+
+  assert.match(plan, /FOLIO_PROXY_GATEWAY=10\.255\.240\.1/);
+  assert.match(plan, /FOLIO_PROXY_SUBNET=10\.255\.240\.0\/24/);
+  assert.match(plan, /FOLIO_PROXY_IP=10\.255\.240\.2/);
+  assert.match(plan, /gateway must be explicit in Compose/);
+  assert.match(plan, /gateway and Caddy IP to be distinct usable addresses inside the subnet/);
+  assert.match(plan, /gateway omission/);
+  assert.match(adr, /explicit valid IPv4 gateway/);
+  assert.match(adr, /do not rely on Docker's gateway auto-selection/);
+  assert.match(adr, /Caddy address equal to the gateway/);
+  assert.match(roadmap, /explicit IPv4 subnet\/gateway\/Caddy IP validation/);
+});
