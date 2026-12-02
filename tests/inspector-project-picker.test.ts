@@ -28,23 +28,6 @@ test('project colour rules ignore invalid IDs and non-preset colour values', () 
   );
 });
 
-test('inspector picker opens below Add and flips horizontally when needed', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  const pickerStart = css.indexOf('.inspector-project-picker[popover]');
-  const pickerEnd = css.indexOf('.inspector-project-picker-results', pickerStart);
-  const pickerPositioning = css.slice(pickerStart, pickerEnd);
-  assert.match(pickerPositioning, /position-area:\s*block-end span-inline-end;/);
-  assert.match(pickerPositioning, /position-try-fallbacks:\s*flip-inline;/);
-  assert.doesNotMatch(pickerPositioning, /position-try-fallbacks:\s*flip-block/);
-});
-
-test('inspector picker exposes project IDs without inline colour styles', () => {
-  const template = fs.readFileSync(path.join(__dirname, '../views/inspector-project-picker-results.html'), 'utf8');
-  assert.match(template, /class="inspector-project-picker-color" data-project-id="{{ project\.id }}"/);
-  assert.match(template, /class="inspector-project-picker-name" data-project-id="{{ project\.id }}"/);
-  assert.doesNotMatch(template, /style=/);
-});
-
 test('desktop inspector content fills its dialog while the preview and details rail stay bounded', () => {
   const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
   assert.match(css, /\.inspector-dialog\s*\{[^}]*height:\s*min\(94dvh,\s*1040px\)/s);

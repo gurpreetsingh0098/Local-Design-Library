@@ -1107,6 +1107,104 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
 }
 
 
+
+async function verifyInspectorProjectPickerInteractions(
+  baseUrl: string,
+  imageId: string,
+  projectName: string,
+): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+
+    const toggle = page.locator('[data-inspector-project-picker-toggle]');
+    const picker = page.locator('[data-inspector-project-picker]');
+    const search = page.locator('[data-inspector-project-search]');
+    const row = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
+    await toggle.waitFor({ state: 'visible' });
+    assert.equal(await row.count(), 1, 'the inspector picker renders the active database project');
+    const projectId = await row.getAttribute('data-project-id');
+    assert.ok(projectId, 'the rendered project option exposes its database ID');
+
+    const colorDot = row.locator('.inspector-project-picker-color');
+    const name = row.locator('.inspector-project-picker-name');
+    assert.equal(await colorDot.getAttribute('data-project-id'), projectId);
+    assert.equal(await name.getAttribute('data-project-id'), projectId);
+    await page.waitForFunction(() => {
+      const dot = document.querySelector<HTMLElement>('[data-inspector-project-option] .inspector-project-picker-color');
+      const label = document.querySelector<HTMLElement>('[data-inspector-project-option] .inspector-project-picker-name');
+      return Boolean(dot && label &&
+        getComputedStyle(dot).backgroundColor === 'rgb(255, 0, 170)' &&
+        getComputedStyle(label).color === 'rgb(255, 0, 170)');
+    });
+
+    await toggle.click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('[data-inspector-project-picker]')?.matches(':popover-open') === true,
+    );
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await search.evaluate((element) => element === document.activeElement), true,
+      'opening the picker moves focus to project search');
+
+    const placement = await page.evaluate(() => {
+      const trigger = document.querySelector<HTMLElement>('[data-inspector-project-picker-toggle]')!.getBoundingClientRect();
+      const panel = document.querySelector<HTMLElement>('[data-inspector-project-picker]')!.getBoundingClientRect();
+      return {
+        triggerBottom: trigger.bottom,
+        panelTop: panel.top,
+        panelLeft: panel.left,
+        panelRight: panel.right,
+        viewportWidth: window.innerWidth,
+      };
+    });
+    assert.ok(placement.panelTop >= placement.triggerBottom - 1,
+      `the project picker opens below Add: ${JSON.stringify(placement)}`);
+    assert.ok(placement.panelLeft >= -1 && placement.panelRight <= placement.viewportWidth + 1,
+      `the project picker stays within the viewport near the right edge: ${JSON.stringify(placement)}`);
+
+    await search.fill('no matching project');
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('[data-inspector-project-option]')?.hidden === true &&
+      document.querySelector<HTMLElement>('[data-inspector-project-picker-no-results]')?.hidden === false,
+    );
+    await search.fill(projectName);
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('[data-inspector-project-option]')?.hidden === false,
+    );
+
+    const addAction = row.locator('[data-inspector-project-picker-action]');
+    assert.equal(await addAction.getAttribute('data-project-action'), 'add');
+    assert.equal(await addAction.getAttribute('aria-label'), `Add image to ${projectName}`);
+    await addAction.click();
+    await page.waitForFunction((expectedProjectId) => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
+        .find((candidate) => candidate.dataset.projectId === expectedProjectId);
+      return button?.dataset.projectAction === 'remove';
+    }, projectId);
+    const removeAction = row.locator('[data-inspector-project-picker-action]');
+    assert.equal(await removeAction.getAttribute('aria-label'), `Remove image from ${projectName}`);
+
+    await removeAction.click();
+    await page.waitForFunction((expectedProjectId) => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
+        .find((candidate) => candidate.dataset.projectId === expectedProjectId);
+      return button?.dataset.projectAction === 'add';
+    }, projectId);
+
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => {
+      const panel = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
+      const trigger = document.querySelector<HTMLElement>('[data-inspector-project-picker-toggle]');
+      return panel?.matches(':popover-open') === false &&
+        trigger?.getAttribute('aria-expanded') === 'false' &&
+        document.activeElement === trigger;
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
 async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -1351,6 +1449,12 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    const projectName = 'Folio runtime smoke picker project';
+    await runtimePool.execute(
+      'INSERT INTO projects (name, color) VALUES (?, ?)',
+      [projectName, '#ff00aa'],
+    );
+    await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
     await verifyInspectorThemeColors(baseUrl, indexedImage.id);
