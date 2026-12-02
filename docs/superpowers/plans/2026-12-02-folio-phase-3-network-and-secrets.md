@@ -16,7 +16,7 @@
 
 - Docker Compose remains the only supported application runtime; Docker Desktop Linux containers on Windows and Docker Engine/Compose on Linux remain the supported hosts.
 - The existing application host binding remains `127.0.0.1`; MariaDB has no published host port.
-- The `ingress` profile is opt-in. Caddy host ports bind to loopback by default; public binding and ports 80/443 require explicit operator edits.
+- The `ingress` profile is opt-in. Caddy host ports 80/443 bind to loopback by default; public exposure requires an explicit `FOLIO_INGRESS_BIND` change to an externally reachable interface and firewall/router access.
 - Express trusts only the fixed Caddy proxy address configured on the dedicated ingress subnet. Never trust all forwarded headers, all private networks, or a hop count.
 - Caddy is the only service attached to ingress besides the app. Database, worker, db-tools and catalog-tools must not join that network.
 - The source image library remains read-only. App and worker retain non-root users, read-only root filesystems, dropped capabilities and `no-new-privileges`.
@@ -98,9 +98,10 @@ git commit -m "feat(security): load Compose credentials from secret files"
 **Interfaces:**
 - Compose profile name: `ingress`; enabling it requires `docker compose --profile ingress up`.
 - `FOLIO_DOMAIN` selects the Caddy site address. Default to `localhost` for a local integration test; no real public domain is assumed.
+- `FOLIO_INGRESS_BIND` defaults to `127.0.0.1`; public use requires an explicit operator change to a reachable interface.
 - `FOLIO_PROXY_SUBNET` and `FOLIO_PROXY_IP` configure a dedicated ingress subnet and stable Caddy address. The default subnet must be documented as replaceable when it overlaps a host, VPN or existing Docker route.
 - `TRUST_PROXY` defaults to `false`; an ingress operator sets it to the exact `FOLIO_PROXY_IP`. The server passes that address/subnet to Express, not `true` or a numeric hop count.
-- Caddy's host HTTP/HTTPS bindings default to loopback on ports 8080/8443. Public deployment requires explicit bind/port changes to an externally reachable interface and ports 80/443.
+- Caddy's host HTTP/HTTPS bindings default to `127.0.0.1:80` and `127.0.0.1:443`. Public deployment requires an explicit bind change to an externally reachable interface while retaining ports 80/443 for the normal ACME HTTP/TLS challenges.
 
 - [ ] **Step 1: Write the failing ingress contract and runtime tests first.** Assert that Caddy is profile-gated, host bindings default to loopback, the app remains loopback-published, MariaDB has no host ports, and only the app and Caddy join ingress. Add a Docker smoke fixture that creates dummy secret files, starts the localhost TLS ingress, verifies a Secure session cookie and Caddy-to-app routing, and sends forged `X-Forwarded-For` values while exercising the login limiter. The forwarded-header test must prove that changing the client-supplied header does not evade the per-client limit.
 - [ ] **Step 2: Run the focused tests and verify RED.**
