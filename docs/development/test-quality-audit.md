@@ -1,7 +1,7 @@
 # Folio test-quality audit
 
 **Status (reconciled 2026-12-02):** Initial inventory complete; browser coverage substantially expanded through PRs #158 and #160–#171; native Windows manager/build retirement was completed in PR #177; source-test cleanup remains incremental.
-**Repository baseline:** `main` at `f444d283107c81316af13f95ba45edad8de4cc8b`
+**Repository baseline:** `main` at `6fff6ee31a4a2acb1597e29d7e6e4aeb8967a7df`
 **Scope:** Regression-test quality, platform coverage, and practical UI interaction coverage. This is a focused inventory, not a claim that every test or historical Actions run has been exhaustively classified. The [master roadmap](../roadmap/MASTER-ROADMAP.md) records how this work relates to the Folio product phases.
 
 ## Test categories
