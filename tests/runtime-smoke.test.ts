@@ -425,6 +425,29 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
 
+    const sidebarStructure = await page.evaluate(() => {
+      const appShell = document.querySelector('#app-shell');
+      const sidebar = document.querySelector('#library-sidebar');
+      const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+      const close = sidebar?.querySelector<HTMLButtonElement>('[data-sidebar-close]');
+      const backdrop = document.querySelector<HTMLButtonElement>('.sidebar-backdrop');
+      return {
+        sidebarId: sidebar?.id ?? null,
+        toggleControls: toggle?.getAttribute('aria-controls') ?? null,
+        drawerCloseExists: close instanceof HTMLButtonElement,
+        backdropImmediatelyAfterShell: appShell?.nextElementSibling === backdrop,
+        backdropIsCloseButton: backdrop instanceof HTMLButtonElement &&
+          backdrop.matches('[data-sidebar-close][aria-hidden="true"][tabindex="-1"]'),
+      };
+    });
+    assert.deepEqual(sidebarStructure, {
+      sidebarId: 'library-sidebar',
+      toggleControls: 'library-sidebar',
+      drawerCloseExists: true,
+      backdropImmediatelyAfterShell: true,
+      backdropIsCloseButton: true,
+    }, 'the rendered mobile drawer exposes its close controls and adjacent backdrop');
+
     const mobileMetrics = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       return {
