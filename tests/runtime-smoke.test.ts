@@ -964,7 +964,6 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
   }
 }
 
-
 async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -1042,10 +1041,14 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await hexEditor.getAttribute('aria-invalid'), 'true',
       'an unfinished invalid HEX draft is represented as invalid without blocking Apply');
 
-    const matchesGalleryRequest = (request: { method(): string; url(): string; headers(): Record<string, string> }) =>
-      request.method() === 'GET' &&
-      new URL(request.url()).pathname === '/gallery' &&
-      request.headers()['hx-request']?.toLowerCase() === 'true';
+    const matchesGalleryRequest = (request: { method(): string; url(): string; headers(): Record<string, string> }) => {
+      const url = new URL(request.url());
+      return request.method() === 'GET' &&
+        url.pathname === '/gallery' &&
+        url.searchParams.get('q') === 'runtime-smoke-image' &&
+        url.searchParams.get('orientation') === 'landscape' &&
+        request.headers()['hx-request']?.toLowerCase() === 'true';
+    };
     const requestPromise = page.waitForRequest(matchesGalleryRequest);
     const responsePromise = page.waitForResponse((response) =>
       matchesGalleryRequest(response.request()),
