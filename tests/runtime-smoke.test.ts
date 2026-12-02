@@ -505,6 +505,81 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
 }
 
 
+async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const search = page.locator('#global-search');
+    const themeToggle = page.locator('[data-theme-toggle]');
+
+    await search.fill('palette inspiration');
+    await themeToggle.focus();
+    await page.keyboard.press('/');
+    await page.waitForFunction(() => document.activeElement?.id === 'global-search');
+    assert.deepEqual(await search.evaluate((input) => {
+      const field = input as HTMLInputElement;
+      return [field.selectionStart, field.selectionEnd];
+    }), [0, 'palette inspiration'.length]);
+
+    await search.fill('keyboard shortcut');
+    await themeToggle.focus();
+    await page.keyboard.press('Control+k');
+    await page.waitForFunction(() => document.activeElement?.id === 'global-search');
+    assert.deepEqual(await search.evaluate((input) => {
+      const field = input as HTMLInputElement;
+      return [field.selectionStart, field.selectionEnd];
+    }), [0, 'keyboard shortcut'.length]);
+
+    await search.fill('editable');
+    await search.focus();
+    await page.keyboard.press('/');
+    assert.equal(await search.inputValue(), 'editable/');
+    assert.equal(await search.evaluate((element) => element === document.activeElement), true);
+
+    const altCases = ['Alt+/', 'Control+Alt+k'];
+    for (const shortcut of altCases) {
+      await themeToggle.focus();
+      await page.keyboard.press(shortcut);
+      assert.equal(await themeToggle.evaluate((element) => element === document.activeElement),
+        true, shortcut + ' must not steal focus from the active control');
+    }
+
+    for (const flags of [{ isComposing: true }, { repeat: true }]) {
+      await themeToggle.focus();
+      const defaultPrevented = await page.evaluate((eventFlags) => {
+        const event = new KeyboardEvent('keydown', {
+          key: '/',
+          bubbles: true,
+          cancelable: true,
+          ...eventFlags,
+        });
+        document.activeElement?.dispatchEvent(event);
+        return event.defaultPrevented;
+      }, flags);
+      assert.equal(defaultPrevented, false);
+      assert.equal(await themeToggle.evaluate((element) => element === document.activeElement),
+        true, 'composition and repeat events must not steal focus');
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sidebarToggle = page.locator('[data-sidebar-toggle]');
+    await sidebarToggle.click();
+    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.activeElement?.closest('#library-sidebar') !== null);
+    await page.keyboard.press('/');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false' &&
+      document.activeElement?.id === 'global-search',
+    );
+    assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
+    assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), false);
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyDesktopShell(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -1107,6 +1182,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
     await verifyMobileSidebarInteractions(baseUrl);
+    await verifyGlobalSearchShortcuts(baseUrl);
     await verifyDesktopShell(baseUrl);
 
     const home = await fetch(baseUrl + '/');
