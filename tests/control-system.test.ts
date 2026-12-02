@@ -81,7 +81,7 @@ test("the image inspector retains its historical orthogonal 28px grid", () => {
 });
 
 test("app and login screens use updated stylesheet cache keys", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261201-\d+/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261202-1/);
   assert.ok(index.includes("/static/ui/app.css?v=20261201-1"));
   assert.ok(index.includes("/static/ui/app.js?v=20261201-1"));
   assert.match(login, /\/static\/css\/app\.css\?v=20261201-\d+/);
