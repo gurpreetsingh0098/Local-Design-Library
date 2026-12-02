@@ -1,7 +1,7 @@
 # Folio test-quality audit
 
-**Status (reconciled 2026-12-02):** Initial inventory complete; browser coverage substantially expanded through PRs #158 and #160–#171; source-test cleanup remains incremental.
-**Repository baseline:** `main` at `56b560510072789cef228568f91af16bffbe99bc`
+**Status (reconciled 2026-12-02):** Initial inventory complete; browser coverage substantially expanded through PRs #158 and #160–#171; native Windows manager/build retirement was completed in PR #177; source-test cleanup remains incremental.
+**Repository baseline:** `main` at `6a04beff15df8bcac3365545460bdba50bb52d08`
 **Scope:** Regression-test quality, platform coverage, and practical UI interaction coverage. This is a focused inventory, not a claim that every test or historical Actions run has been exhaustively classified. The [master roadmap](../roadmap/MASTER-ROADMAP.md) records how this work relates to the Folio product phases.
 
 ## Test categories
@@ -26,7 +26,7 @@ These tests are generally stable under refactoring because they exercise exporte
 
 - `tests/runtime-smoke.test.ts` exercises the real Node server, MariaDB indexing, image analysis and preview endpoints, transactional SQLite import/rollback, and the Chromium browser matrix. It is enabled explicitly with `FOLIO_RUNTIME_SMOKE=1` in the Linux MariaDB job.
 - The `Runtime smoke tests` workflow has two Linux jobs: MariaDB-backed application/index/import/browser coverage and a Docker Compose deployment smoke covering authentication, storage/network boundaries, backup/restore, and catalog path mapping.
-- The Windows launcher and Explorer runtime job was removed in PR #150 after the move to Docker Compose. The optional Folio Manager companion has a separate native build workflow; that is not a website runtime test.
+- The Windows launcher and Explorer runtime job was removed in PR #150 after the move to Docker Compose. The native Windows Folio Manager application/runtime and its build workflow were retired in PR #177; neither is an active workflow or supported application deployment path.
 
 ### 3. Source, template and stylesheet contract tests
 
@@ -37,9 +37,9 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 - `tests/notifications.test.ts` (remaining notification module-delegation contract)
 - `tests/sidebar-navigation.test.ts` (remaining sidebar/backdrop structure contract), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
-- `tests/folio-manager-update.test.ts`, `tests/typescript-migration.test.ts`
+- `tests/typescript-migration.test.ts`
 
-These are not all automatically low-value. Some protect cross-file contracts (for example, accessible attributes, generated asset entrypoints, required launcher validation, or focus-return wiring) that current pure tests cannot observe. The weakness is brittleness: a harmless refactor or equivalent markup/CSS change can fail a literal-string assertion without changing user behavior.
+These are not all automatically low-value. Some protect cross-file contracts (for example, accessible attributes, generated asset entrypoints, mounted-library validation, or focus-return wiring) that current pure tests cannot observe. The weakness is brittleness: a harmless refactor or equivalent markup/CSS change can fail a literal-string assertion without changing user behavior.
 
 Policy for the audit:
 1. Prefer a behavior test through an exported function or public runtime boundary when a suitable seam exists.
@@ -98,7 +98,7 @@ The scan-progress copy update retains its focused executable seam in `client/not
 
 ## Portability and flakiness candidates
 
-- The MariaDB-backed Chromium job and Docker Compose deployment job provide the active runtime coverage. The former Windows launcher/Explorer runtime job was retired in PR #150; the optional native Folio Manager build/runtime is a separate Windows companion concern. Do not describe the retired Windows runtime job as active.
+- The MariaDB-backed Chromium job and Docker Compose deployment job provide the active runtime coverage. The Windows launcher/Explorer runtime job was retired in PR #150, and the native Windows Folio Manager build/runtime path was removed in PR #177. The active application runtime and verification matrix is Linux/Docker only.
 - The runtime-smoke ephemeral-port race identified in the initial audit was addressed in PR #117 by letting the OS assign the application port and reading the bound port from `httpServer.address()`. A follow-up in PR #118 corrected a variable-shadowing regression so all test-side MariaDB connections continue using `DB_PORT`, while HTTP requests use the assigned application port. The final Linux/MariaDB integration and Windows runtime jobs passed on the fix branch.
 - Timeouts in the runtime smoke test are bounded and accompanied by process/database cleanup. Do not adjust them without run-duration evidence.
 - No test has been labelled flaky or removed in this first pass: the repository's current source inventory alone does not establish a flake rate. Use Actions history and repeat-run evidence before making that classification.
@@ -107,4 +107,4 @@ The scan-progress copy update retains its focused executable seam in `client/not
 
 1. Continue converting source-coupled tests only where a meaningful executable seam already exists; keep source contracts that protect a real invariant when no executable seam is appropriate.
 2. Keep inspector geometry/navigation and preview-state unit tests; Chromium now covers image error timing, accessible fallback, zoom recovery, project picker interactions, sidebar/search/toolbar flows, Filters focus restoration and density persistence.
-3. Preserve the MariaDB/Chromium and Docker Compose runtime jobs. Do not reintroduce Windows launcher/Explorer runtime checks unless the product direction or a new requirement justifies them; the optional Folio Manager remains a separately scoped Windows utility.
+3. Preserve the MariaDB/Chromium and Docker Compose runtime jobs. Do not reintroduce Windows launcher/Explorer or native manager build/runtime workflows unless a new product requirement is explicitly accepted.

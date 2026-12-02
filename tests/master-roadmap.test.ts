@@ -262,11 +262,25 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
   const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `8144dfbdfd79933bca98e17d7eec86cf32be6193`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `6a04beff15df8bcac3365545460bdba50bb52d08`/);
   assert.match(roadmap, /runtime work is blocked until ADR-001 is Accepted/);
   assert.match(roadmap, /Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3/);
   assert.match(readiness, /ADR acceptance required before runtime changes/);
   assert.match(readiness, /operator exports only `root\.crt`/);
   assert.match(readiness, /`root\.key` is never distributed/);
   assert.match(adr, /^## Status\n\nProposed/m);
+});
+
+
+test('testing-quality documentation excludes retired native Windows manager tests and workflows', () => {
+  const audit = read('docs/development/test-quality-audit.md');
+  const quality = read('docs/development/repository-quality-gates.md');
+
+  assert.match(audit, /native Windows manager\/build retirement was completed in PR #177/);
+  assert.doesNotMatch(audit, /tests\/folio-manager-update\.test\.ts/);
+  assert.doesNotMatch(audit, /optional (?:native )?Folio Manager (?:companion|build|utility)/i);
+  assert.match(quality, /native Windows Folio Manager build\/runtime workflow was retired in PR #177/);
+  assert.doesNotMatch(quality, /\| `Folio Manager Build` \|/);
+  assert.doesNotMatch(quality, /Folio Manager workflow runs/);
+  assert.doesNotMatch(quality, /optional Folio Manager build remains/i);
 });

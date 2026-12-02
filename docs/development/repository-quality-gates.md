@@ -1,6 +1,6 @@
 # Repository error prevention and GitHub Actions reliability
 
-**Status (reconciled 2026-12-02):** Phases 1 and 2 are implemented on `main`; Phase 4 (ChatGPT development protocol) is implemented. Phase 3 (testing quality) remains an incremental workstream: the Chromium browser matrix and interaction coverage were substantially extended through PRs #158 and #160–#171, while source-test cleanup continues only where meaningful executable seams exist. GitHub Actions is authoritative for shared CI and runtime verification; local hooks remain clone-local contributor checks. See the [master roadmap](../roadmap/MASTER-ROADMAP.md).
+**Status (reconciled 2026-12-02):** Phases 1 and 2 are implemented on `main`; Phase 4 (ChatGPT development protocol) is implemented. Phase 3 (testing quality) remains an incremental workstream: the Chromium browser matrix and interaction coverage were substantially extended through PRs #158 and #160–#171, while source-test cleanup continues only where meaningful executable seams exist. The native Windows Folio Manager build/runtime workflow was retired in PR #177 with the Windows manager and host runtime. GitHub Actions is authoritative for shared CI and runtime verification; local hooks remain clone-local contributor checks. See the [master roadmap](../roadmap/MASTER-ROADMAP.md).
 **Scope:** Improve the engineering workflow without changing Folio product behavior, weakening TypeScript, deleting useful tests, or relaxing required PR checks.
 
 ## Goals
@@ -55,19 +55,17 @@ The current workflow responsibilities are intentionally separate:
 | `CI` | PRs to `main`; manual dispatch | Full `npm run check` plus shipped-asset performance comparison on Ubuntu | Preserve as the primary PR verification gate |
 | `Runtime smoke tests` | PRs to `main`; manual dispatch | Linux MariaDB-backed server/index/import and Chromium browser smoke, plus a separate Linux Docker Compose deployment smoke | Preserve both isolated runtime surfaces; no Windows launcher/Explorer runtime job is configured |
 | `Build and sync generated frontend assets` | Branch pushes matching frontend source/build inputs; manual dispatch | `npm ci`, build browser and React assets, whitespace-check and commit only `static/js/` and `static/ui/` | Keep frontend-only scope and branch concurrency cancellation from PR #114 |
-| `Folio Manager Build` | PRs and pushes to `main` changing `tools/FolioManager/**`, `Start.bat`, `Start-MariaDB.ps1`, `server.ts`, or the workflow; manual dispatch | Compile and publish the native Windows tray-manager artifact | PR build validates changes; main-branch build publishes the post-merge artifact |
 | `Full-history secret scan` | PRs to `main`; workflow-file changes pushed to `main`; weekly schedule; manual dispatch | Pinned Gitleaks scans current files and complete Git history with findings redacted | Preserve as a dedicated security gate |
 
 ### Trigger and duplication findings
 
 - CI and Runtime smoke tests are independent PR gates. Their different responsibilities justify separate workflows.
 - The Full-history secret scan is a separate security gate: it scans the current tree and every commit reachable from repository refs on pull requests, with a weekly scheduled scan even when no code changes.
-- Runtime smoke currently has two Linux jobs: MariaDB-backed application/index/import/Chromium coverage and Docker Compose deployment coverage. The former Windows launcher/Explorer job was removed in PR #150 after the Docker migration; do not describe it as an active gate. The optional Windows Folio Manager build is separate and does not validate web-app runtime behavior.
+- Runtime smoke currently has two Linux jobs: MariaDB-backed application/index/import/Chromium coverage and Docker Compose deployment coverage. The former Windows launcher/Explorer job was removed in PR #150; the native Folio Manager build/runtime workflow and its Windows-specific application surface were retired in PR #177.
 - The generated-assets workflow is not a second full CI suite: it builds generated outputs only. The full type/test/build gate remains in PR CI.
 - The generated-assets workflow uses the default checkout token and pushes only generated asset paths. GitHub documents that events created with `GITHUB_TOKEN` do not start additional workflow runs for ordinary push events; additionally, `static/js/` and `static/ui/` are not in that workflow's source path filter. No speculative actor filter or PAT/App token is needed.
-- The Folio Manager workflow runs for both PR validation and a relevant push to `main`; those runs serve different purposes (validate the proposed change, then publish the merged artifact).
-- Its path filter includes `server.ts` because the tray manager depends on the private `/_folio-manager/status` and `/_folio-manager/stop` routes; the former `server.js` path no longer exists.
-- Existing workflow permissions remain least-privilege in practice: read-only for CI, runtime smoke, secret scanning and Folio Manager build; write access only for generated-asset synchronization.
+- PR #177 removed the native Folio Manager workflow, its source tree and its private manager-control routes; there is no separate Windows companion build in the active workflow matrix.
+- Existing active workflow permissions remain least-privilege in practice: read-only for CI, runtime smoke and secret scanning; write access only for generated-asset synchronization.
 - Existing concurrency groups cancel superseded CI/runtime and generated-asset runs. Cancellations are not product defects and should not be counted as failed test runs.
 
 No workflow trigger, required-check, or branch-protection settings are weakened in this maintenance phase. No additional workflow was added because the existing `workflow_dispatch` triggers already provide a pre-PR branch verification path.
@@ -92,7 +90,7 @@ The first behavior-oriented slice is implemented in PR #116: gallery filter-stat
 - Keep pure behavior tests as the preferred seam for deterministic domain and state logic.
 - Retain source/template contract tests only where they protect a real cross-file invariant that cannot yet be observed through an executable interface.
 - Do not add a browser automation dependency solely to replace source assertions; evaluate the cost and value of a browser harness as a separate decision.
-- Preserve Linux/MariaDB and Docker Compose runtime coverage. Windows launcher/Explorer runtime checks are retired; the optional Folio Manager build remains a separate workflow.
+- Preserve Linux/MariaDB and Docker Compose runtime coverage. Windows launcher/Explorer and native Folio Manager build/runtime workflows are retired.
 - Do not remove tests or claim flakiness without run-history evidence.
 
 ## Phase 4 — ChatGPT development protocol (implemented)
@@ -110,7 +108,7 @@ The first behavior-oriented slice is implemented in PR #116: gallery filter-stat
 - The four PR gates are `Verify application`, `MariaDB server, indexing and SQLite import`, `Docker Compose deployment smoke test`, and `Scan current files and complete Git history`.
 - A gate is satisfied only by a completed successful run for that head. Pending, skipped, or cancelled results do not count as success. Cancellations and concurrency supersessions are not code failures.
 - Record manual visual, physical touch-device, screen-reader, and local Docker acceptance as `Run`, `Not run`, or `Not applicable`. CI does not perform those human-only checks.
-- Preserve branch protection, required checks, least-privilege workflow permissions, and the separation between CI, runtime smoke, generated assets, Folio Manager build, and secret scanning. This phase changes contributor protocol and documentation; it does not weaken or reconfigure repository protections.
+- Preserve branch protection, required checks, least-privilege workflow permissions, and the separation between CI, runtime smoke, generated assets and secret scanning. This phase changes contributor protocol and documentation; it does not weaken or reconfigure repository protections.
 
 ### Root-cause and recurring-error record
 
