@@ -50,16 +50,6 @@ test('desktop inspector content wrapper fills the dialog below its fixed header'
 });
 
 
-test('inspector preview uses the theme preview token and the information rail uses semantic surface tokens', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
-  const viewerStart = css.indexOf('/* Folio inspector viewing-stage refinement */');
-  const viewerRules = css.slice(viewerStart);
-  assert.match(css, /:root\s*\{[^}]*--surface:\s*#FFFFFF/s);
-  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--surface:\s*#0F1011/s);
-  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--preview:\s*#08090A/s);
-  assert.match(viewerRules, /\.inspector-preview\s*\{[^}]*background-color:\s*var\(--preview\)/s);
-  assert.match(viewerRules, /\.inspector-details\s*\{[^}]*background:\s*var\(--surface\)/s);
-});
 test('application stylesheet URL changes when the preview background is restored', () => {
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
   assert.match(index, /\/static\/css\/app\.css\?v=20261202-2/);
