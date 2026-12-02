@@ -276,7 +276,7 @@ test('testing-quality documentation excludes retired native Windows manager test
   const audit = read('docs/development/test-quality-audit.md');
   const quality = read('docs/development/repository-quality-gates.md');
 
-  assert.match(audit, /native Windows Folio Manager build\/runtime path was retired in PR #177/);
+  assert.match(audit, /native Windows manager\/build retirement was completed in PR #177/);
   assert.doesNotMatch(audit, /tests\/folio-manager-update\.test\.ts/);
   assert.doesNotMatch(audit, /optional (?:native )?Folio Manager (?:companion|build|utility)/i);
   assert.match(quality, /native Windows Folio Manager build\/runtime workflow was retired in PR #177/);
