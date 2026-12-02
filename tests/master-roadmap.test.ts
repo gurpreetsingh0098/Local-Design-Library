@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+
+test('one canonical Folio product roadmap is linked from repository entry points', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const agents = read('AGENTS.md');
+  const readme = read('README.md');
+
+  assert.match(roadmap, /## 2\. Canonical product redesign plan — Phases 0–6/);
+  assert.match(agents, /docs\/roadmap\/MASTER-ROADMAP\.md/);
+  assert.match(readme, /docs\/roadmap\/MASTER-ROADMAP\.md/);
+  assert.match(roadmap, /## 3\. Docker Compose conversion and catalog migration track/);
+  assert.match(roadmap, /## 4\. TypeScript migration plan/);
+  assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
+});
+
+test('implementation completion is kept separate from manual acceptance and gated phases', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const acceptance = read('docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md');
+
+  assert.match(roadmap, /Master redesign Phase 5:\*\* implementation slices merged; the manual acceptance gate is still open/);
+  assert.match(roadmap, /Master redesign Phase 6:\*\* not started; it is gated on Phase 5 acceptance/);
+  assert.match(roadmap, /Cross-phase QA tranche/);
+  assert.match(acceptance, /\*\*Status:\*\* BLOCKED/);
+  for (const group of ['Responsive matrix', 'Light theme', 'Dark theme', 'Keyboard and focus', 'Touch and pointer', 'Reduced motion and zoom', 'Screen reader', 'Notification lifecycle']) {
+    assert.match(acceptance, new RegExp('\\| ' + group + ' \\| Not run \\|'));
+  }
+});
+
+test('Docker migration and TypeScript migration are indexed as separate completed implementations', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const docker = read('docs/deployment/docker.md');
+  const typescript = read('docs/superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md');
+
+  assert.match(roadmap, /there is no remaining Docker deployment implementation phase/i);
+  assert.match(roadmap, /one-time operational verification/i);
+  assert.match(roadmap, /TypeScript migration: implementation Phases 0–7 are merged/);
+  assert.match(typescript, /Audit Phase 0 and implementation Phases 1–7 are complete and merged/);
+  assert.match(docker, /Folio Manager supports both the legacy Windows `Start\.bat` runtime and Docker Compose mode/);
+  assert.doesNotMatch(docker, /Folio Manager currently controls the Windows `Start\.bat` installation; it does not manage Docker Compose containers/);
+});
+
+test('historical phase records agree with merged implementation status', () => {
+  const gallery = read('docs/superpowers/plans/2026-11-25-folio-phase-3-gallery-filters-density.md');
+  const quality = read('docs/development/repository-quality-gates.md');
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+
+  assert.match(gallery, /\[x\] Run the full check and inspect generated synchronization/);
+  assert.match(gallery, /\[x\] Open and merge PR #95/);
+  assert.match(quality, /Phase 3 remains an incremental workstream/);
+  assert.match(roadmap, /Phase 3 remains an incremental engineering-quality backlog/);
+});
