@@ -35,7 +35,7 @@ Several test files inspect source text, Nunjucks markup, CSS declarations or gen
 - `tests/gallery-filter-controls.test.ts`
 - `tests/inspector-project-picker.test.ts`
 - `tests/notifications.test.ts` (remaining notification module-delegation contract)
-- `tests/sidebar-navigation.test.ts` (remaining sidebar/backdrop structure contract), `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
+- `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`
 - `tests/project-workspace.test.ts`, `tests/source-manager-workspace.test.ts`, `tests/settings-workspace.test.ts`
 - `tests/typescript-migration.test.ts`
 
@@ -74,7 +74,7 @@ Chromium also exercises the global-search shortcuts through actual keyboard inpu
 
 The workspace-controls toolbar is covered through Chromium's accessibility tree and real interactions. The test finds the labelled `Workspace controls` group, verifies all three action buttons and their placement after global search, toggles grayscale and light/dark appearance while checking their pressed/label state, and opens/closes the native notifications popover while checking its expanded state. This replaces the former source-string toolbar grouping assertion.
 
-The remaining sidebar CSS-source contract was replaced with rendered Chromium assertions rather than deleted without equivalent coverage. The browser checks the toolbar group's flex alignment and separator, the mobile drawer's hidden/visible states, the full-viewport backdrop's display and accessibility attributes, the mobile-only drawer close control across the desktop breakpoint, the background scroll lock, and the 28px project action alongside the existing 40px collapsed navigation-row checks. The independent template structure contract remains for the sidebar target, close affordance and backdrop sibling/semantics.
+The remaining sidebar CSS-source contract was replaced with rendered Chromium assertions rather than deleted without equivalent coverage. The browser checks the toolbar group's flex alignment and separator, the mobile drawer's hidden/visible states, the full-viewport backdrop's display and accessibility attributes, the mobile-only drawer close control across the desktop breakpoint, the background scroll lock, and the 28px project action alongside the existing 40px collapsed navigation-row checks. The former template-only sidebar structure contract is now covered by rendered Chromium DOM assertions for the sidebar target, close affordance, and the backdrop's direct sibling position and semantics; `tests/sidebar-navigation.test.ts` is no longer needed.
 
 The density selector now has a dedicated MariaDB-backed Chromium interaction check: all three choices are activated through the visible control, the pressed/selected accessibility state and page-level density state are verified, and the final choice is confirmed in local storage after a full reload. The existing pure first-paint state tests remain as unit coverage for invalid values and storage failures; this browser check covers the integration between the React control, page-level controller, and early-load preference script.
 
