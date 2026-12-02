@@ -1680,7 +1680,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       childEnvironment(databases.server, { NODE_ENV: 'development', SCAN_BATCH_SIZE: '25' }),
     );
     assert.equal(cancellationResult.code, 0, cancellationResult.stderr + cancellationResult.stdout);
-    assert.match(cancellationResult.stdout, /INTERRUPTED_SCAN=.*"queued":25/);
+    assert.match(cancellationResult.stdout, /INTERRUPTED_SCAN=.*"queued":"25"/);
     assert.match(cancellationResult.stdout, /RESUMED_SCAN=.*"imageCount":50/);
 
     const importSqlite = path.join(temporaryRoot, 'legacy-catalog.sqlite');
