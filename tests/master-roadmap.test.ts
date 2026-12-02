@@ -228,7 +228,8 @@ test('Phase 3 ingress IPAM pins an explicit gateway distinct from the Caddy addr
   assert.match(adr, /explicit valid IPv4 gateway/);
   assert.match(adr, /do not rely on Docker's gateway auto-selection/);
   assert.match(adr, /Caddy address equal to the gateway/);
-  assert.match(roadmap, /explicit IPv4 IPAM validation and local-CA client trust procedures/);
+  assert.match(roadmap, /explicit IPv4 IPAM validation, service-scoped secrets, exact proxy\/cookie pairing, ACME egress/);
+  assert.match(roadmap, /local-CA client trust procedures/);
 });
 
 
@@ -253,4 +254,19 @@ test('Phase 3 local Caddy CA is trusted by clients, not installed by the contain
   assert.match(adr, /global `skip_install_trust` option/);
   assert.match(adr, /Never export or distribute `root\.key`/);
   assert.match(roadmap, /local-CA client trust procedures/);
+});
+
+
+test('Master roadmap baseline and Phase 3 implementation gate match current design decisions', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `8144dfbdfd79933bca98e17d7eec86cf32be6193`/);
+  assert.match(roadmap, /runtime work is blocked until ADR-001 is Accepted/);
+  assert.match(roadmap, /Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3/);
+  assert.match(readiness, /ADR acceptance required before runtime changes/);
+  assert.match(readiness, /operator exports only `root\.crt`/);
+  assert.match(readiness, /`root\.key` is never distributed/);
+  assert.match(adr, /^## Status\n\nProposed/m);
 });
