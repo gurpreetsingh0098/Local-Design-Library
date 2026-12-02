@@ -78,6 +78,11 @@ Phase 6 starts only after Phase 5's manual result table is complete and all requ
 - Performance comparison to the Phase 1 baseline, including critical-path assets, image priority/lazy loading, layout stability and inspector/database query cost.
 - Evidence-based removal of obsolete CSS/code and final documentation/diff review.
 
+
+## Docker-only production readiness
+
+The Docker Compose migration track below records the completed move to containers. A separate, newly approved readiness track now makes Docker Compose the **only** supported application deployment and retires native Windows/shared-hosting runtime paths, while retaining one-time Windows catalog migration tools until the real data cutover is verified. It also closes the missing production indexing-worker gap and defines the remaining security, recovery, release and operations gates. See [Docker-only production readiness plan](DOCKER-ONLY-PRODUCTION-READINESS.md).
+
 ## 3. Docker Compose conversion and catalog migration track
 
 This was a separate deployment workstream, not a numbered phase within the visual overhaul.
