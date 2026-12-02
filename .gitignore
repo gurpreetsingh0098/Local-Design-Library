@@ -4,7 +4,6 @@
 # ==========================================
 /.env
 .env.*
-!/.env.example
 /docker.env
 
 # ==========================================
@@ -49,17 +48,6 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
-# ==========================================
-# Folio Manager native and temporary build output
-# ==========================================
-**/bin/
-**/obj/
-/artifacts/
-
-# Native Windows compiler intermediates
-*.obj
-*.res
-*.pdb
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
 

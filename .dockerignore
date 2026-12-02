@@ -16,8 +16,6 @@ docs
 docker.env*
 *.log
 npm-debug.log*
-Start.bat
-Start-MariaDB.ps1
 artifacts
 **/bin
 **/obj

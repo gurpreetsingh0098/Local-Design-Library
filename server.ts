@@ -217,7 +217,7 @@ async function normalizeSourcePath(value: unknown): Promise<string> {
     if (!IMAGE_ROOT) throw new Error('The mounted image folder is unavailable.');
     let root: string;
     try { root = await fs.realpath(IMAGE_ROOT); } catch { throw new Error('The mounted image folder is unavailable.'); }
-    if (!isInside(root, realPath)) throw new Error('Choose a folder inside the configured server image folder.');
+    if (!isInside(root, realPath)) throw new Error('Choose a folder inside the mounted /library directory.');
   }
   return realPath;
 }
@@ -917,7 +917,7 @@ async function safeSourceImage(row: GalleryImageRow): Promise<string> {
   if (IS_PRODUCTION) {
     if (!IMAGE_ROOT) throw new Error('The mounted image folder is unavailable.');
     const allowedRoot = await fs.realpath(IMAGE_ROOT || '');
-    if (!isInside(allowedRoot, root)) throw new Error('Source is outside the server image folder');
+    if (!isInside(allowedRoot, root)) throw new Error('Source is outside the mounted /library directory');
   }
   const target = await fs.realpath(path.join(root, ...parts));
   if (!isInside(root, target)) throw new Error('Image leaves source');
