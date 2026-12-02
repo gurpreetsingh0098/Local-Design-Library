@@ -1051,6 +1051,26 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
               return element ? getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length : 0;
             })(),
             inspector: bounds('.inspector-dialog'),
+            inspectorWrapper: bounds('#inspector-content'),
+            inspectorHeader: bounds('.inspector-header'),
+            inspectorContent: bounds('.inspector-content'),
+            inspectorWrapperStyle: (() => {
+              const element = document.querySelector<HTMLElement>('#inspector-content');
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              return {
+                display: style.display,
+                flexGrow: style.flexGrow,
+                minHeight: style.minHeight,
+                overflow: style.overflow,
+              };
+            })(),
+            inspectorGridStyle: (() => {
+              const element = document.querySelector<HTMLElement>('.inspector-content');
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              return { display: style.display, overflow: style.overflow };
+            })(),
             inspectorStyle: (() => {
               const element = document.querySelector<HTMLElement>('.inspector-dialog');
               if (!element) return null;
@@ -1257,6 +1277,42 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
               `${context}: narrow mobile inspector must use the full viewport width`);
             assert.ok(Math.abs(inspector.height - profile.height) <= 1,
               `${context}: narrow mobile inspector must use the full viewport height`);
+          }
+          if (profile.width >= 761 && profile.height > 540) {
+            const wrapper = layout.inspectorWrapper;
+            const header = layout.inspectorHeader;
+            const content = layout.inspectorContent;
+            assert.ok(wrapper && header && content,
+              `${context}: desktop inspector wrapper/header/content regions are required`);
+            assert.equal(layout.inspectorWrapperStyle?.display, 'flex',
+              `${context}: inspector wrapper must use a flex layout`);
+            assert.equal(layout.inspectorWrapperStyle?.flexGrow, '1',
+              `${context}: inspector wrapper must fill the dialog's remaining height`);
+            assert.equal(layout.inspectorWrapperStyle?.minHeight, '0px',
+              `${context}: inspector wrapper must allow its content to shrink`);
+            assert.equal(layout.inspectorWrapperStyle?.overflow, 'hidden',
+              `${context}: inspector wrapper must contain its content`);
+            assert.equal(layout.inspectorGridStyle?.display, 'grid',
+              `${context}: desktop inspector preview/details must use a grid row`);
+            assert.equal(layout.inspectorGridStyle?.overflow, 'hidden',
+              `${context}: inspector grid row must clip content to its bounds`);
+            assert.ok(Math.abs(header.top - wrapper.top) <= 1,
+              `${context}: fixed inspector header must start at the wrapper top`);
+            assert.ok(Math.abs(content.top - header.bottom) <= 1,
+              `${context}: inspector content must start below the fixed header`);
+            assert.ok(Math.abs(content.bottom - wrapper.bottom) <= 1,
+              `${context}: inspector content must fill the wrapper below its header`);
+            assert.ok(Math.abs(preview.top - content.top) <= 1 &&
+              Math.abs(preview.bottom - content.bottom) <= 1,
+            `${context}: inspector preview must fill the content row vertically`);
+            assert.ok(Math.abs(details.top - content.top) <= 1 &&
+              Math.abs(details.bottom - content.bottom) <= 1,
+            `${context}: inspector details rail must fill the content row vertically`);
+            assert.ok(preview.right <= details.left + 1,
+              `${context}: desktop inspector preview and details must occupy separate horizontal columns`);
+            const expectedHeight = Math.min(profile.height * 0.9, 900);
+            assert.ok(Math.abs(inspector.height - expectedHeight) <= 1,
+              `${context}: inspector dialog height should follow its desktop viewport cap (${expectedHeight}px)`);
           }
           const detailOverflow = await page.locator('.inspector-details').evaluate((element) => ({
             clientWidth: element.clientWidth,
