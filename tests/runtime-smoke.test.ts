@@ -1548,6 +1548,19 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     const httpPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
     const baseUrl = `http://127.0.0.1:${httpPort}`;
     await waitForHealth(server.child, `${baseUrl}/health`, () => server?.output() + server?.errors());
+
+    const removedServerSettings = await fetch(`${baseUrl}/settings/server`);
+    assert.equal(removedServerSettings.status, 404, "the native/hosted Server settings page is retired");
+    const removedBrowseEndpoint = await fetch(`${baseUrl}/sources/browse`, { method: "POST" });
+    assert.equal(removedBrowseEndpoint.status, 404, "the Windows folder-picker endpoint is retired");
+    const removedRestartEndpoint = await fetch(`${baseUrl}/settings/restart`, { method: "POST" });
+    assert.equal(removedRestartEndpoint.status, 404, "the supervised host restart endpoint is retired");
+    const settingsPage = await fetch(`${baseUrl}/settings`);
+    assert.equal(settingsPage.status, 200);
+    const settingsHtml = await settingsPage.text();
+    assert.doesNotMatch(settingsHtml, /Browse this PC|Restart server|hosting control panel|>\\s*Server\\s*</i);
+    assert.match(settingsHtml, /\\/library\\/design-references/);
+
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyGlobalSearchShortcuts(baseUrl);
     await verifyWorkspaceToolbar(baseUrl);
