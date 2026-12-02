@@ -545,23 +545,35 @@ async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
         true, shortcut + ' must not steal focus from the active control');
     }
 
-    for (const flags of [{ isComposing: true }, { repeat: true }]) {
-      await themeToggle.focus();
-      const defaultPrevented = await page.evaluate((eventFlags: { isComposing?: boolean; repeat?: boolean }) => {
-        const event = new KeyboardEvent('keydown', {
-          key: '/',
-          bubbles: true,
-          cancelable: true,
-          isComposing: eventFlags.isComposing ?? false,
-          repeat: eventFlags.repeat ?? false,
-        });
-        document.activeElement?.dispatchEvent(event as unknown as Event);
-        return event.defaultPrevented;
-      }, flags);
-      assert.equal(defaultPrevented, false);
-      assert.equal(await themeToggle.evaluate((element) => element === document.activeElement),
-        true, 'composition and repeat events must not steal focus');
-    }
+    await themeToggle.focus();
+    const composingDefaultPrevented = await page.evaluate(() => {
+      const event = new KeyboardEvent('keydown', {
+        key: '/',
+        bubbles: true,
+        cancelable: true,
+        isComposing: true,
+      });
+      document.activeElement?.dispatchEvent(event as unknown as Event);
+      return event.defaultPrevented;
+    });
+    assert.equal(composingDefaultPrevented, false);
+    assert.equal(await themeToggle.evaluate((element) => element === document.activeElement), true,
+      'composition events must not steal focus');
+
+    await themeToggle.focus();
+    const repeatDefaultPrevented = await page.evaluate(() => {
+      const event = new KeyboardEvent('keydown', {
+        key: '/',
+        bubbles: true,
+        cancelable: true,
+        repeat: true,
+      });
+      document.activeElement?.dispatchEvent(event as unknown as Event);
+      return event.defaultPrevented;
+    });
+    assert.equal(repeatDefaultPrevented, false);
+    assert.equal(await themeToggle.evaluate((element) => element === document.activeElement), true,
+      'repeated events must not steal focus');
 
     await page.setViewportSize({ width: 390, height: 844 });
     const sidebarToggle = page.locator('[data-sidebar-toggle]');
