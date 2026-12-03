@@ -65,6 +65,14 @@ function registerCaptureRoutes(app: Application, deps: CaptureRouteDependencies)
       captured_at_iso: row.captured_at instanceof Date ? row.captured_at.toISOString() : String(row.captured_at),
     }));
     const page = await pageData();
+    // This route is not a selected gallery category; keep the Timeline destination as the only active nav item.
+    if (Array.isArray(page.categories)) {
+      page.categories = page.categories.map((category) => (
+        category && typeof category === 'object'
+          ? { ...(category as Record<string, unknown>), selected: false }
+          : category
+      ));
+    }
     const region = nunjucks.render('timeline.html', {
       captures,
       total_count: totalCount,
