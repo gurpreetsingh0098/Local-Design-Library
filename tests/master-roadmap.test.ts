@@ -331,7 +331,7 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
 
   assert.match(roadmap, /Cross-phase refinement: gallery toolbar and sidebar controls/);
   assert.match(roadmap, /Complete PR #229's latest-head verification and human visual acceptance/);
-  assert.match(plan, /\*\*Status:\*\* FOLLOW-UP SOURCE IMPLEMENTED ON PR #229/);
+  assert.match(plan, /\*\*Status:\*\* FOLLOW-UP IMPLEMENTATION VERIFIED ON PR #229/);
   assert.match(plan, /not a new Folio master redesign phase/);
   assert.match(plan, /Remove the separate Grid toggle, `local-design-library-gallery-layout` preference/);
   assert.match(plan, /Roomy\/Balanced\/Compact remains the three-option density control and keeps `local-design-library-density`/);
