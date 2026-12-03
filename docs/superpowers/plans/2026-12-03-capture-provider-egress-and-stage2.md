@@ -46,8 +46,8 @@ Re-check these primary sources immediately before implementation; provider behav
 - [ ] Owner explicitly reviews and accepts ADR-002; keep status Proposed until this action.
 - [ ] Review/accept ADR-001 and the Docker readiness Phase 3 network/secrets decisions required by the chosen deployment.
 - [ ] Verify whether the supported Docker hosts can enforce the egress gateway's outbound host/IP allowlist. Document Linux Docker Engine and Docker Desktop for Windows behavior separately.
-- [ ] Add a Compose topology design with an internal-only capture_internal network for DB/capture worker/gateway and a dedicated external network attached only to the gateway.
-- [ ] Keep capture-worker off the existing folio network and every non-internal network. No /library volume, no published port, no Docker socket, no host mode.
+- [ ] Add a Compose topology design with an separate internal-only capture_data (DB + worker) and capture_proxy (worker + gateway) networks, plus a dedicated external network attached only to the gateway.
+- [ ] Keep capture-worker off the existing folio network and every non-internal network. It joins only capture_data and capture_proxy, both internal. The gateway joins capture_proxy and capture_egress only, so it cannot reach MariaDB. No /library volume, no published port, no Docker socket, no host mode.
 - [ ] Give the capture worker a database account limited to capture records only.
 - [ ] Implement a default-deny gateway allowlist for exact provider hosts on TCP 443 only. Test direct egress denial from capture-worker.
 - [ ] Add DNS A/AAAA validation and address pinning, rejecting loopback, private, link-local, multicast, reserved, IPv4-mapped IPv6 and NAT64 addresses. Disable redirects and fail closed.
