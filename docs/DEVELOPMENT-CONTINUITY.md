@@ -47,6 +47,14 @@ At the beginning of every new task, continuation prompt or new conversation:
 
 - Plan work as small, independently reviewable and verifiable units with explicit acceptance criteria.
 - Follow the repository's branch, pull-request, review, auto-merge and branch-protection rules. Do not bypass required checks or reviews.
+
+### Automatic merge is the default
+
+- Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has been reviewed, required approvals are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
+- Once eligible, mark the PR ready for review and enable GitHub auto-merge using the repository's configured merge method. Let GitHub enforce required checks, reviews and branch-protection rules; do not weaken protections or use an administrator bypass.
+- After enabling auto-merge, verify that GitHub accepted the setting and inspect the PR's live state. Auto-merge being requested is not the same as the PR being merged.
+- If repository auto-merge is disabled or the connected integration cannot enable it, do not silently fall back to a manual merge. Leave the verified PR open and report the blocker. The repository owner must enable **Settings → General → Pull Requests → Allow auto-merge**; then enable auto-merge on the still-eligible PR.
+- After GitHub merges the PR, verify `merged=true`, confirm the merge commit is on the default branch, and update the checkpoint with the merge commit and exact-head verification evidence.
 - Continue an existing issue/PR/branch when it is the correct home for the task. Use a new branch/PR only for a genuinely separate unit.
 - Make changes in coherent batches. Avoid commits that exist only to make activity visible; checkpoint documentation should normally be updated with the same coherent change.
 - Test the narrowest relevant behavior first, then required broader checks. Inspect actual CI logs and fix root causes. A successful build alone is not proof of runtime, accessibility or visual acceptance.
