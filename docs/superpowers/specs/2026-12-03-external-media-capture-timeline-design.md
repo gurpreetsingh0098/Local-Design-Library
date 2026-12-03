@@ -1,6 +1,6 @@
 # External media capture and visual Timeline
 
-**Status:** Proposed product workstream. Staged implementation is gated by provider-policy and network-safety review. This is not a new Folio redesign phase.
+**Status (2026-12-03):** Active workstream. Stage 1 link-only capture shipped in PR #212 (`0eb2b90`). Provider resolution, embeds and the media-led Timeline wall remain gated by current provider-policy and network-safety review. This is not a new Folio redesign phase.
 
 ## Intent
 
