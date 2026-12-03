@@ -16,13 +16,13 @@ The product is named **Local Design Library**; **Folio** is its logo and visual 
 
 ## Repository layout
 
-The repository root contains the Docker application entrypoint (`server.ts`), `Dockerfile`, `compose.yaml`, `docker.env.example`, and TypeScript/package configuration. Docker Compose runs the web app, MariaDB, the indexing worker and opt-in maintenance commands.
+The repository root contains the Docker application entrypoint (`server.ts`), `Dockerfile`, `compose.yaml`, `.env.example`, and TypeScript/package configuration. Docker Compose runs the web app, MariaDB, the indexing worker and opt-in maintenance commands.
 
 - `src/catalog/` — image discovery, formats/decoding, scan progress, search, gallery filters and visual analysis.
 - `src/database/` — database connection configuration and MariaDB access.
 - `src/projects/` — project routes and presentation helpers.
 - `src/security/` — session and CSRF helpers.
-- `scripts/` — indexing worker, one-time catalog export/import and path-remapping tools, build and repository tooling.
+- `scripts/` — indexing worker, Docker database-maintenance and repository/build tooling.
 - `client/`, `ui/`, and `views/` — browser controllers, React components and Nunjucks templates. `static/js/` and `static/ui/` are generated output (except the vendored HTMX file).
 - `types/` — shared TypeScript contracts; `docs/` — contributor, deployment, design and historical planning records.
 - `.agents/`, `.codex/`, `.development/`, and `.impeccable/` — installed skills, agent configuration, skill registry and shared design resources. Preserve their internal layouts because installers and project instructions refer to those paths.
@@ -33,24 +33,21 @@ Keep `server.ts` at the repository root as the web-app container entrypoint. The
 
 Docker Compose is the only supported way to run or deploy Folio. It works on Linux with Docker Engine or on Windows with Docker Desktop using Linux containers. The app, MariaDB and indexing worker run in containers; the image library is mounted read-only and the database and generated app data persist in named volumes.
 
-See [Docker deployment](docs/deployment/docker.md) for setup, configuration, operations, and migration guidance.
+See [Docker deployment](docs/deployment/docker.md) for setup, configuration, backup/restore and operations.
 
-To move the existing Windows MariaDB catalog, keep the Windows database running and the app stopped, then run `npm run export:windows-catalog` before following the **Existing Windows catalog migration** steps in the Docker guide. The Docker database name must match the Windows `DB_NAME`; the original Windows catalog remains untouched.
+1. Copy `.env.example` to `.env`.
 
-1. Copy `docker.env.example` to `docker.env`.
-
-   A local root `.env`, if present, is reserved for legacy host-side migration utilities; it is not the Docker deployment file. Always use `--env-file docker.env` for Compose commands. See [Environment files](docs/deployment/docker.md#environment-files) for the distinction.
 2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and replace every example password/secret with a unique value.
 3. Validate the configuration and start the stack:
 
    ```sh
-   docker compose --env-file docker.env config --quiet
-   docker compose --env-file docker.env up -d --build
+   docker compose config --quiet
+   docker compose up -d --build
    ```
 
 4. Open [http://127.0.0.1:5057](http://127.0.0.1:5057) and sign in with `AUTH_PASSWORD`.
 
-Stop the containers with `docker compose --env-file docker.env down`. This preserves the named data volumes; do not add `-v` unless you intentionally want to delete the database and app data.
+Stop the containers with `docker compose down`. This preserves the named data volumes; do not add `-v` unless you intentionally want to delete the database and app data.
 
 ## GitHub development workflow
 
