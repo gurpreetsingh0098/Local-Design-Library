@@ -1,6 +1,6 @@
 # Folio gallery controls and card project-picker redesign
 
-**Status:** IN PROGRESS — implementation tracked in [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232). Production changes and generated assets are present on the feature branch; exact-head MariaDB/Chromium verification remains open.
+**Status:** IN PROGRESS — implementation tracked in [draft PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232). Production changes and generated assets are present; current pre-checkpoint head is `35a499f801e04f25df3537083587e4ac281719ff`. Application CI and full-history secret scan pass on that head, Docker Compose smoke passes, and the MariaDB/Chromium runtime remains active at Playwright browser installation. The previous runtime timeout was caused by a test waiting on the first project row instead of the named result; the test is corrected on this head. Human screenshot/device/screen-reader acceptance remains owner-only and Not run.
 **Requested:** 2026-12-03
 **Scope:** Cross-phase refinement of the existing Folio shell, gallery toolbar, image cards and inspector project membership controls. This is not a new master redesign phase.
 **Design authority:** The three owner-supplied screenshots in this task: the current gallery, the current image inspector, and the Osenary/Grid inspiration reference. Preserve the established Folio Studio identity; borrow the reference's control geometry, neutral fills, hierarchy and interaction patterns rather than its brand or promotional content.
