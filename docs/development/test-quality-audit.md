@@ -117,3 +117,13 @@ The scan-progress copy update retains its focused executable seam in `client/not
 ## Reference-inspired search and card presentation (2026-12-03)
 
 The active refinement adds source and MariaDB/Chromium runtime coverage for the global search pill and its circular accessible submit action, theme-aware circular neutral hover for icon-only controls, and a single category pill over each image preview. The card filename and file-type caption are removed from visible presentation; the filename remains in the image link's accessible name and image alt text, with full metadata in the inspector. Screenshot/device review remains a manual acceptance item.
+
+
+### Verification result for the 2026-12-03 reference-inspired refinement
+
+All four required latest implementation-head gates passed on `c94bdbf012434b3731c8be9365dcd2ba5f13b817`:
+[application CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117623),
+[MariaDB/Chromium runtime](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117567),
+[Docker Compose smoke](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117567/job/144448542415), and
+[full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117532).
+The Chromium test also verifies that both the filename and category are present in the card link's accessible name while only the category pill is visually rendered. Human screenshot/device acceptance remains open.

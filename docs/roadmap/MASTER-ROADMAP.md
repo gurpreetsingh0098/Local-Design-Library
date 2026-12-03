@@ -19,7 +19,7 @@ The current position is:
 - **Docker deployment foundation:** the Compose app/database stack, backup/restore, Windows-catalog export/remapping and background indexing worker are implemented. The owner reports the local database-catalog and original-image-folder backup/restore drill completed on 2026-12-03; the one-time legacy catalog cutover remains a separate verification if still outstanding. Docker-only runtime retirement (Phase 2) merged in PR #177. Phase 3 network/secrets design is documented as a proposal; implementation has not started. The owner-stated eventual target is a server accessed over the public internet through a domain name, so Phases 3–6 and the public-readiness gates are prerequisites before exposure.
 - **TypeScript migration:** implementation Phases 0–7 are merged. Remaining browser/visual acceptance is tracked in the redesign gates; legacy Windows folder-picker and Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177 and are no longer active requirements.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
-- **Gallery toolbar/sidebar control refresh:** merged and verified in PR #229 (`0a58fe5`); all four required automated gates passed on exact latest PR head `7712da1`. Human screenshot/device acceptance remains open. This is a cross-phase refinement to completed shell/gallery work, not a new top-level redesign phase.
+- **Gallery toolbar/sidebar control refresh:** merged and verified in PR #229 (`0a58fe5`); all four required automated gates passed on exact latest PR head `7712da1`. The reference-inspired search/card refinement is implemented on draft PR #230 and all four required gates passed on verified implementation head `c94bdbf`; human screenshot/device acceptance remains open. Both are cross-phase refinements to completed shell/gallery work, not new top-level redesign phases.
 
 ## 2. Canonical product redesign plan — Phases 0–6
 
@@ -77,7 +77,7 @@ The durable task plan is [Gallery toolbar and sidebar-control refresh](../superp
 
 ### Cross-phase refinement: reference-inspired search and card treatment (2026-12-03)
 
-**Status:** Implementation in progress on PR #230 (draft). This applies the supplied website screenshot as a reference for selected control details; it does not replace Folio Studio or create a new redesign phase.
+**Status:** IMPLEMENTED on draft PR #230; all four required CI, MariaDB/Chromium, Docker Compose and secret-scan gates passed on verified implementation head `c94bdbf`. Human visual/device acceptance remains open. This applies the supplied website screenshot as a reference for selected control details; it does not replace Folio Studio or create a new redesign phase.
 
 - Keep the merged PR #229 behavior: neutral Filters surface matching density; single-line inactive category pills with true visible labels; category overflow fades and directional scroll arrows.
 - Make global search a 44px full pill with a compact circular icon-only submit action; preserve query, keyboard-shortcut, HTMX and applied-filter context behavior.
@@ -85,7 +85,7 @@ The durable task plan is [Gallery toolbar and sidebar-control refresh](../superp
 - Give icon-only controls a circular neutral hover surface using the current theme's surface and ink tokens. Keep Folio's neutral/indigo palette; do not copy the reference site's branding, promotional artwork, sale badge or orange campaign treatment.
 - Motion thesis: no new focal animation is warranted for this utility surface. Retain existing category overflow/reveal behavior and use only brief feedback transitions. Reduced-motion settings remove movement while preserving meaningful state feedback.
 
-Acceptance: source tests, Chromium runtime assertions, generated UI synchronization and all required exact-head CI/runtime/Compose/security gates must pass. Human screenshot/device review remains a separate acceptance item.
+Acceptance: source tests, Chromium runtime assertions, generated UI synchronization and all required exact-head CI/runtime/Compose/security gates passed on implementation head `c94bdbf`. Human screenshot/device review remains a separate acceptance item.
 
 ### Phase 6 entry rule
 

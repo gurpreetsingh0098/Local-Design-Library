@@ -1,6 +1,6 @@
 # Reference-inspired global search and gallery-card treatment
 
-**Status:** IMPLEMENTED — AUTOMATED VERIFICATION PENDING on `feat/reference-inspired-gallery-polish-20261203`.
+**Status:** IMPLEMENTED — ALL FOUR AUTOMATED GATES PASSED on verified implementation head `c94bdbf`; human visual/device acceptance remains open.
 **Date:** 2026-12-03
 **Scope:** Cross-phase refinement of the existing Folio Studio shell and gallery. This is not a new redesign phase.
 
@@ -37,3 +37,15 @@ The owner supplied a website screenshot with six numbered visual notes. Apply th
 - Build and synchronize generated React assets before merge.
 - Run application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan on the exact PR head.
 - Human screenshot/device review remains open until the owner inspects the Docker-hosted app. Automated CSS/DOM checks are not a substitute.
+
+
+## Verified CI evidence (2026-12-03)
+
+All four required automated gates passed on implementation head `c94bdbf012434b3731c8be9365dcd2ba5f13b817`:
+
+- [Application CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117623)
+- [MariaDB/Chromium runtime](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117567) — [MariaDB/indexing/Chromium job](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117567/job/144448542252)
+- [Docker Compose deployment smoke](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117567/job/144448542415)
+- [Full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47161117532)
+
+The generated React asset was synchronized in commit `99461628551d06c355fe49a875ba0001b90d4ffc`. These automated gates do not constitute owner screenshot, physical touch-device or screen-reader acceptance.
