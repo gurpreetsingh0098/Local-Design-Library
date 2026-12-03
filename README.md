@@ -38,6 +38,8 @@ See [Docker deployment](docs/deployment/docker.md) for setup, configuration, ope
 To move the existing Windows MariaDB catalog, keep the Windows database running and the app stopped, then run `npm run export:windows-catalog` before following the **Existing Windows catalog migration** steps in the Docker guide. The Docker database name must match the Windows `DB_NAME`; the original Windows catalog remains untouched.
 
 1. Copy `docker.env.example` to `docker.env`.
+
+   A local root `.env`, if present, is reserved for legacy host-side migration utilities; it is not the Docker deployment file. Always use `--env-file docker.env` for Compose commands. See [Environment files](docs/deployment/docker.md#environment-files) for the distinction.
 2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and replace every example password/secret with a unique value.
 3. Validate the configuration and start the stack:
 
