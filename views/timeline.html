@@ -2,7 +2,6 @@
   <section class="library-view timeline-view" aria-labelledby="timeline-heading">
     <header class="library-header timeline-header">
       <div class="heading-copy">
-        <p class="timeline-kicker">Your saved references</p>
         <h1 id="timeline-heading">Timeline</h1>
         <p class="library-subheading">Keep public Instagram, Threads and YouTube links together. Links are saved here without downloading media.</p>
       </div>
@@ -19,7 +18,6 @@
 
     <section class="timeline-add-panel" aria-labelledby="timeline-add-heading">
       <div class="timeline-add-copy">
-        <p class="timeline-section-kicker">Add a reference</p>
         <h2 id="timeline-add-heading">Save a link</h2>
         <p>Paste the public post or video URL. Folio stores the link only; it does not fetch or copy the post.</p>
       </div>
@@ -37,7 +35,7 @@
     {% if captures.length %}
     <section class="timeline-wall-section" aria-labelledby="timeline-wall-heading">
       <div class="timeline-wall-heading">
-        <div><p class="timeline-section-kicker">Your collection</p><h2 id="timeline-wall-heading">Saved links</h2></div>
+        <h2 id="timeline-wall-heading">Saved links</h2>
       </div>
       <div class="timeline-wall">
         {% for capture in captures %}
