@@ -205,7 +205,7 @@ This historical migration record remains for traceability. It is not an open tas
 Residuals recorded by the old migration plan:
 
 - Live desktop/mobile browser and visual regression is a manual acceptance task. It is consolidated under the master visual-overhaul acceptance gate rather than tracked as a second visual QA phase.
-- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177. They are no longer active acceptance requirements; keep the legacy catalog exporter/remapper only as one-time migration tools until the real data cutover is verified.
+- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177. The completed legacy catalog exporter/importer/remapper were retired on 2026-12-04 after owner confirmation; they are no longer active acceptance requirements.
 - A local MariaDB smoke item in the old migration checklist is superseded for shared verification by the disposable MariaDB/Chromium Runtime smoke workflow. Do not duplicate that test as a separate development phase.
 
 The migration's implementation phases should not be restarted. The historical implementation plan's status header and residual checklist were reconciled in PR #192; the remaining Docker-host restore and browser acceptance checks are tracked in their owning workstreams.
