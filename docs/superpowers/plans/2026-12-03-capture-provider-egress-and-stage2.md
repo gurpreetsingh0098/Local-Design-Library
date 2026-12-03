@@ -1,6 +1,6 @@
 # External media Stage 2 — provider contracts and restricted egress
 
-**Status:** Proposed design/implementation plan only. Do not add provider HTTP calls, embeds, worker containers or network changes until ADR-002 is explicitly accepted and the Docker-host egress checks below are satisfied.
+**Status:** Proposed design/implementation plan only (research reviewed 2026-12-03). This review sharpens the YouTube Made For Kids/API-data gate and does not authorize provider HTTP calls, embeds, worker containers or network changes. Do not implement until ADR-002 is explicitly accepted and the Docker-host egress checks below are satisfied.
 
 **Workstream:** External media capture and Timeline. This is not another Folio redesign phase and must not be renumbered as Phase 7.
 
@@ -29,10 +29,14 @@ Re-check these primary sources immediately before implementation; provider behav
 
 ### YouTube
 
-- [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies) prohibit downloading, importing, backing up, caching or storing audiovisual copies without prior written approval. Keep media fully provider-hosted.
-- The same current policy document says API Clients must look up the Made For Kids status of every YouTube video embedded on their site/app. Confirm how this applies to the selected official player integration and implement the required check before enabling embeds; otherwise leave YouTube link-only.
-- The policy explains that loading an embedded player shares basic user data with YouTube, and enabling autoplay causes playback and additional data collection without user interaction. Use click-to-load and autoplay disabled.
-- [YouTube Embedded Players and Player Parameters](https://developers.google.com/youtube/player_parameters) states an embedded player viewport must be at least 200px by 200px and documents the origin parameter as an additional security measure when using the IFrame API. Do not autoplay or suppress standard player controls.
+- [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies) prohibit downloading, importing, backing up, caching or storing audiovisual copies without prior written approval. Keep all media and thumbnails provider-hosted; never scrape or extract stream URLs.
+- The policy requires API Clients to look up the Made For Kids (MFK) status of every video they embed. Google's [MFK status guide](https://developers.google.com/youtube/data/guides/made_for_kids_status) specifies a YouTube Data API v3 `videos.list` lookup using the canonical video ID and `part=id,status`; read `items[].status.madeForKids`. The [video resource reference](https://developers.google.com/youtube/data/reference/rest/v3/videos) defines that Boolean as the current MFK status. For this proposed design, embed only when the response contains the requested video and `status.madeForKids === false`. A true, missing, stale or unavailable result is link-only; never infer false from an absent field or failed request.
+- `videos.list` is `GET https://www.googleapis.com/youtube/v3/videos`. A public-data request uses an API key (not end-user OAuth); the [authentication guide](https://developers.google.com/youtube/data/guides/authentication) states API keys are used for public-data requests. The current [method reference](https://developers.google.com/youtube/data/reference/rest/v3/videos/list) assigns one quota unit per call. The [Data API overview](https://developers.google.com/youtube/data/getting-started) currently describes a default 10,000-unit daily allocation for other endpoints, but quotas can change and the actual API project allocation must be checked before rollout.
+- If this optional lookup is approved, it adds one exact server-side destination `www.googleapis.com:443` and a `YOUTUBE_DATA_API_KEY` runtime secret. Grant that secret only to the capture worker; never to the egress gateway, app, indexing worker, browser, database or repository. Rebuild the request from the canonical 11-character video ID and fixed `/videos` path. Redact the API-key query parameter from application/proxy diagnostics. Do not allow wildcard Google domains.
+- Treat the returned MFK status as non-authorized API Data when requested without user credentials. YouTube's policy allows limited non-authorized API data to be retained for no longer than 30 calendar days, after which it must be refreshed or deleted. Proposed implementation: persist only the Boolean and `checked_at`, use a 24-hour freshness window, and delete/refresh no later than 30 days. Never persist the complete API response.
+- Before using YouTube API Services, meet the policy's API-client terms/privacy requirements: provide a link to YouTube's Terms of Service and state in Folio's terms that users agree to them; require agreement to a prominently accessible Folio privacy policy before API features are accessed; describe the YouTube API data collected, used and shared, and link Google's Privacy Policy. If the app does not implement these disclosures/acceptance steps, or the approved host cannot enforce the additional egress, keep YouTube link-only.
+- For an MFK=true video, this proposal chooses the safe link-only fallback rather than attempting a tracking-disabled player. Any future player handling for MFK content requires a separate reviewed implementation proving tracking is off and all associated data collection is compliant.
+- The policies explain that an embedded player shares basic user data with YouTube; autoplay adds playback/data sharing before user interaction. Use explicit click-to-load and autoplay disabled. [YouTube Embedded Players and Player Parameters](https://developers.google.com/youtube/player_parameters) states that an embedded player viewport must be at least 200px by 200px and documents the `origin` parameter as an additional security measure when using the IFrame API. Retain standard controls and YouTube navigation.
 
 ### Network and SSRF
 
@@ -75,12 +79,16 @@ Re-check these primary sources immediately before implementation; provider behav
 
 ### Stage 2D — YouTube policy decision (may remain link-only)
 
-- [ ] Confirm applicability of the YouTube Developer Policies to the proposed IFrame Player integration.
-- [ ] Resolve the Made For Kids status lookup requirement for every embedded video. Do not assume it is optional.
-- [ ] Confirm the required privacy policy, disclosure, Terms link and data-collection notice for this local app.
-- [ ] Use the official player only; click-to-load; autoplay disabled; player viewport at least 200px by 200px; retain standard controls and YouTube navigation.
+- [ ] Confirm applicability of the current YouTube Developer Policies to Folio's proposed use of the IFrame Player and Data API.
+- [ ] If YouTube embeds are pursued, implement the fixed `videos.list` MFK lookup: request the canonical 11-character ID with `part=id,status` and require an explicit `status.madeForKids === false` result before creating/loading the player.
+- [ ] Fail closed to a canonical link when MFK is true, missing, stale, the video is absent, or the API is unavailable, rate-limited, unauthorized or out of quota. Do not treat a failed request as a negative MFK result.
+- [ ] Obtain one operator-configured API key for the Folio API Client; store it as a service-scoped runtime secret available only to the capture worker. No end-user YouTube OAuth is required for public video metadata, but no key may enter the browser, app/index worker, gateway, database, logs or Git.
+- [ ] If and only if this lookup is approved, add the exact `www.googleapis.com:443` destination and fixed `/youtube/v3/videos` route to the reviewed gateway/worker contracts. Keep the Meta and YouTube destination allowlists separate and deny wildcard domains.
+- [ ] Store only `status.madeForKids` and its check timestamp. Use a proposed 24-hour freshness window and refresh/delete the non-authorized API data no later than 30 calendar days; re-check the current policy on implementation.
+- [ ] Before enabling any YouTube API feature, add the required Folio terms/privacy notice and acceptance: YouTube Terms link and terms statement, accessible Folio privacy policy before API feature access, YouTube API Services disclosure, data-use/sharing disclosure and Google Privacy Policy link.
+- [ ] Use the official player only for videos with an explicit MFK=false result; click-to-load; autoplay disabled; player viewport at least 200px by 200px; retain standard controls and YouTube navigation. MFK=true remains link-only unless a separately reviewed tracking-disabled path is implemented.
 - [ ] Do not fetch/store thumbnails, streams, audiovisual bytes or offline copies.
-- [ ] If any policy obligation cannot be met without an unapproved Data API scope, secret or broader egress origin, keep YouTube as a canonical link card.
+- [ ] If any policy, API-key, privacy/terms, quota, egress or host-enforcement obligation cannot be met, keep YouTube as a canonical link card.
 
 ### Stage 2E — verification and rollout
 
