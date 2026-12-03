@@ -23,8 +23,8 @@ The existing screenshots are the baseline to compare against. Do not claim visua
 Do not ask the owner to repeat these decisions during implementation.
 
 1. Folio has **one responsive masonry presentation** with natural image proportions. Do not add a grid mode or a separate layout preference.
-2. The three saved density values remain `roomy`, `comfortable`, and `compact`, using the existing `local-design-library-density` key and the existing first-paint application behavior. The visible and accessible middle label is **Comfortable**, replacing Balanced everywhere in current UI/design/product copy. Do not change the stored value or silently reset existing preferences.
-3. The density control takes the **visual construction** of the former Masonry/Grid capsule: one outlined pill-shaped group containing three compact circular icon buttons; the selected icon sits on a dark Folio-ink circle with a light icon. The buttons represent Roomy, Comfortable and Compact, not masonry/grid modes. The visual control is icon-led; each button retains an accurate accessible name and a short tooltip with its density name.
+2. The three saved density values remain `roomy`, `comfortable`, and `compact`, using the existing `local-design-library-density` key and the existing first-paint application behavior. The visible and accessible middle label is **Balanced**, matching the existing `DensityControl` label. Preserve the internal stored value `comfortable`; do not rename or migrate the preference.
+3. The density control takes the **visual construction** of the former Masonry/Grid capsule: one outlined pill-shaped group containing three compact circular icon buttons; the selected icon sits on a dark Folio-ink circle with a light icon. The buttons represent Roomy, Balanced and Compact, not masonry/grid modes. The visual control is icon-led; each button retains an accurate accessible name and a short tooltip with its density name.
 4. Categories occupy exactly one horizontal row at every viewport. They never wrap into a second line. Overflow is handled inside the rail with horizontal scrolling, edge fades and directional arrows, not by increasing the toolbar's height.
 5. Filters uses the same soft neutral filled pill language as inactive category chips. Preserve the existing filter panel and all filter/query semantics.
 6. Clicking a card's Add-to-project action opens only the project picker, anchored to that exact Add button. It must not open the image inspector, navigate to the image URL, or trigger the image link's HTMX request. Clicking the image itself continues to open the inspector; Open original remains a separate action.
@@ -54,7 +54,7 @@ The global search in the top bar remains a full rounded pill with the compact ci
 ### 3.3 Sort, density and Filters
 
 - Sort retains its existing native select, options, value and request semantics; style it as a quiet neutral pill compatible with the reference.
-- Replace the visible Roomy/Comfortable/Compact text-heavy group with an **icon-led three-segment capsule** using the previous `.gallery-layout-control` shape language and the existing density state. Keep labels in `aria-label`, title/tooltip and screen-reader text. The middle label is Comfortable.
+- Replace the visible Roomy/Balanced/Compact text-heavy group with an **icon-led three-segment capsule** using the previous `.gallery-layout-control` shape language and the existing density state. Keep labels in `aria-label`, title/tooltip and screen-reader text. The middle label is Balanced.
 - Reuse the density SVG/icon language already in `ui/src/components/density-control.tsx` where possible. Verify the icons communicate progressively larger, medium and denser arrangements at a glance. Do not invent a fourth option or change preference storage/default.
 - The capsule has one subtle outer border and neutral surface. Buttons are circular within it; selected is dark ink/light glyph, inactive is transparent or subtle neutral, and hover is a circular neutral fill. Preserve pressed/selected/disabled/focus states. Do not animate the gallery's column width through a slow resize; any layout adjustment should feel immediate and stable.
 - Filters is a soft gray/neutral filled pill with the sliders/tune icon, the word Filters, the current count when non-zero, and its chevron. Its fill must visually match the inactive category-chip family. Keep it 40px high on fine-pointer desktop and at least 44px on coarse-pointer/touch. Open/hover states remain neutral, not a dark outline or saturated accent. Do not add a PRO badge.
@@ -156,7 +156,7 @@ All interactive states require default, hover (fine pointer), focus-visible, act
 - The category row remains one line and horizontally scrollable at all widths; there is no document-level horizontal overflow.
 - Sort/density/Filters may wrap to a deliberate second toolbar row at narrow widths without squeezing the category rail or clipping popovers.
 - On touch, show card actions without hover and use at least 44×44px action targets. Density, Filters and category arrow targets meet the same coarse-pointer requirement.
-- Use native buttons/links, meaningful accessible names, `aria-expanded`, `aria-controls`, `aria-haspopup` where appropriate, and correct selected/pressed state. The density icon buttons expose Roomy, Comfortable and Compact even though the visual control is icon-led.
+- Use native buttons/links, meaningful accessible names, `aria-expanded`, `aria-controls`, `aria-haspopup` where appropriate, and correct selected/pressed state. The density icon buttons expose Roomy, Balanced and Compact even though the visual control is icon-led.
 - Keyboard: Tab reaches each control, arrow/home/end behavior is coherent for the segmented density control and category arrows, Enter/Space activate controls, Escape closes picker/panel, outside click light-dismisses the picker, and focus returns to the exact invoker.
 - Project picker search and rows are announced coherently. Do not use listbox semantics unless the actual keyboard/selection contract is implemented; a searchable group of action buttons can use a labelled non-modal dialog/popover pattern.
 - Check light and dark theme. Borders, neutral fills, focus rings, text and selected states must use semantic tokens.
@@ -166,7 +166,7 @@ All interactive states require default, hover (fine pointer), focus-visible, act
 ## 8. Implementation sequence for the autonomous run
 
 1. **Reconcile and baseline:** read this plan, current `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, roadmap, checkpoint and PR #230 history. Start from the latest `main`, not the superseded PR #230 branch. Capture the existing rendered baseline when browser access is available. Audit the complete CSS cascade for toolbar/picker selectors before editing; consolidate touched selectors instead of stacking tail overrides.
-2. **Product/design contract:** update `PRODUCT.md`, `DESIGN.md`, both Impeccable surface briefs, and this plan's status as the implementation progresses. Keep the visible and accessible label Comfortable while preserving the stored `comfortable` value; do not offer Balanced as a synonym.
+2. **Product/design contract:** update `PRODUCT.md`, `DESIGN.md`, both Impeccable surface briefs, and this plan's status as the implementation progresses. Keep the visible and accessible label Balanced while preserving the stored `comfortable` value.
 3. **Toolbar and category rail:** implement the one-row neutral category rail, edge fades/arrows, icon-led three-option density capsule and matching Filters pill. Preserve sort/filter requests, first-paint density and existing saved state.
 4. **Card picker:** implement one shared, lazy-loaded, top-layer picker anchored to the invoking card Add button. Reuse server-side project-choice and membership behavior. Remove the image-link click-through flow. Retain independent image-inspector and original-file actions.
 5. **Inspector border correction:** change all picker-family border declarations identified above to `--line`; keep the global strong token and unrelated controls unchanged. Ensure card and inspector picker variants share the same treatment.
@@ -178,7 +178,7 @@ All interactive states require default, hover (fine pointer), focus-visible, act
 
 The implementation is not accepted until these are demonstrated:
 
-- Density renders as exactly three circular icon segments in one capsule. Roomy, Comfortable and Compact update the existing density value and persistence; no Masonry/Grid switch or old layout storage key is reintroduced.
+- Density renders as exactly three circular icon segments in one capsule. Roomy, Balanced and Compact update the existing density value and persistence; no Masonry/Grid switch or old layout storage key is reintroduced.
 - Category chips remain one row at every responsive width. More categories cause inner horizontal scrolling, edge fades and arrows, never additional rows or page overflow.
 - Inactive category chips and Filters have matching computed neutral background treatment in light and dark themes. Filters retains count, chevron, open state and full existing filter behavior.
 - Global search remains a full pill with its circular submit action and retains keyboard/query/filter behavior.
