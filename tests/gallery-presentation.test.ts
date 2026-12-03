@@ -70,6 +70,9 @@ test("gallery cards provide separate project and original-file actions", () => {
   assert.ok(gallery.includes('aria-label="Add {{ image.file_name }} to a project"'));
   assert.ok(lastRule(".gallery-card-actions").includes("position: absolute;"));
   assert.ok(lastRule(".image-tile:focus-within .gallery-card-actions").includes("opacity: 1;"));
+  assert.ok(css.includes(".gallery-card-action:focus-visible"));
+  assert.ok(css.includes("@media (hover: none), (pointer: coarse) {\n  .gallery-card-actions { opacity: 1; pointer-events: auto; }"));
+  assert.ok(css.includes("  .gallery-card-action { width: 44px; height: 44px; }"));
 });
 
 test("desktop Filters panel anchors to its trigger and legacy dropdown positioning excludes the panel", () => {
