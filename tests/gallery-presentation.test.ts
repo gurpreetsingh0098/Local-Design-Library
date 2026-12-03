@@ -116,7 +116,7 @@ test("density is an icon-led three-segment capsule with stable saved values", ()
   assert.match(density, /local-design-library-density/);
   assert.match(density, /value: "comfortable"/);
   const finalControls = css.slice(css.lastIndexOf("/* Final gallery control geometry:"));
-  assert.match(finalControls, /\.gallery-density\s*\{[^}]*height:\s*42px;[^}]*border-radius:\s*999px/s);
+  assert.match(finalControls, /\.gallery-density\s*\{[^}]*height:\s*36px;[^}]*border-radius:\s*999px/s);
   assert.match(finalControls, /\.density-button\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%/s);
   assert.match(finalControls, /\.density-label\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
   assert.match(finalControls, /\.density-button\[aria-pressed="true"\]/);
