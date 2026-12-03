@@ -1,6 +1,6 @@
 # External media capture and Timeline — implementation plan
 
-**Status (2026-12-03):** Stage 0 is documented and Stage 1 link-only capture is shipped in PR #212 (`0eb2b90`). The exact PR head passed application CI, MariaDB/Chromium, Docker Compose runtime and full-history secret scan. Stage 2 provider resolution and embeds have not started and remain gated; Stages 3–4 are not shipped.
+**Status (2026-12-03):** Stage 0 is documented and Stage 1 link-only capture shipped in PR #212 (`0eb2b90`). PR #216 followed with an accessibility correction to the Timeline URL field's mutually exclusive help/error description and MariaDB/Chromium regression coverage; all four required latest-head gates passed on that PR head. Stage 2 provider resolution and embeds have not started and remain gated; Stages 3–4 are not shipped.
 **Owner of scope:** Separate External Media Capture workstream. This is not a new Folio redesign phase and must not be renumbered as Phase 7.
 **Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [design specification](../specs/2026-12-03-external-media-capture-timeline-design.md), [PRODUCT.md](../../../PRODUCT.md), [Docker readiness plan](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md), and the proposed [ADR-002 — Restricted provider egress](../../decisions/ADR-002-capture-provider-egress.md). The focused [Stage 2 egress implementation plan](2026-12-03-capture-provider-egress-and-stage2.md) owns the network/provider prerequisites.
 
