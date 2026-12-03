@@ -1039,54 +1039,129 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (noResults)
             noResults.hidden = !rows.length || visible > 0;
     }
-    let pendingGalleryProjectPickerImageId = null;
-    document.addEventListener("click", (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        const button = target?.closest("[data-gallery-add-to-project]");
-        if (!button)
-            return;
-        const card = button.closest(".image-tile");
-        const imageLink = card?.querySelector(".image-link");
-        const imageId = card?.dataset.imageId || "";
-        if (!imageId || !imageLink)
-            return;
-        event.preventDefault();
-        event.stopPropagation();
-        pendingGalleryProjectPickerImageId = imageId;
-        imageLink.click();
-    }, true);
-    function setInspectorProjectPickerOpen(open, options = {}) {
+    let activeProjectPickerTrigger = null;
+    let activeProjectPickerImageId = "";
+    let projectPickerRequestId = 0;
+    let projectPickerAbortController = null;
+    async function loadInspectorProjectPicker(picker, trigger, imageId, requestId) {
+        projectPickerAbortController?.abort();
+        const controller = new AbortController();
+        projectPickerAbortController = controller;
+        picker.setAttribute("aria-busy", "true");
+        const results = picker.querySelector("#inspector-project-picker-results");
+        if (results)
+            results.innerHTML = '<p class="inspector-project-picker-loading" role="status">Loading projects…</p>';
+        try {
+            const response = await fetch("/projects/images/" + encodeURIComponent(imageId) + "/project-picker", {
+                method: "GET",
+                headers: { "HX-Request": "true", "Accept": "text/html" },
+                credentials: "same-origin",
+                cache: "no-store",
+                signal: controller.signal,
+            });
+            const responseText = await response.text();
+            if (!response.ok) {
+                const errorDocument = new DOMParser().parseFromString(responseText, "text/html");
+                throw new Error(errorDocument.body.textContent.trim().slice(0, 240) || "Projects could not be loaded.");
+            }
+            const responseTemplate = document.createElement("template");
+            responseTemplate.innerHTML = responseText;
+            const incomingResults = responseTemplate.content.querySelector("#inspector-project-picker-results");
+            if (!incomingResults)
+                throw new Error("The server did not return the project list.");
+            if (requestId !== projectPickerRequestId ||
+                activeProjectPickerTrigger !== trigger ||
+                activeProjectPickerImageId !== imageId ||
+                picker.dataset.imageId !== imageId ||
+                !picker.matches(":popover-open"))
+                return;
+            const currentResults = picker.querySelector("#inspector-project-picker-results");
+            currentResults?.replaceWith(incomingResults);
+            picker.removeAttribute("aria-busy");
+            filterInspectorProjectPicker();
+        }
+        catch (error) {
+            if (controller.signal.aborted || requestId !== projectPickerRequestId)
+                return;
+            picker.removeAttribute("aria-busy");
+            showInspectorProjectPickerMessage(picker, error instanceof Error ? error.message : "Projects could not be loaded. Please try again.");
+        }
+        finally {
+            if (projectPickerAbortController === controller)
+                projectPickerAbortController = null;
+        }
+    }
+    function setInspectorProjectPickerOpen(open, options = {}, trigger = null) {
         const picker = document.querySelector("[data-inspector-project-picker]");
-        const trigger = document.querySelector("[data-inspector-project-picker-toggle]");
-        const search = picker?.querySelector("[data-inspector-project-search]");
-        if (!picker || !trigger)
+        if (!picker)
             return;
-        const isOpen = picker.matches(":popover-open");
-        if (open && !isOpen)
-            picker.showPopover();
-        else if (!open && isOpen)
-            picker.hidePopover();
-        trigger.setAttribute("aria-expanded", String(open));
-        if (!open)
+        if (!open) {
+            const focusTarget = activeProjectPickerTrigger;
+            if (picker.matches(":popover-open"))
+                picker.hidePopover();
+            focusTarget?.setAttribute("aria-expanded", "false");
+            projectPickerRequestId++;
+            projectPickerAbortController?.abort();
+            projectPickerAbortController = null;
+            picker.removeAttribute("aria-busy");
+            if (options.restoreFocus && focusTarget?.isConnected) {
+                window.requestAnimationFrame(() => focusTarget.focus({ preventScroll: true }));
+            }
             return;
+        }
+        const nextTrigger = trigger || activeProjectPickerTrigger;
+        const imageId = nextTrigger?.dataset.imageId ||
+            nextTrigger?.dataset.inspectorImageId ||
+            nextTrigger?.closest(".image-tile")?.dataset.imageId || "";
+        if (!nextTrigger || !imageId)
+            return;
+        const wasOpen = picker.matches(":popover-open");
+        const previousTrigger = activeProjectPickerTrigger;
+        if (previousTrigger && previousTrigger !== nextTrigger)
+            previousTrigger.setAttribute("aria-expanded", "false");
+        activeProjectPickerTrigger = nextTrigger;
+        activeProjectPickerImageId = imageId;
+        picker.dataset.imageId = imageId;
+        nextTrigger.setAttribute("aria-controls", "project-membership-picker");
+        const search = picker.querySelector("[data-inspector-project-search]");
         if (options.resetSearch && search)
             search.value = "";
-        filterInspectorProjectPicker();
-        if (options.focusSearch && search) {
-            window.requestAnimationFrame(() => {
-                if (picker.matches(":popover-open"))
-                    search.focus();
-            });
+        const requestId = ++projectPickerRequestId;
+        projectPickerAbortController?.abort();
+        projectPickerAbortController = null;
+        const show = () => {
+            if (requestId !== projectPickerRequestId || activeProjectPickerTrigger !== nextTrigger)
+                return;
+            const anchoredPicker = picker;
+            anchoredPicker.showPopover({ source: nextTrigger });
+            nextTrigger.setAttribute("aria-expanded", "true");
+            if (options.focusSearch && search) {
+                window.requestAnimationFrame(() => {
+                    if (picker.matches(":popover-open") && activeProjectPickerTrigger === nextTrigger)
+                        search.focus();
+                });
+            }
+            void loadInspectorProjectPicker(picker, nextTrigger, imageId, requestId);
+        };
+        if (wasOpen) {
+            picker.hidePopover();
+            window.requestAnimationFrame(show);
+        }
+        else {
+            show();
         }
     }
     let projectEditorReturnFocus = null;
     const projectEditorDialog = document.getElementById("project-editor-dialog");
     function resolveProjectEditorFocusReturnTarget(trigger) {
+        if (trigger.hasAttribute("data-project-picker-create") && activeProjectPickerTrigger?.isConnected) {
+            return activeProjectPickerTrigger;
+        }
         let focusTarget = trigger;
         let popover = trigger.closest("[popover]");
         while (popover) {
             const popoverId = popover.id;
-            const invoker = Array.from(document.querySelectorAll("[popovertarget], [data-inspector-project-picker-toggle]"))
+            const invoker = Array.from(document.querySelectorAll("[popovertarget], [data-inspector-project-picker-toggle], [data-project-picker-trigger]"))
                 .find((candidate) => candidate.getAttribute("popovertarget") === popoverId ||
                 candidate.getAttribute("aria-controls") === popoverId);
             if (!invoker)
@@ -1126,10 +1201,11 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (!fields.imageId || !fields.fromInspector || !fields.fromPicker)
             return;
         const projectId = trigger?.dataset.projectId || initial?.id || "";
-        const inspectorImageId = trigger?.dataset.inspectorImageId || "";
-        const isEdit = Boolean(projectId);
-        const fromInspector = Boolean(inspectorImageId);
         const fromProjectPicker = Boolean(trigger?.hasAttribute("data-project-picker-create"));
+        const fromInspector = Boolean(trigger?.hasAttribute("data-inspector-project-picker-toggle"));
+        const imageId = trigger?.dataset.inspectorImageId ||
+            (fromProjectPicker ? activeProjectPickerImageId : "");
+        const isEdit = Boolean(projectId);
         form.reset();
         fields.name.value = trigger?.dataset.projectName || initial?.name || "";
         fields.description.value = trigger?.dataset.projectDescription || initial?.description || "";
@@ -1140,23 +1216,23 @@ import { inspectorPreviewState } from './inspector-preview.js';
         fields.color.value = focusCustomColor ? "custom" : knownColor ? color : "custom";
         if ((focusCustomColor || !knownColor) && /^#[0-9a-f]{6}$/i.test(color))
             fields.customColor.value = color;
-        fields.imageId.value = inspectorImageId;
+        fields.imageId.value = imageId;
         fields.fromInspector.value = fromInspector ? "true" : "";
         fields.fromPicker.value = fromProjectPicker ? "true" : "";
         form.action = isEdit ? "/projects/" + encodeURIComponent(projectId) + "/update" : "/projects";
         form.setAttribute("hx-post", form.action);
-        form.setAttribute("hx-target", fromInspector ? "#project-add-feedback" : "#content-region");
-        form.setAttribute("hx-swap", fromInspector ? "innerHTML" : "outerHTML");
+        form.setAttribute("hx-target", fromProjectPicker || fromInspector ? "#project-add-feedback" : "#content-region");
+        form.setAttribute("hx-swap", fromProjectPicker || fromInspector ? "innerHTML" : "outerHTML");
         const kicker = modal.querySelector("[data-project-editor-kicker]");
         const title = modal.querySelector("[data-project-editor-title]");
         const submit = modal.querySelector("[data-project-editor-submit]");
         const feedback = modal.querySelector("[data-project-editor-feedback]");
         if (kicker)
-            kicker.textContent = fromInspector ? "Add to project" : isEdit ? "Project settings" : "Projects";
+            kicker.textContent = fromProjectPicker || fromInspector ? "Add to project" : isEdit ? "Project settings" : "Projects";
         if (title)
-            title.textContent = fromInspector ? "Create project" : isEdit ? "Edit project" : "New project";
+            title.textContent = fromProjectPicker || fromInspector ? "Create project" : isEdit ? "Edit project" : "New project";
         if (submit)
-            submit.textContent = fromInspector ? "Create and add" : isEdit ? "Save changes" : "Create project";
+            submit.textContent = fromProjectPicker || fromInspector ? "Create and add" : isEdit ? "Save changes" : "Create project";
         if (feedback)
             feedback.textContent = initial?.error || "";
         closeProjectActionPopovers();
@@ -1187,7 +1263,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const target = event.target instanceof Element ? event.target : null;
         if (!picker || !picker.matches(":popover-open") || !target)
             return;
-        if (picker.contains(target) || target.closest("[data-inspector-project-picker-toggle]"))
+        if (picker.contains(target) || target.closest("[data-inspector-project-picker-toggle], [data-project-picker-trigger]"))
             return;
         setInspectorProjectPickerOpen(false);
     }, true);
@@ -1206,20 +1282,17 @@ import { inspectorPreviewState } from './inspector-preview.js';
             return;
         event.preventDefault();
         event.stopPropagation();
-        setInspectorProjectPickerOpen(false);
-        document.querySelector("[data-inspector-project-picker-toggle]")?.focus();
+        setInspectorProjectPickerOpen(false, { restoreFocus: true });
     });
     document.body.addEventListener("htmx:afterSwap", (event) => {
-        if (event.detail.target?.id === "inspector-content" && pendingGalleryProjectPickerImageId) {
-            const picker = document.querySelector("[data-inspector-project-picker]");
-            if (picker?.dataset.imageId === pendingGalleryProjectPickerImageId) {
-                pendingGalleryProjectPickerImageId = null;
-                setInspectorProjectPickerOpen(true, { resetSearch: true, focusSearch: true });
-            }
+        if (event.detail.target?.id === "inspector-content" &&
+            activeProjectPickerTrigger && !activeProjectPickerTrigger.isConnected) {
+            setInspectorProjectPickerOpen(false);
+            activeProjectPickerTrigger = null;
+            activeProjectPickerImageId = "";
         }
-        if (event.detail.target?.id === "inspector-project-picker-results") {
+        if (event.detail.target?.id === "inspector-project-picker-results")
             filterInspectorProjectPicker();
-        }
     });
     function showInspectorProjectPickerMessage(picker, text) {
         const results = picker?.querySelector("#inspector-project-picker-results");
@@ -1262,7 +1335,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const body = new URLSearchParams({
             _csrf: csrfToken,
             image_id: imageId,
-            from_inspector: "true",
+            from_inspector: activeProjectPickerTrigger?.hasAttribute("data-inspector-project-picker-toggle") ? "true" : "false",
             from_project_picker: "true",
         });
         if (action === "add")
@@ -1359,18 +1432,19 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const picker = event.target;
         if (!(picker instanceof HTMLElement) || !picker.matches("[data-inspector-project-picker]"))
             return;
-        document.querySelector("[data-inspector-project-picker-toggle]")?.setAttribute("aria-expanded", String(picker.matches(":popover-open")));
+        activeProjectPickerTrigger?.setAttribute("aria-expanded", String(picker.matches(":popover-open")));
     }, true);
     document.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
-        const pickerToggle = target?.closest("[data-inspector-project-picker-toggle]");
+        const pickerToggle = target?.closest("[data-inspector-project-picker-toggle], [data-project-picker-trigger]");
         if (pickerToggle) {
             const picker = document.querySelector("[data-inspector-project-picker]");
             const isOpen = Boolean(picker?.matches(":popover-open"));
-            setInspectorProjectPickerOpen(!isOpen, {
-                focusSearch: !isOpen,
-                resetSearch: !isOpen,
-            });
+            const isSameTrigger = activeProjectPickerTrigger === pickerToggle;
+            if (isOpen && isSameTrigger)
+                setInspectorProjectPickerOpen(false);
+            else
+                setInspectorProjectPickerOpen(true, { focusSearch: true, resetSearch: true }, pickerToggle);
             return;
         }
         const zoomControl = target?.closest("[data-inspector-zoom]");
@@ -1521,10 +1595,10 @@ import { inspectorPreviewState } from './inspector-preview.js';
                 modal.close();
             if (fromProjectPicker) {
                 window.requestAnimationFrame(() => {
-                    const inspectorPanel = document.querySelector(".inspector-panel");
-                    const picker = document.querySelector("[data-inspector-project-picker]");
-                    if (inspectorPanel?.dataset.imageId === imageId && picker?.dataset.imageId === imageId) {
-                        setInspectorProjectPickerOpen(true, { focusSearch: true, resetSearch: true });
+                    if (activeProjectPickerTrigger?.isConnected &&
+                        activeProjectPickerImageId === imageId &&
+                        document.querySelector("[data-inspector-project-picker]")?.dataset.imageId === imageId) {
+                        setInspectorProjectPickerOpen(true, { focusSearch: true, resetSearch: true }, activeProjectPickerTrigger);
                     }
                 });
             }
