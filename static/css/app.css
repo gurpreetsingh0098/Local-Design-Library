@@ -3056,6 +3056,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   place-items: center;
   gap: 0;
   padding: 0;
+  border: 1px solid transparent;
   border-radius: 50%;
 }
 .density-button[aria-pressed="true"] {
@@ -3081,6 +3082,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     height: 36px;
     padding: 0;
     gap: 0;
+    border-radius: 50%;
   }
   .density-button .density-label {
     position: absolute;
@@ -3108,5 +3110,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     height: 44px;
     padding: 0;
     gap: 0;
+    border-radius: 50%;
   }
 }
