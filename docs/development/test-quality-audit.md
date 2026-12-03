@@ -82,7 +82,7 @@ The desktop inspector's wrapper/header/content contract is verified in Chromium:
 
 The documentation-contract test in [PR #228](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/228) checks that the master roadmap records the owner-reported catalog/image backup-and-restore status and that the Docker operator guide contains the Windows Robocopy and Linux rsync image-library procedures. This is a documentation-presence contract only; it does not execute host commands or independently verify the owner's local backup.
 
-The planning update in PR #229 adds a roadmap-contract assertion that the gallery-toolbar/sidebar-control refinement remains a cross-phase plan and retains separate density/layout preferences, mobile navigation and filter Reset semantics. This is a plan-index contract, not evidence that the UI has been implemented or visually accepted.
+PR #229 now implements the gallery toolbar/sidebar-control refinement as a cross-phase change. The MariaDB/Chromium runtime verifies separate desktop-collapse/mobile-menu placement, 36px category/sort/density/grid controls, the 40px Filters trigger, 44px circular top-bar controls, 86px fine-pointer and 92px coarse-pointer collapsed-sidebar geometry, and the mobile drawer/focus behavior. The generated JavaScript bundle was synchronized through workflow 47105569461. The runtime passed on source head `3a9d85f`; the bot-generated bundle head requires a final owner-authored exact-head rerun. Human screenshot/device/screen-reader acceptance remains separate and is not claimed.
 
 Server-backed scan-progress and inspector recovery coverage:
 
