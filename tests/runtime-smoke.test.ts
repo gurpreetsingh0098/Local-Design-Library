@@ -723,7 +723,16 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       probe.remove();
       return color;
     });
-    assert.equal(iconHover.background, expectedIconHoverBackground);
+    await page.waitForFunction(
+      (expectedBackground) => {
+        const control = document.querySelector<HTMLElement>('.topbar-utilities .icon-button');
+        return control !== null && getComputedStyle(control).backgroundColor === expectedBackground;
+      },
+      expectedIconHoverBackground,
+      { timeout: 1200 },
+    );
+    const settledIconHoverBackground = await iconControl.evaluate((element) => getComputedStyle(element).backgroundColor);
+    assert.equal(settledIconHoverBackground, expectedIconHoverBackground);
 
     const firstCard = page.locator('.image-tile').first();
     await firstCard.waitFor({ state: 'visible' });
