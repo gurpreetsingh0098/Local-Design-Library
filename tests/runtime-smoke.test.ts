@@ -918,6 +918,11 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
       const iconLeft = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
       return {
         sidebar: metrics('.sidebar'),
+        rootCollapsed: document.documentElement.dataset.sidebarCollapsed,
+        viewportWidth: window.innerWidth,
+        desktopMediaMatches: matchMedia('(min-width: 761px)').matches,
+        shellSidebarWidth: getComputedStyle(document.querySelector('.app-shell')!).getPropertyValue('--sidebar-width').trim(),
+        shellGridColumns: getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns,
         brandMark: metrics('.brand-logo-mark'),
         collapseButton: metrics('.sidebar-collapse-toggle'),
         expanded: document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded'),
@@ -935,7 +940,7 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     });
     assert.equal(collapsed.expanded, 'false');
     assert.equal(collapsed.icon, 'left_panel_open');
-    assert.equal(collapsed.sidebar.width, 86, 'the collapsed sidebar retains its 86px track');
+    assert.equal(collapsed.sidebar.width, 86, 'the collapsed sidebar retains its 86px track: ' + JSON.stringify(collapsed));
     assert.equal(collapsed.brandMark.width, 38);
     assert.equal(collapsed.collapseButton.width, 36);
     assert.equal(collapsed.collapseButton.height, 36);
