@@ -6,7 +6,7 @@
         <h1 id="timeline-heading">Timeline</h1>
         <p class="library-subheading">Keep public Instagram, Threads and YouTube links together. Links are saved here without downloading media.</p>
       </div>
-      {% if captures.length %}<p class="result-count"><strong>{{ captures.length }}</strong><span>links on this page</span></p>{% endif %}
+      {% if total_count %}<p class="result-count"><strong>{{ total_count }}</strong><span>saved links</span></p>{% endif %}
     </header>
 
     {% for flash in flashes %}
