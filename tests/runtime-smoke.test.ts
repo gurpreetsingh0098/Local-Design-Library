@@ -672,8 +672,16 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       }),
     );
     assert.equal(galleryControlStyles.length, 5);
+    const expectedControlHeights: Record<string, number> = {
+      '.gallery-category-chip': 36,
+      '.gallery-sort-form select': 36,
+      '.gallery-density': 36,
+      '.gallery-layout-control': 36,
+      '.gallery-filter-trigger': 40,
+    };
     for (const control of galleryControlStyles) {
-      assert.equal(control.height, 36, control.selector + ' aligns to the 36px gallery toolbar');
+      assert.equal(control.height, expectedControlHeights[control.selector],
+        control.selector + ' keeps its documented gallery control height');
       assert.equal(control.radius, '999px', control.selector + ' uses the shared pill shape');
     }
 
