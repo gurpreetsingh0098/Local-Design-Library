@@ -6,7 +6,7 @@
 
 - **Snapshot date:** 2026-12-04
 - **Default branch:** `main`
-- **Main baseline:** `f5d342774fc4a51e5859d3f65bba4975d8335a12` — PR #232 (gallery controls and anchored project picker) is merged; PR #231's specification is included.
+- **Main baseline:** `59891784539a0f6e28cced925ac82d6734020f30` — PR #233 (guarded direct-merge default) is merged on top of PR #232.
 - **Latest merged feature:** [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) merged on 2026-12-03 at `20:21:17Z` as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`. Its verified PR head was `c57c2e7eddf88e983a0d0f83fc52543f4b3c6791`; the implementation/test commit was `35a499f801e04f25df3537083587e4ac281719ff`; generated frontend assets were synchronized by automation commit `11abf2c172c6198d81bbb849194445ad03030d53`. No active feature branch remains for this completed slice.
 - **Scope correction:** Instagram, Threads, YouTube capture, external-media resolution and Timeline work do not belong to Folio. PR #223 removed the misplaced implementation (merged as `8cf79a9`); the reconciliation in PR #224 merged as `da74030`. That feature belongs in the Personal Intelligence Ecosystem repository.
 - **Continuity protocol:** merged in PR #218 as `dd68bfa`. This file, `docs/DEVELOPMENT-CONTINUITY.md`, `AGENTS.md`, and `docs/roadmap/MASTER-ROADMAP.md` remain the recovery and execution authorities.
@@ -18,6 +18,7 @@
 
 ## Most recent merged work
 
+- **Guarded direct-merge default — MERGED — VERIFIED:** [PR #233](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/233) merged by direct squash at `59891784539a0f6e28cced925ac82d6734020f30` (2026-12-03 20:35:32Z). Exact PR head `c414aafeefec9dcf3c37759c637bd12e358326f3` passed application CI [#47197205538](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47197205538), MariaDB/Chromium + Docker Compose runtime [#47197205461](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47197205461), and full-history secret scan [#47197205453](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47197205453). This verified the direct merge path without enabling auto-merge or bypassing rulesets.
 - **Gallery controls and anchored project picker — MERGED — VERIFIED:** [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) merged as `f5d342774fc4a51e5859d3f65bba4975d8335a12`. The PR's exact head `c57c2e7` passed application CI [#47194452591](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452591), MariaDB/Chromium + Docker Compose runtime [#47194452933](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452933), and full-history secret scan [#47194452641](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452641). Owner screenshot, physical touch and keyboard/screen-reader acceptance remain Not run.
 - **Gallery controls and anchored project-picker specification — MERGED — VERIFIED:** [PR #231](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/231) merged into `main` as `06129e05`. It records the approved gallery control, card label, shared picker, accessibility, motion and responsive requirements.
 - **Gallery toolbar/sidebar controls — MERGED — VERIFIED:** [PR #229](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/229) merged into `main` as `0a58fe5`. It delivered visible category labels, the overflow-aware category rail, one masonry presentation, Roomy/Balanced/Compact density choices, the neutral Filters treatment, and the sidebar desktop/mobile control split. The separate grid-layout preference/controller and stale generated asset were removed. The previous implementation's automated gates passed; owner screenshot, physical touch and screen-reader acceptance remain open.
@@ -64,4 +65,5 @@
 - [x] Close PR #230 as superseded; do not reuse its partial implementation.
 - [x] Merge PR #231's approved gallery-controls/shared-picker specification into `main`.
 - [x] Complete PR #232 implementation, exact-head verification, diff review and squash merge to `main`.
+- [x] Replace the auto-merge-first continuity rule with guarded direct squash merging; validate the workflow by directly merging PR #233 after all latest-head gates passed.
 - [ ] Complete owner-only local migration, visual, touch and screen-reader acceptance; accept ADR-001 before deployment Phase 3.
