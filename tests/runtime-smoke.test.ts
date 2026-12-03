@@ -664,14 +664,14 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await page.waitForSelector('.gallery-density');
     const galleryControlStyles = await page.evaluate(() =>
       ['.gallery-category-chip', '.gallery-sort-form select', '.gallery-density',
-        '.gallery-layout-control', '.gallery-filter-trigger'].map((selector) => {
+        '.gallery-filter-trigger'].map((selector) => {
         const element = document.querySelector<HTMLElement>(selector);
         if (!element) return { selector, height: 0, radius: '' };
         const style = getComputedStyle(element);
         return { selector, height: element.getBoundingClientRect().height, radius: style.borderRadius };
       }),
     );
-    assert.equal(galleryControlStyles.length, 5);
+    assert.equal(galleryControlStyles.length, 4);
     const expectedControlHeights: Record<string, number> = {
       '.gallery-category-chip': 36,
       '.gallery-sort-form select': 36,
@@ -685,6 +685,69 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       assert.equal(control.radius, '999px', control.selector + ' uses the shared pill shape');
     }
 
+    const filterSurface = await page.locator('.gallery-filter-trigger').evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderColor,
+    }));
+    const densitySurface = await page.locator('.gallery-density').evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderColor,
+    }));
+    assert.deepEqual(filterSurface, densitySurface,
+      'Filters shares the density control background and border treatment');
+
+    const categoryLabels = await page.locator('.gallery-category-chip').evaluateAll((elements) =>
+      elements.map((element) => ({
+        visible: element.querySelector('.gallery-category-label')?.textContent?.trim() ?? '',
+        title: element.getAttribute('title') ?? '',
+        accessibleName: element.getAttribute('aria-label') ?? '',
+      })),
+    );
+    assert.ok(categoryLabels.length > 0, 'the gallery exposes category shortcuts');
+    assert.ok(categoryLabels.every(({ visible, title, accessibleName }) =>
+      visible.length > 0 && visible === title && visible === accessibleName),
+    'category labels match their visible text, title and accessible name');
+
+    assert.equal(await page.locator('.gallery-layout-control').count(), 0,
+      'the gallery does not expose a second Masonry/Grid mode switch');
+
+    await page.locator('.gallery-category-rail').evaluate((rail) => {
+      const track = rail.querySelector<HTMLElement>('.gallery-category-track');
+      const source = track?.querySelector<HTMLAnchorElement>('.gallery-category-chip');
+      if (!track || !source) throw new Error('Category rail needs at least one source chip');
+      for (let index = 0; index < 12; index += 1) {
+        const clone = source.cloneNode(true) as HTMLAnchorElement;
+        const label = 'Visual QA category ' + (index + 1);
+        clone.href = '#visual-qa-category-' + index;
+        clone.title = label;
+        clone.setAttribute('aria-label', label);
+        const text = clone.querySelector<HTMLElement>('.gallery-category-label');
+        if (!text) throw new Error('Category chip needs a visible label element');
+        text.textContent = label;
+        track.append(clone);
+      }
+    });
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
+    );
+    const rightCategoryArrow = page.locator('[data-category-scroll="right"]');
+    await page.locator('.gallery-category-rail').hover();
+    await page.waitForFunction(() => {
+      const arrow = document.querySelector<HTMLElement>('[data-category-scroll="right"]');
+      return Boolean(arrow && Number.parseFloat(getComputedStyle(arrow).opacity) > 0);
+    });
+    await rightCategoryArrow.click();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      return Boolean(scroll && scroll.scrollLeft > 0 && rail?.dataset.canScrollStart === 'true');
+    });
+    await page.locator('[data-category-scroll="left"]').click();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      return Boolean(scroll && scroll.scrollLeft <= 1 && rail?.dataset.canScrollStart === 'false');
+    });
     await page.locator('#category-links').evaluate((container) => {
       const link = document.createElement('a');
       link.className = 'category-link is-active';
@@ -1052,6 +1115,21 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
       'the selected density remains represented after a full page load');
     assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'), 'Compact: Show more images',
       'the persisted choice remains accessible by its action label');
+    const mobilePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await mobilePage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const mobileDensityLabels = mobilePage.locator('.gallery-density .density-label');
+    await mobileDensityLabels.first().waitFor({ state: 'visible' });
+    assert.deepEqual(await mobileDensityLabels.allTextContents(), ['Roomy', 'Balanced', 'Compact'],
+      'all density choices keep their labels on narrow touch screens');
+    for (let index = 0; index < await mobileDensityLabels.count(); index += 1) {
+      assert.equal(await mobileDensityLabels.nth(index).isVisible(), true,
+        'each density label remains visible on mobile');
+    }
+    await mobilePage.close();
   } finally {
     await browser.close();
   }
@@ -1889,14 +1967,14 @@ async function verifyInspectorProjectPickerInteractions(
   try {
     const tabletPage = await browser.newPage({ viewport: { width: 900, height: 900 } });
     await tabletPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    const [tabletSidebarBounds, tabletLayoutBounds] = await Promise.all([
+    const [tabletSidebarBounds, tabletDensityBounds] = await Promise.all([
       tabletPage.locator('#library-sidebar').boundingBox(),
-      tabletPage.locator('.gallery-layout-control').boundingBox(),
+      tabletPage.locator('.gallery-density').boundingBox(),
     ]);
-    assert.ok(tabletSidebarBounds && tabletLayoutBounds, 'the tablet gallery and sidebar are rendered');
+    assert.ok(tabletSidebarBounds && tabletDensityBounds, 'the tablet gallery and sidebar are rendered');
     assert.ok(
-      tabletLayoutBounds.x >= tabletSidebarBounds.x + tabletSidebarBounds.width - 1,
-      `gallery toolbar should begin after the sidebar at 900px: ${JSON.stringify({ tabletSidebarBounds, tabletLayoutBounds })}`,
+      tabletDensityBounds.x >= tabletSidebarBounds.x + tabletSidebarBounds.width - 1,
+      `gallery toolbar should begin after the sidebar at 900px: ${JSON.stringify({ tabletSidebarBounds, tabletDensityBounds })}`,
     );
     await tabletPage.close();
 
@@ -1920,29 +1998,6 @@ async function verifyInspectorProjectPickerInteractions(
     }));
     assert.equal(filterStyle.borderRadius, '999px', 'Filters uses the compact pill treatment');
     assert.equal(filterStyle.minHeight, '40px', 'Filters remains a comfortable pointer and touch target');
-
-    const gridLayout = page.locator('[data-gallery-layout-option="grid"]');
-    await gridLayout.waitFor({ state: 'visible' });
-    await gridLayout.click();
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'grid');
-    assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-gallery-layout')), 'grid');
-    const uniformGrid = await page.locator('#gallery-grid').evaluate((element) => {
-      const tile = element.querySelector<HTMLElement>('.image-tile');
-      return {
-        autoRows: getComputedStyle(element).gridAutoRows,
-        tileRowEnd: tile ? getComputedStyle(tile).gridRowEnd : null,
-      };
-    });
-    assert.equal(uniformGrid.autoRows, 'auto', 'Grid uses natural uniform rows rather than masonry tracks');
-    assert.equal(uniformGrid.tileRowEnd, 'auto', 'Grid cards do not retain masonry row spans');
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'grid');
-    const masonryLayout = page.locator('[data-gallery-layout-option="masonry"]');
-    await masonryLayout.waitFor({ state: 'visible' });
-    await masonryLayout.click();
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'masonry');
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'masonry');
 
     const quickAdd = page.locator(`.image-tile[data-image-id="${imageId}"] [data-gallery-add-to-project]`);
     await quickAdd.waitFor({ state: 'visible' });
