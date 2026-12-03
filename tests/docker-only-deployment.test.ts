@@ -17,6 +17,7 @@ test("Docker Compose is the only supported app runtime and indexing trigger", ()
   assert.doesNotMatch(read("README.md"), /Deploy to Hostinger shared hosting|Optional Windows tray manager/i);
   assert.match(read("compose.yaml"), /^  worker:/m);
   assert.match(read("compose.yaml"), /IMAGE_ROOT: \/library/);
+  assert.equal(read("src/database/database.ts").includes("D:" + "\\" + "\\" + "D Drive"), false);
 });
 
 test("native and shared-host runtime artifacts are removed", () => {
