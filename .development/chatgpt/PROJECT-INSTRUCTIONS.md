@@ -90,3 +90,12 @@ This repository is commonly maintained through ChatGPT Web and the connected Git
 ## Scope boundary
 
 These instructions apply to conversations inside this ChatGPT Project. A repository file or Project instruction cannot intercept every unrelated ChatGPT conversation across the account. For another Project, add the same instruction there if this workflow is desired.
+
+
+## Persistent development continuity (mandatory)
+
+At the start of every new conversation or continuation, follow `docs/DEVELOPMENT-CONTINUITY.md` and reconcile `docs/DEVELOPMENT-CHECKPOINT.md` against the live GitHub branches, commits, PRs, issues and Actions. Then read `docs/roadmap/MASTER-ROADMAP.md` and continue from the highest-priority actionable incomplete task without asking the user to repeat established project context.
+
+The repository is the durable source of truth; conversation history is temporary. A context-limit warning, missing response or new-chat transition is not a completion signal. Verify every operation and update the checkpoint after each coherent verified work unit and before ending a substantial session.
+
+**Reusable user command:** “Use the Persistent Development Continuity Protocol: read the protocol and checkpoint, reconcile against live GitHub and the master roadmap, then continue autonomously.”
