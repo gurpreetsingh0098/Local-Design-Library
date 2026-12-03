@@ -25,7 +25,7 @@
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
         <label for="timeline-url">Instagram, Threads or YouTube URL</label>
         <div class="timeline-url-controls">
-          <input id="timeline-url" name="url" type="url" inputmode="url" autocomplete="url" maxlength="2048" placeholder="https://…" value="{{ submitted_url }}" aria-describedby="timeline-url-help{% if form_error %} timeline-url-error{% endif %}"{% if form_error %} aria-invalid="true"{% endif %} required>
+          <input id="timeline-url" name="url" type="url" inputmode="url" autocomplete="url" maxlength="2048" placeholder="https://…" value="{{ submitted_url }}" aria-describedby="{% if form_error %}timeline-url-error{% else %}timeline-url-help{% endif %}"{% if form_error %} aria-invalid="true"{% endif %} required>
           <button class="source-button source-button--primary timeline-add-button" type="submit"><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add link</span></button>
         </div>
         {% if form_error %}<p class="timeline-field-error" id="timeline-url-error" role="alert">{{ form_error }}</p>{% else %}<p class="timeline-field-help" id="timeline-url-help">Supported public post URLs only. Duplicate links are saved once.</p>{% endif %}
