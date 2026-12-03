@@ -22,8 +22,8 @@
 ## Verification on implementation head `60962e6`
 
 - **Application CI / Verify application:** PASS — [run 47047000316](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000316).
-- **Runtime / MariaDB server, indexing and SQLite import:** PASS — [job](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000377/job/144048540001).
-- **Runtime / Docker Compose deployment smoke:** PASS — [job](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000377/job/144048540340).
+- **Runtime / MariaDB server, indexing and SQLite import:** PASS — [job](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000377/job/144049168260).
+- **Runtime / Docker Compose deployment smoke:** PASS — [job](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000377/job/144049168807).
 - **Full-history secret scan:** PASS — [run 47047000397](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000397).
 - **Application tests run locally:** not run; documentation/instructions-only change and no local checkout execution is connected.
 - **Local Git hooks / local browser / physical device:** not run; not available in this connected GitHub environment.
