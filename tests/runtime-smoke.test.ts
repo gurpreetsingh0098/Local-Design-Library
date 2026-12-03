@@ -2177,6 +2177,7 @@ async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool, se
   const pageHtml = await pageResponse.text();
   assert.equal(pageResponse.status, 200, `Timeline returned HTTP ${pageResponse.status}.\\n${pageHtml}\\n${serverLogs()}`);
   assert.match(pageHtml, /class="sidebar-timeline-link[^"]*is-active/);
+  assert.doesNotMatch(pageHtml, /class="category-link is-active/);
   assert.match(pageHtml, /Your Timeline starts here/);
   const csrf = pageHtml.match(/name="_csrf" value="([^"]+)"/)?.[1];
   assert.ok(csrf, 'Timeline exposes a CSRF token for add/remove actions');
