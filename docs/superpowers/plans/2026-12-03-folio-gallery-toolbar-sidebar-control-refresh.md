@@ -1,8 +1,10 @@
 # Folio gallery toolbar and sidebar-control refresh
 
-**Status:** PLANNED — not implemented  
-**Requested:** 2026-12-03  
-**Scope:** Gallery toolbar and desktop/mobile sidebar control placement  
+**Status:** PLANNED — not implemented
+
+**Requested:** 2026-12-03
+
+**Scope:** Gallery toolbar and desktop/mobile sidebar control placement
 **Design authority:** The existing Folio Studio system in `DESIGN.md`. The user-supplied website-gallery screenshot is a reference for control shapes and hierarchy, not a replacement brand.
 
 ## Goal
