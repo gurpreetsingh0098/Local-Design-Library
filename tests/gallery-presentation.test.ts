@@ -10,6 +10,8 @@ const css = read("static/css/app.css");
 const design = read("DESIGN.md");
 const index = read("views/index.html");
 const gallery = read("views/gallery_items.html");
+const inspector = read("views/inspector.html");
+const density = read("ui/src/components/density-control.tsx");
 
 function lastRule(selector: string): string {
   const position = css.lastIndexOf(selector + " {");
@@ -103,4 +105,35 @@ test("the gallery CSS update is cache-busted on the application shell", () => {
 test("gallery toolbar wraps Filters below 380px rather than overflowing its action row", () => {
   assert.ok(css.includes("@media (max-width: 420px) {\n  .gallery-toolbar-actions { grid-template-columns: minmax(0, 1fr) auto; }"));
   assert.ok(css.includes(".gallery-filter-state-form {\n    grid-column: 1 / -1;"));
+});
+
+
+test("gallery previews render one category pill and keep filename only as accessible image text", () => {
+  assert.match(gallery, /<div class="image-frame">[\s\S]*?<span class="image-category" data-slot="badge">{{ image.category }}<\/span>/);
+  assert.match(gallery, /aria-label="Inspect {{ image.file_name }} · {{ image.category }}"/);
+  assert.doesNotMatch(gallery, /class="image-type"|class="image-name"|class="image-caption"/);
+});
+
+test("density is an icon-led three-segment capsule with the existing persisted labels", () => {
+  assert.match(density, /Roomy/);
+  assert.match(density, /Balanced/);
+  assert.match(density, /Compact/);
+  assert.match(density, /local-design-library-density/);
+  assert.match(css, /\.gallery-density\s*\{[^}]*border-radius:\s*999px/s);
+  assert.match(css, /\.density-button\s*\{[^}]*border-radius:\s*50%/s);
+  assert.match(css, /\.density-label\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
+  assert.match(css, /\.density-button\[aria-pressed="true"\]/);
+});
+
+test("the shared project picker is global and lazy rather than duplicated in inspector markup", () => {
+  assert.match(index, /id="project-membership-picker"[^>]*data-inspector-project-picker[^>]*popover="manual"/);
+  assert.match(inspector, /data-inspector-project-picker-toggle/);
+  assert.doesNotMatch(inspector, /data-inspector-project-picker data-image-id/);
+  assert.match(gallery, /data-gallery-add-to-project/);
+  assert.match(gallery, /aria-controls="project-membership-picker"/);
+});
+
+test("global search is a full neutral pill with a circular submit affordance", () => {
+  assert.match(css, /\.search-form\s*\{[^}]*border-radius:\s*999px/s);
+  assert.match(css, /\.search-submit\s*\{[^}]*border-radius:\s*999px/s);
 });

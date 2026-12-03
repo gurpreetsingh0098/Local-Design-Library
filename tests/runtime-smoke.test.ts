@@ -1999,28 +1999,61 @@ async function verifyInspectorProjectPickerInteractions(
     assert.equal(filterStyle.borderRadius, '999px', 'Filters uses the compact pill treatment');
     assert.equal(filterStyle.minHeight, '40px', 'Filters remains a comfortable pointer and touch target');
 
-    const quickAdd = page.locator(`.image-tile[data-image-id="${imageId}"] [data-gallery-add-to-project]`);
+    const quickAdd = page.locator('.image-tile[data-image-id="' + imageId + '"] [data-gallery-add-to-project]');
     await quickAdd.waitFor({ state: 'visible' });
     await card.hover();
+    const galleryUrlBeforeAdd = page.url();
+    const inspectorRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/images/' + imageId) inspectorRequests.push(request.url());
+    });
+    const galleryPickerResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/projects/images/' + imageId + '/project-picker' &&
+      response.request().method() === 'GET',
+    );
     await quickAdd.click();
+    const galleryPickerResponse = await galleryPickerResponsePromise;
+    assert.equal(galleryPickerResponse.status(), 200, 'card Add lazy-loads the shared picker choices');
     await page.waitForFunction((expectedImageId) => {
       const picker = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
       return picker?.dataset.imageId === expectedImageId && picker.matches(':popover-open');
     }, imageId);
-    const quickPickerToggle = page.locator('[data-inspector-project-picker-toggle]');
-    assert.equal(await quickPickerToggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(page.url(), galleryUrlBeforeAdd, 'card Add must not navigate or change the current gallery URL');
+    assert.deepEqual(inspectorRequests, [], 'card Add must not issue the image-inspector request');
+    assert.equal(await page.locator('[data-inspector-project-picker]').count(), 1, 'the app renders one shared project picker');
+    assert.equal(await quickAdd.getAttribute('aria-controls'), 'project-membership-picker');
+    assert.equal(await quickAdd.getAttribute('aria-expanded'), 'true');
     await page.waitForFunction(() => {
       const searchInput = document.querySelector<HTMLElement>('[data-inspector-project-search]');
       return searchInput !== null && document.activeElement === searchInput;
     });
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() =>
+      !document.querySelector<HTMLElement>('[data-inspector-project-picker]')?.matches(':popover-open') &&
+      document.activeElement?.matches('[data-gallery-add-to-project]'),
+    );
     await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
 
     const toggle = page.locator('[data-inspector-project-picker-toggle]');
     const search = page.locator('[data-inspector-project-search]');
     const row = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
     await toggle.waitFor({ state: 'visible' });
-    assert.equal(await row.count(), 1, 'the inspector picker renders the active database project');
+    const inspectorPickerResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/projects/images/' + imageId + '/project-picker' &&
+      response.request().method() === 'GET',
+    );
+    await toggle.click();
+    const inspectorPickerResponse = await inspectorPickerResponsePromise;
+    assert.equal(inspectorPickerResponse.status(), 200, 'inspector Add uses the same lazy project-picker route');
+    await page.waitForFunction((expectedImageId) => {
+      const picker = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
+      return picker?.dataset.imageId === expectedImageId &&
+        picker.matches(':popover-open') &&
+        document.querySelector('[data-inspector-project-option]') !== null &&
+        document.activeElement?.matches('[data-inspector-project-search]');
+    }, imageId);
+    assert.equal(await page.locator('[data-inspector-project-picker]').count(), 1);
+    assert.equal(await row.count(), 1, 'the lazy inspector picker renders the active database project');
     const projectId = await row.getAttribute('data-project-id');
     assert.ok(projectId, 'the rendered project option exposes its database ID');
 
@@ -2034,16 +2067,6 @@ async function verifyInspectorProjectPickerInteractions(
       return Boolean(dot && label &&
         getComputedStyle(dot).backgroundColor === 'rgb(255, 0, 170)' &&
         getComputedStyle(label).color === 'rgb(255, 0, 170)');
-    });
-
-    await toggle.click();
-    await page.waitForFunction(() =>
-      document.querySelector<HTMLElement>('[data-inspector-project-picker]')?.matches(':popover-open') === true,
-    );
-    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    await page.waitForFunction(() => {
-      const searchInput = document.querySelector<HTMLElement>('[data-inspector-project-search]');
-      return searchInput !== null && document.activeElement === searchInput;
     });
 
     const placement = await page.evaluate(() => {
