@@ -4,9 +4,10 @@ function isGalleryLayout(value) {
 }
 (() => {
     const root = document.documentElement;
+    const storageKey = "local-design-library-gallery-layout";
     let layout = "masonry";
     try {
-        const saved = localStorage.getItem("local-design-library-gallery-layout");
+        const saved = localStorage.getItem(storageKey);
         if (isGalleryLayout(saved))
             layout = saved;
     }
@@ -34,7 +35,7 @@ function isGalleryLayout(value) {
             return;
         root.dataset.galleryLayout = next;
         try {
-            localStorage.setItem("local-design-library-gallery-layout", next);
+            localStorage.setItem(storageKey, next);
         }
         catch (_) { }
         syncControls();
@@ -42,4 +43,13 @@ function isGalleryLayout(value) {
     });
     document.addEventListener("htmx:afterSwap", syncControls);
     window.addEventListener("pageshow", syncControls);
+    window.addEventListener("storage", (event) => {
+        if (event.key !== storageKey)
+            return;
+        if (event.newValue !== "masonry" && event.newValue !== "grid")
+            return;
+        root.dataset.galleryLayout = event.newValue;
+        syncControls();
+        document.dispatchEvent(new Event("folio:gallery-layout-change"));
+    });
 })();
