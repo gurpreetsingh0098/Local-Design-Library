@@ -244,4 +244,3 @@ export interface ProjectImageOrderRow extends RowDataPacket {
   sort_order: number;
   visible: number;
 }
-
