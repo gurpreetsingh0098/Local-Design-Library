@@ -3046,7 +3046,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   height: 36px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--canvas);
 }
 .density-button {
   display: inline-grid;
