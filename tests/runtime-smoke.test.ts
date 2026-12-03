@@ -2251,7 +2251,7 @@ async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool): P
     assert.ok(geometry.document <= geometry.viewport + 1, 'mobile Timeline must not overflow horizontally');
     assert.ok(geometry.removeHeight >= 44, 'Remove control meets the 44px touch target');
 
-    await page.locator('.timeline-card[data-capture-id]').last().locator('.timeline-remove-button').click();
+    await page.locator('.timeline-card').filter({ hasText: 'Threads' }).locator('.timeline-remove-button').click();
     const dialog = page.locator('#app-confirm-dialog');
     await dialog.waitFor({ state: 'visible' });
     assert.match(await dialog.locator('#app-confirm-message').textContent() || '', /does not affect the original post or your local image files/);
