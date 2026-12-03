@@ -82,6 +82,8 @@ The desktop inspector's wrapper/header/content contract is verified in Chromium:
 
 The documentation-contract test in [PR #228](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/228) checks that the master roadmap records the owner-reported catalog/image backup-and-restore status and that the Docker operator guide contains the Windows Robocopy and Linux rsync image-library procedures. This is a documentation-presence contract only; it does not execute host commands or independently verify the owner's local backup.
 
+The planning update in PR #229 adds a roadmap-contract assertion that the gallery-toolbar/sidebar-control refinement remains a cross-phase plan and retains separate density/layout preferences, mobile navigation and filter Reset semantics. This is a plan-index contract, not evidence that the UI has been implemented or visually accepted.
+
 Server-backed scan-progress and inspector recovery coverage:
 
 The scan-progress path is now exercised through the real running app and its browser polling lifecycle. Chromium loads the actual gallery page while the disposable MariaDB scan row reports an active scan, then waits for the app's normal polling `fetch` request with `HX-Request: true`. The test lets that request reach the real `/gallery` route, asserts the server-rendered `#content-region` fragment contains the updated progress, and verifies the browser synchronizes the history and toast copies under the same notification ID. A second real poll observes the completed scan row and verifies the same notification transitions to the completion message. No source nodes are inserted by the test and no synthetic `htmx:afterSwap` event is dispatched.
