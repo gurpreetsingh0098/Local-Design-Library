@@ -94,7 +94,7 @@ export function DensityControl(): ReactElement {
           key={value}
           onClick={() => setDensity(value)}
           size="sm"
-          title={description}
+          title={`${label} density · ${description}`}
           variant="ghost"
         >
           <DensityIcon value={value} />
