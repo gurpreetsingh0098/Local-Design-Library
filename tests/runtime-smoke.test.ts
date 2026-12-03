@@ -956,6 +956,37 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     await page.locator('.sidebar-collapse-toggle').click();
     await page.waitForFunction(() => document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded') === 'true');
     assert.equal(await page.locator('.sidebar-collapse-toggle .material-symbols-outlined').textContent(), 'left_panel_close');
+
+    const touchPage = await browser.newPage({
+      viewport: { width: 1024, height: 768 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await touchPage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    assert.equal(await touchPage.evaluate(() => matchMedia('(pointer: coarse)').matches), true,
+      'the separate tablet browser context must exercise coarse-pointer controls');
+    await touchPage.locator('.sidebar-collapse-toggle').click();
+    const coarseCollapsed = await touchPage.evaluate(() => {
+      const sidebar = document.querySelector('.sidebar')!.getBoundingClientRect();
+      const logo = document.querySelector('.brand-logo-mark')!.getBoundingClientRect();
+      const toggle = document.querySelector('.sidebar-collapse-toggle')!.getBoundingClientRect();
+      return {
+        sidebarWidth: sidebar.width,
+        logoWidth: logo.width,
+        toggleWidth: toggle.width,
+        toggleHeight: toggle.height,
+        toggleRight: toggle.right,
+        sidebarRight: sidebar.right,
+      };
+    });
+    assert.equal(coarseCollapsed.sidebarWidth, 92,
+      'coarse-pointer desktop uses the measured 92px compact rail needed by the 44px control');
+    assert.equal(coarseCollapsed.logoWidth, 38);
+    assert.equal(coarseCollapsed.toggleWidth, 44);
+    assert.equal(coarseCollapsed.toggleHeight, 44);
+    assert.ok(coarseCollapsed.toggleRight <= coarseCollapsed.sidebarRight,
+      'the 44px touch target remains wholly inside the collapsed sidebar');
+    await touchPage.close();
   } finally {
     await browser.close();
   }
