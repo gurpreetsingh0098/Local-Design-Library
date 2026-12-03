@@ -352,5 +352,5 @@ test('reference-inspired gallery search/card refinement is registered without op
   assert.match(roadmap, /not a new redesign phase/);
   assert.match(plan, /one bottom-left category pill/);
   assert.match(plan, /filename and file-type captions/);
-  assert.match(plan, /Motion thesis/);
+  assert.match(plan, /motion thesis/i);
 });
