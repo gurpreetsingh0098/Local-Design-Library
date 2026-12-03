@@ -120,12 +120,6 @@ test('gallery filters share one grouped panel and one persistent Apply/Reset foo
   assert.equal((form.match(/data-gallery-filter-close/g) || []).length, 2, 'mobile backdrop and panel close action are present');
 });
 
-test('filter panel reset clears filter groups while retaining search, category and sorting', () => {
-  const server = read('server.ts');
-  assert.ok(server.includes('clear_filter_groups_href: queryHref("/", { q, category, sort: sortParam })'));
-  assert.ok(server.includes('clear_filter_groups_partial_href: queryHref("/gallery", { q, category, sort: sortParam })'));
-});
-
 test('gallery cards retain reserved dimensions and first-image loading priority', () => {
   const galleryItems = read('views/gallery_items.html');
   assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));

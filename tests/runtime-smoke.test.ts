@@ -1112,6 +1112,78 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await restored.locator('input[name="modified_to"]').inputValue(), '2099-12-31');
     assert.equal(await restored.locator('select[name="color_match"]').inputValue(), 'all');
     assert.equal(await restored.locator('input[name="color_tolerance"]').inputValue(), '9.5');
+
+    await page.locator('.gallery-filter-trigger').click();
+    await page.waitForFunction(() =>
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true,
+    );
+    const reset = page.locator('a.gallery-filter-reset');
+    assert.equal(await reset.count(), 1, 'the applied filter panel exposes one Reset action');
+
+    const matchesFilterResetRequest = (request: { method(): string; url(): string; headers(): Record<string, string> }) => {
+      const url = new URL(request.url());
+      const params = url.searchParams;
+      return request.method() === 'GET' &&
+        url.pathname === '/gallery' &&
+        params.size === 3 &&
+        params.get('q') === 'runtime-smoke-image' &&
+        params.get('category') === 'Unsorted' &&
+        params.get('sort') === 'size' &&
+        request.headers()['hx-request']?.toLowerCase() === 'true';
+    };
+    const resetRequestPromise = page.waitForRequest(matchesFilterResetRequest);
+    const resetResponsePromise = page.waitForResponse((response) =>
+      matchesFilterResetRequest(response.request()),
+    );
+    await reset.click();
+    const [resetRequest, resetResponse] = await Promise.all([
+      resetRequestPromise,
+      resetResponsePromise,
+    ]);
+    assert.equal(resetResponse.status(), 200, 'Reset returns the live gallery fragment');
+
+    const resetParams = new URL(resetRequest.url()).searchParams;
+    assert.deepEqual([...resetParams.entries()], [
+      ['q', 'runtime-smoke-image'],
+      ['category', 'Unsorted'],
+      ['sort', 'size'],
+    ], 'Reset removes every filter group while preserving search, category and sorting');
+
+    await page.waitForFunction(() => {
+      const updated = document.querySelector<HTMLFormElement>('form.gallery-filter-state-form');
+      return Boolean(
+        updated &&
+        updated.querySelector<HTMLInputElement>('input[name="q"]')?.value === 'runtime-smoke-image' &&
+        updated.querySelector<HTMLInputElement>('input[name="category"]')?.value === 'Unsorted' &&
+        updated.querySelector<HTMLInputElement>('input[name="sort"]')?.value === 'size' &&
+        updated.querySelector<HTMLInputElement>('input[name="orientation"][value=""]')?.checked &&
+        !updated.querySelector<HTMLInputElement>('input[name="orientation"][value="landscape"]')?.checked &&
+        !updated.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]')?.checked &&
+        !updated.querySelector<HTMLInputElement>('input[name="format"][value="PNG"]')?.checked &&
+        !updated.querySelector<HTMLInputElement>('input[name="source_id"]:checked') &&
+        updated.querySelector('[data-gallery-selected-color]') === null &&
+        document.querySelector('.gallery-filter-count') === null,
+      );
+    });
+    const resetForm = page.locator('form.gallery-filter-state-form');
+    assert.equal(await resetForm.locator('input[name="ratio_min"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="ratio_max"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="min_width"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="max_width"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="min_height"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="max_height"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="min_size_mb"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="max_size_mb"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="modified_from"]').inputValue(), '');
+    assert.equal(await resetForm.locator('input[name="modified_to"]').inputValue(), '');
+    assert.equal(await page.locator('.gallery-sort-form select[name="sort"]').inputValue(), 'size');
+    assert.equal(await page.locator('.active-filters [aria-label="Remove search filter: runtime-smoke-image"]').count(), 1);
+    assert.equal(await page.locator('.active-filters [aria-label="Remove category filter: Unsorted"]').count(), 1);
+    assert.equal(
+      await page.locator('.gallery-filter-disclosure--panel').evaluate((element) => (element as HTMLDetailsElement).open),
+      false,
+      'Reset returns the gallery to its collapsed Filters state',
+    );
   } finally {
     await browser.close();
   }
