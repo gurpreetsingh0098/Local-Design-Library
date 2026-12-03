@@ -1230,7 +1230,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
   }
 
-  
+
   let projectEditorReturnFocus: HTMLElement | null = null;
   const projectEditorDialog = document.getElementById("project-editor-dialog") as HTMLDialogElement | null;
   function resolveProjectEditorFocusReturnTarget(trigger: HTMLElement): HTMLElement {
