@@ -1,6 +1,6 @@
 # Folio gallery toolbar and sidebar-control refresh
 
-**Status:** FOLLOW-UP IMPLEMENTATION VERIFIED ON PR #229 — source, generated assets and docs pass all four automated gates on exact head `95ebab3`; human visual acceptance remains open
+**Status:** MERGED — VERIFIED in PR #229 as `0a58fe5`; its latest implementation head `7712da1` passed the four required automated gates. Human visual acceptance remains open.
 
 **Requested:** 2026-12-03
 
@@ -134,3 +134,10 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 ## Non-goals
 
 No new filters, filter persistence, URL parameters, categories, image-card actions, alternate image-layout modes, additional density modes, inspector behavior, project-management features, visual brand, external assets, promotional badges or public-deployment changes. The source implementation and generated bundle are recorded here. Manual visual acceptance remains a separate owner/local-environment gate.
+
+
+## Owner clarification and superseding follow-up (2026-12-03)
+
+The visible middle density label is **Balanced**, matching the existing `DensityControl` label; the saved value remains `comfortable`. The owner clarified that the density control should reuse the former Masonry/Grid control's compact outlined capsule and circular icon-button treatment while retaining Roomy/Balanced/Compact density behavior. The categories must stay on one horizontal row at every viewport; Filters must share the inactive category chip's soft neutral fill. The next work is specified in [Gallery controls and card project-picker redesign](2026-12-03-folio-gallery-controls-and-project-picker-redesign.md).
+
+PR #230 is superseded and must not be merged: its partial search/card-label refinement did not satisfy the owner's rendered visual expectations, and the card Add action still used the image-inspector click-through flow. The new plan is the execution source of truth for this follow-up.
