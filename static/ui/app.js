@@ -11128,7 +11128,7 @@ function Lt() {
 			className: "density-button",
 			onClick: () => t(n),
 			size: "sm",
-			title: i,
+			title: `${r} density · ${i}`,
 			variant: "ghost",
 			children: [/* @__PURE__ */ (0, M.jsx)(Pt, { value: n }), /* @__PURE__ */ (0, M.jsx)("span", {
 				className: "density-label",
