@@ -114,6 +114,26 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
     );
   }
 
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS captures (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      provider ENUM('instagram','threads','youtube') NOT NULL,
+      canonical_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+      canonical_url VARCHAR(2048) NOT NULL,
+      status ENUM('pending','ready','unavailable','error') NOT NULL DEFAULT 'pending',
+      captured_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+      published_at DATETIME(3) NULL,
+      last_attempt_at DATETIME(3) NULL,
+      next_attempt_at DATETIME(3) NULL,
+      retry_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+      last_error VARCHAR(500) NOT NULL DEFAULT '',
+      UNIQUE KEY captures_provider_identity (provider, canonical_id),
+      KEY captures_timeline (captured_at, id),
+      KEY captures_resolution_queue (status, next_attempt_at, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS scan_state (
       source_id INT UNSIGNED NOT NULL PRIMARY KEY,
