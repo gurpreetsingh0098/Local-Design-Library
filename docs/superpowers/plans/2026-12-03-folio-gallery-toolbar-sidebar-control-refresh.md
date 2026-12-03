@@ -1,6 +1,6 @@
 # Folio gallery toolbar and sidebar-control refresh
 
-**Status:** FOLLOW-UP IMPLEMENTATION VERIFIED ON PR #229 — source, generated assets and docs pass all four automated gates on exact head `95ebab3`; human visual acceptance remains open
+**Status:** MERGED — VERIFIED in PR #229 as `0a58fe5`; its latest implementation head `7712da1` passed the four required automated gates. Human visual acceptance remains open.
 
 **Requested:** 2026-12-03
 
@@ -42,7 +42,7 @@ Several toolbar selectors are declared more than once in `static/css/app.css`, i
 Retain the existing order and meanings: categories, sort, density and Filters.
 
 - Sorting remains the current native select and retains its options and HTMX request.
-- Roomy/Balanced/Compact remains the three-option density control and keeps `local-design-library-density`; its text labels remain visible on mobile as well as desktop.
+- Roomy/Comfortable/Compact remains the three-option density control and keeps `local-design-library-density`; its text labels remain visible on mobile as well as desktop.
 - Masonry remains the only image presentation. Remove the separate Grid toggle, `local-design-library-gallery-layout` preference, and its first-paint bootstrap.
 - Filters remains one disclosure trigger with its icon, label, active count and open-state chevron. The count must remain legible at narrow widths.
 - Refine spacing and grouping, not behavior. Do not add a second toolbar, extra panels or duplicate state.
@@ -68,7 +68,7 @@ The owner clarified that Roomy, Balanced and Compact should replace the separate
 
 Category chips render their actual category labels as visible text, including the all-references chip (which retains its visibility icon). The horizontal category rail measures overflow, fades the relevant edge, and exposes left/right scroll buttons on hover or keyboard focus. Touch users can swipe the rail; the arrow targets expand to 44px on coarse pointers. The controller reconnects after HTMX swaps and history restoration and disconnects observers before the old rail is replaced.
 
-Filters retains its existing behavior and 40px target, while its neutral canvas background and border match the density control. Roomy/Balanced/Compact labels remain visible on narrow screens; below 420px the Filters action moves to its own row to prevent toolbar overflow.
+Filters retains its existing behavior and 40px target, while its neutral canvas background and border match the density control. Roomy/Comfortable/Compact labels remain visible on narrow screens; below 420px the Filters action moves to its own row to prevent toolbar overflow.
 
 Regression tests were committed first and produced the expected red failures on the old markup and styles. The implementation, updated product/design guidance and generated-asset synchronization fix are now on this PR branch. All four exact-head gates passed on `95ebab3`: application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. The owner still needs to review the live Docker-hosted app for visual quality, physical touch handling and screen-reader behavior.
 
@@ -123,7 +123,7 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 
 - Category, sort, density and Filters form one coherent Folio control system in both themes.
 - Icon-only controls use a consistent circular treatment where appropriate; card actions preserve their current functions and touch behavior.
-- Masonry remains the single image presentation; Roomy/Balanced/Compact provide the only saved gallery layout choice.
+- Masonry remains the single image presentation; Roomy/Comfortable/Compact provide the only saved gallery layout choice.
 - Filters looks coherent with the toolbar while every current filter group, Reset/Apply action, active chip and keyboard/mobile behavior remains unchanged.
 - Desktop collapse/expand is inside the sidebar brand row; the top-bar menu remains available on mobile.
 - Mobile drawer focus, scroll-lock, inertness, Escape and backdrop behavior remain correct.
@@ -134,3 +134,10 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 ## Non-goals
 
 No new filters, filter persistence, URL parameters, categories, image-card actions, alternate image-layout modes, additional density modes, inspector behavior, project-management features, visual brand, external assets, promotional badges or public-deployment changes. The source implementation and generated bundle are recorded here. Manual visual acceptance remains a separate owner/local-environment gate.
+
+
+## Owner clarification and superseding follow-up (2026-12-03)
+
+The visible middle density label is now **Comfortable**, not Balanced. The owner clarified that the density control should reuse the former Masonry/Grid control's compact outlined capsule and circular icon-button treatment while retaining Roomy/Comfortable/Compact density behavior. The categories must stay on one horizontal row at every viewport; Filters must share the inactive category chip's soft neutral fill. The next work is specified in [Gallery controls and card project-picker redesign](2026-12-03-folio-gallery-controls-and-project-picker-redesign.md).
+
+PR #230 is superseded and must not be merged: its partial search/card-label refinement did not satisfy the owner's rendered visual expectations, and the card Add action still used the image-inspector click-through flow. The new plan is the execution source of truth for this follow-up.

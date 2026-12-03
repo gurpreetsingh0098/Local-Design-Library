@@ -330,11 +330,11 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md');
 
   assert.match(roadmap, /Cross-phase refinement: gallery toolbar and sidebar controls/);
-  assert.match(roadmap, /Complete PR #229's latest-head verification and human visual acceptance/);
-  assert.match(plan, /\*\*Status:\*\* FOLLOW-UP IMPLEMENTATION VERIFIED ON PR #229/);
+  assert.match(roadmap, /MERGED — VERIFIED in PR #229/);
+  assert.match(plan, /\*\*Status:\*\* MERGED — VERIFIED in PR #229/);
   assert.match(plan, /not a new Folio master redesign phase/);
   assert.match(plan, /Remove the separate Grid toggle, `local-design-library-gallery-layout` preference/);
-  assert.match(plan, /Roomy\/Balanced\/Compact remains the three-option density control and keeps `local-design-library-density`/);
+  assert.match(plan, /Roomy\/Comfortable\/Compact remains the three-option density control and keeps `local-design-library-density`/);
   assert.match(plan, /Retain a top-bar menu trigger/);
   assert.match(plan, /Coarse-pointer\/touch targets remain at least 44px/);
   assert.match(plan, /Filters disclosure trigger deliberately remains 40px on desktop/);
@@ -342,4 +342,19 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   assert.match(plan, /86px for fine pointers/);
   assert.match(plan, /Build-and-sync run/);
   assert.match(plan, /Reset clearing filter groups while retaining search, category and sort/);
+});
+
+
+test('gallery controls and anchored card project-picker redesign is registered for autonomous implementation', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md');
+  assert.match(roadmap, /Cross-phase refinement: gallery controls and anchored project picker/);
+  assert.match(roadmap, /PR #230 is superseded and must not be merged/);
+  assert.match(plan, /Roomy, Comfortable and Compact/);
+  assert.match(plan, /exactly one horizontal row/);
+  assert.match(plan, /must not open the image inspector/);
+  assert.match(plan, /showPopover\(\{ source: trigger \}\)/);
+  assert.match(plan, /--line-strong/);
+  assert.match(plan, /prefers-reduced-motion/);
+  assert.match(plan, /autonomous implementation run/);
 });
