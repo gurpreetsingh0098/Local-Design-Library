@@ -1,5 +1,9 @@
 # Project instructions
 
+## Persistent development continuity (mandatory)
+
+Before planning, implementing, reviewing or continuing any task, read [the persistent development continuity protocol](docs/DEVELOPMENT-CONTINUITY.md) and [the current development checkpoint](docs/DEVELOPMENT-CHECKPOINT.md). Reconcile the checkpoint with live GitHub branches, commits, PRs, issues and Actions; then read the canonical [Folio master roadmap](docs/roadmap/MASTER-ROADMAP.md). Conversation history is temporary context, not proof of completion. Update the checkpoint after each coherent verified work unit and before ending a substantial session. The one-line user command is: **“Use the Persistent Development Continuity Protocol.”**
+
 For every prompt concerning this repository, first follow `.agents/skills/preferred-development-router/SKILL.md` and consult `.development/skills/registry.json`. This applies to new requests and follow-ups. Select only relevant preferred skills; do not load all ten indiscriminately. Consult the supplemental capability entries in the registry only when they add a distinct task capability; the preferred ten remain first priority. Follow `docs/development/agent-capabilities.md` for installation and safe use. For ChatGPT Web, use `.development/chatgpt/PROJECT-INSTRUCTIONS.md` in the relevant ChatGPT Project. This is not a global ChatGPT prompt interceptor.
 
 Read `docs/roadmap/MASTER-ROADMAP.md` before planning or continuing a phased workstream; it is the canonical phase register. Read `PRODUCT.md` and `DESIGN.md` before changing product behavior or the interface. Read `README.md` for local setup and deployment. Keep `PRODUCT.md`, `DESIGN.md`, `README.md`, `.impeccable/surfaces/views-index-html.md`, and its legacy compatibility copy in sync with user-facing product and interface changes. Keep README setup and deployment details current when those steps change.
