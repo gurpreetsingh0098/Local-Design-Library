@@ -2165,9 +2165,12 @@ async function verifyInspectorProjectPickerInteractions(
       document.querySelector<HTMLElement>('[data-inspector-project-picker-no-results]')?.hidden === false,
     );
     await search.fill(projectName);
-    await page.waitForFunction(() =>
-      document.querySelector<HTMLElement>('[data-inspector-project-option]')?.hidden === false,
-    );
+    await page.waitForFunction((expectedName) => {
+      const matchingRow = document.querySelector<HTMLElement>(
+        '[data-inspector-project-option][data-project-name="' + expectedName + '"]',
+      );
+      return matchingRow?.hidden === false;
+    }, projectName.toLocaleLowerCase());
 
     const addAction = row.locator('[data-inspector-project-picker-action]');
     assert.equal(await addAction.getAttribute('data-project-action'), 'add');
