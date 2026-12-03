@@ -26,7 +26,7 @@ The phase must build on the existing logical MariaDB backup/restore command and 
 | MariaDB catalog volume (folio-db-data) | Versioned logical dump, encrypted at rest, checksum and metadata validated; retain pre-restore safety backup | Existing db-tools utility, extended in this phase |
 | Source image library (original image folders mounted at /library) | Back up independently with the operator's host storage backup system; restore the same directory structure and verify the read-only mount | Host/operator; Folio never writes or copies originals |
 | Host secrets directory created by Phase 3 | Export separately as an encrypted archive; restore with restrictive host ACLs before starting services | Host/operator and Phase 3 Compose file-secret contract |
-| docker.env and Compose/runtime configuration | Preserve a versioned non-secret configuration snapshot and recovery manifest; restrict paths and host-specific values | Operator; docker.env must be non-secret after Phase 3 |
+| .env and Compose/runtime configuration | Preserve a versioned non-secret configuration snapshot and recovery manifest; restrict paths and host-specific values | Operator; .env must be non-secret after Phase 3 |
 | Caddy /data and /config named volumes (created by Phase 3) | Separate encrypted volume archives with ownership, mode, ACL and extended-attribute preservation; verify before enabling ingress | Volume-maintenance helper; /data is sensitive key storage |
 | Folio app-data volume (generated thumbnails) | Not part of the minimum recovery set; treat as derived cache and regenerate by default. A warm-cache archive may be optional | App; thumbnails are regenerable |
 
@@ -57,7 +57,7 @@ Use age encryption in recipient-based mode for sensitive recovery archives. age 
 - Pin the age tool version and verify its published checksum during image build. Do not download or install a moving latest version when a backup job starts.
 - Stream archive data directly into encryption where possible. Do not leave decrypted SQL, secrets, root.key, or Caddy volume contents as persistent plaintext files. If a bounded temporary file is unavoidable, create it with restrictive permissions in the existing size-limited tmpfs and remove it on every exit path.
 - For restore, mount the private age identity read-only only into the explicitly invoked restore helper. Do not mount it into app, worker, db or the scheduled backup service. A missing identity, wrong identity, failed authentication or corrupt ciphertext must abort before modifying the destination.
-- Keep the private identity out of Git, docker.env, backup archives and the backup destination. Document its separate offline recovery and rotation procedure; losing all identities makes the encrypted recovery archives unusable.
+- Keep the private identity out of Git, .env, backup archives and the backup destination. Document its separate offline recovery and rotation procedure; losing all identities makes the encrypted recovery archives unusable.
 
 ### Versioned database archive
 
@@ -85,7 +85,7 @@ The helper must not mount the Docker socket, host network, host PID namespace, t
 
 - The host image library is backed up independently by the user's file/storage backup system. The operator's recovery manifest references the host backup/snapshot ID and expected source root(s). Folio's maintenance containers never copy, rename, modify or delete originals.
 - Back up Phase 3 secret files independently from database and Caddy archives. Encrypt before copying off-host. Restore host ACLs and verify the service-scoped secret mounts before starting app/worker; never include secret values in manifest or test logs.
-- Keep the post-Phase-3 docker.env and relevant Compose/configuration revision with the recovery set, but keep credentials in their own secret archive. Do not copy the pre-Phase-3 secret-bearing docker.env into a shared recovery location without encryption and access restrictions.
+- Keep the post-Phase-3 .env and relevant Compose/configuration revision with the recovery set, but keep credentials in their own secret archive. Do not copy the pre-Phase-3 secret-bearing .env into a shared recovery location without encryption and access restrictions.
 - Treat Caddy /data and secrets as separate security domains even if an operator stores their encrypted archives in the same off-host repository. They require separate restore access and audit trail.
 
 ## Restore sequence
@@ -140,7 +140,7 @@ The helper must not mount the Docker socket, host network, host PID namespace, t
 - No Docker socket mount, privileged container, host namespace, or container ability to orchestrate the Docker daemon.
 - No automatic backup pruning or assumed RPO/RTO/retention defaults.
 - No public ingress activation, public domain configuration or claim of production readiness.
-- No removal of original user data or one-time legacy catalog migration tooling.
+- No deletion or mutation of original user data. One-time catalog migration tooling was retired after the owner-confirmed cutover (2026-12-04).
 
 ## Review and exit criteria
 

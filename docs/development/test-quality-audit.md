@@ -24,7 +24,7 @@ These tests are generally stable under refactoring because they exercise exporte
 
 ### 2. Integration and platform tests
 
-- `tests/runtime-smoke.test.ts` exercises the real Node server, MariaDB indexing, image analysis and preview endpoints, transactional SQLite import/rollback, and the Chromium browser matrix. It is enabled explicitly with `FOLIO_RUNTIME_SMOKE=1` in the Linux MariaDB job.
+- `tests/runtime-smoke.test.ts` exercises the real Node server, MariaDB indexing, image analysis and preview endpoints, and the Chromium browser matrix. The historical transactional SQLite importer and its test fixtures were retired after the owner-confirmed catalog cutover in this cleanup. It is enabled explicitly with `FOLIO_RUNTIME_SMOKE=1` in the Linux MariaDB job.
 - The `Runtime smoke tests` workflow has two Linux jobs: MariaDB-backed application/index/import/browser coverage and a Docker Compose deployment smoke covering authentication, storage/network boundaries, backup/restore, and catalog path mapping.
 - The Windows launcher and Explorer runtime job was removed in PR #150 after the move to Docker Compose. The native Windows Folio Manager application/runtime and its build workflow were retired in PR #177; neither is an active workflow or supported application deployment path.
 
@@ -102,7 +102,7 @@ The scan-progress copy update retains its focused executable seam in `client/not
 
 ## Portability and flakiness candidates
 
-- The MariaDB-backed Chromium job and Docker Compose deployment job provide the active runtime coverage. The Windows launcher/Explorer runtime job was retired in PR #150, and the native Windows Folio Manager build/runtime path was removed in PR #177. The active application runtime and verification matrix is Linux/Docker only.
+- The MariaDB-backed Chromium job and Docker Compose deployment job provide the active runtime coverage; the legacy SQLite importer and its transaction/rollback fixtures are no longer part of the runtime. The Windows launcher/Explorer runtime job was retired in PR #150, and the native Windows Folio Manager build/runtime path was removed in PR #177. The active application runtime and verification matrix is Linux/Docker only.
 - The runtime-smoke ephemeral-port race identified in the initial audit was addressed in PR #117 by letting the OS assign the application port and reading the bound port from `httpServer.address()`. A follow-up in PR #118 corrected a variable-shadowing regression so all test-side MariaDB connections continue using `DB_PORT`, while HTTP requests use the assigned application port. The final Linux/MariaDB integration and Windows runtime jobs passed on the fix branch.
 - Timeouts in the runtime smoke test are bounded and accompanied by process/database cleanup. Do not adjust them without run-duration evidence.
 - No test has been labelled flaky or removed in this first pass: the repository's current source inventory alone does not establish a flake rate. Use Actions history and repeat-run evidence before making that classification.

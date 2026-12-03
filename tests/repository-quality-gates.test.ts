@@ -38,7 +38,7 @@ test('runtime-smoke documentation matches the Linux MariaDB and Docker workflow'
   assert.match(workflow, /^  mariadb:/m);
   assert.match(workflow, /^  docker:/m);
   assert.doesNotMatch(workflow, /windows-latest|windows-runtime|Explorer integration/i);
-  assert.ok(agents.includes('Linux MariaDB/indexing/SQLite/Chromium coverage plus the Linux Docker Compose deployment smoke test'));
+  assert.ok(agents.includes('Linux MariaDB/indexing/Chromium coverage plus the Linux Docker Compose deployment smoke test'));
   assert.match(readme, /Linux MariaDB job[\s\S]*Linux Docker job/);
   assert.match(audit, /two Linux jobs[\s\S]*Docker Compose deployment smoke/);
   assert.doesNotMatch(readme, /Windows job checks the Start\.bat Node-version guard/i);

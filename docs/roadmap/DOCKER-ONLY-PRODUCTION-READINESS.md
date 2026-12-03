@@ -1,6 +1,6 @@
 # Docker-only production readiness
 
-**Status:** Phases 0–2 implementation merged; the owner reports the Phase 1 local database-catalog and original-image-folder backup/restore drill completed on 2026-12-03. The one-time real-user legacy catalog cutover remains a separate owner verification if still outstanding. Phase 3 network/secrets design is proposed in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md); implementation has not started. The stated future target is a server accessed over the public internet through a domain name.
+**Status:** Phases 0–2 implementation merged; the owner reports the Phase 1 local database-catalog and original-image-folder backup/restore drill completed on 2026-12-03. The owner confirmed the real-user legacy catalog cutover complete on 2026-12-04; the transitional migration utilities are removed by the current cleanup. Phase 3 network/secrets design is proposed in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md); implementation has not started. The stated future target is a server accessed over the public internet through a domain name.
 **Decision:** Docker Compose is the only supported way to deploy and run the Folio application. Windows remains a supported *Docker host* through Docker Desktop; a native Windows application runtime, host-installed MariaDB deployment, or host-run Node.js production deployment is not supported.
 
 ## Objective
@@ -21,7 +21,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 | Runtime operations | The initial Compose stack had app, MariaDB and opt-in maintenance tools but no production indexing worker. | P0 — resolved | **Complete in PR #174:** a dedicated worker runs by default and is exercised by the Compose fixture smoke test. |
 | Network boundary | The current Compose file binds to host loopback and explicitly uses HTTP without a trusted reverse proxy. | P1 | Keep the safe local default. Define and test a separate TLS/reverse-proxy deployment profile before allowing LAN or public exposure. |
 | Secrets | Compose injects secrets as environment variables; this is workable for a local deployment but exposes them to Docker administrators and container inspection. | P1 | Add file-backed secret support and a documented rotation procedure before public production use. |
-| Backups | Logical MariaDB backup/restore exists and is tested, but backup scheduling and retention are manual. Image folders and environment secrets are outside the database backup. | P1 | Add a backup schedule, retention, off-host copy and restore drill. Treat originals and `docker.env` as separate recovery assets. |
+| Backups | Logical MariaDB backup/restore exists and is tested, but backup scheduling and retention are manual. Image folders and environment secrets are outside the database backup. | P1 | Add a backup schedule, retention, off-host copy and restore drill. Treat originals and `.env` as separate recovery assets. |
 | Image delivery | Compose builds a local `folio:local` image. There is no current signed/tagged production image release workflow. | P1 | Add a reproducible image build/release pipeline with immutable version tags, provenance and vulnerability review. |
 | Runtime visibility | App and database logs are available; worker liveness and durable scan-failure alerting need an operational contract. | P2 | Add worker health/readiness signals, structured logs and an actionable operations runbook. |
 | Development workflow | Deployment, code checks and one-time migration commands are mixed across host scripts and Docker commands. | P2 | Keep tests/build checks distinct from application deployment; make Docker the shared local integration environment. |
@@ -32,8 +32,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 - Supported hosts: Docker Engine with Compose on Linux, or Docker Desktop using Linux containers on Windows.
 - The application container, worker and MariaDB must not depend on host-installed Node.js, MariaDB, PowerShell or a native launcher.
 - Keep developer-only tools such as Git hook and agent-skill installers when they do not start or deploy the application.
-- Keep the existing Windows catalog export and source-path mapping utilities temporarily as **one-time data migration tools only**. They are not a Windows deployment mode. Remove them only after the user's real catalog has been exported, restored, remapped and verified in Docker.
-- Keep the SQLite importer as a one-time data import capability; do not treat it as another runtime or deployment option.
+- The Windows catalog exporter, SQLite importer and source-path remapper were one-time migration utilities, not Windows runtime functionality. The owner confirmed the cutover complete on 2026-12-04; the current cleanup retires them.
 - Original image folders remain read-only. Docker volumes hold the MariaDB catalog and regenerable app data.
 
 ## Phased implementation
@@ -64,10 +63,10 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 2 — Retire native Windows and shared-hosting deployment
 
-**Implementation merged in PR #177 on 2026-12-02.** The PR retired the parallel host application runtime. It did not remove the one-time migration utilities or the supported Windows Docker host option.
+**Implementation merged in PR #177 on 2026-12-02.** The PR retired the parallel host application runtime. At that time, one-time migration utilities remained pending the real catalog cutover; after the owner confirmed that cutover complete on 2026-12-04, those utilities were retired. Windows Docker Desktop remains a supported host option.
 
 **Merged changes:**
-- Removed root `Start.bat`, `Start-MariaDB.ps1` and host-runtime `.env.example`.
+- Removed root `Start.bat` and `Start-MariaDB.ps1` and the old host-runtime start script. The new root `.env.example` is the Docker Compose template.
 - Removed `tools/FolioManager/`, its Win32 build/test artifacts and stale workflow/documentation references.
 - Removed PowerShell folder picker, tray-manager endpoints/token, supervised restart endpoint and Windows browser auto-launch from `server.ts`.
 - Removed Settings Server/restart controls, Windows “Browse this PC” UI and `/sources/browse` route. Settings now focuses on Libraries and container paths under `/library`.
@@ -75,11 +74,11 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 - Updated ignore entries, CSS/JS, test contracts and product/design/engineering/roadmap docs.
 
 **Preserved intentionally:**
-- `export:windows-catalog`, `remap-source-paths` and `source-path-mapping` remain as one-time data migration tools until the user's real catalog cutover is verified.
+- `export:windows-catalog`, `remap-source-paths`, `source-path-mapping` and `import:sqlite` were retired after the owner-confirmed catalog cutover in the 2026-12-04 cleanup.
 - PowerShell contributor utilities for local Git hooks and development skills remain; they do not start or deploy Folio.
 - Docker Desktop on Windows and Windows host paths in Docker examples remain supported.
 
-**Implementation verification:** latest-head application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan passed on PR #177's final head. **Owner-reported local restore:** the owner confirmed successful catalog and image-folder backup/restore on 2026-12-03; this closes the local Docker-host drill on owner report. The real legacy catalog cutover remains a separate comparison if still outstanding.
+**Implementation verification:** latest-head application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan passed on PR #177's final head. **Owner-reported local restore:** the owner confirmed successful catalog and image-folder backup/restore on 2026-12-03; this closes the local Docker-host drill on owner report. The owner confirmed the legacy catalog cutover complete on 2026-12-04; no catalog migration utility remains active.
 
 ### Phase 3 — Production network and secret boundary
 

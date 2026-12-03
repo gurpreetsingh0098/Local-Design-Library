@@ -16,7 +16,7 @@ The current position is:
 - **Master redesign Phase 5:** implementation slices merged; the manual acceptance gate is still open.
 - **Master redesign Phase 6:** not started; it is gated on Phase 5 acceptance.
 - **The recent “Phase 5 Stage A” shell/sidebar/gallery QA slice:** this is a cross-phase QA tranche, not the master plan's top-level Phase 5. Its focused code corrections and automated browser assertions merged in PR #172. Human screenshot-based visual review remains outstanding.
-- **Docker deployment foundation:** the Compose app/database stack, backup/restore, Windows-catalog export/remapping and background indexing worker are implemented. The owner reports the local database-catalog and original-image-folder backup/restore drill completed on 2026-12-03; the one-time legacy catalog cutover remains a separate verification if still outstanding. Docker-only runtime retirement (Phase 2) merged in PR #177. Phase 3 network/secrets design is documented as a proposal; implementation has not started. The owner-stated eventual target is a server accessed over the public internet through a domain name, so Phases 3–6 and the public-readiness gates are prerequisites before exposure.
+- **Docker deployment foundation:** the Compose app/database stack, backup/restore and background indexing worker are implemented. The owner reports the local database-catalog and original-image-folder backup/restore drill completed on 2026-12-03 and confirms the legacy catalog cutover complete on 2026-12-04. The transitional Windows export, SQLite import and source-path remapping tools are retired in PR #236; these were never Docker runtime requirements. Docker-only runtime retirement (Phase 2) merged in PR #177. Phase 3 network/secrets design is documented as a proposal; implementation has not started. The owner-stated eventual target is a server accessed over the public internet through a domain name, so Phases 3–6 and the public-readiness gates are prerequisites before exposure.
 - **TypeScript migration:** implementation Phases 0–7 are merged. Remaining browser/visual acceptance is tracked in the redesign gates; legacy Windows folder-picker and Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177 and are no longer active requirements.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
 - **Gallery toolbar/sidebar control refresh:** merged and verified in PR #229 (`0a58fe5`); the latest PR head `7712da1` passed application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. Human screenshot/device acceptance remains open. This is a cross-phase refinement to completed shell/gallery work, not a new top-level redesign phase.
@@ -112,7 +112,7 @@ Phase 6 starts only after Phase 5's manual result table is complete and all requ
 
 ## 3. Docker-only deployment and production-readiness workstream
 
-This is a separate cross-cutting runtime/deployment workstream, not another numbered phase of the visual redesign. **The master roadmap is the canonical status register and execution order.** The [Docker-only production-readiness audit and detailed phase plan](DOCKER-ONLY-PRODUCTION-READINESS.md) contains the full architecture findings, removal inventory and phase-level acceptance criteria. The [Docker deployment guide](../deployment/docker.md) remains the operator setup and migration guide.
+This is a separate cross-cutting runtime/deployment workstream, not another numbered phase of the visual redesign. **The master roadmap is the canonical status register and execution order.** The [Docker-only production-readiness audit and detailed phase plan](DOCKER-ONLY-PRODUCTION-READINESS.md) contains the full architecture findings, removal inventory and phase-level acceptance criteria. The [Docker deployment guide](../deployment/docker.md) remains the operator setup, backup/restore and recovery guide.
 
 ### Deployment policy
 
@@ -120,7 +120,7 @@ This is a separate cross-cutting runtime/deployment workstream, not another numb
 - Supported Docker hosts are Docker Engine with the Compose plugin on Linux and Docker Desktop using Linux containers on Windows. Windows is a host platform only; it is not an application runtime.
 - Do not retain a host-run Node.js/MariaDB installation, Windows launcher, native tray manager, shared-hosting deployment or host cron job as an alternative way to run Folio.
 - The normal deployment keeps the source image library mounted read-only and persists the catalog and generated app data in Docker volumes. The database is not published to the host network.
-- Keep `export:windows-catalog` and source-path remapping temporarily as one-time legacy data migration tools until the user's real catalog has been exported, restored, remapped and verified. Keep the SQLite importer as a one-time import tool. These are not runtime/deployment modes.
+- The one-time Windows catalog exporter, SQLite importer and source-path remapper were retired in PR #236 after the owner confirmed the real catalog cutover complete. Do not reintroduce them as runtime or recurring maintenance modes.
 - Keep contributor-only utilities (for example local Git hook and agent-skill installers) when they do not start, stop or deploy the application.
 
 ### Completed Docker foundation
@@ -130,7 +130,7 @@ This is a separate cross-cutting runtime/deployment workstream, not another numb
 | Compose app + MariaDB, read-only library mount, persistent volumes, non-root app and health checks | **Merged** | PR #137 |
 | Node.js 26 container base | **Merged** | PR #138 |
 | Database backup/restore, checksum/metadata validation and pre-restore safety backup | **Merged** | PR #141 |
-| One-time Windows catalog export, Docker restore and source-path remapping | **Merged** | PR #142; actual user-data cutover remains unverified |
+| One-time Windows catalog export, Docker restore and source-path remapping | **Owner-confirmed complete; tools retired** | PR #142 supplied the tooling; the owner confirmed the real catalog cutover on 2026-12-04; PR #236 removed the one-time utilities |
 | Docker loopback HTTP session/CSRF behavior | **Merged** | PR #144 |
 | Historical native Folio Manager Docker controls | **Merged, now superseded** | PR #145; retirement is included in readiness Phase 2 |
 | Retire Windows launcher/Explorer runtime checks from the active CI matrix | **Merged** | PR #150; this retired CI checks, not the native runtime itself |
@@ -143,7 +143,7 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 |---|---|---|---|
 | 0 | Audit existing runtime paths and establish Docker-only policy | **Complete** | Audit captured in [detailed plan](DOCKER-ONLY-PRODUCTION-READINESS.md); Docker Compose is the sole supported runtime target |
 | 1 | Complete production Docker runtime with an indexing/visual-analysis worker | **Implementation merged; local backup/restore acceptance owner-reported complete** | PRs #174 and #176 merged; automated restore and scan-resumption checks pass. The owner confirmed successful local catalog and original-image-folder backup/restore on 2026-12-03; broader clean-host recovery remains in Phase 4 |
-| 2 | Retire native Windows and shared-hosting deployment paths | **Merged** | PR #177 merged on 2026-12-02 (`6c6ec88`); native runtime paths retired while one-time migration tools remain |
+| 2 | Retire native Windows and shared-hosting deployment paths | **Merged** | PR #177 merged on 2026-12-02 (`6c6ec88`); PR #236 later retired the completed one-time migration tools |
 | 3 | Production network and secret boundary | **Design documented; implementation not started** | Proposed architecture in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md), including explicit IPv4 IPAM validation, service-scoped secrets, exact proxy/cookie pairing, ACME egress and local-CA client trust procedures; runtime work is blocked until ADR-001 is Accepted |
 | 4 | Data durability and recovery | **Planned** | [Phase 4 implementation plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md); independently protect originals, secrets and Caddy certificate/CA private keys; implement only after Phase 3/ADR-001 is accepted and verified, then complete the clean-host recovery drill |
 | 5 | Reproducible image build and release | **Planned** | Publish immutable versioned images with SBOM/provenance, vulnerability scanning and promotion of the exact tested image digest |
@@ -153,7 +153,7 @@ The earlier Docker migration delivered the foundation, but **it did not complete
 
 [PR #174](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/174) merged on 2026-12-02. It adds a dedicated worker that waits for app initialization, processes folder scans and palette analysis continuously, runs non-root with a read-only filesystem and read-only `/library` mount, and is exercised by a Docker fixture that verifies indexing and palette storage.
 
-PR #176 merged on 2026-12-02 and closes both post-merge ECC lifecycle findings. Its latest-head CI passed the MariaDB runtime recovery test (including interrupted scan/re-index of 50 fixture images), Docker Compose backup/restore test with both writers stopped, application checks and full-history secret scan. **Owner-reported local acceptance:** on 2026-12-03 the owner confirmed successful backup and restore of the MariaDB catalog and original image folders using the previously supplied commands. This closes the separate local Docker-host backup/restore drill on owner report; GitHub CI and this assistant did not inspect the private host data. The database procedure requires both app and worker stopped throughout restore. The one-time legacy catalog cutover and Phase 4 clean-host/off-host recovery remain separate.
+PR #176 merged on 2026-12-02 and closes both post-merge ECC lifecycle findings. Its latest-head CI passed the MariaDB runtime recovery test (including interrupted scan/re-index of 50 fixture images), Docker Compose backup/restore test with both writers stopped, application checks and full-history secret scan. **Owner-reported local acceptance:** on 2026-12-03 the owner confirmed successful backup and restore of the MariaDB catalog and original image folders using the previously supplied commands. This closes the separate local Docker-host backup/restore drill on owner report; GitHub CI and this assistant did not inspect the private host data. The database procedure requires both app and worker stopped throughout restore. The owner separately confirmed the one-time legacy catalog cutover complete on 2026-12-04; Phase 4 clean-host/off-host recovery remains separate.
 
 #### Phase 2 — Native runtime retirement boundary
 
@@ -165,7 +165,7 @@ PR #176 merged on 2026-12-02 and closes both post-merge ECC lifecycle findings. 
 - The direct-host `npm start` and cron-driven `index:batch` deployment path once the worker is proven. Remove Hostinger/shared-hosting setup and associated tests/docs.
 - Obsolete manager build workflow references, styles, test contracts, ignore entries and setup instructions across README, PRODUCT, DESIGN, AGENTS and current planning docs.
 
-Do **not** remove the one-time Windows catalog exporter/source-path remapper before the user's real catalog cutover is complete. Do **not** remove PowerShell contributor utilities solely because Windows is a possible development host. Remove only application runtime/deployment functionality, not host-neutral contributor workflow support.
+The one-time Windows catalog exporter, SQLite importer and source-path remapper were retired in PR #236 after the owner confirmed the real catalog cutover complete. Keep PowerShell contributor utilities where they support the Windows development host; remove obsolete application migration paths without dropping Windows Docker Desktop support.
 
 #### Phase 3 — Production network and secret boundary
 
@@ -187,23 +187,15 @@ The existing Compose default is a private, loopback-only HTTP installation. It m
 4. TLS, reverse proxy, trusted proxy configuration, secure cookies, secret-file handling and network boundaries are verified.
 5. Database backup/restore and source-library recovery have passed a clean-host drill; private environment/secrets have a separate recovery path.
 6. Release images are immutable, scanned and traceable to the source revision and build provenance.
-7. The user's one-time catalog migration and gallery/project comparison are recorded as verified. CI fixtures do not prove the integrity of private user data.
+7. The owner-confirmed one-time catalog migration is recorded as complete (2026-12-04); CI fixtures do not independently prove the integrity of private user data.
 
 The local Docker Compose foundation can be used before this public-production gate is complete, provided the documented loopback-only boundary is respected.
 
-### One-time legacy catalog cutover
+### One-time legacy catalog cutover — owner-confirmed complete
 
-PR #142 provides the export, restore and path-remapping tooling, but the repository cannot inspect or verify the user's private Windows MariaDB catalog or original image folders. Keep the original data untouched while executing the documented migration:
+**Status: OWNER-REPORTED COMPLETE (2026-12-04).** The owner has directed that all legacy catalog migrations be treated as complete. PR #142 supplied the historical Windows catalog export, Docker restore and source-path remapping tools; PR #236 removes those no-longer-needed utilities and their runtime/test wiring. The assistant did not independently inspect the private Windows catalog, Docker database or original image folders. Preserve the completed backup/restore procedures for future recovery, but do not keep the one-time migration utilities as active application capabilities.
 
-1. Export the legacy catalog to a compressed logical backup with checksum/metadata sidecars.
-2. Restore into Docker MariaDB, retaining its pre-restore safety backup.
-3. Preview source-root mapping to the read-only `/library` mount.
-4. Apply the mapping transactionally only after reviewing the dry run.
-5. Verify source folders, projects and ordering, pinned/archived state, gallery counts, filters, previews and palette search.
-6. Keep the original catalog and export backup until the Docker copy has been compared and trusted.
-
-See [Docker deployment and one-time migration guide](../deployment/docker.md). This data-integrity task is not a separate deployment phase and is not proof of the container runtime's CI status.
-
+This historical migration record remains for traceability. It is not an open task or a reason to retain host-side Windows application runtime code.
 ## 4. TypeScript migration plan
 
 **Detailed records:** [TypeScript migration audit and phases](../superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md) and [full TypeScript migration implementation plan](../superpowers/plans/2026-11-24-typescript-migration.md).
@@ -213,7 +205,7 @@ See [Docker deployment and one-time migration guide](../deployment/docker.md). T
 Residuals recorded by the old migration plan:
 
 - Live desktop/mobile browser and visual regression is a manual acceptance task. It is consolidated under the master visual-overhaul acceptance gate rather than tracked as a second visual QA phase.
-- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177. They are no longer active acceptance requirements; keep the legacy catalog exporter/remapper only as one-time migration tools until the real data cutover is verified.
+- Interactive Windows folder-picker and full user-profile Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177. The completed legacy catalog exporter/importer/remapper were retired on 2026-12-04 after owner confirmation; they are no longer active acceptance requirements.
 - A local MariaDB smoke item in the old migration checklist is superseded for shared verification by the disposable MariaDB/Chromium Runtime smoke workflow. Do not duplicate that test as a separate development phase.
 
 The migration's implementation phases should not be restarted. The historical implementation plan's status header and residual checklist were reconciled in PR #192; the remaining Docker-host restore and browser acceptance checks are tracked in their owning workstreams.
@@ -248,7 +240,7 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 1. **Complete owner-only acceptance of the merged gallery controls and shared picker** using the [gallery controls and anchored project picker plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md). Compare the rendered Docker-hosted UI against the supplied references, and complete physical touch, keyboard and screen-reader review. Preserve the single masonry presentation, existing density storage, filter semantics and Folio Studio visual identity.
 2. **Gallery Phase 3 baseline is merged:** #209 (`68bbd2c`) added the Filters Reset browser regression and #210 (`3e378f2`) refreshed the gallery toolbar, layout modes and card actions. Their latest-head application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret-scan gates passed.
 3. **Phase 1 local backup/restore acceptance is owner-reported complete (2026-12-03):** the owner successfully backed up and restored the database catalog and original image folders using the previously supplied commands. The Docker guide now documents image-folder backup/restore on Windows and Linux. This does not close Phase 4's encrypted clean-host/off-host recovery gate.
-4. **Complete the one-time legacy catalog cutover verification** if it has not already been done: export, restore, preview/remap, compare projects and gallery content, and preserve the original catalog until the Docker copy is trusted.
+4. **One-time legacy catalog cutover — complete by owner confirmation (2026-12-04).** The corresponding exporter/importer/remapper were retired in PR #236. Keep the Docker backup/restore procedures for future recovery; do not repeat or recreate the data migration.
 5. **Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3**, after checking the proposal against the future server/domain target; request revisions instead of accepting if required. See [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). ADR-001 remains Proposed, so runtime implementation is gated. Once accepted, keep the public ingress profile opt-in and the default deployment loopback-only until the full production-readiness exit gate passes; do not configure public DNS or expose host ports early.
 6. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
 7. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.

@@ -17,11 +17,11 @@ test("Docker Compose is the only supported app runtime and indexing trigger", ()
   assert.doesNotMatch(read("README.md"), /Deploy to Hostinger shared hosting|Optional Windows tray manager/i);
   assert.match(read("compose.yaml"), /^  worker:/m);
   assert.match(read("compose.yaml"), /IMAGE_ROOT: \/library/);
+  assert.equal(read("src/database/database.ts").includes("D:" + "\\" + "\\" + "D Drive"), false);
 });
 
 test("native and shared-host runtime artifacts are removed", () => {
   for (const file of [
-    ".env.example",
     "Start.bat",
     "Start-MariaDB.ps1",
     "scripts/index-batch.ts",
@@ -31,14 +31,33 @@ test("native and shared-host runtime artifacts are removed", () => {
   }
 });
 
-test("one-time catalog migration tools and their package entrypoint remain available", () => {
-  assert.ok(exists("scripts/export-windows-catalog.ts"));
-  assert.ok(exists("scripts/remap-source-paths.ts"));
-  assert.ok(exists("scripts/source-path-mapping.ts"));
-  assert.ok(exists("scripts/import-sqlite.ts"));
-  assert.ok(pkg.scripts["export:windows-catalog"]);
-  assert.ok(pkg.scripts["import:sqlite"]);
-  assert.ok(exists("docker.env.example"));
+test("completed catalog migrations leave no legacy export, import or path-remap tools", () => {
+  for (const file of [
+    "scripts/export-windows-catalog.ts",
+    "scripts/import-sqlite.ts",
+    "scripts/remap-source-paths.ts",
+    "scripts/source-path-mapping.ts",
+  ]) {
+    assert.equal(exists(file), false, file + " must be retired after the verified catalog cutover");
+  }
+  assert.equal(pkg.scripts["export:windows-catalog"], undefined);
+  assert.equal(pkg.scripts["import:sqlite"], undefined);
+  assert.ok(exists(".env.example"));
+  assert.equal(exists("docker.env.example"), false);
+  assert.match(read(".gitignore"), /!\.env\.example/);
+});
+
+test("Docker Compose uses the standard root .env file by default", () => {
+  const compose = read("compose.yaml");
+  const dockerIgnore = read(".dockerignore");
+  const gitIgnore = read(".gitignore");
+  assert.doesNotMatch(compose, /docker\.env|--env-file/);
+  assert.match(compose, /Set DB_PASSWORD in \.env/);
+  assert.doesNotMatch(compose, /^  catalog-tools:/m);
+  assert.match(gitIgnore, /^\.env$/m);
+  assert.match(gitIgnore, /^!\.env\.example$/m);
+  assert.match(dockerIgnore, /^\.env$/m);
+  assert.match(dockerIgnore, /^\.env\.\*$/m);
 });
 
 test("Docker image reuses one lockfile install for production dependencies", () => {
@@ -59,7 +78,7 @@ test("Docker smoke builds import and export a pinned GitHub Actions layer cache"
   assert.match(workflow, /cache-to: type=gha,mode=max,scope=folio-docker-smoke/);
   assert.match(workflow, /tags: folio:local/);
   assert.match(workflow, /load: true/);
-  assert.match(workflow, /docker compose --env-file docker\.env up -d --no-build/);
+  assert.match(workflow, /docker compose up -d --no-build/);
 });
 
 test("loopback-only production never enables an implicit or unapproved trusted proxy", () => {
