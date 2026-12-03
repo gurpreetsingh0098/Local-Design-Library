@@ -30,6 +30,9 @@
           <img class="brand-logo-full brand-logo-full--light" src="/static/img/folio-logo.svg" alt="" width="200" height="60">
           <img class="brand-logo-full brand-logo-full--dark" src="/static/img/folio-logo-dark.svg" alt="" width="200" height="60">
         </a>
+        <button data-slot="button" data-variant="ghost" class="icon-button sidebar-collapse-toggle" type="button" data-sidebar-toggle aria-controls="library-sidebar" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation">
+          <span class="material-symbols-outlined" aria-hidden="true">left_panel_close</span>
+        </button>
         <button class="icon-button sidebar-drawer-close" type="button" data-sidebar-close aria-label="Close navigation" title="Close navigation">
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
@@ -83,8 +86,8 @@
 
     <section class="main-column">
       <header class="topbar">
-        <button data-slot="button" data-variant="ghost" class="icon-button sidebar-toggle" type="button" data-sidebar-toggle aria-controls="library-sidebar" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation">
-          <span class="material-symbols-outlined" aria-hidden="true">left_panel_close</span>
+        <button data-slot="button" data-variant="ghost" class="icon-button sidebar-toggle sidebar-mobile-toggle" type="button" data-sidebar-toggle aria-controls="library-sidebar" aria-expanded="false" aria-label="Open navigation" title="Open navigation">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
         </button>
         <form class="search-form" action="/" method="get" hx-get="/gallery" hx-trigger="input changed delay:220ms from:#global-search, search from:#global-search, submit" hx-sync="this:replace" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" role="search">
           <label class="visually-hidden" for="global-search">Search all images</label>
