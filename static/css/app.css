@@ -2884,7 +2884,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .sidebar-timeline-link { margin: 6px 0 10px; }
 .timeline-view { width: min(100%, 1320px); }
 .timeline-header { align-items: flex-start; }
-.timeline-kicker, .timeline-section-kicker { margin: 0 0 6px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
 .timeline-add-panel {
   display: grid;
   grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr);
