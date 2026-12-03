@@ -58,6 +58,8 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
   assert.match(roadmap, /Public production-readiness exit gate/);
   assert.match(roadmap, /one-time legacy catalog cutover/i);
+  assert.match(roadmap, /owner separately confirmed the one-time legacy catalog cutover complete on 2026-12-04/);
+  assert.match(roadmap, /one-time Windows catalog exporter, SQLite importer and source-path remapper were retired/i);
   assert.match(dockerPlan, /Phase 2 — Retire native Windows and shared-hosting deployment/);
   assert.ok(dockerPlan.includes('Implementation merged in PR #177 on 2026-12-02'));
   assert.ok(dockerPlan.includes('Phase 0 baseline'));
