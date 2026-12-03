@@ -2179,6 +2179,9 @@ async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool, se
   assert.match(pageHtml, /class="sidebar-timeline-link[^"]*is-active/);
   assert.doesNotMatch(pageHtml, /class="category-link is-active/);
   assert.match(pageHtml, /Your Timeline starts here/);
+  const normalDescriptionIds = pageHtml.match(/<input id="timeline-url"[^>]*aria-describedby="([^"]+)"/)?.[1]?.split(' ') ?? [];
+  assert.deepEqual(normalDescriptionIds, ['timeline-url-help'], 'the valid URL field references its rendered help text');
+  assert.match(pageHtml, /id="timeline-url-help"/);
   const csrf = pageHtml.match(/name="_csrf" value="([^"]+)"/)?.[1];
   assert.ok(csrf, 'Timeline exposes a CSRF token for add/remove actions');
   const rawCookie = pageResponse.headers.get('set-cookie') || '';
@@ -2200,7 +2203,13 @@ async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool, se
 
   const invalid = await post('/captures', { _csrf: csrf, url: 'https://example.com/post/123' });
   assert.equal(invalid.status, 422);
-  assert.match(await invalid.text(), /Enter a supported public Instagram, Threads or YouTube post link/);
+  const invalidHtml = await invalid.text();
+  assert.match(invalidHtml, /Enter a supported public Instagram, Threads or YouTube post link/);
+  const invalidDescriptionIds = invalidHtml.match(/<input id="timeline-url"[^>]*aria-describedby="([^"]+)"/)?.[1]?.split(' ') ?? [];
+  assert.deepEqual(invalidDescriptionIds, ['timeline-url-error'], 'the invalid URL field references only its rendered error');
+  assert.match(invalidHtml, /id="timeline-url-error" role="alert"/);
+  assert.match(invalidHtml, /aria-invalid="true"/);
+  assert.doesNotMatch(invalidHtml, /id="timeline-url-help"/);
 
   const [beforeImages] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS count FROM images');
   const [beforeSources] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS count FROM sources');
