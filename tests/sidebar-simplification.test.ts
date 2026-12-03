@@ -128,3 +128,24 @@ test('Projects heading keeps its 28px height when labels and controls are hidden
   const collapsed = css.slice(desktopStart, desktopEnd);
   assert.doesNotMatch(collapsed, /\.sidebar-projects-heading\s*\{[^}]*min-height:\s*(?:18px|auto)/s);
 });
+
+
+test('desktop collapse lives in the sidebar brand row while the mobile menu stays in the topbar', () => {
+  const index = read('views/index.html');
+  const sidebarStart = index.indexOf('<aside class="sidebar"');
+  const sidebarEnd = index.indexOf('</aside>', sidebarStart);
+  const sidebar = index.slice(sidebarStart, sidebarEnd);
+  const brandStart = sidebar.indexOf('<div class="brand-row">');
+  const brandEnd = sidebar.indexOf('</div>', brandStart);
+  const brand = sidebar.slice(brandStart, brandEnd + '</div>'.length);
+  const topbarStart = index.indexOf('<header class="topbar">');
+  const topbarEnd = index.indexOf('</header>', topbarStart);
+  const topbar = index.slice(topbarStart, topbarEnd);
+
+  assert.ok(brandStart >= 0 && brandEnd > brandStart);
+  assert.match(brand, /class="icon-button sidebar-collapse-toggle"[^>]*data-sidebar-toggle/);
+  assert.match(brand, /aria-label="Collapse navigation"/);
+  assert.match(topbar, /class="icon-button [^"]*sidebar-mobile-toggle"[^>]*data-sidebar-toggle/);
+  assert.match(topbar, /aria-label="Open navigation"/);
+  assert.doesNotMatch(topbar, /sidebar-collapse-toggle/);
+});

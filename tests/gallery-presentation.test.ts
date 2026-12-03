@@ -49,18 +49,25 @@ test("gallery image dimensions and first-image loading priority remain unchanged
   assert.ok(gallery.includes('loading="lazy"{% endif %} decoding="async"'));
 });
 
-test("gallery toolbar exposes categories, distinct layout modes, sort and Filters", () => {
+test("gallery toolbar uses labeled density choices and an overflow-aware category rail", () => {
   const toolbar = read("views/gallery.html");
-  const layout = read("client/gallery-layout-state.ts");
   assert.ok(toolbar.includes('class="gallery-category-rail"'));
-  assert.ok(toolbar.includes('data-gallery-layout-option="masonry"'));
-  assert.ok(toolbar.includes('data-gallery-layout-option="grid"'));
-  assert.ok(toolbar.includes('class="gallery-filter-disclosure gallery-filter-disclosure--panel"'));
-  assert.ok(layout.includes('local-design-library-gallery-layout'));
-  assert.ok(layout.includes('aria-pressed'));
-  assert.ok(index.includes('/static/js/gallery-layout-state.js?v=20261203-1'));
+  assert.ok(toolbar.includes('class="gallery-category-scroll"'));
+  assert.ok(toolbar.includes('class="gallery-category-track"'));
+  assert.ok(toolbar.includes('class="gallery-category-label">{{ category.label }}</span>'));
+  assert.ok(toolbar.includes('data-category-scroll="left"'));
+  assert.ok(toolbar.includes('data-category-scroll="right"'));
+  assert.ok(!toolbar.includes("data-gallery-layout-option"));
+  assert.ok(index.includes('/static/js/gallery-density-state.js'));
+  assert.ok(!index.includes("gallery-layout-state.js"));
   assert.ok(lastRule(".gallery-category-chip").includes("border-radius: 999px;"));
   assert.ok(lastRule(".gallery-filter-trigger").includes("border-radius: 999px;"));
+  assert.match(css, /\.gallery-category-rail\[data-can-scroll-end="true"\]::after/);
+  const filterTriggerRules = Array.from(css.matchAll(/\.gallery-filter-trigger\s*\{([^}]*)\}/g), (match) => match[1]);
+  assert.ok(filterTriggerRules.some((rule) =>
+    /background: var\(--canvas\);/.test(rule) && /border: 1px solid var\(--line\);/.test(rule),
+  ), "Filters has a single neutral canvas surface with the density control's border");
+  assert.doesNotMatch(css, /data-gallery-layout/);
 });
 
 test("gallery cards provide separate project and original-file actions", () => {
@@ -94,6 +101,6 @@ test("the gallery CSS update is cache-busted on the application shell", () => {
 
 
 test("gallery toolbar wraps Filters below 380px rather than overflowing its action row", () => {
-  assert.ok(css.includes("@media (max-width: 380px) {\n  .gallery-toolbar-actions { grid-template-columns: minmax(0, 1fr) auto auto; }"));
+  assert.ok(css.includes("@media (max-width: 420px) {\n  .gallery-toolbar-actions { grid-template-columns: minmax(0, 1fr) auto; }"));
   assert.ok(css.includes(".gallery-filter-state-form {\n    grid-column: 1 / -1;"));
 });

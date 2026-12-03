@@ -428,12 +428,17 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     const sidebarStructure = await page.evaluate(() => {
       const appShell = document.querySelector('#app-shell');
       const sidebar = document.querySelector('#library-sidebar');
-      const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+      const desktopToggle = sidebar?.querySelector<HTMLButtonElement>('.sidebar-collapse-toggle');
+      const mobileToggle = document.querySelector<HTMLButtonElement>('.sidebar-mobile-toggle');
       const close = sidebar?.querySelector<HTMLButtonElement>('[data-sidebar-close]');
       const backdrop = document.querySelector<HTMLButtonElement>('.sidebar-backdrop');
       return {
         sidebarId: sidebar?.id ?? null,
-        toggleControls: toggle?.getAttribute('aria-controls') ?? null,
+        desktopToggleInBrandRow: desktopToggle instanceof HTMLButtonElement &&
+          sidebar?.querySelector('.brand-row .sidebar-collapse-toggle') === desktopToggle,
+        mobileToggleInTopbar: mobileToggle instanceof HTMLButtonElement &&
+          document.querySelector('.topbar .sidebar-mobile-toggle') === mobileToggle,
+        mobileToggleControls: mobileToggle?.getAttribute('aria-controls') ?? null,
         drawerCloseExists: close instanceof HTMLButtonElement,
         backdropImmediatelyAfterShell: appShell?.nextElementSibling === backdrop,
         backdropIsCloseButton: backdrop instanceof HTMLButtonElement &&
@@ -442,7 +447,9 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     });
     assert.deepEqual(sidebarStructure, {
       sidebarId: 'library-sidebar',
-      toggleControls: 'library-sidebar',
+      desktopToggleInBrandRow: true,
+      mobileToggleInTopbar: true,
+      mobileToggleControls: 'library-sidebar',
       drawerCloseExists: true,
       backdropImmediatelyAfterShell: true,
       backdropIsCloseButton: true,
@@ -462,9 +469,9 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     assert.equal(mobileMetrics.topbarHeight, 64);
     assert.equal(mobileMetrics.brandTop, mobileMetrics.topbarTop);
     assert.ok(mobileMetrics.logoHeight > 0 && mobileMetrics.logoHeight <= 48);
-    const trigger = page.locator('[data-sidebar-toggle]');
+    const trigger = page.locator('.sidebar-mobile-toggle');
     await page.waitForFunction(() =>
-      document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.getAttribute('aria-label') === 'Open navigation',
+      document.querySelector<HTMLButtonElement>('.sidebar-mobile-toggle')?.getAttribute('aria-label') === 'Open navigation',
     );
     assert.equal(await trigger.getAttribute('aria-controls'), 'library-sidebar');
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
@@ -482,7 +489,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     }, 'the closed mobile drawer is hidden while its close affordance is styled for mobile');
 
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'close');
     assert.deepEqual(await page.evaluate(() => {
       const backdrop = document.querySelector<HTMLButtonElement>('.sidebar-backdrop')!;
@@ -512,25 +519,25 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     assert.equal(await mainLink.evaluate((element) => element === document.activeElement), false);
 
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
 
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     await page.locator('.sidebar-backdrop').click({ position: { x: 350, y: 420 } });
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
 
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     const drawerClose = page.locator('.sidebar-drawer-close');
     await drawerClose.waitFor({ state: 'visible' });
     await page.waitForFunction(() => document.activeElement?.matches('.sidebar-drawer-close'));
     await drawerClose.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
     assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), false);
@@ -540,7 +547,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
       document.documentElement.dataset.sidebarCollapsed = 'true';
     });
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForFunction(() =>
       document.querySelector('#app-shell')?.getAttribute('data-sidebar-open') === 'false' &&
@@ -548,7 +555,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
       !document.documentElement.hasAttribute('data-mobile-navigation-open'),
     );
     assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-sidebar')), 'true');
-    assert.equal(await page.locator('[data-sidebar-toggle]').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('.sidebar-collapse-toggle').getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator('.sidebar-drawer-close').evaluate((element) => getComputedStyle(element).display), 'none',
       'the drawer-only close button is hidden again at the desktop breakpoint');
     assert.equal(await page.locator('.sidebar-backdrop').evaluate((element) => getComputedStyle(element).display), 'none');
@@ -629,13 +636,13 @@ async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
       'repeated events must not steal focus');
 
     await page.setViewportSize({ width: 390, height: 844 });
-    const sidebarToggle = page.locator('[data-sidebar-toggle]');
+    const sidebarToggle = page.locator('.sidebar-mobile-toggle');
     await sidebarToggle.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     await page.waitForFunction(() => document.activeElement?.closest('#library-sidebar') !== null);
     await page.keyboard.press('/');
     await page.waitForFunction(() =>
-      document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false' &&
+      document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false' &&
       document.activeElement?.id === 'global-search',
     );
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
@@ -654,7 +661,93 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
 
     const toolbar = page.getByRole('group', { name: 'Workspace controls' });
     await toolbar.waitFor({ state: 'visible' });
+    await page.waitForSelector('.gallery-density');
+    const galleryControlStyles = await page.evaluate(() =>
+      ['.gallery-category-chip', '.gallery-sort-form select', '.gallery-density',
+        '.gallery-filter-trigger'].map((selector) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return { selector, height: 0, radius: '' };
+        const style = getComputedStyle(element);
+        return { selector, height: element.getBoundingClientRect().height, radius: style.borderRadius };
+      }),
+    );
+    assert.equal(galleryControlStyles.length, 4);
+    const expectedControlHeights: Record<string, number> = {
+      '.gallery-category-chip': 36,
+      '.gallery-sort-form select': 36,
+      '.gallery-density': 36,
+      '.gallery-layout-control': 36,
+      '.gallery-filter-trigger': 40,
+    };
+    for (const control of galleryControlStyles) {
+      assert.equal(control.height, expectedControlHeights[control.selector],
+        control.selector + ' keeps its documented gallery control height');
+      assert.equal(control.radius, '999px', control.selector + ' uses the shared pill shape');
+    }
 
+    const filterSurface = await page.locator('.gallery-filter-trigger').evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderColor,
+    }));
+    const densitySurface = await page.locator('.gallery-density').evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderColor,
+    }));
+    assert.deepEqual(filterSurface, densitySurface,
+      'Filters shares the density control background and border treatment');
+
+    const categoryLabels = await page.locator('.gallery-category-chip').evaluateAll((elements) =>
+      elements.map((element) => ({
+        visible: element.querySelector('.gallery-category-label')?.textContent?.trim() ?? '',
+        title: element.getAttribute('title') ?? '',
+        accessibleName: element.getAttribute('aria-label') ?? '',
+      })),
+    );
+    assert.ok(categoryLabels.length > 0, 'the gallery exposes category shortcuts');
+    assert.ok(categoryLabels.every(({ visible, title, accessibleName }) =>
+      visible.length > 0 && visible === title && visible === accessibleName),
+    'category labels match their visible text, title and accessible name');
+
+    assert.equal(await page.locator('.gallery-layout-control').count(), 0,
+      'the gallery does not expose a second Masonry/Grid mode switch');
+
+    await page.locator('.gallery-category-rail').evaluate((rail) => {
+      const track = rail.querySelector<HTMLElement>('.gallery-category-track');
+      const source = track?.querySelector<HTMLAnchorElement>('.gallery-category-chip');
+      if (!track || !source) throw new Error('Category rail needs at least one source chip');
+      for (let index = 0; index < 12; index += 1) {
+        const clone = source.cloneNode(true) as HTMLAnchorElement;
+        const label = 'Visual QA category ' + (index + 1);
+        clone.href = '#visual-qa-category-' + index;
+        clone.title = label;
+        clone.setAttribute('aria-label', label);
+        const text = clone.querySelector<HTMLElement>('.gallery-category-label');
+        if (!text) throw new Error('Category chip needs a visible label element');
+        text.textContent = label;
+        track.append(clone);
+      }
+    });
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
+    );
+    const rightCategoryArrow = page.locator('[data-category-scroll="right"]');
+    await page.locator('.gallery-category-rail').hover();
+    await page.waitForFunction(() => {
+      const arrow = document.querySelector<HTMLElement>('[data-category-scroll="right"]');
+      return Boolean(arrow && Number.parseFloat(getComputedStyle(arrow).opacity) > 0);
+    });
+    await rightCategoryArrow.click();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      return Boolean(scroll && scroll.scrollLeft > 0 && rail?.dataset.canScrollStart === 'true');
+    });
+    await page.locator('[data-category-scroll="left"]').click();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      return Boolean(scroll && scroll.scrollLeft <= 1 && rail?.dataset.canScrollStart === 'false');
+    });
     await page.locator('#category-links').evaluate((container) => {
       const link = document.createElement('a');
       link.className = 'category-link is-active';
@@ -800,7 +893,7 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
         return { x: value.x, y: value.y, width: value.width, height: value.height };
       };
       const nav = document.querySelector('.sidebar-nav')!;
-      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.topbar .icon-button'));
+      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.topbar .icon-button')).filter((button) => button.getClientRects().length > 0);
       return {
         sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
         sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
@@ -820,7 +913,9 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
         contentOverflowY: getComputedStyle(document.querySelector('#content-region')!).overflowY,
         scrollbarWidth: getComputedStyle(nav).getPropertyValue('scrollbar-width'),
         webkitScrollbarWidth: getComputedStyle(nav, '::-webkit-scrollbar').width,
-        toggleIcon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+        toggleIcon: document.querySelector('.sidebar-collapse-toggle .material-symbols-outlined')?.textContent,
+        sidebarCollapse: rect('.sidebar-collapse-toggle'),
+        sidebarCollapseRadius: getComputedStyle(document.querySelector('.sidebar-collapse-toggle')!).borderRadius,
       };
     });
 
@@ -836,13 +931,18 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     assert.equal(expanded.projectAction.width, 28);
     assert.equal(expanded.projectAction.height, 28);
     assert.ok(expanded.searchWidth <= 520, 'global search remains compact on wide screens');
-    assert.ok(expanded.headerButtons.length >= 4);
+    assert.ok(expanded.headerButtons.length >= 3);
     assert.ok(expanded.headerButtons.every((button) =>
-      button.width === 44 && button.height === 44 && button.radius === '10px',
-    ), 'topbar icon actions share one 44px square shape');
+      button.width === 44 && button.height === 44 && button.radius === '999px',
+    ), 'topbar icon actions share one 44px circular shape');
     assert.equal(expanded.scrollbarWidth, 'thin');
     assert.equal(expanded.webkitScrollbarWidth, '3px', 'idle scrollbar is only 3px wide');
     assert.equal(expanded.toggleIcon, 'left_panel_close');
+    assert.equal(expanded.sidebarCollapse.width, 36);
+    assert.equal(expanded.sidebarCollapse.height, 36);
+    assert.equal(expanded.sidebarCollapseRadius, '999px');
+    assert.ok(expanded.sidebarCollapse.x > expanded.logo.x + expanded.logo.width - 1,
+      'desktop collapse control sits after the full wordmark in the sidebar brand row');
 
     await page.mouse.move(1000, 120);
     const idleThumb = await page.locator('.sidebar-nav').evaluate((element) =>
@@ -879,17 +979,29 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
       nav.append(fixture);
     });
 
-    await page.locator('[data-sidebar-toggle]').click();
+    await page.locator('.sidebar-collapse-toggle').click();
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('86px'),
+      { timeout: 3000 },
+    );
     const collapsed = await page.evaluate(() => {
       const metrics = (selector: string) => {
         const element = document.querySelector(selector)!;
         const box = element.getBoundingClientRect();
-        return { width: box.width, height: box.height, radius: getComputedStyle(element).borderRadius };
+        return { x: box.x, right: box.right, width: box.width, height: box.height, radius: getComputedStyle(element).borderRadius };
       };
       const iconLeft = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
       return {
-        expanded: document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded'),
-        icon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+        sidebar: metrics('.sidebar'),
+        rootCollapsed: document.documentElement.dataset.sidebarCollapsed,
+        viewportWidth: window.innerWidth,
+        desktopMediaMatches: matchMedia('(min-width: 761px)').matches,
+        shellSidebarWidth: getComputedStyle(document.querySelector('.app-shell')!).getPropertyValue('--sidebar-width').trim(),
+        shellGridColumns: getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns,
+        brandMark: metrics('.brand-logo-mark'),
+        collapseButton: metrics('.sidebar-collapse-toggle'),
+        expanded: document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded'),
+        icon: document.querySelector('.sidebar-collapse-toggle .material-symbols-outlined')?.textContent,
         category: metrics('.category-link'),
         project: metrics('.sidebar-project-link'),
         archived: metrics('.sidebar-archived-projects > summary'),
@@ -903,6 +1015,15 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     });
     assert.equal(collapsed.expanded, 'false');
     assert.equal(collapsed.icon, 'left_panel_open');
+    assert.equal(collapsed.sidebar.width, 86, 'the collapsed sidebar retains its 86px track: ' + JSON.stringify(collapsed));
+    assert.equal(collapsed.brandMark.width, 38);
+    assert.equal(collapsed.collapseButton.width, 36);
+    assert.equal(collapsed.collapseButton.height, 36);
+    assert.equal(collapsed.collapseButton.radius, '999px');
+    assert.ok(collapsed.collapseButton.x >= collapsed.brandMark.right,
+      'the collapse control does not overlap the compact Folio symbol');
+    assert.ok(collapsed.collapseButton.right <= collapsed.sidebar.right,
+      'the collapse control stays within the 86px sidebar');
     for (const control of [collapsed.category, collapsed.project, collapsed.archived]) {
       assert.equal(control.width, 40);
       assert.equal(control.height, 40);
@@ -912,9 +1033,44 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
       'category, project and archived icons share one fixed left-aligned rail');
     assert.equal(collapsed.archiveChevron, 'none', 'archived chevron does not distort the collapsed tile');
 
-    await page.locator('[data-sidebar-toggle]').click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
-    assert.equal(await page.locator('[data-sidebar-toggle] .material-symbols-outlined').textContent(), 'left_panel_close');
+    await page.locator('.sidebar-collapse-toggle').click();
+    await page.waitForFunction(() => document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded') === 'true');
+    assert.equal(await page.locator('.sidebar-collapse-toggle .material-symbols-outlined').textContent(), 'left_panel_close');
+
+    const touchPage = await browser.newPage({
+      viewport: { width: 1024, height: 768 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await touchPage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    assert.equal(await touchPage.evaluate(() => matchMedia('(pointer: coarse)').matches), true,
+      'the separate tablet browser context must exercise coarse-pointer controls');
+    await touchPage.locator('.sidebar-collapse-toggle').click();
+    await touchPage.waitForFunction(() =>
+      getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('92px'),
+      { timeout: 3000 },
+    );
+    const coarseCollapsed = await touchPage.evaluate(() => {
+      const sidebar = document.querySelector('.sidebar')!.getBoundingClientRect();
+      const logo = document.querySelector('.brand-logo-mark')!.getBoundingClientRect();
+      const toggle = document.querySelector('.sidebar-collapse-toggle')!.getBoundingClientRect();
+      return {
+        sidebarWidth: sidebar.width,
+        logoWidth: logo.width,
+        toggleWidth: toggle.width,
+        toggleHeight: toggle.height,
+        toggleRight: toggle.right,
+        sidebarRight: sidebar.right,
+      };
+    });
+    assert.equal(coarseCollapsed.sidebarWidth, 92,
+      'coarse-pointer desktop uses the measured 92px compact rail needed by the 44px control');
+    assert.equal(coarseCollapsed.logoWidth, 38);
+    assert.equal(coarseCollapsed.toggleWidth, 44);
+    assert.equal(coarseCollapsed.toggleHeight, 44);
+    assert.ok(coarseCollapsed.toggleRight <= coarseCollapsed.sidebarRight,
+      'the 44px touch target remains wholly inside the collapsed sidebar');
+    await touchPage.close();
   } finally {
     await browser.close();
   }
@@ -959,6 +1115,21 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
       'the selected density remains represented after a full page load');
     assert.equal(await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'), 'Compact: Show more images',
       'the persisted choice remains accessible by its action label');
+    const mobilePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await mobilePage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const mobileDensityLabels = mobilePage.locator('.gallery-density .density-label');
+    await mobileDensityLabels.first().waitFor({ state: 'visible' });
+    assert.deepEqual(await mobileDensityLabels.allTextContents(), ['Roomy', 'Balanced', 'Compact'],
+      'all density choices keep their labels on narrow touch screens');
+    for (let index = 0; index < await mobileDensityLabels.count(); index += 1) {
+      assert.equal(await mobileDensityLabels.nth(index).isVisible(), true,
+        'each density label remains visible on mobile');
+    }
+    await mobilePage.close();
   } finally {
     await browser.close();
   }
@@ -1796,14 +1967,14 @@ async function verifyInspectorProjectPickerInteractions(
   try {
     const tabletPage = await browser.newPage({ viewport: { width: 900, height: 900 } });
     await tabletPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    const [tabletSidebarBounds, tabletLayoutBounds] = await Promise.all([
+    const [tabletSidebarBounds, tabletDensityBounds] = await Promise.all([
       tabletPage.locator('#library-sidebar').boundingBox(),
-      tabletPage.locator('.gallery-layout-control').boundingBox(),
+      tabletPage.locator('.gallery-density').boundingBox(),
     ]);
-    assert.ok(tabletSidebarBounds && tabletLayoutBounds, 'the tablet gallery and sidebar are rendered');
+    assert.ok(tabletSidebarBounds && tabletDensityBounds, 'the tablet gallery and sidebar are rendered');
     assert.ok(
-      tabletLayoutBounds.x >= tabletSidebarBounds.x + tabletSidebarBounds.width - 1,
-      `gallery toolbar should begin after the sidebar at 900px: ${JSON.stringify({ tabletSidebarBounds, tabletLayoutBounds })}`,
+      tabletDensityBounds.x >= tabletSidebarBounds.x + tabletSidebarBounds.width - 1,
+      `gallery toolbar should begin after the sidebar at 900px: ${JSON.stringify({ tabletSidebarBounds, tabletDensityBounds })}`,
     );
     await tabletPage.close();
 
@@ -1827,29 +1998,6 @@ async function verifyInspectorProjectPickerInteractions(
     }));
     assert.equal(filterStyle.borderRadius, '999px', 'Filters uses the compact pill treatment');
     assert.equal(filterStyle.minHeight, '40px', 'Filters remains a comfortable pointer and touch target');
-
-    const gridLayout = page.locator('[data-gallery-layout-option="grid"]');
-    await gridLayout.waitFor({ state: 'visible' });
-    await gridLayout.click();
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'grid');
-    assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-gallery-layout')), 'grid');
-    const uniformGrid = await page.locator('#gallery-grid').evaluate((element) => {
-      const tile = element.querySelector<HTMLElement>('.image-tile');
-      return {
-        autoRows: getComputedStyle(element).gridAutoRows,
-        tileRowEnd: tile ? getComputedStyle(tile).gridRowEnd : null,
-      };
-    });
-    assert.equal(uniformGrid.autoRows, 'auto', 'Grid uses natural uniform rows rather than masonry tracks');
-    assert.equal(uniformGrid.tileRowEnd, 'auto', 'Grid cards do not retain masonry row spans');
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'grid');
-    const masonryLayout = page.locator('[data-gallery-layout-option="masonry"]');
-    await masonryLayout.waitFor({ state: 'visible' });
-    await masonryLayout.click();
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'masonry');
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'masonry');
 
     const quickAdd = page.locator(`.image-tile[data-image-id="${imageId}"] [data-gallery-add-to-project]`);
     await quickAdd.waitFor({ state: 'visible' });

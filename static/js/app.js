@@ -22,8 +22,9 @@ import { inspectorPreviewState } from './inspector-preview.js';
     let categoryInput = document.getElementById("search-category");
     let sortInput = document.getElementById("search-sort");
     let themeButton = document.querySelector("[data-theme-toggle]");
-    let sidebarButton = document.querySelector("[data-sidebar-toggle]");
     const mobileQuery = window.matchMedia("(max-width: 760px)");
+    const activeSidebarToggle = () => document.querySelector(mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle");
+    let sidebarButton = activeSidebarToggle();
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     // Native dropdown convention: add data-auto-dismiss to <details> menus so all
     // of them close on an outside pointer press and restore focus on Escape.
@@ -101,8 +102,6 @@ import { inspectorPreviewState } from './inspector-preview.js';
             galleryMasonryFrames.delete(grid);
             if (!grid.isConnected || !grid.classList.contains("is-masonry"))
                 return;
-            if (document.documentElement.dataset.galleryLayout === "grid")
-                return;
             const styles = window.getComputedStyle(grid);
             const trackHeight = Number.parseFloat(styles.gridAutoRows);
             const rowGap = Number.parseFloat(styles.rowGap) || 0;
@@ -147,10 +146,80 @@ import { inspectorPreviewState } from './inspector-preview.js';
         });
         scheduleGalleryMasonryLayout(grid);
     }
-    document.addEventListener("folio:gallery-layout-change", () => {
-        const grid = document.getElementById("gallery-grid");
-        if (grid)
-            scheduleGalleryMasonryLayout(grid);
+    const categoryRailObservers = new WeakMap();
+    const categoryRailScrollListeners = new WeakMap();
+    const categoryRailResizeListeners = new WeakMap();
+    function updateGalleryCategoryRail(rail) {
+        const scroll = rail.querySelector(".gallery-category-scroll");
+        if (!scroll)
+            return;
+        const maxScroll = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+        const hasOverflow = maxScroll > 1;
+        const canScrollStart = hasOverflow && scroll.scrollLeft > 1;
+        const canScrollEnd = hasOverflow && scroll.scrollLeft < maxScroll - 1;
+        rail.dataset.hasOverflow = String(hasOverflow);
+        rail.dataset.canScrollStart = String(canScrollStart);
+        rail.dataset.canScrollEnd = String(canScrollEnd);
+        rail.querySelectorAll("[data-category-scroll]").forEach((button) => {
+            button.disabled = button.dataset.categoryScroll === "left" ? !canScrollStart : !canScrollEnd;
+        });
+    }
+    function setupGalleryCategoryRails(root = document) {
+        const rails = [
+            ...(root instanceof HTMLElement && root.matches(".gallery-category-rail") ? [root] : []),
+            ...Array.from(root.querySelectorAll(".gallery-category-rail")),
+        ];
+        rails.forEach((rail) => {
+            const scroll = rail.querySelector(".gallery-category-scroll");
+            if (!scroll || categoryRailScrollListeners.has(rail))
+                return;
+            const onScroll = () => updateGalleryCategoryRail(rail);
+            scroll.addEventListener("scroll", onScroll, { passive: true });
+            categoryRailScrollListeners.set(rail, onScroll);
+            if (typeof ResizeObserver === "function") {
+                const observer = new ResizeObserver(() => updateGalleryCategoryRail(rail));
+                observer.observe(scroll);
+                const track = rail.querySelector(".gallery-category-track");
+                if (track)
+                    observer.observe(track);
+                categoryRailObservers.set(rail, observer);
+            }
+            else {
+                const onResize = () => updateGalleryCategoryRail(rail);
+                window.addEventListener("resize", onResize);
+                categoryRailResizeListeners.set(rail, onResize);
+            }
+            updateGalleryCategoryRail(rail);
+        });
+    }
+    function disconnectGalleryCategoryRails(root) {
+        const rails = [
+            ...(root instanceof HTMLElement && root.matches(".gallery-category-rail") ? [root] : []),
+            ...Array.from(root.querySelectorAll(".gallery-category-rail")),
+        ];
+        rails.forEach((rail) => {
+            categoryRailObservers.get(rail)?.disconnect();
+            categoryRailObservers.delete(rail);
+            const scroll = rail.querySelector(".gallery-category-scroll");
+            const onScroll = categoryRailScrollListeners.get(rail);
+            if (scroll && onScroll)
+                scroll.removeEventListener("scroll", onScroll);
+            categoryRailScrollListeners.delete(rail);
+            const onResize = categoryRailResizeListeners.get(rail);
+            if (onResize)
+                window.removeEventListener("resize", onResize);
+            categoryRailResizeListeners.delete(rail);
+        });
+    }
+    document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const button = target?.closest("[data-category-scroll]");
+        const rail = button?.closest(".gallery-category-rail");
+        const scroll = rail?.querySelector(".gallery-category-scroll");
+        if (!button || button.disabled || !scroll)
+            return;
+        const direction = button.dataset.categoryScroll === "left" ? -1 : 1;
+        scroll.scrollBy({ left: direction * Math.max(160, scroll.clientWidth * 0.75), behavior: "auto" });
     });
     function disconnectGalleryMasonry(grid) {
         if (!grid)
@@ -183,6 +252,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const label = mobileQuery.matches
             ? (mobileOpen ? "Close navigation" : "Open navigation")
             : (collapsed ? "Expand navigation" : "Collapse navigation");
+        sidebarButton = activeSidebarToggle();
         sidebarButton?.setAttribute("aria-controls", "library-sidebar");
         sidebarButton?.setAttribute("aria-expanded", String(mobileQuery.matches ? mobileOpen : !collapsed));
         sidebarButton?.setAttribute("aria-label", label);
@@ -427,7 +497,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         categoryInput = document.getElementById("search-category");
         sortInput = document.getElementById("search-sort");
         themeButton = document.querySelector("[data-theme-toggle]");
-        sidebarButton = document.querySelector("[data-sidebar-toggle]");
+        sidebarButton = document.querySelector(mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle");
         syncProjectsNavigation();
         searchInput?.addEventListener("input", updateCategoryLinks);
         dialog?.addEventListener("cancel", (event) => {
@@ -1521,6 +1591,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
             inspectorOpenedViaHtmx = false;
             inspectorBackgroundUrl = null;
             inspectorViewerUrl = null;
+            disconnectGalleryCategoryRails(target);
             disconnectGalleryMasonry(target.querySelector("#gallery-grid"));
         }
     });
@@ -1551,6 +1622,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (target?.id === "project-sidebar-list")
             refreshProjectColorStylesheet();
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
+        setupGalleryCategoryRails(sourceRoot);
         notifications.processSources(sourceRoot);
         if (target?.id === "settings-panel-content") {
             const sourceActionFocus = pendingSourceActionFocus;
@@ -1631,6 +1703,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         // History restoration creates fresh gallery nodes; reconnect the observer
         // so image loads and responsive resizes recalculate their masonry spans.
         setupGalleryMasonry(document.querySelector("#gallery-grid"));
+        setupGalleryCategoryRails(document);
         restoreProjectEditor();
         syncFiltersFromLocation();
         syncSettingsNavigation();
@@ -2006,5 +2079,6 @@ import { inspectorPreviewState } from './inspector-preview.js';
         }
     }
     setupGalleryMasonry(document.querySelector("#gallery-grid"));
+    setupGalleryCategoryRails(document);
     scheduleGalleryRefresh();
 })();

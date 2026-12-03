@@ -13,6 +13,7 @@ on:
       - "ui/vite.config.mjs"
       - "package.json"
       - "package-lock.json"
+      - ".github/workflows/sync-generated-ui.yml"
   workflow_dispatch:
 
 permissions:
@@ -82,6 +83,13 @@ jobs:
         with:
           name: generated-ui-assets
           path: .
+
+      - name: Remove checked-out generated assets before synchronization
+        shell: bash
+        run: |
+          find static/js -maxdepth 1 -type f -name '*.js' ! -name 'htmx.min.js' -delete
+          rm -rf static/ui
+          mkdir -p static/ui
 
       - name: Extract generated assets
         run: tar -xzf generated-ui-assets.tar.gz

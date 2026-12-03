@@ -25,3 +25,15 @@ test("removes orphaned generated JavaScript but preserves vendored and non-JavaS
     rmSync(directory, { recursive: true, force: true });
   }
 });
+test("generated asset sync removes stale checkout files before restoring fresh outputs", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/sync-generated-ui.yml", import.meta.url), "utf8");
+  const cleanupIndex = workflow.indexOf("- name: Remove checked-out generated assets before synchronization");
+  const extractIndex = workflow.indexOf("tar -xzf generated-ui-assets.tar.gz");
+  assert.ok(cleanupIndex >= 0 && extractIndex > cleanupIndex,
+    "the clean checkout must be synchronized before fresh generated files are extracted");
+  const cleanup = workflow.slice(cleanupIndex, extractIndex);
+  assert.match(cleanup, /find static\/js -maxdepth 1 -type f -name '\*\.js' ! -name 'htmx\.min\.js' -delete/);
+  assert.match(cleanup, /rm -rf static\/ui/);
+  assert.ok(workflow.includes('.github/workflows/sync-generated-ui.yml'),
+    "editing the sync workflow itself can trigger the corrected generator");
+});
