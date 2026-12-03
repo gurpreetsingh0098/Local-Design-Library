@@ -2352,6 +2352,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    await verifyTimelineCaptureInteractions(baseUrl, runtimePool);
     const projectName = 'Folio runtime smoke picker project';
     await runtimePool.execute(
       'INSERT INTO projects (name, color) VALUES (?, ?)',
