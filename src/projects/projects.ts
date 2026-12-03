@@ -474,6 +474,19 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
   };
 
   app.get('/projects', (_req, res) => res.redirect('/'));
+  app.get('/projects/images/:imageId/project-picker', async (req, res, next) => {
+    const imageId = parseId(req.params.imageId);
+    if (!imageId) return res.sendStatus(404);
+    try {
+      if (!await findImage(imageId)) return res.sendStatus(404);
+      const markup = await inspectorProjectPickerMarkup(req, imageId);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Vary', 'HX-Request');
+      return res.status(200).type('html').send(markup);
+    } catch (cause) {
+      return next(cause);
+    }
+  });
   app.get('/projects/:projectId', (req, res, next) => {
     const projectId = parseId(req.params.projectId);
     if (!projectId) return res.sendStatus(404);
@@ -497,7 +510,7 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
     try {
       if (!error && imageId && !await findImage(imageId)) error = 'The selected image is no longer available in the library.';
       if (error) {
-        if (fromInspector) return renderInspectorResult(res, req, null, error, true);
+        if (fromInspector || fromProjectPicker) return renderInspectorResult(res, req, null, error, true);
         return renderProjectPage(req, res, next, currentProjectId, {
           createError: error,
           createName: formName,
@@ -506,10 +519,10 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
         });
       }
       const projectId = await createProject(nameResult.value!, descriptionResult.value!, color!, imageId);
+      if (fromProjectPicker && imageId) {
+        return renderInspectorPickerCreateResult(res, req, imageId, projectId);
+      }
       if (fromInspector) {
-        if (fromProjectPicker && imageId) {
-          return renderInspectorPickerCreateResult(res, req, imageId, projectId);
-        }
         return renderInspectorResult(res, req, projectId, 'Project created and image added.', false, true);
       }
       if (!isHtmx(req)) return res.redirect('/projects/' + projectId);
@@ -517,7 +530,7 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
     } catch (cause) {
       if (cause.code === 'ER_DUP_ENTRY') {
         const message = 'A project with that name already exists.';
-        if (fromInspector) return renderInspectorResult(res, req, null, message, true);
+        if (fromInspector || fromProjectPicker) return renderInspectorResult(res, req, null, message, true);
         return renderProjectPage(req, res, next, currentProjectId, {
           createError: message,
           createName: formName,

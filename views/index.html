@@ -12,12 +12,12 @@
   <link rel="icon" type="image/svg+xml" href="/static/img/folio-symbol.svg">
   <link rel="stylesheet" href="/static/css/material-symbols.css">
   <link rel="stylesheet" href="/static/ui/app.css?v=20261201-1">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261203-1">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261204-1">
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
   <script type="module" src="/static/js/gallery-controls.js?v=20261124-9" defer></script>
   <script type="module" src="/static/js/grayscale-preview.js?v=20261124-1" defer></script>
-  <script type="module" src="/static/js/app.js?v=20261203-1" defer></script>
+  <script type="module" src="/static/js/app.js?v=20261204-1" defer></script>
   <script type="module" src="/static/ui/app.js?v=20261201-1"></script>
 </head>
 <body class="app-page">
@@ -134,6 +134,19 @@
     </dialog>
   </div>
   <button class="sidebar-backdrop" type="button" data-sidebar-close aria-label="Close navigation" aria-hidden="true" tabindex="-1"></button>
+  <div id="project-membership-picker" class="inspector-project-picker" data-inspector-project-picker data-image-id="" popover="manual" role="dialog" aria-label="Add image to a project">
+    <div class="inspector-project-picker-search">
+      <span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <input type="search" data-inspector-project-search aria-label="Search projects" placeholder="Search projects..." autocomplete="off">
+    </div>
+    <div id="inspector-project-picker-results" class="inspector-project-picker-results">
+      <p class="inspector-project-picker-loading" role="status">Choose an image to load its projects.</p>
+    </div>
+    <div id="project-add-feedback" class="project-add-feedback" aria-live="polite"></div>
+    <button class="inspector-project-picker-create" type="button" data-open-project-create data-project-picker-create>
+      <span class="material-symbols-outlined" aria-hidden="true">create_new_folder</span><span>Create new project</span>
+    </button>
+  </div>
   <dialog class="app-dialog project-editor-dialog" id="project-editor-dialog" aria-labelledby="project-editor-title">
     <header class="app-dialog-header">
       <div><p class="project-kicker" data-project-editor-kicker>Projects</p><h2 id="project-editor-title" data-project-editor-title>New project</h2></div>

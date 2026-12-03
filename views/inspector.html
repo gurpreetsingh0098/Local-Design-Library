@@ -61,24 +61,11 @@
         <div class="inspector-project-actions-heading">
           <h3 id="inspector-project-actions-title">Project membership</h3>
           <div class="inspector-project-picker-wrap">
-            <button class="inspector-project-picker-toggle" type="button" data-inspector-project-picker-toggle aria-controls="inspector-project-picker-{{ image.id }}" aria-expanded="false">
+            <button class="inspector-project-picker-toggle" type="button" data-inspector-project-picker-toggle data-inspector-image-id="{{ image.id }}" data-image-id="{{ image.id }}" aria-controls="project-membership-picker" aria-haspopup="dialog" aria-expanded="false" aria-label="Add {{ image.file_name }} to a project">
               <span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add</span>
             </button>
-            <div class="inspector-project-picker" id="inspector-project-picker-{{ image.id }}" data-inspector-project-picker data-image-id="{{ image.id }}" popover="manual">
-              <div class="inspector-project-picker-search">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                <input type="search" data-inspector-project-search aria-label="Search projects" placeholder="Search projects..." autocomplete="off">
-              </div>
-              {% set project_choices = image.projects %}
-              {% set image_id = image.id %}
-              {% include "inspector-project-picker-results.html" %}
-              <button class="inspector-project-picker-create" type="button" data-open-project-create data-project-picker-create data-inspector-image-id="{{ image.id }}">
-                <span class="material-symbols-outlined" aria-hidden="true">create_new_folder</span><span>Create new project</span>
-              </button>
-            </div>
           </div>
         </div>
-        <div id="project-add-feedback" class="project-add-feedback" aria-live="polite"></div>
       </section>
       <div class="inspector-file-actions">
         <a class="open-original" data-slot="button" data-variant="outline" href="{{ image.file_url }}" target="_blank" rel="noreferrer"><span>Open original image in new tab</span><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
