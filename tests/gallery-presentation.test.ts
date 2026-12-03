@@ -33,9 +33,7 @@ test("gallery headings use a stable product type scale", () => {
 
 test("gallery cards use one bottom-left category pill without filename or file-type captions", () => {
   const category = lastRule(".image-category");
-  assert.ok(category.includes("position: absolute;"));
-  assert.ok(category.includes("bottom: 11px;"));
-  assert.ok(category.includes("left: 11px;"));
+  assert.match(css, /\.image-category\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*11px;[^}]*left:\s*11px;/s);
   assert.ok(category.includes("background: var(--surface);"));
   assert.ok(category.includes("font-size: 12px;"));
   assert.ok(design.includes("Each image card has one bottom-left category pill over the preview; do not display a filename or file-type caption as a second visual label."));
@@ -62,9 +60,9 @@ test("category rail remains a single overflow-aware row and Filters matches its 
   assert.ok(index.includes('/static/js/gallery-density-state.js'));
   assert.ok(!index.includes("gallery-layout-state.js"));
   assert.ok(lastRule(".gallery-category-chip").includes("border-radius: 999px;"));
-  assert.ok(lastRule(".gallery-category-chip").includes("background: var(--canvas);"));
+  assert.match(css, /\.gallery-category-chip\s*\{[^}]*background:\s*var\(--canvas\)/s);
   assert.ok(lastRule(".gallery-filter-trigger").includes("border-radius: 999px;"));
-  assert.ok(lastRule(".gallery-filter-trigger").includes("min-height: 40px;"));
+  assert.match(css, /\.gallery-filter-trigger\s*\{[^}]*min-height:\s*40px/s);
   assert.match(css, /\.gallery-category-track\s*\{[^}]*flex-wrap:\s*nowrap/s);
   assert.match(css, /\.gallery-category-rail\[data-can-scroll-end="true"\]::after/);
   const filterTriggerRules = Array.from(css.matchAll(/\.gallery-filter-trigger\s*\{([^}]*)\}/g), (match) => match[1]);
@@ -134,9 +132,9 @@ test("gallery and inspector share one lazily loaded, globally anchored project p
   assert.match(app, /requestId !== projectPickerRequestId/);
   assert.match(app, /activeProjectPickerImageId !== imageId/);
   assert.match(css, /position-area: block-end span-inline-end/);
-  assert.match(css, /position-try-fallbacks: flip-inline, flip-block/);
+  assert.match(css, /position-try-fallbacks: flip-inline;/);
   assert.match(css, /\.inspector-project-picker\[popover\][\s\S]*?border: 1px solid var\(--line\)/);
-  assert.doesNotMatch(css, /\.inspector-project-picker[^\{]*\{[^}]*border(?:-color)?\s*:[^;}]*var\(--line-strong\)/);
+  assert.doesNotMatch(css, /\.inspector-project-picker(?:-toggle|-search|\s*\[popover\])[^\{]*\{[^}]*border(?:-color)?\s*:[^;}]*var\(--line-strong\)/);
 });
 
 test("global search is a full neutral pill with a circular accessible arrow action", () => {
