@@ -4,12 +4,12 @@
 
 ## Repository baseline
 
-- **Snapshot date/time:** 2026-12-03 16:43 Asia/Kolkata
+- **Snapshot date/time:** 2026-12-03 17:07 Asia/Kolkata
 - **Default branch:** `main`
 - **Main baseline used for this checkpoint revision:** `339ebaa974ec11a332d363bac7b9cce892d14588`
 - **Scope correction completed:** Instagram, Threads, YouTube capture, external-media resolution and visual Timeline work do not belong to Folio. The roadmap/checkpoint reconciliation in [PR #224](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/224) merged as `da74030` after exact-head CI, MariaDB/Chromium + Docker runtime, and full-history secret-scan gates passed. The misplaced implementation and planning were removed in [PR #223](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/223), merged as `8cf79a9`. Its exact head `1c29aa0aba0a0ab0c1e4d2fdacef3fa4e0583caa` passed [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47051995170), [MariaDB/Chromium + Docker Compose runtime](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47051995221), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47051995273). The feature is tracked in the Personal Intelligence Ecosystem repository.
 - **Persistent Development Continuity Protocol:** merged in [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218) as `dd68bfa`. Its exact latest PR head `910ca02575b00693ebd9406c5a2260e9edba1874` passed all four gates: [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888507), [runtime MariaDB/Chromium](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161266), [Docker Compose](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161672), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888525).
-- **Live GitHub reconciliation (2026-12-03 16:43 Asia/Kolkata):** PR #228 is merged; live queries returned zero open PRs and zero open issues. The default branch is `main` at `339ebaa974ec11a332d363bac7b9cce892d14588`. Always re-query current PRs, branches, issues and Actions before resuming.
+- **Live GitHub reconciliation (2026-12-03 17:07 Asia/Kolkata):** PR #228 is merged; PR #229 is open and ready for review on branch `docs/reconcile-pr228-20261203`. The default branch is `main` at `339ebaa974ec11a332d363bac7b9cce892d14588`; there are no open issues. PR #229's previous exact head `4459c6c7c38d6a7424c428db977d7fe7943fcda9` passed all four required checks; the gallery-control plan extension in this update creates a new head whose checks must be rerun. Always re-query current PRs, branches, issues and Actions before resuming.
 
 ## Owner-reported local verification and deployment direction
 
@@ -29,6 +29,7 @@
 
 ## Outstanding owner/local-environment gates
 
+- **Gallery toolbar/sidebar control refresh — PLANNED, NOT IMPLEMENTED (2026-12-03):** source audit and design plan are recorded in [the gallery toolbar and sidebar-control refresh plan](superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md). Existing category pills, Filters pill, segmented Masonry/Grid switch and circular card actions are retained as the starting point; remaining visual consistency work includes density and circular icon controls. The desktop collapse action is planned to move into the sidebar brand row while the mobile menu remains in the top bar. No application code, CSS, generated assets or product behavior changed in this planning unit. This is a cross-phase refinement, not a new master redesign phase.
 - One-time legacy catalog cutover verification against the user's actual legacy database and original image folders, if that migration has not already been completed and compared. This remains separate from the successful backup/restore drill.
 - Cross-phase shell/sidebar/gallery screenshot review in the Docker-hosted app.
 - Master redesign Phase 5 manual acceptance (responsive, themes, keyboard/focus, touch, zoom/reduced motion and screen-reader review). Phase 6 remains gated on Phase 5.
@@ -36,10 +37,12 @@
 
 ## Next action
 
-1. Verify the one-time legacy catalog cutover against the actual legacy database and original image folders, if still outstanding; retain the original catalog until the Docker copy is trusted.
-2. Review ADR-001 against the stated future public-server/domain target and explicitly accept it—or request changes—before any Docker readiness Phase 3 runtime implementation.
-3. After ADR acceptance, implement and verify Phase 3, then Phase 4 encrypted recovery, Phase 5 immutable release images and Phase 6 operations before any public exposure. Keep public ingress disabled until the full production-readiness exit gate passes.
-4. Complete cross-phase shell/sidebar/gallery visual review and the master Phase 5 manual acceptance using real Docker-host browser/device evidence. Phase 6 of the redesign remains gated on that acceptance.
+1. Complete PR #229's documentation/roadmap reconciliation and gallery-control design plan; rerun the required latest-head checks after this extension. Do not manually merge while repository auto-merge is disabled.
+2. Implement the planned gallery toolbar/sidebar-control refresh in a focused UI PR; see [the implementation plan](superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md). The plan records the requested direction; implementation has not begun.
+3. Verify the one-time legacy catalog cutover against the actual legacy database and original image folders, if still outstanding; retain the original catalog until the Docker copy is trusted.
+4. Review ADR-001 against the stated future public-server/domain target and explicitly accept it—or request changes—before any Docker readiness Phase 3 runtime implementation.
+5. After ADR acceptance, implement and verify Phase 3, then Phase 4 encrypted recovery, Phase 5 immutable release images and Phase 6 operations before any public exposure. Keep public ingress disabled until the full production-readiness exit gate passes.
+6. Complete cross-phase shell/sidebar/gallery visual review and the master Phase 5 manual acceptance using real Docker-host browser/device evidence. Phase 6 of the redesign remains gated on that acceptance.
 
 ## Resume checklist
 

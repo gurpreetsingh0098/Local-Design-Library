@@ -323,3 +323,19 @@ test('Docker readiness Phase 4 has a recovery plan but remains gated behind Phas
   assert.match(plan, /thumbnail.*regenerable/i);
   assert.match(plan, /retention.*disabled by default/i);
 });
+
+
+test('gallery toolbar and sidebar-control refresh is registered as a cross-phase plan', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md');
+
+  assert.match(roadmap, /Cross-phase refinement: gallery toolbar and sidebar controls/);
+  assert.match(roadmap, /Implement the user-requested gallery toolbar\/sidebar-control refresh/);
+  assert.match(plan, /\*\*Status:\*\* PLANNED — not implemented/);
+  assert.match(plan, /not a new Folio master redesign phase/);
+  assert.match(plan, /local-design-library-gallery-layout/);
+  assert.match(plan, /local-design-library-density/);
+  assert.match(plan, /top-bar menu trigger remains for mobile drawer opening/);
+  assert.match(plan, /at least 44px targets on coarse-pointer\/touch surfaces/);
+  assert.match(plan, /Reset clearing filter groups while retaining search, category and sort/);
+});
