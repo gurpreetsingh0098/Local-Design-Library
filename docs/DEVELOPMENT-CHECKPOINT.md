@@ -2,51 +2,58 @@
 
 > Durable recovery pointer. Reconcile this snapshot with live GitHub before resuming; the master roadmap remains the priority and dependency authority.
 
-## Bootstrap snapshot
+## Bootstrap and repository baseline
 
 - **Snapshot date:** 2026-12-03
 - **Default branch:** `main`
-- **Reconciled main baseline:** `245d035968298f6f483d969030f43c856277241b`
-- **Continuity rollout:** [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218), branch `chore/persistent-development-continuity`, open and currently draft. Verified implementation head before this checkpoint reconciliation: `60962e67d0b5930c7364e8431e466eed0c6d2e9e`.
-- **Open PRs:** #218 is the only open PR found in the live repository search. No open issues were returned. Re-query on every resume.
-- **Branch relationship:** the continuity branch is 6 commits ahead and 0 behind `main`; its merge base is the current main baseline above.
+- **Current main baseline:** `dd68bfa33db2baf007fc29a9484c5fb0c711249c`
+- **Persistent Development Continuity Protocol:** merged in [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218) as `dd68bfa`. All four required checks passed on exact head `910ca02575b00693ebd9406c5a2260e9edba1874`: [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888507), [MariaDB/Chromium](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161266), [Docker Compose](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161672), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888525).
+- **Current work:** [PR #219](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/219), branch `docs/stage2-youtube-policy-gate-20261203`, draft. Its implementation head before this checkpoint update was `fa64864f02c59cd659e28b0f8527cf2ddcf0db89`; the branch was 4 commits ahead and 0 behind main.
+- **Open PRs / issues at snapshot:** PR #219 is the only open PR; no open issues were returned. Re-query on every resume.
 
 ## Current task
 
-**Task:** Land the persistent development continuity protocol and make it discoverable to repository-aware agents and the Folio ChatGPT Project.
+**Task:** Reconcile External Media Stage 2 provider-policy and restricted-egress proposals against current official documentation.
 
-**Status:** VERIFIED — NOT MERGED on implementation head `60962e6`. All required workflows passed for that exact head. This checkpoint reconciliation is a docs-only update on the same PR branch; GitHub Actions must be rechecked on the resulting latest branch head before marking the PR ready or merging.
+**Status:** IMPLEMENTED — UNVERIFIED on the documentation implementation head `fa64864`. This checkpoint update itself advances the PR branch; re-fetch the live head and require all four latest-head checks before marking ready or merging.
 
-**Files in scope:** `AGENTS.md`, `README.md`, `.development/chatgpt/PROJECT-INSTRUCTIONS.md`, `docs/DEVELOPMENT-CONTINUITY.md`, and `docs/DEVELOPMENT-CHECKPOINT.md`.
+**Files in scope:**
+- `docs/decisions/ADR-002-capture-provider-egress.md`
+- `docs/superpowers/plans/2026-12-03-capture-provider-egress-and-stage2.md`
+- `docs/superpowers/specs/2026-12-03-external-media-capture-timeline-design.md`
+- `docs/roadmap/MASTER-ROADMAP.md`
+- `docs/DEVELOPMENT-CHECKPOINT.md`
 
-## Verification on implementation head `60962e6`
+## Reconciled Stage 2 policy findings
 
-- **Application CI / Verify application:** PASS — [run 47047000316](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000316).
-- **Runtime / MariaDB server, indexing and SQLite import:** PASS — [job](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000377/job/144049168260).
-- **Runtime / Docker Compose deployment smoke:** PASS — [job](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000377/job/144049168807).
-- **Full-history secret scan:** PASS — [run 47047000397](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047000397).
-- **Application tests run locally:** not run; documentation/instructions-only change and no local checkout execution is connected.
-- **Local Git hooks / local browser / physical device:** not run; not available in this connected GitHub environment.
-- **Review:** no open inline review threads were returned for PR #218; all five changed files were confirmed on its exact implementation head.
+- Meta's current general oEmbed reference confirms tokenless public access for Threads and Instagram and the 1,000 requests per endpoint/hour limit; Instagram's endpoint is documented. The exact Threads path and response contract remain unconfirmed. Do not infer the Threads route from generic oEmbed or Instagram.
+- YouTube's current policy requires looking up the Made For Kids status of every embedded video. The proposed lookup is public Data API v3 `videos.list`, with the canonical video ID and `part=id,status`, reading `status.madeForKids`.
+- Proposed fail-closed behavior: only an explicit MFK=false permits a player; MFK=true, missing, stale, inaccessible, rate-limited, quota-exhausted or failed lookups remain link-only.
+- This optional YouTube path adds exact destination `www.googleapis.com:443` and a server-side API key. The key is proposed as a capture-worker-only runtime secret; it is not approved or enabled.
+- Proposed MFK-status freshness is 24 hours; non-authorized YouTube API Data must be refreshed or deleted within 30 calendar days. Store only the Boolean and check timestamp.
+- YouTube API use also requires a Folio privacy policy/acceptance and YouTube Terms disclosures. If these product and legal notices are not implemented, YouTube remains link-only.
+- **ADR-002 remains Proposed. ADR-001 remains Proposed.** This documentation review does not accept either ADR, authorize provider requests, add an egress host, or implement the worker/gateway. Host-level egress enforcement must be validated separately on Linux Docker Engine and Windows Docker Desktop.
 
-## Constraints and blockers
+## Verification boundaries
 
-- No application behavior, database schema, Docker topology, provider HTTP request, generated frontend asset or original image data changes are part of this protocol rollout.
-- After this PR is integrated, resume the highest-priority actionable incomplete work in `docs/roadmap/MASTER-ROADMAP.md`.
-- External Media Stage 2 remains gated by explicit repository-owner acceptance of ADR-002, applicable ADR-001 / Docker readiness Phase 3 decisions, host-level egress verification and current provider-policy checks. This continuity request does not itself accept an ADR or authorize provider egress.
-- The master redesign Phase 5 manual acceptance, Docker-host restore drill, legacy catalog cutover and screenshot/device reviews remain owner/local-environment checks; do not mark them complete from repository CI.
+- PR #218 continuity rollout: all four required checks passed on exact head `910ca02575b00693ebd9406c5a2260e9edba1874`; merged as `dd68bfa`.
+- PR #219 current implementation head `fa64864`: checks must be inspected on the newer head created by this checkpoint update; no passing results are carried forward from earlier heads.
+- Local commands, clone-local Git hooks, local browser/device checks, live Meta/YouTube provider calls and supported-host egress tests have not been run from this connected GitHub environment.
+- CI for the current app stack does not validate the proposed future provider network topology.
 
-## Next action
+## Blockers and next action
 
-1. Re-fetch PR #218's exact live head after this checkpoint update and inspect the new CI, MariaDB/Chromium, Docker Compose and secret-scan results.
-2. If all four gates pass for that exact head and the diff remains scoped, convert PR #218 to ready and merge using the repository's normal squash workflow.
-3. Re-read the current main roadmap and related Stage 2 ADR/plan. Continue with the highest-priority task that can proceed without owner-only acceptance or local Docker/user-data access; record explicit blockers instead of bypassing them.
+1. Re-fetch PR #219's live head and inspect CI, MariaDB/Chromium, Docker Compose and full-history secret-scan outcomes for that exact SHA.
+2. If all four gates pass and the final diff remains scoped, mark PR #219 ready and merge via the normal squash workflow.
+3. Keep Stage 2 implementation blocked until the repository owner explicitly accepts ADR-002, applicable ADR-001 decisions are accepted, provider contracts are verified, and the supported Docker hosts pass the host-level egress checks.
+4. The exact Threads endpoint remains unresolved; do not guess or implement it.
+5. YouTube remains link-only unless the optional Data API key, `www.googleapis.com:443` egress, MFK lookup, data retention and terms/privacy requirements are approved and implemented.
+6. The Docker-host restore drill, legacy user-catalog cutover, shell/sidebar/gallery screenshot review and master redesign Phase 5 manual acceptance remain owner/local-environment work. Do not close those gates using source review or CI alone.
 
 ## Resume checklist
 
-- [x] Re-fetch the live `main` head, continuity branch and PR head.
-- [x] Re-read root `AGENTS.md`, continuity protocol, checkpoint and canonical master roadmap.
-- [x] Inspect related open PRs/issues and latest-head Actions.
-- [x] Reconcile the stale bootstrap snapshot against GitHub.
-- [ ] Recheck required Actions on the new checkpoint commit before merging PR #218.
-- [ ] Update this checkpoint after the next coherent verified work unit.
+- [x] Reconcile live main and merge PR #218.
+- [x] Read the current master roadmap and Stage 2 ADR/plan.
+- [x] Review official provider-policy sources and update the proposal without enabling any provider call.
+- [ ] Verify PR #219 on its exact latest head.
+- [ ] Update the checkpoint after the next coherent verified work unit.
