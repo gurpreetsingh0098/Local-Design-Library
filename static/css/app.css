@@ -2768,6 +2768,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .gallery-sort-form { gap: 6px; }
 .gallery-sort-form label { gap: 5px; }
 .gallery-sort-form select { min-height: 36px; border-color: var(--line); border-radius: 999px; padding-inline: 12px 34px; }
+.gallery-sort-form select[data-slot="select-trigger"] { border-radius: 999px; }
 @media (min-width: 761px) {
   .gallery-filter-form--panel { width: min(880px, calc(100vw - var(--sidebar-width) - 64px)); }
 }
