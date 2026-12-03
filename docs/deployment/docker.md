@@ -37,6 +37,22 @@ Maintenance-only MariaDB client container
 - MariaDB data and Folio thumbnail data live in named volumes and survive container recreation and ordinary `docker compose down`.
 - Database maintenance uses a separate, opt-in Compose profile. It is not started during normal app operation.
 
+## Environment files
+
+Folio keeps the legacy host-side database settings separate from the current Docker deployment settings. These files are not interchangeable.
+
+| File | Purpose | Git and build treatment |
+|---|---|---|
+| `.env` | Optional host-side Node.js configuration loaded by `dotenv/config`. The Windows catalog exporter reads it to connect to the existing Windows MariaDB database; the SQLite import utility also uses it for its MariaDB connection. | Local-only. Ignored by Git and excluded from the Docker build context. |
+| `docker.env` | Private Docker Compose interpolation file for the destination stack: host image/backup paths, target database settings, application sign-in and session credentials. | Local-only. Ignored by Git and excluded from the Docker build context. Create it from `docker.env.example`. |
+| `docker.env.example` | Starter template for `docker.env`, with secret values left blank. | Tracked in Git; it is not loaded automatically. |
+
+**Always pass `--env-file docker.env` to Docker Compose.** Compose otherwise looks for a root `.env` by default. In this repository that file belongs to the legacy host-side database workflow, so omitting the explicit option can make Compose read the wrong database name or credentials. The documented commands consistently select `docker.env`.
+
+The production app runs in Docker; the Docker build excludes both local files. Compose reads `docker.env` for interpolation, then `compose.yaml` explicitly maps the required values into the relevant services. It does not blindly copy every variable into every container.
+
+Keep the legacy `.env` until the one-time legacy catalog cutover has been verified and no host-side migration utility still needs it. Never commit either private file or share its contents.
+
 ## First installation
 
 1. Install Docker Desktop on Windows and ensure it is using Linux containers, or install Docker Engine and the Compose plugin on Linux.
