@@ -6,7 +6,7 @@
 
 - **Snapshot date:** 2026-12-03
 - **Default branch:** `main`
-- **Current main baseline:** `faf8ac8bf87b6b95c654fc6ea053f4fe682118f5`
+- **Main baseline used for this checkpoint revision:** `faf8ac8bf87b6b95c654fc6ea053f4fe682118f5`
 - **Persistent Development Continuity Protocol:** merged in [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218) as `dd68bfa`. Its exact latest PR head `910ca02575b00693ebd9406c5a2260e9edba1874` passed all four gates: [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888507), [runtime MariaDB/Chromium](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161266), [Docker Compose](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161672), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888525).
 - **Stage 2 provider-policy review:** merged in [PR #220](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/220) as `faf8ac8`. Exact head `bf853adb0e318a972750cec58fadba86a374c9e9` passed all four gates: [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47048937820), [runtime MariaDB/Chromium](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47048937704/job/144055628169), [Docker Compose](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47048937704/job/144055628485), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47048937616).
 - **Open PRs/issues:** none returned at the post-merge live query. Re-query on every resume.
