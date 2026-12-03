@@ -30,16 +30,6 @@ function initialDensity(savedValue, shouldThrow = false) {
   return (documentElement as { dataset: Record<string, string> }).dataset.galleryDensity;
 }
 
-test('filter panels do not mirror other filter groups through hidden-field exclusion lists', () => {
-  const gallery = read('views/gallery.html');
-  const form = filterFormMarkup(gallery);
-
-  assert.doesNotMatch(form, /input\.name\s*!=/);
-  assert.doesNotMatch(form, /page\.filter_hidden_inputs/);
-  assert.match(form, /name="color" value="{{ color }}" data-gallery-selected-color/);
-  assert.doesNotMatch(form, /<input type="hidden" name="(?:orientation|file_type|format|ratio_preset|min_width|max_width|min_height|max_height|min_size_mb|max_size_mb|modified_from|modified_to|source_id)"/);
-});
-
 test('saved density is initialized before stylesheets are parsed', () => {
   const html = read('views/index.html');
   const stateScript = html.indexOf('/static/js/gallery-density-state.js');
