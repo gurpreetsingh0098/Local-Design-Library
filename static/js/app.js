@@ -1043,6 +1043,24 @@ import { inspectorPreviewState } from './inspector-preview.js';
     let activeProjectPickerImageId = "";
     let projectPickerRequestId = 0;
     let projectPickerAbortController = null;
+    const projectPickerHomeMarker = document.createComment("project-picker-home");
+    const initialProjectPicker = document.querySelector("[data-inspector-project-picker]");
+    initialProjectPicker?.after(projectPickerHomeMarker);
+    function restoreProjectPickerHome(picker) {
+        if (projectPickerHomeMarker.parentNode) {
+            projectPickerHomeMarker.parentNode.insertBefore(picker, projectPickerHomeMarker);
+        }
+    }
+    function placeProjectPickerForTrigger(picker, trigger) {
+        const inspectorDialog = trigger.closest("#inspector");
+        if (inspectorDialog?.open) {
+            // A modal dialog makes content outside its subtree inert. Keep the one shared
+            // popover inside the active dialog when the inspector button invokes it.
+            inspectorDialog.append(picker);
+            return;
+        }
+        restoreProjectPickerHome(picker);
+    }
     async function loadInspectorProjectPicker(picker, trigger, imageId, requestId) {
         projectPickerAbortController?.abort();
         const controller = new AbortController();
@@ -1079,6 +1097,10 @@ import { inspectorPreviewState } from './inspector-preview.js';
             currentResults?.replaceWith(incomingResults);
             picker.removeAttribute("aria-busy");
             filterInspectorProjectPicker();
+            const search = picker.querySelector("[data-inspector-project-search]");
+            if (search && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
+                search.focus({ preventScroll: true });
+            }
         }
         catch (error) {
             if (controller.signal.aborted || requestId !== projectPickerRequestId)
@@ -1099,6 +1121,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
             const focusTarget = activeProjectPickerTrigger;
             if (picker.matches(":popover-open"))
                 picker.hidePopover();
+            restoreProjectPickerHome(picker);
             focusTarget?.setAttribute("aria-expanded", "false");
             projectPickerRequestId++;
             projectPickerAbortController?.abort();
@@ -1132,6 +1155,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const show = () => {
             if (requestId !== projectPickerRequestId || activeProjectPickerTrigger !== nextTrigger)
                 return;
+            placeProjectPickerForTrigger(picker, nextTrigger);
             const anchoredPicker = picker;
             anchoredPicker.showPopover({ source: nextTrigger });
             nextTrigger.setAttribute("aria-expanded", "true");
@@ -1151,6 +1175,17 @@ import { inspectorPreviewState } from './inspector-preview.js';
             show();
         }
     }
+    dialog?.addEventListener("close", () => {
+        const picker = document.querySelector("[data-inspector-project-picker]");
+        if (picker) {
+            if (picker.matches(":popover-open"))
+                setInspectorProjectPickerOpen(false);
+            else
+                restoreProjectPickerHome(picker);
+        }
+        activeProjectPickerTrigger = null;
+        activeProjectPickerImageId = "";
+    });
     let projectEditorReturnFocus = null;
     const projectEditorDialog = document.getElementById("project-editor-dialog");
     function resolveProjectEditorFocusReturnTarget(trigger) {
