@@ -1058,31 +1058,41 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(response.status(), 200, 'the live gallery route accepts the complete filter submission');
 
     const params = new URL(request.url()).searchParams;
-    const expected = {
-      q: 'runtime-smoke-image',
-      category: 'Unsorted',
-      sort: 'size',
-      orientation: 'landscape',
-      ratio_min: '1.2',
-      ratio_max: '1.5',
-      min_width: '16',
-      max_width: '64',
-      min_height: '12',
-      max_height: '48',
-      min_size_mb: '0',
-      max_size_mb: '1',
-      modified_from: '2000-01-01',
-      modified_to: '2099-12-31',
-      color_match: 'all',
-      color_tolerance: '9.5',
+    const expectedEntries: Record<string, string[]> = {
+      q: ['runtime-smoke-image'],
+      category: ['Unsorted'],
+      sort: ['size'],
+      orientation: ['landscape'],
+      ratio_preset: [''],
+      ratio_min: ['1.2'],
+      ratio_max: ['1.5'],
+      min_width: ['16'],
+      max_width: ['64'],
+      min_height: ['12'],
+      max_height: ['48'],
+      file_type: ['raster'],
+      format: ['PNG'],
+      min_size_mb: ['0'],
+      max_size_mb: ['1'],
+      modified_from: ['2000-01-01'],
+      modified_to: ['2099-12-31'],
+      source_id: [sourceId],
+      color: ['#111827'],
+      color_match: ['all'],
+      color_tolerance: ['9.5'],
     };
-    for (const [name, value] of Object.entries(expected)) {
-      assert.equal(params.get(name), value, `the submitted request preserves ${name}`);
+    for (const [name, values] of Object.entries(expectedEntries)) {
+      assert.deepEqual(
+        params.getAll(name),
+        values,
+        `the submitted request includes each expected ${name} value exactly once`,
+      );
     }
-    assert.deepEqual(params.getAll('file_type'), ['raster']);
-    assert.deepEqual(params.getAll('format'), ['PNG']);
-    assert.deepEqual(params.getAll('source_id'), [sourceId]);
-    assert.deepEqual(params.getAll('color'), ['#111827']);
+    assert.deepEqual(
+      [...new Set(params.keys())].sort(),
+      Object.keys(expectedEntries).sort(),
+      'the submitted request contains no extra or mirrored filter fields',
+    );
 
     await page.waitForFunction((expectedSourceId: string) => {
       const updated = document.querySelector<HTMLFormElement>('form.gallery-filter-state-form');
