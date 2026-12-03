@@ -2207,21 +2207,28 @@ async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool): P
   assert.equal(saved.status, 303);
   const duplicate = await post('/captures', { _csrf: csrf, url: 'https://instagram.com/p/Abc_12345/' });
   assert.equal(duplicate.status, 303);
+  const sameIdOtherProvider = await post('/captures', { _csrf: csrf, url: 'https://threads.net/@folio.design/post/Abc_12345/' });
+  assert.equal(sameIdOtherProvider.status, 303);
   const youtube = await post('/captures', { _csrf: csrf, url: 'https://youtu.be/dQw4w9WgXcQ?t=12' });
   assert.equal(youtube.status, 303);
   const [captures] = await pool.query<RowDataPacket[]>(
     'SELECT id, provider, canonical_id, canonical_url FROM captures ORDER BY id',
   );
-  assert.equal(captures.length, 2, 'duplicate URLs collapse to one provider-scoped capture');
+  assert.equal(captures.length, 3, 'duplicate URLs collapse within a provider while provider identity remains isolated');
   assert.equal(captures[0].provider, 'instagram');
   assert.equal(captures[0].canonical_id, 'Abc_12345');
   assert.equal(captures[0].canonical_url, 'https://www.instagram.com/p/Abc_12345/');
-  assert.equal(captures[1].provider, 'youtube');
-  const youtubeId = String(captures[1].id);
+  assert.equal(captures[1].provider, 'threads');
+  assert.equal(captures[1].canonical_id, 'Abc_12345');
+  assert.equal(captures[2].provider, 'youtube');
+  const threadsId = String(captures[1].id);
+  const youtubeId = String(captures[2].id);
   const invalidId = await post('/captures/not-an-id/remove', { _csrf: csrf });
   assert.equal(invalidId.status, 404);
   const removedYoutube = await post(`/captures/${youtubeId}/remove`, { _csrf: csrf });
   assert.equal(removedYoutube.status, 303);
+  const removedThreads = await post(`/captures/${threadsId}/remove`, { _csrf: csrf });
+  assert.equal(removedThreads.status, 303);
   const [remaining] = await pool.query<RowDataPacket[]>('SELECT provider, canonical_url FROM captures');
   assert.equal(remaining.length, 1);
   assert.equal(remaining[0].provider, 'instagram');
