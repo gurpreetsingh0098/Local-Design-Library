@@ -51,10 +51,6 @@
           </div>
           {% include "project-sidebar-list.html" %}
         </section>
-        <a class="sidebar-timeline-link{% if timeline_page %} is-active{% endif %}" href="/timeline"{% if timeline_page %} aria-current="page"{% endif %} title="Timeline">
-          <span class="material-symbols-outlined category-icon" aria-hidden="true">timeline</span>
-          <span class="category-name">Timeline</span>
-        </a>
         <section class="sidebar-categories" aria-labelledby="sidebar-categories-heading">
           <p class="sidebar-label sidebar-categories-title" id="sidebar-categories-heading"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">category</span><span class="sidebar-label-text">Browse by category</span></p>
           <div class="category-filter" data-shadcn-widget="category-filter"></div>
