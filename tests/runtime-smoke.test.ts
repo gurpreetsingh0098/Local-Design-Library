@@ -2023,6 +2023,8 @@ async function verifyInspectorProjectPickerInteractions(
     assert.equal(await page.locator('[data-inspector-project-picker]').count(), 1, 'the app renders one shared project picker');
     assert.equal(await quickAdd.getAttribute('aria-controls'), 'project-membership-picker');
     assert.equal(await quickAdd.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('[data-inspector-project-picker]').evaluate((picker) => picker.closest('#inspector') !== null),
+      false, 'gallery picker remains outside the closed inspector dialog');
     await page.waitForFunction(() => {
       const searchInput = document.querySelector<HTMLElement>('[data-inspector-project-search]');
       return searchInput !== null && document.activeElement === searchInput;
@@ -2047,11 +2049,14 @@ async function verifyInspectorProjectPickerInteractions(
     assert.equal(inspectorPickerResponse.status(), 200, 'inspector Add uses the same lazy project-picker route');
     await page.waitForFunction((expectedImageId) => {
       const picker = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
-      return picker?.dataset.imageId === expectedImageId &&
-        picker.matches(':popover-open') &&
-        document.querySelector('[data-inspector-project-option]') !== null &&
-        document.activeElement?.matches('[data-inspector-project-search]');
+      return picker?.dataset.imageId === expectedImageId && picker.matches(':popover-open');
     }, imageId);
+    assert.equal(await page.locator('[data-inspector-project-picker]').evaluate((picker) => picker.closest('#inspector') !== null),
+      true, 'the shared picker must be inside the active modal inspector to remain interactive');
+    await page.waitForFunction(() => document.querySelector('[data-inspector-project-option]') !== null);
+    await page.waitForFunction(() =>
+      document.activeElement?.matches('[data-inspector-project-search]') === true,
+    );
     assert.equal(await page.locator('[data-inspector-project-picker]').count(), 1);
     assert.equal(await row.count(), 1, 'the lazy inspector picker renders the active database project');
     const projectId = await row.getAttribute('data-project-id');
