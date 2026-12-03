@@ -4,12 +4,12 @@
 
 ## Repository baseline
 
-- **Snapshot date/time:** 2026-12-03 21:29 Asia/Kolkata
+- **Snapshot date/time:** 2026-12-03 21:30 Asia/Kolkata
 - **Default branch:** `main`
 - **Main baseline used for this checkpoint revision:** `121123cb5d8f2685e4f527cb63215c37ff7da1c5`
 - **Scope correction completed:** Instagram, Threads, YouTube capture, external-media resolution and visual Timeline work do not belong to Folio. The roadmap/checkpoint reconciliation in [PR #224](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/224) merged as `da74030` after exact-head CI, MariaDB/Chromium + Docker runtime, and full-history secret-scan gates passed. The misplaced implementation and planning were removed in [PR #223](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/223), merged as `8cf79a9`. Its exact head `1c29aa0aba0a0ab0c1e4d2fdacef3fa4e0583caa` passed [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47051995170), [MariaDB/Chromium + Docker Compose runtime](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47051995221), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47051995273). The feature is tracked in the Personal Intelligence Ecosystem repository.
 - **Persistent Development Continuity Protocol:** merged in [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218) as `dd68bfa`. Its exact latest PR head `910ca02575b00693ebd9406c5a2260e9edba1874` passed all four gates: [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888507), [runtime MariaDB/Chromium](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161266), [Docker Compose](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161672), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888525).
-- **Live GitHub reconciliation (2026-12-03 21:29 Asia/Kolkata):** PRs #224, #225 and #226 are merged; live queries returned zero open PRs and zero open issues. The default branch is `main` at `121123cb5d8f2685e4f527cb63215c37ff7da1c5`. Always re-query current PRs, branches, issues and Actions before resuming.
+- **Live GitHub reconciliation (2026-12-03 21:30 Asia/Kolkata):** PRs #224, #225 and #226 are merged; live queries returned zero open PRs and zero open issues. The default branch is `main` at `121123cb5d8f2685e4f527cb63215c37ff7da1c5`. Always re-query current PRs, branches, issues and Actions before resuming.
 
 ## Most recent verified GitHub work
 
