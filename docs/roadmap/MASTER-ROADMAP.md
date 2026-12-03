@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
-**Last audited:** 2026-12-02
-**Repository baseline:** `main` at `6a04beff15df8bcac3365545460bdba50bb52d08`
+**Last audited:** 2026-12-03
+**Repository baseline:** `main` at `3e378f2c2f73507c9fcfbca2452132fa4bb7ed8e`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -212,17 +212,39 @@ These are historical task plans, not open roadmap phases:
 
 The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementation records for master phases, not extra parallel phases. The gallery plan's implementation tasks and PR record are already marked complete against PR #95; any remaining visual acceptance is tracked under the cross-phase QA tranche above.
 
+### Separate product workstream — External media capture and visual Timeline
+
+**Priority:** Highest-priority new product workstream requested by the owner, after the currently open Gallery Phase 3 PRs #209 and #210 are closed out. This is a separate product track, not another master redesign phase.
+
+**Status (2026-12-03):** Design and staged implementation plan added; no capture tables, routes, templates or provider adapters exist on main. See the [External media capture and Timeline specification](../superpowers/specs/2026-12-03-external-media-capture-timeline-design.md) and [implementation plan](../superpowers/plans/2026-12-03-external-media-capture-timeline.md).
+
+**Target outcome:** Save supported public Instagram, Threads and YouTube links; display them as provider-rendered posts/players in a separate visual /timeline masonry wall; make each saved entry removable. Keep external captures separate from the read-only /library image catalogue, its sources / images tables, scan pipeline, palette search and local project-image relationship.
+
+**Provider and data boundaries:**
+
+- Use current official public-post oEmbed APIs for Instagram and Threads, and the official YouTube embedded player. Meta's current oEmbed documentation says tokenless access to Instagram and Threads public embeds is available from 2026-06-15 with a 1,000-request-per-endpoint/hour limit; legacy author and thumbnail fields were removed in 2025. The new adapter must not depend on those removed fields. See [Meta oEmbed Post](https://developers.facebook.com/docs/graph-api/reference/oembed-post/) and [Instagram oEmbed](https://developers.facebook.com/docs/graph-api/reference/instagram-oembed).
+- Do not download/cache YouTube video or thumbnail content; the [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies) prohibit downloading, importing, backing up, caching or storing audiovisual copies without prior written approval. Use its standard [embedded player](https://developers.google.com/youtube/player_parameters), not a downloader or scraper.
+- Do not scrape private posts, use browser cookies, bypass access controls, or fetch arbitrary user/media URLs. Sanitize/normalize provider output, preserve a link-only fallback, and give the capture worker no /library mount.
+- Coordinate provider API egress with Docker readiness Phase 3 / ADR-001. Stage 1 can implement URL validation, local capture storage, deduplication, Timeline cards and removal without external network requests; Stage 2 must not enable provider calls until the egress boundary and live provider contracts are accepted.
+
+**Internal stages:** 0 — product/provider/security contract (documented); 1 — capture records, Add link, deduplication and Remove lifecycle; 2 — official provider resolution and safe embeds; 3 — responsive masonry Timeline wall; 4 — quota-aware reliability, accessibility and final documentation. The detailed plan owns each stage's tasks, tests and exits.
+
+**Acceptance:** Add and remove links without changing the local library; deduplicate canonical public links; render source-hosted images/carousels/videos only through approved provider embeds; show useful unavailable cards; prove URL/SSRF/XSS/CSRF controls; test MariaDB and Chromium flows at mobile and desktop widths; pass all four current-head repository gates. Physical-device and screen-reader review remain manual.
+
+This workstream does not renumber or waive the Folio redesign Phase 5 manual-acceptance gate, Phase 6 entry rule, or Docker readiness phases. The user-prioritized feature work may proceed in parallel where its dependencies allow it.
+
 ## 7. Ordered next work
 
-1. **Complete Phase 1 operator acceptance:** perform the separate local Docker-host backup/restore drill with both `app` and `worker` stopped throughout restoration; retain the original image folders, MariaDB volume and app-data volume.
-2. **Complete the one-time legacy catalog cutover verification** if it has not already been done: export, restore, preview/remap, compare projects and gallery content, and preserve the original catalog until the Docker copy is trusted. Do not remove the migration utilities before this is complete.
-3. **Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3** from [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). ADR-001 remains Proposed, so runtime implementation is gated. Once accepted, keep the public ingress profile opt-in and the default deployment loopback-only; do not configure a public domain or expose host ports without an operator decision.
-4. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
-5. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
-6. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
-7. **Keep Docker readiness Phases 4–6 planned behind Phase 3.** Phase 4 data durability/recovery now has a [task-level implementation plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) grounded in the existing database backup/restore utility. Keep its implementation behind Phase 3 acceptance and merge; it treats the original image library, secrets and Caddy certificate/CA volumes as separate recovery assets, encrypts sensitive archives, and requires a clean-host restore drill. Phase 5 owns immutable image releases and supply-chain evidence; Phase 6 owns operations and development workflow. Do not implement or mark these phases complete ahead of their dependencies.
-8. **Keep repository-quality Phase 3 incremental** as part of normal PR work; do not create another top-level Folio redesign phase numbering system.
-
+1. **Gallery Phase 3 PRs #209 and #210 are merged:** #209 merged as `68bbd2c`; #210 merged as `3e378f2`. Both latest heads passed application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan. The Filters Reset browser regression and the refreshed gallery toolbar/Grid/Masonry/card-action work are now on `main`.
+2. **Start the highest-priority External media capture and Timeline workstream** from [its staged implementation plan](../superpowers/plans/2026-12-03-external-media-capture-timeline.md). Begin with Stage 1's local URL validation, capture records, deduplication, /timeline link cards and removal lifecycle. Keep it separate from the local image catalogue. Stage 2 provider requests remain gated on current Meta/YouTube policy verification and an accepted, restricted outbound-egress design; coordinate that boundary with Docker readiness Phase 3 / ADR-001. This feature work does not waive the Phase 5 manual acceptance or Docker operator checks.
+3. **Complete Phase 1 operator acceptance:** perform the separate local Docker-host backup/restore drill with both app and worker stopped throughout restoration; retain the original image folders, MariaDB volume and app-data volume.
+4. **Complete the one-time legacy catalog cutover verification** if it has not already been done: export, restore, preview/remap, compare projects and gallery content, and preserve the original catalog until the Docker copy is trusted.
+5. **Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3** from [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). ADR-001 remains Proposed, so runtime implementation is gated. Once accepted, keep the public ingress profile opt-in and the default deployment loopback-only; do not configure a public domain or expose host ports without an operator decision.
+6. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
+7. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
+8. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
+9. **Keep Docker readiness Phases 4–6 planned behind Phase 3.** Phase 4 data durability/recovery now has a [task-level implementation plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md); it treats original images, secrets and Caddy certificate/CA private keys as separate recovery assets, encrypts sensitive archives, and requires a clean-host restore drill. Phase 5 owns immutable image releases and supply-chain evidence; Phase 6 owns operations and development workflow. Do not implement or mark these phases complete ahead of their dependencies.
+10. **Keep repository-quality Phase 3 incremental** as part of normal PR work; do not create another top-level Folio redesign phase numbering system.
 
 ## 8. Plan-management rules
 
