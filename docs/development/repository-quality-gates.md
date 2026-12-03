@@ -105,7 +105,7 @@ The first behavior-oriented slice is implemented in PR #116: gallery filter-stat
 ### Verification and merge readiness
 
 - Verify the exact latest PR head. A green result from an older commit does not verify a newer head.
-- The four PR gates are `Verify application`, `MariaDB server, indexing and SQLite import`, `Docker Compose deployment smoke test`, and `Scan current files and complete Git history`.
+- The four PR gates are `Verify application`, `MariaDB server and indexing (legacy required-check context)`, `Docker Compose deployment smoke test`, and `Scan current files and complete Git history`.
 - A gate is satisfied only by a completed successful run for that head. Pending, skipped, or cancelled results do not count as success. Cancellations and concurrency supersessions are not code failures.
 - Record manual visual, physical touch-device, screen-reader, and local Docker acceptance as `Run`, `Not run`, or `Not applicable`. CI does not perform those human-only checks.
 - Preserve branch protection, required checks, least-privilege workflow permissions, and the separation between CI, runtime smoke, generated assets and secret scanning. This phase changes contributor protocol and documentation; it does not weaken or reconfigure repository protections.
