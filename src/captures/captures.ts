@@ -1,25 +1,16 @@
 import type { Application, Request, RequestHandler, Response } from 'express';
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { CaptureRow } from '../../types/database.ts';
 import type { SessionFlashMessage } from '../../types/session.ts';
 import type { CaptureProvider } from './capture-url.ts';
 import { parseCaptureUrl } from './capture-url.ts';
 
 type TemplateContext = Record<string, unknown>;
 
-interface CaptureRow extends RowDataPacket {
-  id: string;
-  provider: CaptureProvider;
-  canonical_id: string;
-  canonical_url: string;
-  status: 'pending' | 'ready' | 'unavailable' | 'error';
-  captured_at: Date;
-  captured_label: string;
-}
 
 interface CaptureRouteDependencies {
   pool: Pool;
   pageData: () => Promise<TemplateContext>;
-  isHtmx: (req: Request) => boolean;
   requireCsrf: RequestHandler;
   csrfToken: (req: Request) => string;
   setFlash: (req: Request, message: string, category?: string) => void;
