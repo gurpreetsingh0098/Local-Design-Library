@@ -102,7 +102,7 @@ components:
   search-field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "8px"
+    rounded: "999px"
     height: "44px"
     padding: "0 8px 0 14px"
   category-navigation:
@@ -111,10 +111,10 @@ components:
     rounded: "{rounded.control}"
     height: "40px"
   filter-chip:
-    backgroundColor: "{colors.accent-wash}"
+    backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink-soft}"
-    rounded: "6px"
-    height: "28px"
+    rounded: "999px"
+    height: "36px"
   source-card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -180,7 +180,7 @@ Project images use the same saved Roomy, Balanced, and Compact density choices. 
 
 ### Image inspector
 
-The inspector is a viewport-bounded viewing surface with a theme-aware preview stage (cool neutral in light appearance and near-black graphite in dark appearance), a theme-aware fixed compact header and information/action rail, and an independently scrollable file-information rail on wide screens. Keep the image stage, floating navigation/zoom controls, dialog chrome, metadata, category badge, and project actions in the selected theme using semantic surface, text, border, and accent tokens. The image preview receives the available height and remains visually dominant; metadata and project actions stay grouped in the rail. On narrow screens, use a full-height stacked layout with reachable preview controls and an independently scrollable details area. Keep file type, resolution, size, and modification date in a two-column facts grid; let source-folder and relative-path rows span the full width. Use 12px metadata labels and 13px values. On coarse-pointer devices, the close, navigation, Add, and open-original controls provide 44px minimum hit areas. It shows category, filename, type, resolution, size, filesystem modification date, source folder, and relative path. Keep one shared project picker in the browser top layer, anchored to the active Add button in either a gallery card or the inspector; it must extend beyond card/inspector overflow and flip to remain in the viewport. A gallery-card Add click must not open the inspector. Use the shared picker border token rather than the strong divider token. Successful membership changes are reflected by the action icon and accessible label, while errors remain visible. Use the same saved project color for its dot and name as in the sidebar; generate those colors through the shared project-colors stylesheet rather than inline styles. Keep a compact horizontal zoom toolbar anchored to the lower-right corner of the preview, away from the image center: zoom in/out form one group, a divider separates Fit and the zoom percentage. Use restrained 32px desktop controls with consistent 16px icons and comfortable 44px touch targets. Navigation arrows are compact circular controls; the close control aligns with the same icon scale. Hover, pressed, disabled, and focus states use the shared neutral tokens and short transitions, with reduced motion respected. Preserve zoom, Fit, scroll-to-zoom, panning while zoomed, previous/next navigation by pointer and Left/Right arrow keys, open-original, add/create-project actions, and gallery scroll restoration.
+The inspector is a viewport-bounded viewing surface with a theme-aware preview stage (cool neutral in light appearance and near-black graphite in dark appearance), a theme-aware fixed compact header and information/action rail, and an independently scrollable file-information rail on wide screens. Keep the image stage, floating navigation/zoom controls, dialog chrome, metadata, category badge, and project actions in the selected theme using semantic surface, text, border, and accent tokens. The image preview receives the available height and remains visually dominant; metadata and project actions stay grouped in the rail. On narrow screens, use a full-height stacked layout with reachable preview controls and an independently scrollable details area. Keep file type, resolution, size, and modification date in a two-column facts grid; let source-folder and relative-path rows span the full width. Use 12px metadata labels and 13px values. On coarse-pointer devices, the close, navigation, Add, and open-original controls provide 44px minimum hit areas. It shows category, filename, type, resolution, size, filesystem modification date, source folder, and relative path. Keep one shared project picker in the browser top layer, anchored to the active Add button in either a gallery card or the inspector; it must extend beyond card/inspector overflow and flip to remain in the viewport. A gallery-card Add click must not open the inspector. When the inspector's native modal dialog is open, place the same shared popover inside that dialog subtree so the browser does not make it inert; restore it to its shared page-level home when closed or when invoked from a gallery card. Use the shared picker border token rather than the strong divider token. Successful membership changes are reflected by the action icon and accessible label, while errors remain visible. Use the same saved project color for its dot and name as in the sidebar; generate those colors through the shared project-colors stylesheet rather than inline styles. Keep a compact horizontal zoom toolbar anchored to the lower-right corner of the preview, away from the image center: zoom in/out form one group, a divider separates Fit and the zoom percentage. Use restrained 32px desktop controls with consistent 16px icons and comfortable 44px touch targets. Navigation arrows are compact circular controls; the close control aligns with the same icon scale. Hover, pressed, disabled, and focus states use the shared neutral tokens and short transitions, with reduced motion respected. Preserve zoom, Fit, scroll-to-zoom, panning while zoomed, previous/next navigation by pointer and Left/Right arrow keys, open-original, add/create-project actions, and gallery scroll restoration.
 
 
 If a thumbnail request fails after the inspector is shown, replace only the preview image with the existing accessible Preview unavailable state. Keep file information and the open-original action available, and leave zoom controls disabled.
