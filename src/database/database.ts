@@ -186,7 +186,7 @@ async function initializeDatabase({ seedDefault = true }: { seedDefault?: boolea
     ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
   const [rows] = await pool.query<SourceCountRow[]>('SELECT COUNT(*) AS count FROM sources');
   if (seedDefault && Number(rows[0].count) === 0) {
-    const configuredRoot = process.env.IMAGE_ROOT || process.env.LIBRARY_ROOT || (process.env.NODE_ENV === 'production' ? '' : String.raw`D:\D Drive`);
+    const configuredRoot = process.env.IMAGE_ROOT || process.env.LIBRARY_ROOT || '';
     if (configuredRoot) {
       const resolved = path.resolve(configuredRoot);
       const [stat] = await Promise.all([fs.stat(resolved).catch(() => null)]);
