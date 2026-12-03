@@ -92,9 +92,6 @@ The workflow matrix and rationale are documented in [Repository quality gates](d
 
 The app reads source images in place and never renames, moves, deletes or writes to them. The MariaDB catalog stores paths and metadata; WebP previews are generated in the persistent app-data volume. The Compose indexing worker discovers mounted images, updates the catalog and builds representative OKLab palette colours. Keep original image folders mounted read-only at `/library`; catalog paths use the stable in-container `/library` mount, while `FOLIO_LIBRARY_PATH` selects its host-side root. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
 
-## Database import notes
-
-
 ## Agent development capabilities
 
 Repository development prompts are routed through the ten-skill preferred library before supplemental capabilities. Compatible agents must read `.agents/skills/preferred-development-router/SKILL.md` and `.development/skills/registry.json`; ChatGPT Web users should copy `.development/chatgpt/PROJECT-INSTRUCTIONS.md` into the relevant ChatGPT Project instructions. The registry selects skills by task rather than loading every skill. The existing Impeccable skill remains at `.agents/skills/impeccable/` and is not duplicated.
