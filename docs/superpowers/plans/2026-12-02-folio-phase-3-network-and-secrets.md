@@ -180,7 +180,7 @@ git commit -m "docs(docker): document ingress and secret rotation"
 ## Plan self-review
 
 - **Spec coverage:** each Phase 3 requirement is mapped: safe loopback default (Tasks 2–3), TLS/reverse proxy (Tasks 2–3), service-scoped file secrets (Task 1), trusted proxy and cookies (Tasks 2–3), rotations/recovery/firewall (Task 3), no published DB port and network isolation (Tasks 2–3).
-- **Scope boundary:** no public domain, DNS change, firewall edit, cloud account, external secrets manager, database-volume migration, one-time legacy catalog migration utilities were retired in this cleanup after the owner-confirmed cutover.
+- **Scope boundary:** no public domain, DNS change, firewall edit, cloud account, external secrets manager or database-volume migration is included in this phase. The one-time legacy catalog migration utilities were retired separately after the owner-confirmed cutover.
 - **Tests:** source-level secret and proxy unit tests; Compose structure tests; Docker runtime tests with dummy secrets and a local Caddy certificate. Proxy tests use a disposable echo upstream to inspect all three forwarded headers without adding a production diagnostic endpoint. Caddy runtime tests verify non-root/read-only/capability constraints as well as certificate persistence. Public ACME issuance is an operator prerequisite, not a CI dependency.
 - **Known limit:** Compose file secrets are bind-mounted host files. They reduce environment-variable exposure and scope container access, but do not protect against a host/Docker administrator or provide encrypted secret storage.
 
