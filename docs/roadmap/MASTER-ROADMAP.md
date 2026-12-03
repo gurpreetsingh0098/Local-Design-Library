@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-04
-**Repository baseline:** `main` at `f5d342774fc4a51e5859d3f65bba4975d8335a12` (PR #232 merged)
+**Repository baseline:** `main` at `59891784539a0f6e28cced925ac82d6734020f30` (PR #233 merged)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -20,7 +20,8 @@ The current position is:
 - **TypeScript migration:** implementation Phases 0–7 are merged. Remaining browser/visual acceptance is tracked in the redesign gates; legacy Windows folder-picker and Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177 and are no longer active requirements.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
 - **Gallery toolbar/sidebar control refresh:** merged and verified in PR #229 (`0a58fe5`); the latest PR head `7712da1` passed application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. Human screenshot/device acceptance remains open. This is a cross-phase refinement to completed shell/gallery work, not a new top-level redesign phase.
-- **Gallery controls and anchored project picker:** MERGED — VERIFIED in [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`. It delivers the global lazy picker, card/inspector triggers, category-only card label, density capsule, neutral Filters/search controls, softer picker borders and modal-context correction. The PR's final head passed application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. Owner screenshot/device/screen-reader acceptance remains outstanding. PR #230 remains closed unmerged and must not be reused.
+- **Guarded direct-merge workflow:** MERGED — VERIFIED in [PR #233](https://github.com/gurpreetsing0098/Local-Design-Library/pull/233) as squash commit `59891784539a0f6e28cced925ac82d6734020f30`. The continuity protocol, AGENTS.md and ChatGPT Project instructions now use direct merge after latest-head verification, ruleset review and diff/thread checks. PR #233 passed application CI [#47197205538](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47197205538), MariaDB/Chromium + Docker Compose runtime [#47197205461](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47197205461), and full-history secret scan [#47197205453](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47197205453). GitHub accepted a direct squash merge pinned to the verified head SHA while allow_auto_merge remained disabled; no branch-protection bypass was used.
+- **Gallery controls and anchored project picker:** MERGED — VERIFIED in [PR #232](https://github.com/gurpreetsing0098/Local-Design-Library/pull/232) as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`. It delivers the global lazy picker, card/inspector triggers, category-only card label, density capsule, neutral Filters/search controls, softer picker borders and modal-context correction. The PR's final head passed application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. Owner screenshot/device/screen-reader acceptance remains outstanding. PR #230 remains closed unmerged and must not be reused.
 
 ## 2. Canonical product redesign plan — Phases 0–6
 
