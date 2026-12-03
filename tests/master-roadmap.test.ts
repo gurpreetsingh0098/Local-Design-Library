@@ -352,7 +352,7 @@ test('gallery controls and anchored card project-picker redesign is recorded as 
   assert.match(roadmap, /MERGED — VERIFIED in \[PR #232\]/);
   assert.match(roadmap, /PR #230 is closed as superseded and must not be reused/);
   assert.match(plan, /\*\*Status:\*\* MERGED — VERIFIED in PR #232 as squash commit/);
-  assert.match(plan, /This plan was delivered and merged through PR #232/);
+  assert.match(plan, /implementation in this plan was delivered and merged through PR #232/);
   assert.match(plan, /Roomy, Balanced and Compact/);
   assert.match(plan, /exactly one horizontal row/);
   assert.match(plan, /must not open the image inspector/);
