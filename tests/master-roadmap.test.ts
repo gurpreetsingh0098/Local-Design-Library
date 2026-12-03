@@ -335,7 +335,7 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   assert.match(plan, /not a new Folio master redesign phase/);
   assert.match(plan, /local-design-library-gallery-layout/);
   assert.match(plan, /local-design-library-density/);
-  assert.match(plan, /top-bar menu trigger remains for mobile drawer opening/);
-  assert.match(plan, /at least 44px targets on coarse-pointer\/touch surfaces/);
+  assert.match(plan, /Retain a top-bar menu trigger/);
+  assert.match(plan, /Coarse-pointer\/touch targets remain at least 44px/);
   assert.match(plan, /Reset clearing filter groups while retaining search, category and sort/);
 });
