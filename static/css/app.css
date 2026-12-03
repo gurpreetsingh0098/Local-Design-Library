@@ -2955,6 +2955,12 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
 }
 
+/* A coarse-pointer desktop needs 92px to fit the 38px Folio mark, a 44px
+   collapse target, two pixels of separation and the existing 8px row inset. */
+@media (min-width: 761px) and (pointer: coarse) {
+  :root[data-sidebar-collapsed="true"] .app-shell { --sidebar-width: 92px; }
+}
+
 @media (hover: none), (pointer: coarse) {
   .app-dialog-actions .source-button { min-height: var(--control-height-touch); }
   .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: var(--control-height-touch); height: var(--control-height-touch); }
