@@ -3043,7 +3043,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   opacity: 1;
 }
 .gallery-density {
-  height: 42px;
+  height: 36px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
