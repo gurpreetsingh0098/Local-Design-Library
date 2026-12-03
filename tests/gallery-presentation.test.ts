@@ -62,6 +62,9 @@ test("category rail remains a single overflow-aware row and Filters matches its 
   assert.ok(lastRule(".gallery-category-chip").includes("border-radius: 999px;"));
   assert.match(css, /\.gallery-category-chip\s*\{[^}]*background:\s*var\(--canvas\)/s);
   assert.ok(lastRule(".gallery-filter-trigger").includes("border-radius: 999px;"));
+  const filterHover = css.slice(css.lastIndexOf(".gallery-filter-trigger:hover,"));
+  assert.match(filterHover, /\.gallery-filter-trigger:hover,\s*\.gallery-filter-disclosure\[open\] > \.gallery-filter-trigger\s*\{\s*border-color:\s*var\(--line\);\s*background:\s*var\(--surface\);\s*color:\s*var\(--ink\);/);
+
   assert.match(css, /\.gallery-filter-trigger\s*\{[^}]*min-height:\s*40px/s);
   assert.match(css, /\.gallery-category-track\s*\{[^}]*flex-wrap:\s*nowrap/s);
   assert.match(css, /\.gallery-category-rail\[data-can-scroll-end="true"\]::after/);

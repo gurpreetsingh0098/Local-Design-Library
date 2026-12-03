@@ -3140,3 +3140,11 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     flex-basis: 44px;
   }
 }
+
+/* Filters stay in the neutral category-chip family on hover and while open. */
+.gallery-filter-trigger:hover,
+.gallery-filter-disclosure[open] > .gallery-filter-trigger {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
