@@ -6,7 +6,7 @@
 
 - **Snapshot date:** 2026-12-03
 - **Default branch:** `main`
-- **Protocol rollout:** in progress on `chore/persistent-development-continuity`; see the live PR for the exact head SHA and current checks.
+- **Protocol rollout:** [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218) is OPEN and DRAFT on `chore/persistent-development-continuity`. Initial five-file content commit: `f1f79ba462bb08b62e8d554a4b45a2aac793ad`; re-fetch the live PR head SHA because this checkpoint update itself advances the branch.
 - **Baseline note:** the current master roadmap records its audited baseline and detailed outstanding work. Read `docs/roadmap/MASTER-ROADMAP.md` directly rather than copying roadmap status into this file.
 - **Open PRs at initial inspection:** none were returned by the repository's open-PR search. Re-query live GitHub state on every resume.
 
@@ -26,7 +26,7 @@
 
 ## Next action
 
-1. Inspect the continuity PR and confirm every changed file is present on its latest head.
+1. Inspect [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218) and confirm every changed file is present on its latest head.
 2. Inspect the exact-head CI/required checks and comply with the repository's draft/ready/merge policy.
 3. After the protocol change is integrated, read the current master roadmap, inspect related open issues/PRs, and continue from its highest-priority actionable incomplete task. The master roadmap remains the canonical task order.
 
