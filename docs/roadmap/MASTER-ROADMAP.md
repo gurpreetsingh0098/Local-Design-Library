@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-03
-**Repository baseline:** `main` at `3e378f2c2f73507c9fcfbca2452132fa4bb7ed8e`
+**Repository baseline:** `main` at `0eb2b90372def2cfe0d48a841e5cb7718a042145`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -214,9 +214,9 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 
 ### Separate product workstream — External media capture and visual Timeline
 
-**Priority:** Highest-priority new product workstream requested by the owner, after Gallery Phase 3 PRs #209 and #210 were closed out. This is a separate product track, not another master redesign phase.
+**Priority:** Highest-priority new product workstream requested by the owner, after Gallery Phase 3 PRs #209 and #210 were closed out. Stage 1 was shipped in PR #212. This is a separate product track, not another master redesign phase.
 
-**Status (2026-12-03):** Stage 1 link-only implementation is in progress on a dedicated feature branch. Provider adapters and outbound requests remain absent and gated. See the [External media capture and Timeline specification](../superpowers/specs/2026-12-03-external-media-capture-timeline-design.md) and [implementation plan](../superpowers/plans/2026-12-03-external-media-capture-timeline.md).
+**Status (2026-12-03):** Stage 1 link-only capture is shipped in PR #212 (`0eb2b90`); all four required latest-head CI, MariaDB/Chromium, Docker Compose and secret-scan gates passed. Stage 2 provider resolution and embeds have not started and remain gated on current provider-policy review plus an accepted restricted outbound-egress design. See the [External media capture and Timeline specification](../superpowers/specs/2026-12-03-external-media-capture-timeline-design.md) and [implementation plan](../superpowers/plans/2026-12-03-external-media-capture-timeline.md).
 
 **Target outcome:** Save supported public Instagram, Threads and YouTube links; display them as provider-rendered posts/players in a separate visual /timeline masonry wall; make each saved entry removable. Keep external captures separate from the read-only /library image catalogue, its sources / images tables, scan pipeline, palette search and local project-image relationship.
 
@@ -235,8 +235,8 @@ This workstream does not renumber or waive the Folio redesign Phase 5 manual-acc
 
 ## 7. Ordered next work
 
-1. **Gallery Phase 3 PRs #209 and #210 are merged:** #209 merged as `68bbd2c`; #210 merged as `3e378f2`. Both latest heads passed application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan. The Filters Reset browser regression and the refreshed gallery toolbar/Grid/Masonry/card-action work are now on `main`.
-2. **Start the highest-priority External media capture and Timeline workstream** from [its staged implementation plan](../superpowers/plans/2026-12-03-external-media-capture-timeline.md). Begin with Stage 1's local URL validation, capture records, deduplication, /timeline link cards and removal lifecycle. Keep it separate from the local image catalogue. Stage 2 provider requests remain gated on current Meta/YouTube policy verification and an accepted, restricted outbound-egress design; coordinate that boundary with Docker readiness Phase 3 / ADR-001. This feature work does not waive the Phase 5 manual acceptance or Docker operator checks.
+1. **Gallery Phase 3 and External media Stage 1 are merged:** #209 (`68bbd2c`) added the Filters Reset browser regression; #210 (`3e378f2`) refreshed the gallery toolbar, layout modes and card actions; #211 (`0bf1a29`) registered the external-media spec/plan; #212 (`0eb2b90`) shipped link-only capture and Timeline. PR #212 passed application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan on its exact head.
+2. **Prepare External media Stage 2, but keep provider requests disabled:** verify the current official Meta/Instagram/Threads and YouTube contracts and policies; review and explicitly accept ADR-001 and the restricted outbound-egress design; ensure any provider worker has no `/library` mount and can contact only fixed provider origins. Do not add provider adapters or enable outbound requests before these conditions are met. Preserve the working link-only Timeline fallback.
 3. **Complete Phase 1 operator acceptance:** perform the separate local Docker-host backup/restore drill with both app and worker stopped throughout restoration; retain the original image folders, MariaDB volume and app-data volume.
 4. **Complete the one-time legacy catalog cutover verification** if it has not already been done: export, restore, preview/remap, compare projects and gallery content, and preserve the original catalog until the Docker copy is trusted.
 5. **Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3** from [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). ADR-001 remains Proposed, so runtime implementation is gated. Once accepted, keep the public ingress profile opt-in and the default deployment loopback-only; do not configure a public domain or expose host ports without an operator decision.
