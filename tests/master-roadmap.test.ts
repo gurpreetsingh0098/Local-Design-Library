@@ -338,7 +338,7 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   assert.match(plan, /Retain a top-bar menu trigger/);
   assert.match(plan, /Coarse-pointer\/touch targets remain at least 44px/);
   assert.match(plan, /Filters disclosure trigger deliberately remains 40px on desktop/);
-  assert.match(plan, /92px rail for coarse-pointer desktop/);
+  assert.match(plan, /92px track for coarse-pointer desktop/);
   assert.match(plan, /86px for fine pointers/);
   assert.match(plan, /Build-and-sync run/);
   assert.match(plan, /Reset clearing filter groups while retaining search, category and sort/);
