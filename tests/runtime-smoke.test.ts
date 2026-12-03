@@ -2119,6 +2119,9 @@ async function verifyInspectorProjectPickerInteractions(
     const projectId = await row.getAttribute('data-project-id');
     assert.ok(projectId, 'the rendered project option exposes its database ID');
 
+    const rowMarkup = await row.evaluate((element) => element.outerHTML);
+    assert.match(rowMarkup, /class="inspector-project-picker-name"/,
+      'the active project row includes its visible name span: ' + rowMarkup);
     const colorDot = row.locator('.inspector-project-picker-color');
     const name = row.locator('.inspector-project-picker-name');
     assert.equal(await colorDot.getAttribute('data-project-id'), projectId);
