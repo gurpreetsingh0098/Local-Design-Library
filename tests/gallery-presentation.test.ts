@@ -31,7 +31,7 @@ test("gallery filenames and image metadata meet the Folio minimum type size", ()
   assert.ok(lastRule(".image-type").includes("font-size: 12px;"));
   assert.ok(lastRule(".image-category").includes("font-size: 12px;"));
   assert.ok(lastRule(".image-category").includes("background: var(--accent-wash);"));
-  assert.ok(design.includes("filenames at 13px and category/file-type metadata at 12px"));
+  assert.ok(design.includes("Each image card has one bottom-left category pill over the preview; do not display a filename or file-type caption as a second visual label."));
 });
 
 test("gallery cards retain image-first framing and a compact caption rhythm", () => {

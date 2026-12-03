@@ -82,7 +82,7 @@ The durable task plan is [Gallery toolbar and sidebar-control refresh](../superp
 
 The owner re-reviewed the running local UI using two current-state screenshots and the original Osenary/Grid inspiration reference. The supplied screenshots show an unaccepted result: categories still wrap, the density control does not use the intended segmented-capsule visual language, Filters is not the matching filled neutral pill, and card Add opens the image viewer before the picker. The inspector's Add and picker borders are too dark.
 
-- PR #230 is superseded and must not be merged. Its automated checks did not constitute the owner's visual acceptance.
+- PR #230 is closed as superseded and must not be reused. Its automated checks did not constitute the owner's visual acceptance.
 - Use the former Masonry/Grid control only as the **visual shape** for a three-option icon-led Roomy/Comfortable/Compact density capsule; preserve the one masonry presentation and existing `local-design-library-density` storage value.
 - Enforce a single-row horizontal category rail at every viewport, with subtle neutral inactive chips, dark active chip, overflow fades and arrows.
 - Give Filters the same soft neutral filled pill surface as inactive categories; retain its icon, count, chevron and existing filter semantics.
