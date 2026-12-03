@@ -45,6 +45,12 @@ Compose automatically reads the root `.env` file when you run commands from the 
 
 Keep `.env` private. It contains database credentials and application authentication/session secrets; it is ignored by Git and excluded from the Docker build context. The committed `.env.example` contains blank secret fields and safe defaults. Do not commit the real file or include it in shared/public backups.
 
+## Existing checkout previously using `docker.env`
+
+If this checkout already has a private `docker.env`, back up both `.env` and `docker.env` privately before changing anything. Do not overwrite the existing `.env` blindly: it may contain settings for a retired host-side database. Create the new root `.env` using the **Docker deployment values** from the old `docker.env` (especially `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MARIADB_ROOT_PASSWORD`, `AUTH_PASSWORD`, `SESSION_SECRET`, `FOLIO_LIBRARY_PATH` and any non-default port/backup settings). Keep the same database name and credentials so Compose continues to use the existing named MariaDB volume and account.
+
+Then validate with `docker compose config --quiet` from the repository root. Normal commands no longer need `--env-file`. Once the stack configuration is confirmed, the old private `docker.env` is no longer read; it can be removed from the host. The repository continues to ignore `docker.env*` defensively to prevent accidental commits of a leftover secret-bearing file.
+
 ## First installation
 
 1. Install Docker Desktop on Windows and ensure it is using Linux containers, or install Docker Engine and the Compose plugin on Linux.
