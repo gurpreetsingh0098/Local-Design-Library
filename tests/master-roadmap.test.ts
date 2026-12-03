@@ -350,7 +350,7 @@ test('gallery controls and anchored card project-picker redesign is registered f
   const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md');
   assert.match(roadmap, /Cross-phase refinement: gallery controls and anchored project picker/);
   assert.match(roadmap, /PR #230 is closed as superseded and must not be reused/);
-  assert.match(plan, /Roomy, Comfortable and Compact/);
+  assert.match(plan, /Roomy, Balanced and Compact/);
   assert.match(plan, /exactly one horizontal row/);
   assert.match(plan, /must not open the image inspector/);
   assert.match(plan, /showPopover\(\{ source: trigger \}\)/);
