@@ -334,7 +334,7 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   assert.match(plan, /\*\*Status:\*\* MERGED — VERIFIED in PR #229/);
   assert.match(plan, /not a new Folio master redesign phase/);
   assert.match(plan, /Remove the separate Grid toggle, `local-design-library-gallery-layout` preference/);
-  assert.match(plan, /Roomy\/Comfortable\/Compact remains the three-option density control and keeps `local-design-library-density`/);
+  assert.match(plan, /Roomy\/Balanced\/Compact remains the three-option density control and keeps `local-design-library-density`/);
   assert.match(plan, /Retain a top-bar menu trigger/);
   assert.match(plan, /Coarse-pointer\/touch targets remain at least 44px/);
   assert.match(plan, /Filters disclosure trigger deliberately remains 40px on desktop/);
