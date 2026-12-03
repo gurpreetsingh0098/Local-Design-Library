@@ -1241,8 +1241,90 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           return {
             viewportWidth: window.innerWidth,
             viewportHeight: window.innerHeight,
+            scrollX: window.scrollX,
+            scrollY: window.scrollY,
+            devicePixelRatio: window.devicePixelRatio,
+            visualViewport: window.visualViewport ? {
+              width: window.visualViewport.width,
+              height: window.visualViewport.height,
+              offsetLeft: window.visualViewport.offsetLeft,
+              offsetTop: window.visualViewport.offsetTop,
+              scale: window.visualViewport.scale,
+            } : null,
+            responsiveMedia: {
+              max760: window.matchMedia('(max-width: 760px)').matches,
+              max520: window.matchMedia('(max-width: 520px)').matches,
+              min761: window.matchMedia('(min-width: 761px)').matches,
+            },
             documentWidth: document.documentElement.scrollWidth,
             bodyWidth: document.body.scrollWidth,
+            shellStyles: (() => {
+              const describe = (selector: string) => {
+                const element = document.querySelector<HTMLElement>(selector);
+                if (!element) return null;
+                const style = getComputedStyle(element);
+                const rect = element.getBoundingClientRect();
+                return {
+                  left: rect.left,
+                  right: rect.right,
+                  width: rect.width,
+                  display: style.display,
+                  position: style.position,
+                  gridTemplateColumns: style.gridTemplateColumns,
+                  widthStyle: style.width,
+                  minWidth: style.minWidth,
+                  transform: style.transform,
+                  filter: style.filter,
+                  contain: style.contain,
+                  overflow: style.overflow,
+                };
+              };
+              return {
+                appShell: describe('#app-shell'),
+                sidebar: describe('#library-sidebar'),
+                mainColumn: describe('.main-column'),
+                contentRegion: describe('#content-region'),
+              };
+            })(),
+            filterOverlay: (() => {
+              const details = document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel');
+              const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+              const backdrop = document.querySelector<HTMLElement>('.gallery-filter-backdrop');
+              const ancestors: Array<Record<string, unknown>> = [];
+              let current: HTMLElement | null = backdrop ?? panel;
+              while (current) {
+                const style = getComputedStyle(current);
+                const rect = current.getBoundingClientRect();
+                ancestors.push({
+                  element: current.tagName.toLowerCase() +
+                    (current.id ? `#${current.id}` : '') +
+                    Array.from(current.classList).map((name) => `.${name}`).join(''),
+                  left: rect.left,
+                  right: rect.right,
+                  top: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  position: style.position,
+                  display: style.display,
+                  transform: style.transform,
+                  filter: style.filter,
+                  backdropFilter: style.backdropFilter,
+                  perspective: style.perspective,
+                  contain: style.contain,
+                  willChange: style.willChange,
+                  overflow: style.overflow,
+                  zoom: style.zoom,
+                });
+                current = current.parentElement;
+              }
+              return {
+                detailsOpen: details?.open ?? null,
+                panel: bounds('.gallery-filter-form--panel'),
+                backdrop: bounds('.gallery-filter-backdrop'),
+                scrollRegion: bounds('.gallery-filter-scroll--panel'),
+                ancestors: ancestors.slice(0, 10),
+              };
+            })(),
             overflowCandidates: Array.from(document.querySelectorAll<HTMLElement>('body *'))
               .map((element) => {
                 const rect = element.getBoundingClientRect();
@@ -1335,7 +1417,20 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
 
         const context = `${route.name} at ${profile.name} (${profile.width}×${profile.height})`;
         assert.ok(layout.documentWidth <= profile.width + 1,
-          `${context}: document created horizontal overflow (${layout.documentWidth}px); candidates: ${JSON.stringify(layout.overflowCandidates)}`);
+          `${context}: document created horizontal overflow (${layout.documentWidth}px); diagnostics: ${JSON.stringify({
+            viewport: {
+              width: layout.viewportWidth,
+              height: layout.viewportHeight,
+              scrollX: layout.scrollX,
+              scrollY: layout.scrollY,
+              devicePixelRatio: layout.devicePixelRatio,
+              visualViewport: layout.visualViewport,
+              responsiveMedia: layout.responsiveMedia,
+            },
+            shell: layout.shellStyles,
+            filters: layout.filterOverlay,
+            candidates: layout.overflowCandidates,
+          })}`);
         assert.ok(layout.bodyWidth <= profile.width + 1,
           `${context}: body created horizontal overflow (${layout.bodyWidth}px)`);
 
@@ -1349,6 +1444,63 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             `${context}: ${name} escapes the viewport (${region.left}–${region.right}px)`);
           assert.ok(region.scrollWidth <= region.clientWidth + 1,
             `${context}: ${name} has horizontal content overflow (${region.scrollWidth} > ${region.clientWidth}px)`);
+        }
+
+        if (profile.width <= 760) {
+          const sidebar = await page.locator('#library-sidebar').boundingBox();
+          assert.ok(sidebar, `${context}: mobile navigation drawer is present`);
+          assert.ok(
+            sidebar.width <= Math.min(profile.width * 0.84, 310) + 1,
+            `${context}: mobile navigation drawer exceeds its width cap (${sidebar.width}px)`,
+          );
+        }
+
+        if (route.name === 'gallery' && profile.width <= 760) {
+          const filterDisclosure = page.locator('.gallery-filter-disclosure--panel');
+          const filterBackdrop = page.locator('.gallery-filter-backdrop');
+          const filterPanel = page.locator('.gallery-filter-form--panel');
+          assert.equal(await filterDisclosure.evaluate((element) => (element as HTMLDetailsElement).open), false,
+            `${context}: Filters starts closed`);
+          assert.equal(await filterBackdrop.evaluate((element) => getComputedStyle(element).display), 'none',
+            `${context}: closed Filters must not render its fixed backdrop`);
+          const closedPanelStyle = await filterPanel.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return { display: style.display, position: style.position };
+          });
+          assert.equal(closedPanelStyle.display, 'none',
+            `${context}: closed Filters panel content must not remain in layout (${JSON.stringify(closedPanelStyle)})`);
+          assert.notEqual(closedPanelStyle.position, 'fixed',
+            `${context}: closed Filters panel must not escape the collapsed disclosure as a fixed overlay (${closedPanelStyle.position})`);
+
+          await page.locator('.gallery-filter-trigger').click();
+          await page.waitForFunction(() =>
+            document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
+          );
+          const [panelBounds, backdropBounds, expandedDocumentWidth] = await Promise.all([
+            page.locator('.gallery-filter-form--panel').boundingBox(),
+            filterBackdrop.boundingBox(),
+            page.evaluate(() => document.documentElement.scrollWidth),
+          ]);
+          assert.ok(panelBounds && backdropBounds, `${context}: opened Filters sheet and backdrop are rendered`);
+          assert.ok(
+            panelBounds.x >= -1 && panelBounds.x <= 1 &&
+            panelBounds.y >= -1 && panelBounds.y <= 1 &&
+            panelBounds.width >= profile.width - 2 &&
+            panelBounds.height >= profile.height - 2,
+            `${context}: opened Filters sheet should cover the viewport (${JSON.stringify(panelBounds)})`,
+          );
+          assert.ok(
+            backdropBounds.x >= -1 && backdropBounds.x <= 1 &&
+            backdropBounds.y >= -1 && backdropBounds.y <= 1 &&
+            backdropBounds.width >= profile.width - 2 &&
+            backdropBounds.height >= profile.height - 2,
+            `${context}: opened Filters backdrop should cover the viewport (${JSON.stringify(backdropBounds)})`,
+          );
+          assert.ok(
+            expandedDocumentWidth <= profile.width + 1,
+            `${context}: opening Filters created horizontal document overflow (${expandedDocumentWidth}px)`,
+          );
+          await filterDisclosure.evaluate((element) => { (element as HTMLDetailsElement).open = false; });
         }
 
         if (route.name === 'gallery') {
@@ -1632,7 +1784,78 @@ async function verifyInspectorProjectPickerInteractions(
 ): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    const tabletPage = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    await tabletPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    const [tabletSidebarBounds, tabletLayoutBounds] = await Promise.all([
+      tabletPage.locator('#library-sidebar').boundingBox(),
+      tabletPage.locator('.gallery-layout-control').boundingBox(),
+    ]);
+    assert.ok(tabletSidebarBounds && tabletLayoutBounds, 'the tablet gallery and sidebar are rendered');
+    assert.ok(
+      tabletLayoutBounds.x >= tabletSidebarBounds.x + tabletSidebarBounds.width - 1,
+      `gallery toolbar should begin after the sidebar at 900px: ${JSON.stringify({ tabletSidebarBounds, tabletLayoutBounds })}`,
+    );
+    await tabletPage.close();
+
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+
+    const card = page.locator(`.image-tile[data-image-id="${imageId}"]`);
+    await card.waitFor({ state: 'visible' });
+    const originalAction = card.locator('[data-gallery-open-original]');
+    assert.equal(await originalAction.getAttribute('href'), `/media/${imageId}`);
+    assert.equal(await originalAction.getAttribute('target'), '_blank');
+    assert.match(await originalAction.getAttribute('rel') ?? '', /noreferrer/);
+
+    const categoryRail = page.locator('.gallery-category-rail');
+    assert.ok(await categoryRail.locator('.gallery-category-chip').count() > 0,
+      'the gallery exposes current categories as quick browse chips');
+    const filterTrigger = page.locator('.gallery-filter-trigger');
+    const filterStyle = await filterTrigger.evaluate((element) => ({
+      borderRadius: getComputedStyle(element).borderRadius,
+      minHeight: getComputedStyle(element).minHeight,
+    }));
+    assert.equal(filterStyle.borderRadius, '999px', 'Filters uses the compact pill treatment');
+    assert.equal(filterStyle.minHeight, '40px', 'Filters remains a comfortable pointer and touch target');
+
+    const gridLayout = page.locator('[data-gallery-layout-option="grid"]');
+    await gridLayout.waitFor({ state: 'visible' });
+    await gridLayout.click();
+    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'grid');
+    assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-gallery-layout')), 'grid');
+    const uniformGrid = await page.locator('#gallery-grid').evaluate((element) => {
+      const tile = element.querySelector<HTMLElement>('.image-tile');
+      return {
+        autoRows: getComputedStyle(element).gridAutoRows,
+        tileRowEnd: tile ? getComputedStyle(tile).gridRowEnd : null,
+      };
+    });
+    assert.equal(uniformGrid.autoRows, 'auto', 'Grid uses natural uniform rows rather than masonry tracks');
+    assert.equal(uniformGrid.tileRowEnd, 'auto', 'Grid cards do not retain masonry row spans');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'grid');
+    const masonryLayout = page.locator('[data-gallery-layout-option="masonry"]');
+    await masonryLayout.waitFor({ state: 'visible' });
+    await masonryLayout.click();
+    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'masonry');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.documentElement.dataset.galleryLayout === 'masonry');
+
+    const quickAdd = page.locator(`.image-tile[data-image-id="${imageId}"] [data-gallery-add-to-project]`);
+    await quickAdd.waitFor({ state: 'visible' });
+    await card.hover();
+    await quickAdd.click();
+    await page.waitForFunction((expectedImageId) => {
+      const picker = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
+      return picker?.dataset.imageId === expectedImageId && picker.matches(':popover-open');
+    }, imageId);
+    const quickPickerToggle = page.locator('[data-inspector-project-picker-toggle]');
+    assert.equal(await quickPickerToggle.getAttribute('aria-expanded'), 'true');
+    await page.waitForFunction(() => {
+      const searchInput = document.querySelector<HTMLElement>('[data-inspector-project-search]');
+      return searchInput !== null && document.activeElement === searchInput;
+    });
+    await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
 
     const toggle = page.locator('[data-inspector-project-picker-toggle]');
@@ -1718,6 +1941,36 @@ async function verifyInspectorProjectPickerInteractions(
         trigger?.getAttribute('aria-expanded') === 'false' &&
         document.activeElement === trigger;
     });
+
+    const touchPage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await touchPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    const touchMode = await touchPage.evaluate(() => ({
+      coarse: window.matchMedia('(pointer: coarse)').matches,
+      noHover: window.matchMedia('(hover: none)').matches,
+    }));
+    assert.ok(touchMode.coarse || touchMode.noHover,
+      `the touch browser context activates coarse-pointer styles: ${JSON.stringify(touchMode)}`);
+    const touchCard = touchPage.locator(`.image-tile[data-image-id="${imageId}"]`);
+    await touchCard.waitFor({ state: 'visible' });
+    const touchActionGroup = touchCard.locator('.gallery-card-actions');
+    const touchActionState = await touchActionGroup.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { opacity: style.opacity, pointerEvents: style.pointerEvents };
+    });
+    assert.equal(touchActionState.opacity, '1', 'card quick actions remain visible without hover');
+    assert.equal(touchActionState.pointerEvents, 'auto', 'card quick actions remain operable without hover');
+    const touchActions = touchCard.locator('.gallery-card-action');
+    assert.equal(await touchActions.count(), 2, 'both Add to project and Open original remain available on touch');
+    for (const action of await touchActions.all()) {
+      const bounds = await action.boundingBox();
+      assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44,
+        `gallery card actions meet the 44px touch target: ${JSON.stringify(bounds)}`);
+    }
+    await touchPage.close();
   } finally {
     await browser.close();
   }

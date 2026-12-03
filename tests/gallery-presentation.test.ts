@@ -49,13 +49,48 @@ test("gallery image dimensions and first-image loading priority remain unchanged
   assert.ok(gallery.includes('loading="lazy"{% endif %} decoding="async"'));
 });
 
-test("desktop Filters panel anchors to its trigger and flips when the viewport is short", () => {
+test("gallery toolbar exposes categories, distinct layout modes, sort and Filters", () => {
+  const toolbar = read("views/gallery.html");
+  const layout = read("client/gallery-layout-state.ts");
+  assert.ok(toolbar.includes('class="gallery-category-rail"'));
+  assert.ok(toolbar.includes('data-gallery-layout-option="masonry"'));
+  assert.ok(toolbar.includes('data-gallery-layout-option="grid"'));
+  assert.ok(toolbar.includes('class="gallery-filter-disclosure gallery-filter-disclosure--panel"'));
+  assert.ok(layout.includes('local-design-library-gallery-layout'));
+  assert.ok(layout.includes('aria-pressed'));
+  assert.ok(index.includes('/static/js/gallery-layout-state.js?v=20261203-1'));
+  assert.ok(lastRule(".gallery-category-chip").includes("border-radius: 999px;"));
+  assert.ok(lastRule(".gallery-filter-trigger").includes("border-radius: 999px;"));
+});
+
+test("gallery cards provide separate project and original-file actions", () => {
+  assert.ok(gallery.includes('data-gallery-add-to-project'));
+  assert.ok(gallery.includes('data-gallery-open-original'));
+  assert.ok(gallery.includes('href="{{ image.file_url }}"'));
+  assert.ok(gallery.includes('aria-label="Add {{ image.file_name }} to a project"'));
+  assert.ok(lastRule(".gallery-card-actions").includes("position: absolute;"));
+  assert.ok(lastRule(".image-tile:focus-within .gallery-card-actions").includes("opacity: 1;"));
+});
+
+test("desktop Filters panel anchors to its trigger and legacy dropdown positioning excludes the panel", () => {
   assert.match(css, /\.gallery-filter-trigger \{[^}]*anchor-name: --gallery-filter-panel-anchor;/);
   assert.match(css, /@supports \(position-anchor: --gallery-filter-panel-anchor\)/);
-  assert.match(css, /\.gallery-filter-form--panel \{[^}]*position-anchor: --gallery-filter-panel-anchor;[^}]*position-area: block-end span-inline-start;[^}]*position-try-fallbacks: flip-block;/s);
+  assert.match(css, /\.gallery-filter-disclosure--panel\[open\] \.gallery-filter-form--panel \{[^}]*position-anchor: --gallery-filter-panel-anchor;[^}]*position-area: block-end span-inline-start;[^}]*position-try-fallbacks: flip-block;/s);
+  assert.ok(css.includes(".gallery-filter-form:not(.gallery-filter-form--panel) { position: absolute;"));
+  assert.ok(css.includes(".gallery-filter-form:not(.gallery-filter-form--panel) { position: fixed;"));
+  assert.ok(css.includes(".gallery-filter-form:not(.gallery-filter-form--panel) {\n  display: flex;"));
+  assert.ok(css.includes(".gallery-filter-disclosure--panel:not([open]) > .gallery-filter-form--panel { display: none; }"));
+  assert.ok(css.includes(".gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel { display: flex; flex-direction: column; }"));
+  assert.ok(css.includes(".gallery-filter-form--panel {\n  position: absolute; z-index: 12;"));
   assert.match(css, /max-height: min\(80dvh, calc\(100dvh - 220px\), 790px\)/);
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261202-2/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261203-1/);
+});
+
+
+test("gallery toolbar wraps Filters below 380px rather than overflowing its action row", () => {
+  assert.ok(css.includes("@media (max-width: 380px) {\n  .gallery-toolbar-actions { grid-template-columns: minmax(0, 1fr) auto auto; }"));
+  assert.ok(css.includes(".gallery-filter-state-form {\n    grid-column: 1 / -1;"));
 });
