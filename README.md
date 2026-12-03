@@ -27,7 +27,6 @@ The repository root contains the Docker application entrypoint (`server.ts`), `D
 - `types/` — shared TypeScript contracts; `docs/` — contributor, deployment, design and historical planning records.
 - `.agents/`, `.codex/`, `.development/`, and `.impeccable/` — installed skills, agent configuration, skill registry and shared design resources. Preserve their internal layouts because installers and project instructions refer to those paths.
 
-Keep `server.ts` at the repository root as the web-app container entrypoint. The Windows catalog exporter and SQLite importer are one-time migration utilities, not application runtimes. Do not delete them until the real catalog cutover has been verified.
 
 ## Run with Docker Compose
 
@@ -56,7 +55,7 @@ Use `main` as the stable branch. Make changes on a separate feature, fix, or ref
 GitHub Actions provides four repository workflows. None starts or deploys a native Windows or shared-hosting app runtime:
 
 - **CI** runs for pull requests targeting `main`. It installs the exact lockfile dependencies with `npm ci` and runs `npm run check`. This is the authoritative full gate: strict (`noImplicitAny` and `strictNullChecks`) checks, regression tests, browser-controller compilation, the React/Vite build, and the shipped-asset performance comparison. Review the result in the pull request's **Checks** tab.
-- **Runtime smoke tests** runs for pull requests targeting `main`. Its Linux MariaDB job creates disposable databases and a temporary image folder, starts the actual Express server, verifies indexing, palette generation and image delivery, exercises successful SQLite import and transaction rollback, and runs the Chromium browser matrix. Its Linux Docker job builds and starts the Compose stack, verifies the authenticated health boundary, and checks non-root execution, read-only storage, database network isolation, backup/restore and catalog path mapping. There is no Windows launcher/Explorer runtime job; those checks were removed in PR #150 after the Docker migration. This integration gate remains separate from `npm run check`.
+- **Runtime smoke tests** runs for pull requests targeting `main`. Its Linux MariaDB job creates a disposable database and temporary image folder, starts the actual Express server, verifies indexing, palette generation and image delivery, and runs the Chromium browser matrix. Its Linux Docker job builds and starts the Compose stack, verifies the authenticated health boundary, and checks non-root execution, read-only storage, database network isolation and database backup/restore. There is no Windows launcher/Explorer runtime job; those checks were removed in PR #150 after the Docker migration. This integration gate remains separate from `npm run check`.
 - **Build and sync generated frontend assets** runs on branch pushes that change browser controllers, React UI sources, shared frontend types, their build configuration or package manifests. It runs `npm ci`, builds only the generated `static/js/` and `static/ui/` outputs, and commits those outputs when changed. It intentionally does not rerun the full test suite; the PR CI workflow performs full verification on the resulting PR head. Superseded same-branch asset builds are cancelled to prevent stale generated commits.
 - **Full-history secret scan** runs on pull requests to `main`, on pushes to `main` that change its workflow file, weekly on Mondays at 04:17 UTC, and on manual dispatch. It uses pinned Gitleaks 8.30.1 to scan the current files and every commit reachable from repository refs, with findings redacted.
 
@@ -91,11 +90,10 @@ The workflow matrix and rationale are documented in [Repository quality gates](d
 
 ## Image source and catalog
 
-The app reads source images in place and never renames, moves, deletes or writes to them. The MariaDB catalog stores paths and metadata; WebP previews are generated in the persistent app-data volume. The Compose indexing worker discovers mounted images, updates the catalog and builds representative OKLab palette colours. Keep original image folders mounted read-only at `/library`; the one-time source-path remapper is used when migrating legacy catalog paths. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
+The app reads source images in place and never renames, moves, deletes or writes to them. The MariaDB catalog stores paths and metadata; WebP previews are generated in the persistent app-data volume. The Compose indexing worker discovers mounted images, updates the catalog and builds representative OKLab palette colours. Keep original image folders mounted read-only at `/library`; catalog paths use the stable in-container `/library` mount, while `FOLIO_LIBRARY_PATH` selects its host-side root. Supported formats are JPG, JPEG, PNG, WebP, GIF, BMP, and AVIF.
 
 ## Database import notes
 
-The SQLite importer only works when the destination MySQL catalog has no sources or images; it refuses to replace a non-empty catalog. Imported legacy source paths must be mapped to folders mounted under `/library` before indexing. The importer never changes the original SQLite file. The Windows catalog exporter, importer and path remapper are one-time migration tools and remain until the real catalog comparison is complete.
 
 ## Agent development capabilities
 
