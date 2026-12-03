@@ -37,7 +37,7 @@ test("completed catalog migrations leave no legacy export, import or path-remap 
     "scripts/remap-source-paths.ts",
     "scripts/source-path-mapping.ts",
   ]) {
-    assert.equal(exists(file), false, \`\${file} must be retired after the verified catalog cutover\`);
+    assert.equal(exists(file), false, file + " must be retired after the verified catalog cutover");
   }
   assert.equal(pkg.scripts["export:windows-catalog"], undefined);
   assert.equal(pkg.scripts["import:sqlite"], undefined);
