@@ -2465,7 +2465,6 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
 
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyGlobalSearchShortcuts(baseUrl);
-    await verifyWorkspaceToolbar(baseUrl);
     await verifyDesktopShell(baseUrl);
 
     const home = await fetch(baseUrl + '/');
@@ -2474,6 +2473,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    await verifyWorkspaceToolbar(baseUrl);
     const projectName = 'Folio runtime smoke picker project';
     await runtimePool.execute(
       'INSERT INTO projects (name, color) VALUES (?, ?)',

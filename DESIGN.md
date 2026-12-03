@@ -104,7 +104,7 @@ components:
     textColor: "{colors.ink}"
     rounded: "999px"
     height: "44px"
-    padding: "0 8px 0 14px"
+    padding: "0 6px 0 14px"
   category-navigation:
     backgroundColor: "{colors.sidebar}"
     textColor: "{colors.ink-soft}"
