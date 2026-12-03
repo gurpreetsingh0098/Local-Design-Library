@@ -8,6 +8,7 @@
   },
   "include": [
     "src/catalog/search.ts",
+    "src/captures/capture-url.ts",
     "src/catalog/gallery-filters.ts",
     "src/catalog/color-space.ts",
     "src/catalog/bmp-decoder.ts",
