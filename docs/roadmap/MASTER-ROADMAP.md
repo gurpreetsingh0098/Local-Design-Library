@@ -20,7 +20,7 @@ The current position is:
 - **TypeScript migration:** implementation Phases 0–7 are merged. Remaining browser/visual acceptance is tracked in the redesign gates; legacy Windows folder-picker and Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177 and are no longer active requirements.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
 - **Gallery toolbar/sidebar control refresh:** merged and verified in PR #229 (`0a58fe5`); the latest PR head `7712da1` passed application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. Human screenshot/device acceptance remains open. This is a cross-phase refinement to completed shell/gallery work, not a new top-level redesign phase.
-- **Gallery controls and anchored project picker:** PLANNED — NOT IMPLEMENTED. The owner rejected the prior draft's rendered result; PR #230 is superseded and must not be merged. The canonical follow-up specification is [Gallery controls and card project-picker redesign](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md).
+- **Gallery controls and anchored project picker:** PLANNED — NOT IMPLEMENTED. The owner rejected the prior draft's rendered result; PR #230 is closed as superseded and must not be reused. The canonical follow-up specification is [Gallery controls and card project-picker redesign](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md).
 
 ## 2. Canonical product redesign plan — Phases 0–6
 
@@ -78,7 +78,7 @@ The durable task plan is [Gallery toolbar and sidebar-control refresh](../superp
 
 ### Cross-phase refinement: gallery controls and anchored project picker
 
-**Status:** PLANNED — NOT IMPLEMENTED. Priority: next gallery/UI implementation after the documentation plan merges. This is a cross-phase refinement, not a new numbered master redesign phase.
+**Status:** PLANNED — NOT IMPLEMENTED; specification under review in [draft PR #231](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/231). Priority: next gallery/UI implementation after the documentation plan merges. This is a cross-phase refinement, not a new numbered master redesign phase.
 
 The owner re-reviewed the running local UI using two current-state screenshots and the original Osenary/Grid inspiration reference. The supplied screenshots show an unaccepted result: categories still wrap, the density control does not use the intended segmented-capsule visual language, Filters is not the matching filled neutral pill, and card Add opens the image viewer before the picker. The inspector's Add and picker borders are too dark.
 
