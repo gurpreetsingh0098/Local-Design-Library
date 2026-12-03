@@ -8,14 +8,15 @@
 - **Default branch:** `main`
 - **Current main baseline:** `dd68bfa33db2baf007fc29a9484c5fb0c711249c`
 - **Persistent Development Continuity Protocol:** merged in [PR #218](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/218) as `dd68bfa`. All four required checks passed on exact head `910ca02575b00693ebd9406c5a2260e9edba1874`: [CI](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888507), [MariaDB/Chromium](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161266), [Docker Compose](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888494/job/144052161672), and [full-history secret scan](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47047888525).
-- **Current work:** [PR #219](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/219), branch `docs/stage2-youtube-policy-gate-20261203`, draft. Its implementation head before this checkpoint update was `fa64864f02c59cd659e28b0f8527cf2ddcf0db89`; the branch was 4 commits ahead and 0 behind main.
-- **Open PRs / issues at snapshot:** PR #219 is the only open PR; no open issues were returned. Re-query on every resume.
+- **Current work branch:** `docs/stage2-youtube-policy-gate-20261203`. The branch had advanced to `51f1497c4e8bd835faf7b0ec868549e132c8c449` before this final checkpoint reconciliation; re-fetch the branch ref for the actual latest tip.
+- **Pull request reconciliation:** match the open PR's `head.ref` and `head.sha` to the live branch ref. A PR snapshot for this branch was observed pinned to an earlier SHA after a later commit moved the branch. Do not use checks for that earlier PR head to verify the newer branch tip; create a fresh PR from the exact latest branch ref if the existing PR does not track it.
+- Re-query open PRs, issues, branches and Actions on every resume.
 
 ## Current task
 
 **Task:** Reconcile External Media Stage 2 provider-policy and restricted-egress proposals against current official documentation.
 
-**Status:** IMPLEMENTED — UNVERIFIED on the documentation implementation head `fa64864`. This checkpoint update itself advances the PR branch; re-fetch the live head and require all four latest-head checks before marking ready or merging.
+**Status:** IMPLEMENTED — UNVERIFIED. This is a documentation-only work unit. The current branch contains the ADR, plan, specification and roadmap updates plus this checkpoint; GitHub Actions must be checked on the exact latest commit before the PR can become ready or merge.
 
 **Files in scope:**
 - `docs/decisions/ADR-002-capture-provider-egress.md`
@@ -37,23 +38,25 @@
 ## Verification boundaries
 
 - PR #218 continuity rollout: all four required checks passed on exact head `910ca02575b00693ebd9406c5a2260e9edba1874`; merged as `dd68bfa`.
-- PR #219 current implementation head `fa64864`: checks must be inspected on the newer head created by this checkpoint update; no passing results are carried forward from earlier heads.
+- Current Stage 2 documentation branch: no latest-head checks are recorded yet for the tip produced by this checkpoint update. Check all four on the exact live branch/PR head; do not carry forward results from earlier SHAs.
 - Local commands, clone-local Git hooks, local browser/device checks, live Meta/YouTube provider calls and supported-host egress tests have not been run from this connected GitHub environment.
 - CI for the current app stack does not validate the proposed future provider network topology.
 
 ## Blockers and next action
 
-1. Re-fetch PR #219's live head and inspect CI, MariaDB/Chromium, Docker Compose and full-history secret-scan outcomes for that exact SHA.
-2. If all four gates pass and the final diff remains scoped, mark PR #219 ready and merge via the normal squash workflow.
-3. Keep Stage 2 implementation blocked until the repository owner explicitly accepts ADR-002, applicable ADR-001 decisions are accepted, provider contracts are verified, and the supported Docker hosts pass the host-level egress checks.
-4. The exact Threads endpoint remains unresolved; do not guess or implement it.
-5. YouTube remains link-only unless the optional Data API key, `www.googleapis.com:443` egress, MFK lookup, data retention and terms/privacy requirements are approved and implemented.
-6. The Docker-host restore drill, legacy user-catalog cutover, shell/sidebar/gallery screenshot review and master redesign Phase 5 manual acceptance remain owner/local-environment work. Do not close those gates using source review or CI alone.
+1. Re-fetch the branch ref and any PR head for `docs/stage2-youtube-policy-gate-20261203`; ensure the PR head exactly matches the live branch tip.
+2. If no PR tracks the exact tip, create a fresh draft PR from that branch and inspect its latest-head CI, MariaDB/Chromium, Docker Compose and full-history secret-scan results.
+3. If all four gates pass and the final diff remains scoped, mark the current PR ready and merge via the normal squash workflow.
+4. Keep Stage 2 implementation blocked until the repository owner explicitly accepts ADR-002, applicable ADR-001 decisions are accepted, provider contracts are verified, and the supported Docker hosts pass the host-level egress checks.
+5. The exact Threads endpoint remains unresolved; do not guess or implement it.
+6. YouTube remains link-only unless the optional Data API key, `www.googleapis.com:443` egress, MFK lookup, data retention and terms/privacy requirements are approved and implemented.
+7. The Docker-host restore drill, legacy user-catalog cutover, shell/sidebar/gallery screenshot review and master redesign Phase 5 manual acceptance remain owner/local-environment work. Do not close those gates using source review or CI alone.
 
 ## Resume checklist
 
-- [x] Reconcile live main and merge PR #218.
+- [x] Reconcile live main and verify PR #218 merged.
 - [x] Read the current master roadmap and Stage 2 ADR/plan.
 - [x] Review official provider-policy sources and update the proposal without enabling any provider call.
-- [ ] Verify PR #219 on its exact latest head.
+- [ ] Match the current PR head to the live branch tip.
+- [ ] Verify the Stage 2 documentation PR on its exact latest head.
 - [ ] Update the checkpoint after the next coherent verified work unit.
