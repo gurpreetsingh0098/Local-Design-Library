@@ -36,7 +36,7 @@ test("gallery cards show a category pill over the image without a visible filena
   assert.ok(pill.includes("font-size: 12px;"));
   assert.ok(gallery.includes('class="image-category-pill" data-slot="badge" title="{{ image.category }}">{{ image.category }}</span>'));
   assert.doesNotMatch(gallery, /image-caption|image-name|image-type/);
-  assert.ok(gallery.includes('aria-label="Inspect {{ image.file_name }}"'));
+  assert.ok(gallery.includes('aria-label="Inspect {{ image.file_name }} in {{ image.category }}"'));
   assert.ok(gallery.includes('alt="{{ image.file_name }}"'));
   assert.ok(design.includes("bottom-left category pill"));
 });

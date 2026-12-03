@@ -11,7 +11,7 @@ The owner supplied a website screenshot with six numbered visual notes. Apply th
 1. **Filters:** the neutral pill treatment already shipped in PR #229; retain its matching surface and border.
 2. **Search:** use the reference's generous pill silhouette and compact circular trailing action while preserving Folio's current query behavior.
 3. **Categories:** retain the quiet, single-line inactive category pills and correct visible labels already shipped in PR #229.
-4. **Image cards:** replace visible filename and file-type captions with one bottom-left category pill over the preview. Preserve filename accessibility and full metadata in the inspector.
+4. **Image cards:** replace visible filename and file-type captions with one bottom-left category pill over the preview. Preserve filename and category in the image link accessible name, and full metadata in the inspector.
 5. **Inspiration:** the screenshot is a reference for selected details, not a new Folio brand or full-page redesign.
 6. **Icon-only controls:** use a circular hover surface in a theme-aware neutral tint, similar to the reference's search-icon hover.
 

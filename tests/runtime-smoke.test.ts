@@ -757,6 +757,8 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     assert.equal(cardCategory.radius, '999px');
     assert.equal(cardCategory.filenameCaption, false);
     assert.match(cardCategory.imageAccessibleName, /^Inspect\s+/);
+    assert.ok(cardCategory.imageAccessibleName.includes(cardCategory.text),
+      'visible category is also included in the accessible name');
     assert.ok(cardCategory.imageAlt.length > 0);
 
     const filterSurface = await page.locator('.gallery-filter-trigger').evaluate((element) => ({
