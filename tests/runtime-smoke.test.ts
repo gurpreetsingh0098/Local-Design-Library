@@ -2334,6 +2334,11 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
       [normalizedCancellationRoot, cancellationPathHash],
     );
     const cancellationSourceId = cancellationSource.insertId;
+    // runOneBatch selects the first pending source globally; keep earlier startup fixtures from stealing this cancellation batch.
+    await runtimePool.execute(
+      "UPDATE scan_state SET status = 'complete' WHERE source_id <> ? AND status IN ('pending','running')",
+      [cancellationSourceId],
+    );
     await runtimePool.execute(
       "INSERT INTO scan_state (source_id, scan_id, status) VALUES (?, ?, 'pending')",
       [cancellationSourceId, randomUUID()],
