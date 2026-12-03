@@ -61,7 +61,7 @@ The PR description must contain a concise summary and scope, concrete verificati
 
 The current PR verification gates are:
 - **CI / Verify application** — strict type-check, regression suite, browser-controller and React builds, shipped-asset budget, and Compose configuration.
-- **Runtime smoke / MariaDB server, indexing and SQLite import** — disposable MariaDB, actual server/indexing and SQLite transaction checks, plus the Chromium browser matrix.
+- **Runtime smoke / MariaDB server, indexing and SQLite import** — historical required-check context; the current job tests disposable MariaDB, actual server/indexing and the Chromium browser matrix. The completed legacy SQLite importer is no longer part of the application.
 - **Runtime smoke / Docker Compose deployment smoke test** — authenticated production stack, storage/network boundaries, and database backup/restore coverage.
 - **Full-history secret scan / Scan current files and complete Git history** — Gitleaks scan of the current tree and reachable history.
 
