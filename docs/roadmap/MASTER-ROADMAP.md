@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-04
-**Repository baseline:** `main` at `3b131e2bc1768dc1ad328777c847c7a959f9b8ae` (PR #237 merged; checkpoint reconciliation after default `.env` standardization and migration-tool retirement)
+**Repository baseline:** `main` at `2da8c70460fca0398c6e06cda8f80136ebd248f9` (PR #238 merged; Windows host/runtime boundary audit)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -167,7 +167,7 @@ PR #176 merged on 2026-12-02 and closes both post-merge ECC lifecycle findings. 
 
 The one-time Windows catalog exporter, SQLite importer and source-path remapper were retired in PR #236 after the owner confirmed the real catalog cutover complete. Keep PowerShell contributor utilities where they support the Windows development host; remove obsolete application migration paths without dropping Windows Docker Desktop support.
 
-**Windows host / application-runtime boundary audit — COMPLETE (2026-12-04).** The live `main` tree and relevant configuration were re-audited after PR #236. No native Windows app runtime remains and no further functionality needs to be ported into Docker. Preserve only the supported Windows-host/developer surface:
+**Windows host / application-runtime boundary audit — COMPLETE; PR #238 MERGED — VERIFIED (2026-12-04).** The live `main` tree and relevant configuration were re-audited after PR #236. No native Windows app runtime remains and no further functionality needs to be ported into Docker. Preserve only the supported Windows-host/developer surface:
 
 - Impeccable's `impeccable.cmd` and bundled Windows executable are authoring-skill tooling, excluded from the Docker build context.
 - `scripts/install-agent-capabilities.ps1` and `scripts/install-git-hooks.ps1` are optional contributor setup scripts; they do not launch or deploy Folio.
@@ -177,6 +177,8 @@ The one-time Windows catalog exporter, SQLite importer and source-path remapper 
 - The historical runtime-smoke job label mentioning SQLite remains because the active `Protect main` ruleset requires that exact status context. The importer itself and package dependency are gone; rename the check only as a coordinated ruleset update.
 
 The audit covered the recursive repository tree (525 tracked files), all 13 first-party server modules under `src/`, scripts, workflows, Docker/Compose files, package metadata/lockfile, deployment/agent documentation and PR #236's removal diff. No Windows runtime runner, launcher, Explorer integration, SQLite package dependency or remaining Windows application feature was found. This was a GitHub source/configuration review, not a local Windows-machine test.
+
+PR #238 merged as `2da8c70460fca0398c6e06cda8f80136ebd248f9`; its exact PR head `7ff50be5d8c90a365069f38a4a9924f356f0d389` passed application CI [#47214378617](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47214378617), MariaDB/Chromium + Docker Compose runtime [#47214378700](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47214378700), and full-history secret scan [#47214378793](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47214378793).
 
 #### Phase 3 — Production network and secret boundary
 
