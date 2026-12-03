@@ -909,6 +909,10 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     });
 
     await page.locator('.sidebar-collapse-toggle').click();
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('86px'),
+      { timeout: 3000 },
+    );
     const collapsed = await page.evaluate(() => {
       const metrics = (selector: string) => {
         const element = document.querySelector(selector)!;
@@ -971,6 +975,10 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     assert.equal(await touchPage.evaluate(() => matchMedia('(pointer: coarse)').matches), true,
       'the separate tablet browser context must exercise coarse-pointer controls');
     await touchPage.locator('.sidebar-collapse-toggle').click();
+    await touchPage.waitForFunction(() =>
+      getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('92px'),
+      { timeout: 3000 },
+    );
     const coarseCollapsed = await touchPage.evaluate(() => {
       const sidebar = document.querySelector('.sidebar')!.getBoundingClientRect();
       const logo = document.querySelector('.brand-logo-mark')!.getBoundingClientRect();
