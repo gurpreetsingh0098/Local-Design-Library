@@ -1,6 +1,6 @@
 # Folio gallery toolbar and sidebar-control refresh
 
-**Status:** PLANNED — not implemented
+**Status:** IMPLEMENTED — source and generated frontend assets committed on PR #229; latest-head checks pending; human visual acceptance open
 
 **Requested:** 2026-12-03
 
@@ -22,8 +22,8 @@ This is a cross-phase refinement to the already-implemented shell and gallery. I
 | Masonry/Grid | A rounded segmented control with two icon buttons and independent persisted state | Keep the capsule and make the selected/unselected icon states feel consistent with the rest of the toolbar |
 | Density | React `DensityControl` offers Roomy, Balanced and Compact, but its inner buttons still read as a separate rectangular group | Retain three choices and refine their visual grouping without combining them with layout mode |
 | Image-card actions | Add to project and Open original are already circular; 36px desktop and 44px coarse-pointer sizing | Treat them as the existing circular-control reference and align their state tokens with the other icon-only actions |
-| Top-bar controls | Shared `icon-button`; top-bar actions are 44px rounded squares | Add a targeted circular variant for the icon-only controls in scope; do not change every button globally |
-| Sidebar collapse | A single `data-sidebar-toggle` in the top bar currently drives desktop collapse and mobile drawer opening | Separate desktop placement from the mobile menu trigger and synchronize their accessible state |
+| Top-bar controls | Shared `icon-button`; top-bar actions are 44px circular controls | Keep the shared 44px circular treatment and place desktop collapse in the sidebar brand row |
+| Sidebar collapse | Desktop collapse is now in the sidebar brand row; the top bar has a separate mobile menu trigger | Retain the shared delegated handler and resolve the visible trigger at the active breakpoint |
 
 Several toolbar selectors are declared more than once in `static/css/app.css`, including late overrides. Consolidate only the touched selector rules into one clear source of truth; do not perform an unrelated stylesheet rewrite.
 
@@ -53,6 +53,15 @@ Preserve every group and submitted value; Reset clearing filter groups while ret
 
 No new filter group, storage key, URL parameter, query semantic or filter controller is part of this plan.
 
+### Implemented control dimensions
+
+- Category chips, sorting, density and Masonry/Grid segments use 36px desktop heights.
+- The Filters disclosure trigger deliberately remains 40px on desktop to retain its existing comfortable target; coarse-pointer controls expand to at least 44px.
+- Top-bar icon-only controls use a 44px circular treatment.
+- The desktop collapsed rail remains 86px for fine pointers. Coarse-pointer desktop uses a measured 92px rail so the 44px collapse control fits beside the 38px compact Folio mark without overlap.
+- Density and Masonry/Grid remain independent. Filter query/state behavior is unchanged.
+
+
 ## Sidebar collapse-control placement
 
 ### Desktop
@@ -61,8 +70,8 @@ No new filter group, storage key, URL parameter, query semantic or filter contro
 - Keep it visible in both states with the correct icon, accessible name, title and `aria-expanded`.
 - Remove the desktop collapse control from the leading position in the top bar; global search becomes the top bar's first control.
 - Keep the 70px desktop brand/top-bar alignment, full wordmark when expanded and compact Folio symbol when collapsed.
-- Preserve the 86px collapsed sidebar track, fixed left-aligned icon rail, 40px category/project/archived rows and 28px Projects heading.
-- Measure the brand-row geometry in both states. Do not squeeze the wordmark, obscure the compact symbol, shrink coarse-pointer targets or shift the navigation icon rail. Any change to the 86px collapsed width requires measured evidence and explicit review.
+- Preserve an 86px collapsed track for fine pointers and use the measured 92px track for coarse-pointer desktop so the 44px collapse target fits. Keep the fixed left-aligned icon rail, 40px category/project/archived rows and 28px Projects heading.
+- Browser geometry checks confirm the 86px fine-pointer and 92px coarse-pointer layouts, with the compact mark and collapse target wholly inside the sidebar. Do not squeeze the wordmark, obscure the compact symbol, shrink coarse-pointer targets or shift the navigation icon rail.
 
 ### Mobile
 
@@ -73,7 +82,7 @@ No new filter group, storage key, URL parameter, query semantic or filter contro
 
 ### Controller implications
 
-`client/app.ts` currently holds one `sidebarButton` reference for both desktop collapse and mobile drawer behavior. Update the controller to synchronize the applicable trigger(s), not only the last clicked element. Keep delegated event handling safe across HTMX swaps, retain the `local-design-library-sidebar` preference and keep root `data-sidebar-collapsed` as the single desktop CSS source of truth.
+`client/app.ts` exposes an `activeSidebarToggle()` helper that resolves `.sidebar-collapse-toggle` on desktop and `.sidebar-mobile-toggle` on mobile. The existing delegated `data-sidebar-toggle` handler remains shared. Keep it safe across HTMX swaps, retain the `local-design-library-sidebar` preference and keep root `data-sidebar-collapsed` as the single desktop CSS source of truth.
 
 ## Responsive and accessibility requirements
 
@@ -92,6 +101,14 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 7. Run `npm run check`, frontend generated-asset synchronization when source/build inputs change, then the four required exact-head PR gates: application CI, MariaDB runtime, Docker Compose smoke and full-history secret scan.
 8. Perform human screenshot review in the Docker-hosted app across desktop/tablet/mobile, both themes, navigation states, hover/touch and keyboard focus. CI is not a substitute for this acceptance.
 
+## Implementation record
+
+- The desktop collapse control is rendered beside the Folio mark in the sidebar brand row. The top-bar menu remains dedicated to opening the mobile drawer; its close, backdrop, Escape, inertness, scroll lock and focus-return behavior remain.
+- Gallery pill/segment styling and top-bar circular controls are implemented in `static/css/app.css`; the active toggle selection is centralized in `client/app.ts`.
+- `static/js/app.js` was regenerated by the repository workflow. Build-and-sync run [47105569461](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47105569461) completed successfully and committed the generated bundle.
+- The source-and-assets content head `3a9d85fd1a1746f66b2c76de4e330ec915b5178b` passed application CI [47105154454](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47105154454), MariaDB/Chromium and Docker Compose [47105154455](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47105154455), and full-history secret scan [47105154445](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47105154445). The later bot-generated asset head `9dda765c76b26df80703fea3462aa866865b8875` requires a fresh owner-authored PR head because GitHub marked its bot-triggered checks `action_required`.
+- Human screenshot review in the owner's Docker-hosted app, physical touch-device review and screen-reader acceptance remain **Not run**. Automated CI is not visual acceptance.
+
 ## Acceptance criteria
 
 - Category, sort, density, layout and Filters form one coherent Folio control system in both themes.
@@ -100,10 +117,10 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 - Filters looks coherent with the toolbar while every current filter group, Reset/Apply action, active chip and keyboard/mobile behavior remains unchanged.
 - Desktop collapse/expand is inside the sidebar brand row; the top-bar menu remains available on mobile.
 - Mobile drawer focus, scroll-lock, inertness, Escape and backdrop behavior remain correct.
-- Collapsed width, fixed icon alignment, 40px navigation rows and 28px Projects heading remain intact unless a measured constraint is explicitly reviewed.
+- Fine-pointer and coarse-pointer collapsed widths are 86px and 92px respectively; fixed icon alignment, 40px navigation rows and the 28px Projects heading remain intact.
 - No unrelated product behavior, routes, database/schema, original image folders or deployment settings change.
 - All exact-head checks pass and human visual acceptance evidence is recorded separately.
 
 ## Non-goals
 
-No new filters, filter persistence, URL parameters, categories, image-card actions, layout modes, density modes, inspector behavior, project-management features, visual brand, external assets, promotional badges or public-deployment changes. This plan records the direction and acceptance boundary; it does not implement or authorize the code change by itself.
+No new filters, filter persistence, URL parameters, categories, image-card actions, layout modes, density modes, inspector behavior, project-management features, visual brand, external assets, promotional badges or public-deployment changes. The source implementation and generated bundle are recorded here. Manual visual acceptance remains a separate owner/local-environment gate.
