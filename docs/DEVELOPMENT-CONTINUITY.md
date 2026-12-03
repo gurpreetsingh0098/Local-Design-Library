@@ -46,7 +46,7 @@ At the beginning of every new task, continuation prompt or new conversation:
 ## Execution procedure
 
 - Plan work as small, independently reviewable and verifiable units with explicit acceptance criteria.
-- Follow the repository's branch, pull-request, review, auto-merge and branch-protection rules. Do not bypass required checks or reviews.
+- Follow the repository's branch, pull-request, review, direct-merge and branch-protection rules. Do not bypass required checks or reviews.
 
 ### Direct merge is the default
 
