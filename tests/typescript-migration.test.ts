@@ -107,10 +107,13 @@ test("Maintenance TypeScript entrypoints are checked strictly", () => {
   assert.equal(config.compilerOptions.strict, true);
   assert.equal(config.compilerOptions.noImplicitAny, true);
   assert.equal(config.compilerOptions.strictNullChecks, true);
-  for (const entrypoint of ["scripts/index-worker.ts", "scripts/git-hook.ts"]) {
+  for (const entrypoint of ["scripts/index-worker.ts", "scripts/performance-assets.ts", "scripts/git-hook.ts"]) {
     assert.ok(config.include.includes(entrypoint), entrypoint);
   }
   assert.equal(config.include.includes("scripts/index-batch.ts"), false, "host cron indexing is retired");
+  for (const retired of ["scripts/export-windows-catalog.ts", "scripts/import-sqlite.ts", "scripts/remap-source-paths.ts", "scripts/source-path-mapping.ts"]) {
+    assert.equal(config.include.includes(retired), false, retired + " must no longer be typechecked as active tooling");
+  }
   const pkg = readJson<{ scripts: Record<string, string>; dependencies: Record<string, string> }>("package.json");
   assert.equal(pkg.scripts["export:windows-catalog"], undefined);
   assert.equal(pkg.scripts["import:sqlite"], undefined);
