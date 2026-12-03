@@ -22,8 +22,9 @@ import { inspectorPreviewState } from './inspector-preview.js';
     let categoryInput = document.getElementById("search-category");
     let sortInput = document.getElementById("search-sort");
     let themeButton = document.querySelector("[data-theme-toggle]");
-    let sidebarButton = document.querySelector("[data-sidebar-toggle]");
     const mobileQuery = window.matchMedia("(max-width: 760px)");
+    const activeSidebarToggle = () => document.querySelector(mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle");
+    let sidebarButton = activeSidebarToggle();
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     // Native dropdown convention: add data-auto-dismiss to <details> menus so all
     // of them close on an outside pointer press and restore focus on Escape.
@@ -183,6 +184,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const label = mobileQuery.matches
             ? (mobileOpen ? "Close navigation" : "Open navigation")
             : (collapsed ? "Expand navigation" : "Collapse navigation");
+        sidebarButton = activeSidebarToggle();
         sidebarButton?.setAttribute("aria-controls", "library-sidebar");
         sidebarButton?.setAttribute("aria-expanded", String(mobileQuery.matches ? mobileOpen : !collapsed));
         sidebarButton?.setAttribute("aria-label", label);
@@ -427,7 +429,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         categoryInput = document.getElementById("search-category");
         sortInput = document.getElementById("search-sort");
         themeButton = document.querySelector("[data-theme-toggle]");
-        sidebarButton = document.querySelector("[data-sidebar-toggle]");
+        sidebarButton = document.querySelector(mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle");
         syncProjectsNavigation();
         searchInput?.addEventListener("input", updateCategoryLinks);
         dialog?.addEventListener("cancel", (event) => {
