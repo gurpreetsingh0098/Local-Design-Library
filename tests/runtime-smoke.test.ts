@@ -2095,7 +2095,7 @@ async function verifyInspectorProjectPickerInteractions(
 
     const toggle = page.locator('[data-inspector-project-picker-toggle]');
     const search = page.locator('[data-inspector-project-search]');
-    const row = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
+    const row = page.locator('[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"]');
     await toggle.waitFor({ state: 'visible' });
     const inspectorPickerResponsePromise = page.waitForResponse((response) =>
       new URL(response.url()).pathname === '/projects/images/' + imageId + '/project-picker' &&
@@ -2119,20 +2119,29 @@ async function verifyInspectorProjectPickerInteractions(
     const projectId = await row.getAttribute('data-project-id');
     assert.ok(projectId, 'the rendered project option exposes its database ID');
 
-    const rowMarkup = await row.evaluate((element) => element.outerHTML);
-    assert.match(rowMarkup, /class="inspector-project-picker-name"/,
-      'the active project row includes its visible name span: ' + rowMarkup);
-    const colorDot = row.locator('.inspector-project-picker-color');
-    const name = row.locator('.inspector-project-picker-name');
-    assert.equal(await colorDot.getAttribute('data-project-id'), projectId);
-    assert.equal(await name.getAttribute('data-project-id'), projectId);
-    await page.waitForFunction(() => {
-      const dot = document.querySelector<HTMLElement>('[data-inspector-project-option] .inspector-project-picker-color');
-      const label = document.querySelector<HTMLElement>('[data-inspector-project-option] .inspector-project-picker-name');
+    const rowMetadata = await row.evaluate((element) => {
+      const color = element.querySelector<HTMLElement>('.inspector-project-picker-color');
+      const label = element.querySelector<HTMLElement>('.inspector-project-picker-name');
+      return {
+        id: element.dataset.projectId,
+        colorId: color?.dataset.projectId || null,
+        labelId: label?.dataset.projectId || null,
+        labelText: label?.textContent?.trim() || '',
+        markup: element.outerHTML,
+      };
+    });
+    assert.equal(rowMetadata.id, projectId);
+    assert.equal(rowMetadata.colorId, projectId, rowMetadata.markup);
+    assert.equal(rowMetadata.labelId, projectId, rowMetadata.markup);
+    assert.equal(rowMetadata.labelText, projectName, rowMetadata.markup);
+    await page.waitForFunction((expectedName) => {
+      const row = document.querySelector<HTMLElement>('[data-inspector-project-option][data-project-name="' + expectedName + '"]');
+      const dot = row?.querySelector<HTMLElement>('.inspector-project-picker-color');
+      const label = row?.querySelector<HTMLElement>('.inspector-project-picker-name');
       return Boolean(dot && label &&
         getComputedStyle(dot).backgroundColor === 'rgb(255, 0, 170)' &&
         getComputedStyle(label).color === 'rgb(255, 0, 170)');
-    });
+    }, projectName.toLocaleLowerCase());
 
     const placement = await page.evaluate(() => {
       const trigger = document.querySelector<HTMLElement>('[data-inspector-project-picker-toggle]')!.getBoundingClientRect();
