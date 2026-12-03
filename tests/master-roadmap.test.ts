@@ -330,12 +330,16 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md');
 
   assert.match(roadmap, /Cross-phase refinement: gallery toolbar and sidebar controls/);
-  assert.match(roadmap, /Implement the user-requested gallery toolbar\/sidebar-control refresh/);
-  assert.match(plan, /\*\*Status:\*\* PLANNED — not implemented/);
+  assert.match(roadmap, /Complete PR #229's latest-head verification and human visual acceptance/);
+  assert.match(plan, /\*\*Status:\*\* IMPLEMENTED — source and generated frontend assets committed on PR #229/);
   assert.match(plan, /not a new Folio master redesign phase/);
   assert.match(plan, /local-design-library-gallery-layout/);
   assert.match(plan, /local-design-library-density/);
   assert.match(plan, /Retain a top-bar menu trigger/);
   assert.match(plan, /Coarse-pointer\/touch targets remain at least 44px/);
+  assert.match(plan, /Filters disclosure trigger deliberately remains 40px on desktop/);
+  assert.match(plan, /92px rail for coarse-pointer desktop/);
+  assert.match(plan, /86px for fine pointers/);
+  assert.match(plan, /Build-and-sync run/);
   assert.match(plan, /Reset clearing filter groups while retaining search, category and sort/);
 });
