@@ -2,7 +2,7 @@
 
 **Status (2026-12-03):** Stage 0 is documented and Stage 1 link-only capture is shipped in PR #212 (`0eb2b90`). The exact PR head passed application CI, MariaDB/Chromium, Docker Compose runtime and full-history secret scan. Stage 2 provider resolution and embeds have not started and remain gated; Stages 3–4 are not shipped.
 **Owner of scope:** Separate External Media Capture workstream. This is not a new Folio redesign phase and must not be renumbered as Phase 7.
-**Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [design specification](../specs/2026-12-03-external-media-capture-timeline-design.md), [PRODUCT.md](../../../PRODUCT.md), [Docker readiness plan](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md).
+**Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [design specification](../specs/2026-12-03-external-media-capture-timeline-design.md), [PRODUCT.md](../../../PRODUCT.md), [Docker readiness plan](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md), and the proposed [ADR-002 — Restricted provider egress](../../decisions/ADR-002-capture-provider-egress.md). The focused [Stage 2 egress implementation plan](2026-12-03-capture-provider-egress-and-stage2.md) owns the network/provider prerequisites.
 
 ## Goal
 
@@ -45,14 +45,11 @@ Provider JSON/HTML is untrusted input. Each adapter returns a typed record with 
 
 ### Worker and outbound network
 
-Do not add external API fetching to the existing image-indexing worker: it mounts /library and exists to scan the user's read-only source files. Stage 2 should use a separate capture-worker container with:
-- no /library mount, no Docker socket, no published port and no host namespaces;
-- a read-only root filesystem, bounded tmpfs, dropped capabilities, no-new-privileges, non-root execution and graceful shutdown;
-- a narrowly scoped database account/permissions for capture rows only;
-- egress restricted to the exact reviewed provider API origin(s), initially Meta Graph API only; YouTube media playback is loaded by the browser from the official player and is not fetched by the worker;
-- bounded timeouts, response sizes, concurrency, retry/backoff and rate limits.
+Do not add external API fetching to the existing image-indexing worker: it mounts /library and scans the user's read-only source files. Stage 2 uses a separate capture-worker container with no /library mount, Docker socket, published port, host namespaces or external-network attachment; it runs non-root with a read-only root filesystem, dropped capabilities, no-new-privileges, bounded resources and graceful shutdown. Give it a database principal limited to capture records only.
 
-The current Compose topology does not yet provide a reviewed per-service egress allowlist. Stage 2 must not quietly add unrestricted public egress. Reconcile the capture worker's egress path with Docker readiness Phase 3 and ADR-001, or provide and test an equally restrictive design before making provider API calls. Stage 1 can build and test the local capture records, URL parser, add/remove flows and link-only wall without any outbound provider request.
+The proposed ADR-002 network has an internal-only capture_internal network for the database, capture worker and egress gateway, plus a separate non-internal capture_egress network attached only to the gateway. The capture worker is attached only to capture_internal and has no direct internet route. The egress gateway is default-deny, allows only exact reviewed HTTPS provider hosts on port 443, validates DNS results at connection time, rejects special/private IPv4 and IPv6 destinations, and disables redirects. A Docker bridge alone is not a domain allowlist; prove the gateway policy and host-level egress enforcement on each supported Docker host.
+
+The current Compose topology does not yet provide this reviewed per-service egress boundary. Stage 2 remains blocked until ADR-002 is explicitly accepted, applicable ADR-001 / Docker readiness Phase 3 changes are accepted, and egress denial is verified. Use only fixed provider API paths and parameters; never fetch the canonical source URL. Stage 1 remains fully functional as link-only without any outbound provider request.
 
 ## Stages and acceptance
 
@@ -83,14 +80,19 @@ The current Compose topology does not yet provide a reviewed per-service egress 
 
 ### Stage 2 — Safe official provider resolution and embed contracts
 
-1. Re-verify Meta's currently supported Instagram and Threads oEmbed endpoints, response schema, public/private behavior, tokenless rate limits and permitted metadata retention from live documentation. Do not store fields that no longer exist or are disallowed.
-2. Re-verify YouTube's current IFrame player contract and Developer Policies. Keep YouTube audiovisual content entirely platform-hosted; no thumbnails, streams or video files are cached.
-3. Add provider adapters with fixture-backed contract tests. Test valid, malformed, deleted, private, region-blocked, rate-limited and changed-schema responses.
-4. Add the isolated capture worker only after its database permissions and domain-restricted egress design are approved and verified. The worker polls capture records, claims work safely, normalizes provider state and backs off on rate limits.
-5. Convert the provider response to a typed, safe embed descriptor. Do not inject raw provider HTML; validate every origin and construct the markup through local templates. If it is not safe or unavailable, show a link-only fallback.
-6. Add a consent/performance policy for third-party embeds: no autoplay; lazy-load near the viewport or on explicit activation; never break navigation or block the timeline when a provider is unavailable.
+**Status: blocked pending explicit ADR-002 acceptance and egress verification.**
 
-**Exit:** Public Instagram and Threads posts render through supported provider embeds, YouTube uses the official player, and provider failures preserve usable cards. Security tests prove arbitrary hosts, redirect tricks and untrusted HTML cannot cause server-side fetches or script execution. The capture worker has no access to /library.
+1. Re-verify Meta's current Instagram and Threads oEmbed endpoints, request/response schemas, public/private behavior, tokenless rate limits and permitted metadata retention from live primary documentation. The exact Threads endpoint path is unresolved; do not infer it from Instagram or generic Meta oEmbed documentation.
+2. Re-verify YouTube's current IFrame player contract and Developer Policies. Resolve the Made For Kids status lookup obligation for every embedded video before enabling the player; keep YouTube link-only if the obligation cannot be met.
+3. Accept and implement [ADR-002 — Restricted provider egress](../../decisions/ADR-002-capture-provider-egress.md) and the focused [Stage 2 egress plan](2026-12-03-capture-provider-egress-and-stage2.md). Review/accept ADR-001 and Docker readiness Phase 3 where the deployment/network changes depend on them.
+4. Add the dedicated, least-privilege capture worker and a default-deny egress gateway only after the approved internal-network topology, database permissions, host egress enforcement and direct-egress denial tests are in place. The worker has no /library mount and cannot use any non-internal network.
+5. Add provider adapters with fixed HTTPS origins, fixed endpoint paths and strict parameter sets. Re-parse each canonical capture URL, pass only that URL as the documented source-url parameter, never fetch the source URL, never forward user cookies and disable redirects.
+6. Apply bounded queue depth/concurrency, strict response byte/time limits, conservative per-endpoint rate limits, Retry-After handling and capped exponential backoff with jitter.
+7. Convert provider responses into typed, validated descriptors. Never inject raw provider HTML; use a strict provider-specific sanitizer/renderer and minimal CSP origins. If safe rendering is uncertain or the provider is unavailable, show the canonical source link.
+8. Use the official YouTube player only, with no autoplay and deliberate click-to-load. Keep the player browser-hosted; never download/cache thumbnails, streams or audiovisual files.
+9. Preserve the Stage 1 link-only fallback, source link and Remove action for private, deleted, region-blocked, rate-limited, malformed or unsupported posts.
+
+**Exit:** Exact official provider contracts and current policy obligations are verified; the capture worker cannot reach the internet directly or access /library; only the approved gateway can reach fixed provider origins; the browser uses a minimal tested CSP; no arbitrary URL fetch, redirect, raw HTML injection or media download occurs; and all provider failures preserve usable link-only cards. All required current-head repository gates pass. Manual device/accessibility review remains separate.
 
 ### Stage 3 — Visual Timeline wall
 
@@ -138,5 +140,5 @@ The current Compose topology does not yet provide a reviewed per-service egress 
 
 - Finish the current Gallery Phase 3 PRs (#209 and #210) without weakening their required checks.
 - Stage 1 shipped separately in PR #212 against the latest main; keep future provider and media-wall stages in follow-on PRs rather than bundling them with gallery work.
-- Keep Stage 2 blocked until current provider contracts/policies and the restricted outbound-egress design are verified and ADR-001 is explicitly accepted. Coordinate with the separately numbered Docker readiness Phase 3; do not silently treat ADR-001 as accepted.
+- Keep Stage 2 blocked until current provider contracts/policies are re-verified, ADR-002 is explicitly accepted, and ADR-001 / Docker readiness Phase 3 is accepted where applicable. Follow the focused [Stage 2 egress plan](2026-12-03-capture-provider-egress-and-stage2.md); do not silently treat either ADR as accepted.
 - Implement Stages 3 and 4 as follow-on PRs, with each delivery independently testable and reversible.
