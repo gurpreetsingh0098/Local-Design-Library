@@ -345,16 +345,21 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
 });
 
 
-test('gallery controls and anchored card project-picker redesign is registered for autonomous implementation', () => {
+test('gallery controls and anchored card project-picker redesign is recorded as merged', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md');
   assert.match(roadmap, /Cross-phase refinement: gallery controls and anchored project picker/);
+  assert.match(roadmap, /MERGED — VERIFIED in \[PR #232\]/);
   assert.match(roadmap, /PR #230 is closed as superseded and must not be reused/);
+  assert.match(plan, /\*\*Status:\*\* MERGED — VERIFIED in PR #232 as squash commit/);
+  assert.match(plan, /implementation in this plan was delivered and merged through PR #232/);
   assert.match(plan, /Roomy, Balanced and Compact/);
   assert.match(plan, /exactly one horizontal row/);
   assert.match(plan, /must not open the image inspector/);
   assert.match(plan, /showPopover\(\{ source: trigger \}\)/);
   assert.match(plan, /--line-strong/);
   assert.match(plan, /prefers-reduced-motion/);
-  assert.match(plan, /autonomous implementation run/);
+  assert.match(plan, /application CI #47194452591/);
+  assert.match(plan, /MariaDB\/Chromium \+ Docker Compose runtime #47194452933/);
+  assert.match(plan, /full-history secret scan #47194452641/);
 });

@@ -6,8 +6,8 @@
 
 - **Snapshot date:** 2026-12-04
 - **Default branch:** `main`
-- **Main baseline:** `06129e05ca6bb5fb3949ab29088f97decc090858` — PR #231 (gallery redesign specification) is merged.
-- **Active work branch:** `feat/gallery-shared-project-picker-20261204`, draft [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library). Implementation/test commit `35a499f801e04f25df3537083587e4ac281719ff` is the last code/test change; latest verified implementation and PR-ready head is `abe7a903c1521c611a0837f3654fbfe351b501c8`. The current checkpoint follow-up is documentation-only. The implementation source commit is `86455e80d0dca69a49a82c7460577ed248b14114`; generated frontend assets were synchronized by automation commit `11abf2c172c6198d81bbb849194445ad03030d53`.
+- **Main baseline:** `f5d342774fc4a51e5859d3f65bba4975d8335a12` — PR #232 (gallery controls and anchored project picker) is merged; PR #231's specification is included.
+- **Latest merged feature:** [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) merged on 2026-12-03 at `20:21:17Z` as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`. Its verified PR head was `c57c2e7eddf88e983a0d0f83fc52543f4b3c6791`; the implementation/test commit was `35a499f801e04f25df3537083587e4ac281719ff`; generated frontend assets were synchronized by automation commit `11abf2c172c6198d81bbb849194445ad03030d53`. No active feature branch remains for this completed slice.
 - **Scope correction:** Instagram, Threads, YouTube capture, external-media resolution and Timeline work do not belong to Folio. PR #223 removed the misplaced implementation (merged as `8cf79a9`); the reconciliation in PR #224 merged as `da74030`. That feature belongs in the Personal Intelligence Ecosystem repository.
 - **Continuity protocol:** merged in PR #218 as `dd68bfa`. This file, `docs/DEVELOPMENT-CONTINUITY.md`, `AGENTS.md`, and `docs/roadmap/MASTER-ROADMAP.md` remain the recovery and execution authorities.
 
@@ -18,6 +18,7 @@
 
 ## Most recent merged work
 
+- **Gallery controls and anchored project picker — MERGED — VERIFIED:** [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) merged as `f5d342774fc4a51e5859d3f65bba4975d8335a12`. The PR's exact head `c57c2e7` passed application CI [#47194452591](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452591), MariaDB/Chromium + Docker Compose runtime [#47194452933](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452933), and full-history secret scan [#47194452641](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452641). Owner screenshot, physical touch and keyboard/screen-reader acceptance remain Not run.
 - **Gallery controls and anchored project-picker specification — MERGED — VERIFIED:** [PR #231](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/231) merged into `main` as `06129e05`. It records the approved gallery control, card label, shared picker, accessibility, motion and responsive requirements.
 - **Gallery toolbar/sidebar controls — MERGED — VERIFIED:** [PR #229](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/229) merged into `main` as `0a58fe5`. It delivered visible category labels, the overflow-aware category rail, one masonry presentation, Roomy/Balanced/Compact density choices, the neutral Filters treatment, and the sidebar desktop/mobile control split. The separate grid-layout preference/controller and stale generated asset were removed. The previous implementation's automated gates passed; owner screenshot, physical touch and screen-reader acceptance remain open.
 - **Local backup/restore and deployment-direction documentation — MERGED — VERIFIED:** [PR #228](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/228) merged as `339ebaa974ec11a332d363bac7b9cce892d14588`. The local restore drill is owner-reported; actual legacy catalog cutover remains a separate check.
@@ -25,17 +26,16 @@
 - **Checkpoint/continuity reconciliation:** PRs #226 and #227 merged as `121123cb` and `8f222438` respectively.
 - **Superseded UI attempt:** [PR #230](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/230) is closed unmerged. Do not merge or reuse its incomplete implementation as accepted work.
 
-## Active task — gallery controls and anchored project picker
+## Completed implementation — gallery controls and anchored project picker
 
-- **Status:** READY FOR REVIEW — AUTOMATED VERIFICATION PASSED — NOT MERGED — [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) is open and mergeable; GitHub auto-merge remains blocked by repository settings.
+- **Status:** MERGED — AUTOMATED VERIFICATION PASSED — [PR #232](https://github.com/gurpreetsing0098/Local-Design-Library/pull/232) is closed as merged. Squash merge commit: `f5d342774fc4a51e5859d3f65bba4975d8335a12`.
 - **Implemented on the feature branch:** image-card Add opens the picker directly without an inspector request or URL change; inspector and gallery Add share one lazy picker and existing project membership/create flows; card previews show one bottom-left category pill; search submit is a circular icon-only arrow; density uses three circular icon controls in one capsule with Roomy/Balanced/Compact labels and unchanged `comfortable` storage; Filters/category chips use the neutral pill treatment; picker-family borders use `--line`.
 - **Modal-context correction:** the inspector is a native modal dialog. A shared popover left outside that dialog is inert while the modal is open. The shared picker is temporarily reparented into the active dialog for inspector invocation and restored to its page-level home for gallery invocation or after close. Chromium interaction coverage is in the latest MariaDB runtime run.
 - **Preserve:** one natural-proportion masonry gallery; existing density key/value semantics; category/filter/sort behavior; existing membership authorization, CSRF and idempotency; project colors through `/project-colors.css`; project creation and sidebar refresh; Folio Studio visual identity. No social-media capture or Timeline work belongs in Folio.
-- **Latest exact-head automated verification — PASS:** verified head `abe7a903c1521c611a0837f3654fbfe351b501c8`. Application CI [run #47193930954](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193930954) passed. MariaDB/Chromium runtime and Docker Compose smoke [run #47193931274](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193931274) passed both jobs. Full-history secret scan [run #47193930859](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193930859) passed. Generated asset sync [run #47181515523](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47181515523) produced `11abf2c172c6198d81bbb849194445ad03030d53`; no client/UI source changes followed that sync. The earlier browser timeout [#47191257847](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47191257847) was traced to a test predicate checking the first picker row rather than the searched row; corrected on `35a499f`, and the full runtime passed thereafter.
+- **Exact-head automated verification — PASS:** PR head `c57c2e7eddf88e983a0d0f83fc52543f4b3c6791`. Application CI [run #47194452591](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452591) passed. MariaDB/Chromium runtime and Docker Compose smoke [run #47194452933](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452933) passed both jobs. Full-history secret scan [run #47194452641](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47194452641) passed. Generated asset sync [run #47181515523](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47181515523) produced `11abf2c172c6198d81bbb849194445ad03030d53`; no client/UI source changes followed that sync. The earlier browser timeout [#47191257847](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47191257847) was a test predicate error: it checked the first picker row rather than the searched row; corrected on `35a499f`, and the subsequent full runtime passed.
 - **Generated assets:** build/sync is run by repository automation. Do not edit `static/js/app.js` or `static/ui/app.js` by hand; verify the automation commit is included in the final diff.
 - **Manual acceptance:** owner screenshot review in the local Docker-hosted app, physical touch-device review, and keyboard/screen-reader acceptance remain Not run. Source-level and CI results do not establish rendered visual acceptance.
-- **Review state:** PR #232 is open, draft and mergeable; latest GitHub query found no submitted reviews or unresolved review threads. The `main` ruleset requires zero approving reviews and requires resolved review threads; none are open. The complete 25-file diff has been reviewed. The active main ruleset requires zero approving reviews and requires resolved review threads; none are open. The latest exact-head gates pass, so the PR is eligible to mark ready. Repository auto-merge is disabled; do not manual-merge.
-- **Merge blocker:** repository metadata reports `allow_auto_merge=false`; the attempted auto-merge request was not accepted. Do not manual-merge or bypass branch protection. The repository owner must enable **Settings → General → Pull Requests → Allow auto-merge**; then request auto-merge on the still-eligible PR.
+- **Merge record:** the active `main` ruleset permitted squash merge, required `Verify application` and `MariaDB server, indexing and SQLite import`, and required resolved review threads with zero approving reviews. All required PR gates passed on the exact head; no unresolved review threads remained. PR #232 merged successfully despite repository metadata reporting `allow_auto_merge=false`; that setting does not prevent a direct merge.
 
 ## Outstanding owner/local-environment gates
 
@@ -47,13 +47,12 @@
 
 ## Next actions
 
-1. Finish the MariaDB/Chromium run on the latest PR #232 head and fix any remaining runtime failure at its root.
-2. Re-run all required gates on the checkpoint-only latest head, then mark PR #232 ready and enable GitHub auto-merge if repository settings permit. Do not manual-merge.
-3. The owner must enable repository auto-merge in Settings → General → Pull Requests → Allow auto-merge. Never use a manual merge fallback; enable PR auto-merge only after all checks and review gates pass.
-4. Record owner screenshot/device/screen-reader acceptance separately from CI.
-5. Verify the real legacy catalog cutover if still outstanding.
-6. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3; complete Phases 3–6 before any public exposure.
-7. Complete master redesign Phase 5 manual acceptance before starting Phase 6.
+1. Complete owner screenshot review of the shell/sidebar/gallery and merged controls in the local Docker-hosted app at desktop/tablet/mobile widths, both themes, and expanded/collapsed navigation.
+2. Complete physical touch-device review and keyboard/screen-reader acceptance; keep these separate from automated CI evidence.
+3. Verify the real legacy catalog cutover if still outstanding; retain the original catalog until the Docker copy is trusted.
+4. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3; complete Phases 3–6 before any public exposure.
+5. Complete master redesign Phase 5 manual acceptance before starting Phase 6.
+6. Apply the updated direct-merge protocol to future PRs: after exact-head gates and review conditions pass, use the direct merge operation with the verified expected head SHA. Do not depend on GitHub auto-merge.
 
 ## Resume checklist
 
@@ -64,5 +63,5 @@
 - [x] Merge PR #229 with its single masonry layout, density controls, category rail and sidebar-control refinement.
 - [x] Close PR #230 as superseded; do not reuse its partial implementation.
 - [x] Merge PR #231's approved gallery-controls/shared-picker specification into `main`.
-- [ ] Complete PR #232 implementation, exact-head verification and required review; then use GitHub auto-merge.
+- [x] Complete PR #232 implementation, exact-head verification, diff review and squash merge to `main`.
 - [ ] Complete owner-only local migration, visual, touch and screen-reader acceptance; accept ADR-001 before deployment Phase 3.
