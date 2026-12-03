@@ -12,11 +12,22 @@
 
     <div class="gallery-toolbar">
       <nav class="gallery-category-rail" aria-label="Browse categories">
-        {% for category in page.categories %}
-        <a class="gallery-category-chip{% if category.selected %} is-active{% endif %}" href="{{ category.href }}" hx-get="{{ category.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ category.href }}"{% if category.selected %} aria-current="page"{% endif %} title="{{ category.label }}">
-          {% if not category.value %}<span class="material-symbols-outlined" aria-hidden="true">visibility</span><span>Browse</span>{% else %}<span>{{ category.label }}</span>{% endif %}
-        </a>
-        {% endfor %}
+        <button class="gallery-category-scroll-arrow gallery-category-scroll-arrow--left" type="button" data-category-scroll="left" aria-label="Scroll categories left" title="Scroll categories left" disabled>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        </button>
+        <div class="gallery-category-scroll">
+          <div class="gallery-category-track">
+            {% for category in page.categories %}
+            <a class="gallery-category-chip{% if category.selected %} is-active{% endif %}" href="{{ category.href }}" hx-get="{{ category.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ category.href }}"{% if category.selected %} aria-current="page"{% endif %} aria-label="{{ category.label }}" title="{{ category.label }}">
+              {% if not category.value %}<span class="material-symbols-outlined" aria-hidden="true">visibility</span>{% endif %}
+              <span class="gallery-category-label">{{ category.label }}</span>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        <button class="gallery-category-scroll-arrow gallery-category-scroll-arrow--right" type="button" data-category-scroll="right" aria-label="Scroll categories right" title="Scroll categories right" disabled>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
       </nav>
       <div class="gallery-toolbar-actions">
       <form class="gallery-filter-state-form" action="/gallery" method="get" hx-get="/gallery" hx-trigger="submit" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="false" hx-sync="this:replace">
@@ -235,14 +246,7 @@
           </select>
         </form>
         <div class="density-control-root" data-shadcn-widget="density-control"></div>
-        <div class="gallery-layout-control" role="group" aria-label="Gallery layout">
-          <button class="gallery-layout-button" type="button" data-gallery-layout-option="masonry" aria-label="Masonry layout" aria-pressed="true" title="Masonry layout">
-            <span class="material-symbols-outlined" aria-hidden="true">view_quilt</span>
-          </button>
-          <button class="gallery-layout-button" type="button" data-gallery-layout-option="grid" aria-label="Grid layout" aria-pressed="false" title="Grid layout">
-            <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
-          </button>
-        </div>
+
       </div>
     </div>
 
