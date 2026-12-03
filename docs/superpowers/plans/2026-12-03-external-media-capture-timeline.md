@@ -1,6 +1,6 @@
 # External media capture and Timeline — implementation plan
 
-**Status (2026-12-03):** Stage 0 is documented. Stage 1 link-only implementation is in progress on a dedicated branch; no provider adapters or outbound provider requests are enabled. Later stages are not shipped.
+**Status (2026-12-03):** Stage 0 is documented and Stage 1 link-only capture is shipped in PR #212 (`0eb2b90`). The exact PR head passed application CI, MariaDB/Chromium, Docker Compose runtime and full-history secret scan. Stage 2 provider resolution and embeds have not started and remain gated; Stages 3–4 are not shipped.
 **Owner of scope:** Separate External Media Capture workstream. This is not a new Folio redesign phase and must not be renumbered as Phase 7.
 **Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [design specification](../specs/2026-12-03-external-media-capture-timeline-design.md), [PRODUCT.md](../../../PRODUCT.md), [Docker readiness plan](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md).
 
@@ -77,6 +77,8 @@ The current Compose topology does not yet provide a reviewed per-service egress 
 5. Add keyboard/screen-reader semantics, visible focus, 44px touch targets and responsive wall geometry. Maintain existing sidebar, gallery and inspector behavior.
 6. Add unit tests for URL parsing/canonical identity, invalid-host/scheme rejection and duplicate behavior; MariaDB runtime tests for create/list/remove/cascade and CSRF; Chromium interaction for add/duplicate/remove/empty state and mobile overflow. Provider requests are mocked or absent.
 
+**Status: Complete — PR #212 merged to main as `0eb2b90`.** The shipped link-only Timeline supports supported HTTPS URLs, provider-scoped canonical deduplication, paging, CSRF-protected Add/Remove, shared Remove confirmation and an empty state. MariaDB/Chromium verifies the lifecycle and confirms `images` and `sources` counts stay unchanged. All four latest-head GitHub gates passed. Physical-device and screen-reader walkthroughs have not been run; they remain part of final manual QA.
+
 **Exit:** Users can save supported URLs, see them on Timeline, avoid duplicates, remove them permanently, and the rest of the local image library is unchanged. All four latest-head GitHub gates pass.
 
 ### Stage 2 — Safe official provider resolution and embed contracts
@@ -135,6 +137,6 @@ The current Compose topology does not yet provide a reviewed per-service egress 
 ## Implementation sequencing
 
 - Finish the current Gallery Phase 3 PRs (#209 and #210) without weakening their required checks.
-- Start Stage 1 as a separate PR against the latest main; do not bundle capture behavior into the gallery toolbar PR.
-- Keep Stage 2 blocked until the provider schema/policy and outbound egress design are verified. Coordinate with the separately numbered Docker readiness Phase 3; do not silently treat ADR-001 as accepted.
+- Stage 1 shipped separately in PR #212 against the latest main; keep future provider and media-wall stages in follow-on PRs rather than bundling them with gallery work.
+- Keep Stage 2 blocked until current provider contracts/policies and the restricted outbound-egress design are verified and ADR-001 is explicitly accepted. Coordinate with the separately numbered Docker readiness Phase 3; do not silently treat ADR-001 as accepted.
 - Implement Stages 3 and 4 as follow-on PRs, with each delivery independently testable and reversible.
