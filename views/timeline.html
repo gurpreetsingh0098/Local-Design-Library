@@ -42,7 +42,9 @@
         <article class="timeline-card" data-capture-id="{{ capture.id }}">
           <header class="timeline-card-header">
             <span class="timeline-provider timeline-provider--{{ capture.provider }}">
-              <span class="material-symbols-outlined" aria-hidden="true">{{ "play_circle" if capture.provider == "youtube" else "alternate_email" if capture.provider == "threads" else "photo_camera" }}</span>
+              <span class="material-symbols-outlined" aria-hidden="true">
+                {% if capture.provider == "youtube" %}play_circle{% elif capture.provider == "threads" %}alternate_email{% else %}photo_camera{% endif %}
+              </span>
               {{ capture.platform_label }}
             </span>
             <span class="timeline-card-status">Link saved</span>
