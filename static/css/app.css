@@ -338,7 +338,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .sidebar-project-link { min-width: 0; flex: 1 1 auto; }
 
 .category-link:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
-.category-link.is-active, .sidebar-timeline-link.is-active { background: var(--sidebar-active); color: var(--sidebar-active-ink); font-weight: 650; }
+.category-link.is-active { background: var(--sidebar-active); color: var(--sidebar-active-ink); font-weight: 650; }
+.sidebar-timeline-link.is-active { background: var(--sidebar-active); color: var(--sidebar-active-ink); font-weight: 650; }
 
 
 .category-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2930,7 +2931,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .timeline-card-footer { border-top: 1px solid var(--line); }
 .timeline-card-footer time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .timeline-card-footer form { margin: 0; }
-.timeline-remove-button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.timeline-remove-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
 .timeline-remove-button:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
 .timeline-remove-button .material-symbols-outlined { font-size: 17px; }
 .timeline-empty { display: grid; justify-items: center; max-width: 480px; margin: 38px auto; padding: 40px 24px; text-align: center; }
@@ -2953,4 +2954,3 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .timeline-url-controls { flex-direction: column; }
   .timeline-add-button { width: 100%; }
 }
-@media (hover: none), (pointer: coarse) { .timeline-remove-button { min-height: 44px; } }
