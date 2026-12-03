@@ -63,8 +63,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   let categoryInput = document.getElementById("search-category");
   let sortInput = document.getElementById("search-sort");
   let themeButton = document.querySelector("[data-theme-toggle]");
-  let sidebarButton = document.querySelector("[data-sidebar-toggle]");
   const mobileQuery = window.matchMedia("(max-width: 760px)");
+  const activeSidebarToggle = (): HTMLButtonElement | null => document.querySelector<HTMLButtonElement>(
+    mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle",
+  );
+  let sidebarButton = activeSidebarToggle();
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
 
@@ -234,9 +237,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       ? (mobileOpen ? "Close navigation" : "Open navigation")
       : (collapsed ? "Expand navigation" : "Collapse navigation");
 
-    sidebarButton = document.querySelector<HTMLButtonElement>(
-      mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle",
-    );
+    sidebarButton = activeSidebarToggle();
     sidebarButton?.setAttribute("aria-controls", "library-sidebar");
     sidebarButton?.setAttribute("aria-expanded", String(mobileQuery.matches ? mobileOpen : !collapsed));
     sidebarButton?.setAttribute("aria-label", label);
