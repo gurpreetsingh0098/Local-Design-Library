@@ -44,10 +44,11 @@ Propose these Compose networks:
 | Network | Type | Members | Purpose |
 |---|---|---|---|
 | folio | Existing bridge | Existing app, DB, index worker | Preserve existing local app/catalogue runtime while ADR-001 is reviewed separately |
-| capture_internal | Bridge, internal: true | DB, capture worker, egress gateway | Database and worker-to-gateway traffic only; no direct external default route |
+| capture_data | Bridge, internal: true | DB, capture worker | Capture database path; no direct external default route |
+| capture_proxy | Bridge, internal: true | Capture worker, egress gateway | Worker-to-gateway path; no direct external default route |
 | capture_egress | Dedicated non-internal bridge | Egress gateway only | Sole Compose network with an external route for provider-resolution traffic |
 
-The database may join both its existing network and capture_internal; the capture worker joins only capture_internal. The egress gateway joins capture_internal and capture_egress. The capture worker must not be dual-homed to folio, capture_egress or any other non-internal network.
+The database joins its existing folio network and capture_data. The capture worker joins only capture_data and capture_proxy; both are internal networks and neither provides external connectivity. The egress gateway joins capture_proxy and capture_egress, but not folio or capture_data. This means the gateway cannot reach MariaDB at network level, and the worker has no external network attachment. The capture worker must not be dual-homed to folio, capture_egress or any other non-internal network.
 
 This topology is only a network-separation layer. The egress gateway must also enforce a default-deny destination policy. A Docker bridge alone is not a domain allowlist.
 
@@ -62,7 +63,7 @@ Use a dedicated, pinned and hardened forward-proxy/gateway image with an explici
 - Disable redirects. Treat any 3xx as a failed resolution and preserve the link-only card. Do not follow a redirect to a new hostname, even if it appears related.
 - Enforce response-size, connection-timeout, total-timeout and concurrency limits.
 - Log provider, endpoint class, outcome, latency and status code without logging secrets, cookies or unnecessary response bodies.
-- Have no /library mount, database credentials, Docker socket, shell/management endpoint or broad runtime privileges.
+- Have no /library mount, database-network attachment, database credentials, Docker socket, shell/management endpoint or broad runtime privileges.
 
 The initial server-side destination candidate is graph.facebook.com:443 for Meta's documented Graph API oEmbed calls. The exact Threads endpoint path and whether it shares an endpoint with Instagram must be verified from the current official Threads documentation before the path is implemented. The gateway's host allowlist is not permission to call arbitrary Graph API paths: the worker's provider adapter must construct a fixed, reviewed endpoint path and a fixed parameter set.
 
@@ -129,7 +130,7 @@ Provider embeds run in the user's browser and are separate from server-side prov
 | DNS rebinding or internal-address resolution | Controlled DNS, A/AAAA validation, IP pinning at connection time, deny special ranges |
 | Redirect to an internal or unapproved host | Redirects disabled; all 3xx responses fail closed |
 | Compromised worker reaching arbitrary services | Worker on internal-only network, no external interface, proxy-only connectivity, no /library mount |
-| Compromised gateway abusing its external interface | Minimal pinned proxy, exact allowlist, host-level egress firewall, no credentials or data mounts |
+| Compromised gateway abusing its external interface | Minimal pinned proxy, exact allowlist, host-level egress firewall, no database-network attachment, credentials or data mounts |
 | XSS via provider embed HTML | Strict typed response parsing, provider-specific sanitizer/renderer, CSP, link-only fallback |
 | Provider quota exhaustion | Deduplication, per-endpoint rate limiter, bounded queue, 429-aware backoff |
 | Privacy leakage on page load | Click-to-load YouTube player, no autoplay, explicit disclosure, minimal browser CSP |
@@ -173,8 +174,8 @@ Accepted fallback. If provider terms, egress enforcement or safe embed rendering
 
 The repository owner must explicitly accept this ADR after reviewing:
 
-- [ ] The capture worker has no /library mount, host network, published port, Docker socket or non-internal network attachment.
-- [ ] Compose tests prove the capture worker cannot connect directly to public IPs and can reach provider destinations only through the egress gateway.
+- [ ] The capture worker has no /library mount, host network, published port, Docker socket or non-internal network attachment; it joins only capture_data and capture_proxy, both internal.
+- [ ] Compose tests prove the capture worker can reach MariaDB only over capture_data, the egress gateway only over capture_proxy, cannot reach the gateway's database path, and cannot connect directly to public IPs.
 - [ ] Gateway tests cover exact-host allowlists, blocked ports, IP literals, private/reserved IPv4 and IPv6, DNS rebinding, redirect responses, timeout and response-size limits.
 - [ ] Host firewall / egress enforcement for the gateway is documented and tested on the supported Docker hosts.
 - [ ] A separate least-privilege capture database principal cannot query or modify image, source or project records.
