@@ -15,7 +15,7 @@
 
 - **Repository-quality Phase 3 — IN PROGRESS:** [PR #225](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/225), branch `test/behavioral-gallery-filter-submission-contract-20261203`, based on `main` at `da74030ef2fb94d07a9bf9255a7dc8600c0da083`.
 - Replaces the remaining gallery hidden-filter exclusion source assertion with an exact live MariaDB/Chromium request contract: expected parameter values and cardinality plus the full query-key set. Updates the test-quality audit and roadmap. No product source, schema, deployment, or generated assets changed.
-- **PR head at checkpoint:** `aef56fd5fdd6885e29d4d8c2b3ceba6a17a5879c`. CI, MariaDB/Chromium runtime, Docker Compose runtime and full-history secret scan must pass on the final PR head before merge. GitHub API commits do not run local hooks or local tests.
+- **Implementation commit:** `aef56fd5fdd6885e29d4d8c2b3ceba6a17a5879c` contains the test and roadmap changes; the checkpoint was committed afterward. The live PR #225 head is authoritative for current checks. GitHub API commits do not run local hooks or local tests.
 
 ## Outstanding owner/local-environment gates
 
