@@ -65,9 +65,9 @@ Use a dedicated, pinned and hardened forward-proxy/gateway image with an explici
 - Log provider, endpoint class, outcome, latency and status code without logging secrets, cookies or unnecessary response bodies.
 - Have no /library mount, database-network attachment, database credentials, Docker socket, shell/management endpoint or broad runtime privileges.
 
-The initial server-side destination candidate is graph.facebook.com:443 for Meta's documented Graph API oEmbed calls. The exact Threads endpoint path and whether it shares an endpoint with Instagram must be verified from the current official Threads documentation before the path is implemented. The gateway's host allowlist is not permission to call arbitrary Graph API paths: the worker's provider adapter must construct a fixed, reviewed endpoint path and a fixed parameter set.
+The initial server-side destination candidate is `graph.facebook.com:443` for Meta's documented Graph API oEmbed calls. The exact Threads endpoint path and request/response contract remain unconfirmed from a Threads-specific primary reference in the 2026-12-03 review. Tokenless availability does not establish a path. Do not infer `threads_oembed`, `oembed_post` or `instagram_oembed` for Threads; keep the adapter and any corresponding request disabled until Meta's exact official path, parameters and fields are verified. The gateway host allowlist is not permission to call arbitrary Graph API paths: each provider adapter owns a fixed, reviewed endpoint path and parameter set.
 
-YouTube's official embedded player is loaded by the user's browser after deliberate activation; it is not fetched or proxied by the capture worker. Do not add a YouTube server-side API host to the egress allowlist unless a separately reviewed policy requirement (including Made for Kids status handling) makes it necessary.
+The official YouTube embedded player is browser-loaded only after deliberate activation; it is not fetched or proxied by the capture worker. However, YouTube's Developer Policies require an MFK status lookup for every embedded video. The proposed lookup is a separate public Data API request to `GET https://www.googleapis.com/youtube/v3/videos`, passing the canonical ID and `part=id,status` and reading `status.madeForKids`. This would add the exact destination `www.googleapis.com:443` and a separate worker-only API-key secret; neither is enabled by this ADR. Do not add that host or secret until the owner separately approves the YouTube branch of Stage 2 and the host-level egress boundary is verified.
 
 A host-level egress firewall or equivalent operator-controlled policy should provide a second layer for the gateway container. The gateway's own ACL is not a substitute for host enforcement against a compromised gateway. If the chosen Docker host cannot enforce the agreed policy, Stage 2 remains disabled rather than silently falling back to general outbound access.
 
@@ -100,10 +100,12 @@ This follows the SSRF principle of fixed allowlists, connection-time IP validati
 **YouTube**
 
 - Use only the official embedded player in the browser; no stream extraction, thumbnail fetching, audiovisual caching or offline playback.
-- Do not autoplay. Prefer a click-to-load consent/activation state so no player request is sent until the user chooses to load it. Preserve the standard YouTube player controls and navigation.
-- Respect the documented 200px by 200px minimum embedded-player viewport; use the recommended 480px by 270px size for a 16:9 player when the card layout permits.
-- The current YouTube Developer Policies say API Clients must look up the Made For Kids status of each video they embed. Before enabling YouTube embeds, determine and implement the applicable compliant check; if it cannot be met without broadening access beyond this ADR, leave YouTube as a link-only card.
-- Make the YouTube Terms and Folio privacy information discoverable, explain that loading the player shares basic data with YouTube, and keep the player user-initiated. Re-check current policy text immediately before implementation.
+- Before any embed is enabled, call the public YouTube Data API v3 `videos.list` endpoint with the validated 11-character ID and `part=id,status`; require an explicit `status.madeForKids === false` response. A true, missing, stale or unavailable result is link-only. This is a proposed fail-closed rule, not a live integration.
+- The current API reference assigns `videos.list` a quota cost of one unit. Public-data access uses an API key rather than end-user OAuth. Any future key must be a single operator-provided, capture-worker-only runtime secret, separate from the egress gateway and all browser/application services. The additional exact gateway host would be `www.googleapis.com:443`; do not allow it until the owner explicitly approves the MFK lookup and the host firewall test passes.
+- Treat MFK status obtained without user credentials as Non-Authorized API Data: store no more than the Boolean and check timestamp, propose a 24-hour freshness window, and refresh or delete before 30 calendar days. Do not retain complete API responses or use a stale status to load a player.
+- YouTube's policies require a privacy policy before API-client feature access and require a YouTube Terms link plus a terms statement. The privacy policy must be accessible, explain YouTube API use and data collection/use/sharing, and link Google's Privacy Policy. If Folio does not implement these acceptance/disclosure requirements, keep YouTube link-only.
+- For MFK=true videos, retain link-only behavior in this proposal. Do not attempt to load a tracking-enabled player; a different MFK-player strategy requires separate review proving tracking and data collection meet YouTube policy.
+- Do not autoplay. Use click-to-load, autoplay disabled, preserve standard player controls and YouTube navigation. Respect the documented 200px by 200px minimum player viewport; use 480px by 270px for 16:9 when layout permits.
 
 ### 6. Browser embed boundary
 
@@ -179,8 +181,11 @@ The repository owner must explicitly accept this ADR after reviewing:
 - [ ] Gateway tests cover exact-host allowlists, blocked ports, IP literals, private/reserved IPv4 and IPv6, DNS rebinding, redirect responses, timeout and response-size limits.
 - [ ] Host firewall / egress enforcement for the gateway is documented and tested on the supported Docker hosts.
 - [ ] A separate least-privilege capture database principal cannot query or modify image, source or project records.
-- [ ] Exact official Instagram and Threads endpoint paths, request schemas, quotas and data-retention rules are verified from current primary documentation.
-- [ ] YouTube player policies, Made For Kids handling, privacy disclosures, player sizing and no-autoplay/click-to-load behavior are reviewed.
+- [ ] Exact official Instagram and Threads endpoint paths, request schemas, quotas and data-retention rules are verified from current primary documentation; the Threads path must not be inferred from generic oEmbed or Instagram references.
+- [ ] If YouTube lookup is enabled, the owner accepts the additional `www.googleapis.com:443` egress origin and a worker-only Data API key; the fixed `videos.list` request and fail-closed MFK behavior are tested.
+- [ ] YouTube MFK status storage is bounded to the approved refresh/expiry policy and never exceeds the 30-calendar-day Non-Authorized API Data limit; removal deletes the capture's derived status.
+- [ ] Folio's YouTube API-client privacy policy, terms agreement, YouTube Terms link, Google Privacy Policy link and user-facing disclosure are implemented before YouTube API features are available.
+- [ ] MFK=true, unknown, stale, inaccessible, rate-limited or quota-exhausted YouTube videos remain link-only unless a separately reviewed compliant player path is accepted.
 - [ ] Provider embed output never reaches an unsafe HTML sink; sanitizer/CSP fixtures cover malicious and malformed payloads.
 - [ ] The link-only fallback and capture deletion behavior remain available if any provider is blocked or disabled.
 - [ ] Docker readiness ADR-001 is separately reviewed and accepted where its Phase 3 network/secrets changes are prerequisites.
