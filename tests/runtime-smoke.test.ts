@@ -2172,10 +2172,10 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
 }
 
 
-async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool): Promise<void> {
+async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool, serverLogs: () => string): Promise<void> {
   const pageResponse = await fetch(`${baseUrl}/timeline`);
-  assert.equal(pageResponse.status, 200);
   const pageHtml = await pageResponse.text();
+  assert.equal(pageResponse.status, 200, `Timeline returned HTTP ${pageResponse.status}.\\n${pageHtml}\\n${serverLogs()}`);
   assert.match(pageHtml, /class="sidebar-timeline-link[^"]*is-active/);
   assert.match(pageHtml, /Your Timeline starts here/);
   const csrf = pageHtml.match(/name="_csrf" value="([^"]+)"/)?.[1];
@@ -2359,7 +2359,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
-    await verifyTimelineCaptureInteractions(baseUrl, runtimePool);
+    await verifyTimelineCaptureInteractions(baseUrl, runtimePool, () => server?.errors() + server?.output() || 'Server logs unavailable.');
     const projectName = 'Folio runtime smoke picker project';
     await runtimePool.execute(
       'INSERT INTO projects (name, color) VALUES (?, ?)',
