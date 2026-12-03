@@ -214,9 +214,9 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 
 ### Separate product workstream — External media capture and visual Timeline
 
-**Priority:** Highest-priority new product workstream requested by the owner, after the currently open Gallery Phase 3 PRs #209 and #210 are closed out. This is a separate product track, not another master redesign phase.
+**Priority:** Highest-priority new product workstream requested by the owner, after Gallery Phase 3 PRs #209 and #210 were closed out. This is a separate product track, not another master redesign phase.
 
-**Status (2026-12-03):** Design and staged implementation plan added; no capture tables, routes, templates or provider adapters exist on main. See the [External media capture and Timeline specification](../superpowers/specs/2026-12-03-external-media-capture-timeline-design.md) and [implementation plan](../superpowers/plans/2026-12-03-external-media-capture-timeline.md).
+**Status (2026-12-03):** Stage 1 link-only implementation is in progress on a dedicated feature branch. Provider adapters and outbound requests remain absent and gated. See the [External media capture and Timeline specification](../superpowers/specs/2026-12-03-external-media-capture-timeline-design.md) and [implementation plan](../superpowers/plans/2026-12-03-external-media-capture-timeline.md).
 
 **Target outcome:** Save supported public Instagram, Threads and YouTube links; display them as provider-rendered posts/players in a separate visual /timeline masonry wall; make each saved entry removable. Keep external captures separate from the read-only /library image catalogue, its sources / images tables, scan pipeline, palette search and local project-image relationship.
 

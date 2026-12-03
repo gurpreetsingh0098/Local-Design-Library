@@ -245,3 +245,13 @@ export interface ProjectImageOrderRow extends RowDataPacket {
   visible: number;
 }
 
+
+export interface CaptureRow extends RowDataPacket {
+  id: DatabaseBigInt;
+  provider: 'instagram' | 'threads' | 'youtube';
+  canonical_id: string;
+  canonical_url: string;
+  status: 'pending' | 'ready' | 'unavailable' | 'error';
+  captured_at: Date;
+  captured_label: string;
+}

@@ -1,0 +1,83 @@
+<main id="content-region" class="content-region" data-timeline-page>
+  <section class="library-view timeline-view" aria-labelledby="timeline-heading">
+    <header class="library-header timeline-header">
+      <div class="heading-copy">
+        <h1 id="timeline-heading">Timeline</h1>
+        <p class="library-subheading">Keep public Instagram, Threads and YouTube links together. Links are saved here without downloading media.</p>
+      </div>
+      {% if total_count %}<p class="result-count"><strong>{{ total_count }}</strong><span>saved links</span></p>{% endif %}
+    </header>
+
+    {% for flash in flashes %}
+    <article class="notification-entry notification-source notification--{{ flash.category }}" data-notification-source data-notification-level="{{ flash.category }}" data-notification-id="capture-{{ flash.id }}" data-notification-created="{{ flash.createdAt }}" hidden>
+      <span class="notification-icon" aria-hidden="true"><span class="material-symbols-outlined">{{ "error" if flash.category == "error" else "check_circle" }}</span></span>
+      <div class="notification-copy"><p class="notification-message">{{ flash.message }}</p><time class="notification-age" data-notification-age></time></div>
+      <button class="notification-close" type="button" data-notification-close aria-label="Dismiss notification"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </article>
+    {% endfor %}
+
+    <section class="timeline-add-panel" aria-labelledby="timeline-add-heading">
+      <div class="timeline-add-copy">
+        <h2 id="timeline-add-heading">Save a link</h2>
+        <p>Paste the public post or video URL. Folio stores the link only; it does not fetch or copy the post.</p>
+      </div>
+      <form class="timeline-add-form" action="/captures" method="post">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <label for="timeline-url">Instagram, Threads or YouTube URL</label>
+        <div class="timeline-url-controls">
+          <input id="timeline-url" name="url" type="url" inputmode="url" autocomplete="url" maxlength="2048" placeholder="https://…" value="{{ submitted_url }}" aria-describedby="timeline-url-help{% if form_error %} timeline-url-error{% endif %}"{% if form_error %} aria-invalid="true"{% endif %} required>
+          <button class="source-button source-button--primary timeline-add-button" type="submit"><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add link</span></button>
+        </div>
+        {% if form_error %}<p class="timeline-field-error" id="timeline-url-error" role="alert">{{ form_error }}</p>{% else %}<p class="timeline-field-help" id="timeline-url-help">Supported public post URLs only. Duplicate links are saved once.</p>{% endif %}
+      </form>
+    </section>
+
+    {% if captures.length %}
+    <section class="timeline-wall-section" aria-labelledby="timeline-wall-heading">
+      <div class="timeline-wall-heading">
+        <h2 id="timeline-wall-heading">Saved links</h2>
+      </div>
+      <div class="timeline-wall">
+        {% for capture in captures %}
+        <article class="timeline-card" data-capture-id="{{ capture.id }}">
+          <header class="timeline-card-header">
+            <span class="timeline-provider timeline-provider--{{ capture.provider }}">
+              <span class="material-symbols-outlined" aria-hidden="true">
+                {% if capture.provider == "youtube" %}play_circle{% elif capture.provider == "threads" %}alternate_email{% else %}photo_camera{% endif %}
+              </span>
+              {{ capture.platform_label }}
+            </span>
+            <span class="timeline-card-status">Link saved</span>
+          </header>
+          <div class="timeline-card-body">
+            <p class="timeline-card-kicker">Public post</p>
+            <a class="timeline-card-url" href="{{ capture.canonical_url }}" target="_blank" rel="noopener noreferrer">{{ capture.canonical_url }}</a>
+          </div>
+          <footer class="timeline-card-footer">
+            <time datetime="{{ capture.captured_at_iso }}">{{ capture.captured_label }}</time>
+            <form action="/captures/{{ capture.id }}/remove" method="post" data-app-confirm data-confirm-title="Remove saved link?" data-confirm-message="This deletes only the saved Folio link. It does not affect the original post or your local image files." data-confirm-label="Remove link">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <button class="timeline-remove-button" type="submit"><span class="material-symbols-outlined" aria-hidden="true">delete</span><span>Remove</span></button>
+            </form>
+          </footer>
+        </article>
+        {% endfor %}
+      </div>
+      {% if has_previous or has_next %}
+      <nav class="timeline-pagination" aria-label="Timeline pages">
+        {% if has_previous %}<a class="source-button" href="/timeline?page={{ previous_page }}">Previous</a>{% else %}<span></span>{% endif %}
+        <span>Page {{ current_page }}</span>
+        {% if has_next %}<a class="source-button" href="/timeline?page={{ next_page }}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="timeline-empty" aria-labelledby="timeline-empty-heading">
+      <span class="timeline-empty-icon material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+      <h2 id="timeline-empty-heading">Your Timeline starts here</h2>
+      <p>Save a public Instagram post, Threads post or YouTube video. Your links will appear together here, ready to revisit.</p>
+      <a href="#timeline-url" class="source-button">Add your first link</a>
+    </section>
+    {% endif %}
+  </section>
+</main>

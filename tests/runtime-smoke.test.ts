@@ -2171,6 +2171,117 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
   }
 }
 
+
+async function verifyTimelineCaptureInteractions(baseUrl: string, pool: Pool, serverLogs: () => string): Promise<void> {
+  const pageResponse = await fetch(`${baseUrl}/timeline`);
+  const pageHtml = await pageResponse.text();
+  assert.equal(pageResponse.status, 200, `Timeline returned HTTP ${pageResponse.status}.\\n${pageHtml}\\n${serverLogs()}`);
+  assert.match(pageHtml, /class="sidebar-timeline-link[^"]*is-active/);
+  assert.doesNotMatch(pageHtml, /class="category-link is-active/);
+  assert.match(pageHtml, /Your Timeline starts here/);
+  const csrf = pageHtml.match(/name="_csrf" value="([^"]+)"/)?.[1];
+  assert.ok(csrf, 'Timeline exposes a CSRF token for add/remove actions');
+  const rawCookie = pageResponse.headers.get('set-cookie') || '';
+  const cookie = rawCookie
+    .split(/, (?=[^;,]+=)/)
+    .map((entry) => entry.split(';', 1)[0])
+    .filter(Boolean)
+    .join('; ');
+  assert.ok(cookie, 'Timeline initializes the session cookie');
+
+  const post = (url: string, data: Record<string, string>) => fetch(`${baseUrl}${url}`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(data),
+  });
+  const missingCsrf = await post('/captures', { url: 'https://www.instagram.com/p/Abc_12345/' });
+  assert.equal(missingCsrf.status, 400, 'capture creation requires a valid CSRF token');
+
+  const invalid = await post('/captures', { _csrf: csrf, url: 'https://example.com/post/123' });
+  assert.equal(invalid.status, 422);
+  assert.match(await invalid.text(), /Enter a supported public Instagram, Threads or YouTube post link/);
+
+  const [beforeImages] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS count FROM images');
+  const [beforeSources] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS count FROM sources');
+  const saved = await post('/captures', { _csrf: csrf, url: 'https://www.instagram.com/p/Abc_12345/?igsh=first' });
+  assert.equal(saved.status, 303);
+  const duplicate = await post('/captures', { _csrf: csrf, url: 'https://instagram.com/p/Abc_12345/' });
+  assert.equal(duplicate.status, 303);
+  const sameIdOtherProvider = await post('/captures', { _csrf: csrf, url: 'https://threads.net/@folio.design/post/Abc_12345/' });
+  assert.equal(sameIdOtherProvider.status, 303);
+  const youtube = await post('/captures', { _csrf: csrf, url: 'https://youtu.be/dQw4w9WgXcQ?t=12' });
+  assert.equal(youtube.status, 303);
+  const [captures] = await pool.query<RowDataPacket[]>(
+    'SELECT id, provider, canonical_id, canonical_url FROM captures ORDER BY id',
+  );
+  assert.equal(captures.length, 3, 'duplicate URLs collapse within a provider while provider identity remains isolated');
+  assert.equal(captures[0].provider, 'instagram');
+  assert.equal(captures[0].canonical_id, 'Abc_12345');
+  assert.equal(captures[0].canonical_url, 'https://www.instagram.com/p/Abc_12345/');
+  assert.equal(captures[1].provider, 'threads');
+  assert.equal(captures[1].canonical_id, 'Abc_12345');
+  assert.equal(captures[2].provider, 'youtube');
+  const threadsId = String(captures[1].id);
+  const youtubeId = String(captures[2].id);
+  const invalidId = await post('/captures/not-an-id/remove', { _csrf: csrf });
+  assert.equal(invalidId.status, 404);
+  const removedYoutube = await post(`/captures/${youtubeId}/remove`, { _csrf: csrf });
+  assert.equal(removedYoutube.status, 303);
+  const removedThreads = await post(`/captures/${threadsId}/remove`, { _csrf: csrf });
+  assert.equal(removedThreads.status, 303);
+  const [remaining] = await pool.query<RowDataPacket[]>('SELECT provider, canonical_url FROM captures');
+  assert.equal(remaining.length, 1);
+  assert.equal(remaining[0].provider, 'instagram');
+  const [afterImages] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS count FROM images');
+  const [afterSources] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS count FROM sources');
+  assert.equal(String(afterImages[0].count), String(beforeImages[0].count));
+  assert.equal(String(afterSources[0].count), String(beforeSources[0].count));
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await page.goto(`${baseUrl}/timeline`, { waitUntil: 'domcontentloaded' });
+    assert.equal(await page.locator('.timeline-card').count(), 1);
+    assert.equal(await page.locator('iframe').count(), 0, 'the link-only stage does not embed remote media');
+    await page.locator('#timeline-url').fill('https://www.threads.net/@folio.design/post/1234567890123456789/');
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.locator('.timeline-add-button').click(),
+    ]);
+    assert.equal(await page.locator('.timeline-card').count(), 2);
+    assert.equal(await page.locator('.timeline-provider').filter({ hasText: 'Threads' }).count(), 1);
+    const geometry = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      removeHeight: document.querySelector('.timeline-remove-button')?.getBoundingClientRect().height || 0,
+    }));
+    assert.ok(geometry.document <= geometry.viewport + 1, 'mobile Timeline must not overflow horizontally');
+    assert.ok(geometry.removeHeight >= 44, 'Remove control meets the 44px touch target');
+
+    await page.locator('.timeline-card').filter({ hasText: 'Threads' }).locator('.timeline-remove-button').click();
+    const dialog = page.locator('#app-confirm-dialog');
+    await dialog.waitFor({ state: 'visible' });
+    assert.match(await dialog.locator('#app-confirm-message').textContent() || '', /does not affect the original post or your local image files/);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      dialog.locator('[data-confirm-submit]').click(),
+    ]);
+    assert.equal(await page.locator('.timeline-card').count(), 1);
+    await page.locator('.timeline-card .timeline-remove-button').click();
+    await dialog.waitFor({ state: 'visible' });
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      dialog.locator('[data-confirm-submit]').click(),
+    ]);
+    assert.match(await page.locator('#timeline-empty-heading').textContent() || '', /Your Timeline starts here/);
+    await page.setViewportSize({ width: 768, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  } finally {
+    await browser.close();
+  }
+}
+
 test('MariaDB runtime starts the app, indexes a source image, analyses its palette and imports SQLite transactionally', {
   skip: !runWithMariaDb,
   timeout: 240_000,
@@ -2249,6 +2360,7 @@ test('MariaDB runtime starts the app, indexes a source image, analyses its palet
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    await verifyTimelineCaptureInteractions(baseUrl, runtimePool, () => server?.errors() + server?.output() || 'Server logs unavailable.');
     const projectName = 'Folio runtime smoke picker project';
     await runtimePool.execute(
       'INSERT INTO projects (name, color) VALUES (?, ?)',
