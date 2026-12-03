@@ -331,7 +331,7 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
 
   assert.match(roadmap, /Cross-phase refinement: gallery toolbar and sidebar controls/);
   assert.match(roadmap, /Complete PR #229's latest-head verification and human visual acceptance/);
-  assert.match(plan, /\*\*Status:\*\* IMPLEMENTED — source and generated frontend assets committed on PR #229/);
+  assert.match(plan, /\*\*Status:\*\* IMPLEMENTED — source and generated frontend assets committed; all four automated gates passed on owner-authored head/);
   assert.match(plan, /not a new Folio master redesign phase/);
   assert.match(plan, /local-design-library-gallery-layout/);
   assert.match(plan, /local-design-library-density/);
