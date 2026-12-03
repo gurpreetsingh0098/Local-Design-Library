@@ -55,3 +55,67 @@ The final heads of both PRs had successful CI, runtime smoke, and secret-scan ch
 - **Root cause and contributing condition:** The GitHub-hosted Docker job used a fresh builder without a cross-run layer cache, so the dependency layer had to be downloaded again. The npm registry idle timeout was the immediate failure; the Dockerfile also performed a second independent production install in the runtime stage, unnecessarily repeating registry access on successful cold builds.
 - **Resolution:** The Dockerfile now performs one lockfile install, builds the frontend, and prunes development dependencies before copying the runtime image. The Docker smoke job uses pinned Buildx actions with GitHub Actions cache import/export, then starts the exact loaded image with `docker compose up --no-build`. The corrective latest-head Docker smoke passed, including cache export, app/worker health, fixture indexing and palette generation, login, database backup/restore and corrupt-backup rejection: [run 46852557415, job 143360736563](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/46852557415/job/143360736563). The application CI and full-history secret scan also passed on that head.
 - **Prevention:** Keep the Docker dependency layer in the exported BuildKit cache and avoid a second runtime dependency install. A cold build still depends on registry availability; do not treat caching as a substitute for registry health or count a failed build as an application smoke-test result.
+
+
+### 2026-12-02 — PR #210: Stylesheet cache-key expectations temporarily diverged
+
+- **Workflow / check:** CI — Verify application, run [46956056872](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/46956056872), job [143730558085](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/46956056872/job/143730558085).
+- **Observed symptom:** Presentation/control tests failed while the app-shell stylesheet cache key was being refreshed: the shell and login-page expectations were not aligned with the templates at that intermediate commit.
+- **Evidence:** The final PR changes both `views/index.html` and `views/login.html` to `/static/css/app.css?v=20261203-1`; the corresponding assertions in `tests/control-system.test.ts`, `tests/inspector-presentation.test.ts`, `tests/settings-presentation.test.ts`, `tests/inspector-project-picker.test.ts`, and `tests/theme-palette.test.ts` now match those final references. The generated asset parity check also passed on the verified PR head.
+- **Root cause:** The shared stylesheet cache-bust and its dependent page/test references were committed in separate steps, creating a temporary mismatch during the branch's rapid updates.
+- **Correction:** Refresh the cache key on both app and login templates together, update every page-specific assertion in the same change set, and let CI verify the final references.
+- **Prevention:** Treat template URLs and their page-specific cache-key assertions as one change. Check both the app shell and sign-in template before concluding a stylesheet refresh.
+- **Status:** Resolved in the final PR state; CI, generated-asset parity, MariaDB/Chromium, Docker Compose and the full-history secret scan passed on head `71d8e43`.
+
+### 2026-12-02 — PR #210: Generated asset synchronization push raced with branch updates
+
+- **Workflow / check:** Build and sync generated frontend assets, run [46956002896](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/46956002896), job [143730507169](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/46956002896/job/143730507169).
+- **Observed symptom:** Browser-controller and UI builds, generated diff validation, packaging and artifact transfer all passed; the generated-assets commit was rejected by GitHub with `[rejected] HEAD -> feat/gallery-actions-grid-filters-20261203 (non-fast-forward)`.
+- **Root cause:** The workflow's checkout was at `ca8a804`, while several cache-key commits reached the same branch before its generated-asset commit pushed. The bot commit was therefore behind the remote branch tip.
+- **Correction:** The newer branch commit already contains the generated `static/js/app.js` output; no manual generated-file edit or force push is required. The next latest-head verification owns the outcome.
+- **Regression coverage:** Generated assets are built and parity-checked by the existing synchronization workflow; full application verification still must pass on the latest PR head.
+- **Prevention:** Avoid parallel, repetitive commits to the same feature branch while asset synchronization is running. When a non-fast-forward rejection occurs, inspect the remote branch and generated outputs; never force-push or count the cancelled/superseded run as a build defect.
+- **Status:** Historical workflow run superseded. Latest PR-head CI and runtime gates remain pending.
+
+
+
+
+### 2026-12-03 — PR #210: Closed disclosure test must not require computed display:none
+
+- **Workflow / check:** Runtime smoke run [47020022278](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47020022278), MariaDB/Chromium job [143959131264](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47020022278/job/143959131264), head `8ab7b28`.
+- **Observed symptom:** At 700×900, the mobile responsive test failed because `getComputedStyle(panel).display` was not `none` while the containing native `details` was closed. The backdrop was already correctly hidden, and no horizontal-overflow assertion failed before this check.
+- **Root cause:** The test treated the native disclosure's closed-content rendering implementation as a CSS contract. A closed `details` subtree can retain a computed `display:block` value while the browser hides its content via the disclosure mechanism; the product requirement is that closed overlay content does not establish a fixed-position viewport layer.
+- **Correction:** Assert that the closed panel's computed `position` is not `fixed`, while continuing to require the backdrop to be `display:none`. Keep the open-state panel/backdrop viewport geometry assertions unchanged.
+- **Regression coverage:** Runtime matrix still opens Filters on each mobile/tablet profile and verifies full viewport coverage and no document overflow; the closed state now checks the actual fixed-position escape invariant.
+- **Prevention:** Tests should assert observable product/layout invariants, not a particular computed-display implementation detail of native disclosure content.
+- **Status:** Corrected test pushed; latest-head CI, MariaDB/Chromium, Docker and full-history scan pending.
+
+### 2026-12-03 — PR #210: Fixed Filters disclosure content escaped while closed
+
+- **Workflow / check:** MariaDB/Chromium run [47020825311](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47020825311), job [143961845400](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47020825311/job/143961845400), head `4059e84`.
+- **Observed symptom:** The 320×568 profile showed a closed Filters panel still participating in layout and causing 345px document width. The fixed backdrop was hidden and the panel was no longer fixed-positioned.
+- **Root cause:** Legacy CSS shared the `.gallery-filter-form` class with the redesigned panel. The generic flex-layout declaration overrode native closed-`details` content hiding, leaving the closed panel and descendants laid out.
+- **Correction:** Scope the legacy flex declaration to `.gallery-filter-form:not(.gallery-filter-form--panel)`; set the redesigned panel to `display:none` while closed and `display:flex` only while the disclosure is open.
+- **Regression coverage:** Source and Chromium tests explicitly check the closed panel is hidden, then verify open-state viewport geometry and document width. The panel/backdrop zero-size measurement and closed-state assertions now pass on head `f6f3ad7`; the remaining failure on that head is the separate toolbar issue below.
+- **Prevention:** Do not reuse a legacy component base class where it carries visibility/layout behavior. Shared visual rules should be separated from stateful disclosure behavior.
+- **Status:** Closed-panel CSS and assertions pushed in `438ae53`, `15ffc1a`, and `8a2761f`; verified closed-state geometry on `f6f3ad7`.
+
+### 2026-12-03 — PR #210: 320px gallery actions toolbar overflowed its last grid track
+
+- **Workflow / check:** Runtime smoke run [47021164120](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47021164120), MariaDB/Chromium job [143963066774](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47021164120/job/143963066774), head `f6f3ad7`.
+- **Observed symptom:** At 320×568 the document width measured 345px. The closed Filters panel and backdrop both measured 0×0; the mobile sidebar measured 268.8px and was within its cap. The toolbar's filter-state form had an 80px track while its disclosure chip needed 123px, extending the toolbar 25px past its content width.
+- **Root cause:** At phone widths the toolbar was forced into four grid columns for sort, density, layout and Filters. The fourth automatic track was too narrow for the filter disclosure's intrinsic width.
+- **Correction:** Commit `55e301b` changes the action row to three columns below 380px and places the filter-state form across a second row, preserving the first row for sort, density and layout controls.
+- **Regression coverage:** Commit `696bd76` adds a source assertion for the sub-380px track layout; the existing Chromium responsive matrix checks document overflow at 320×568.
+- **Prevention:** At very narrow widths, move lower-priority controls to a deliberate second row instead of forcing all toolbar actions into intrinsic `auto` grid tracks.
+- **Status:** CSS and source regression test pushed; latest-head CI, MariaDB/Chromium, Docker and full-history scan are pending.
+
+### 2026-12-03 — PR #210: Desktop filter-panel sizing leaked into mobile breakpoints
+
+- **Workflow / check:** Runtime smoke tests — MariaDB server, indexing and SQLite import, run [46958400803](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/46958400803), job [143739147449](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/46958400803/job/143739147449).
+- **Observed symptom:** The responsive Chromium matrix failed at 390×844. The mobile Filters sheet measured `left=10`, `top=10`, `width=370`, `height=824` instead of matching the 390×844 viewport.
+- **Root cause:** A later `@media (max-width: 520px)` rule reapplied a 10px inset to the panel after the shared mobile rule had made it full-screen. A separate, later `.gallery-filter-form--panel` width declaration applied the desktop 880px anchored-panel constraint at all widths, overriding the full-width tablet rule.
+- **Correction:** Scope the 880px panel width to `min-width: 761px`; remove the phone-only 10px inset and the redundant phone/tablet tail overrides. The existing `max-width: 760px` rule remains the single source of truth for the fixed, edge-to-edge sheet and backdrop.
+- **Regression coverage:** Keep the existing `verifyResponsiveLayoutMatrix` assertions unchanged. They compare both sheet and backdrop against the exact viewport bounds across mobile and tablet profiles, including 390×844 and 700px width.
+- **Prevention:** Keep desktop anchored-panel sizing inside a desktop media query. Avoid appending late viewport-specific overrides when an existing shared breakpoint already defines the intended behavior; trace the entire cascade before adjusting geometry.
+- **Status:** Corrective CSS commit pushed as `518e480`; latest-head CI, MariaDB/Chromium, Docker and full-history scan are pending.

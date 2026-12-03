@@ -101,6 +101,8 @@ import { inspectorPreviewState } from './inspector-preview.js';
             galleryMasonryFrames.delete(grid);
             if (!grid.isConnected || !grid.classList.contains("is-masonry"))
                 return;
+            if (document.documentElement.dataset.galleryLayout === "grid")
+                return;
             const styles = window.getComputedStyle(grid);
             const trackHeight = Number.parseFloat(styles.gridAutoRows);
             const rowGap = Number.parseFloat(styles.rowGap) || 0;
@@ -145,6 +147,11 @@ import { inspectorPreviewState } from './inspector-preview.js';
         });
         scheduleGalleryMasonryLayout(grid);
     }
+    document.addEventListener("folio:gallery-layout-change", () => {
+        const grid = document.getElementById("gallery-grid");
+        if (grid)
+            scheduleGalleryMasonryLayout(grid);
+    });
     function disconnectGalleryMasonry(grid) {
         if (!grid)
             return;
@@ -962,6 +969,22 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (noResults)
             noResults.hidden = !rows.length || visible > 0;
     }
+    let pendingGalleryProjectPickerImageId = null;
+    document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const button = target?.closest("[data-gallery-add-to-project]");
+        if (!button)
+            return;
+        const card = button.closest(".image-tile");
+        const imageLink = card?.querySelector(".image-link");
+        const imageId = card?.dataset.imageId || "";
+        if (!imageId || !imageLink)
+            return;
+        event.preventDefault();
+        event.stopPropagation();
+        pendingGalleryProjectPickerImageId = imageId;
+        imageLink.click();
+    }, true);
     function setInspectorProjectPickerOpen(open, options = {}) {
         const picker = document.querySelector("[data-inspector-project-picker]");
         const trigger = document.querySelector("[data-inspector-project-picker-toggle]");
@@ -1117,6 +1140,13 @@ import { inspectorPreviewState } from './inspector-preview.js';
         document.querySelector("[data-inspector-project-picker-toggle]")?.focus();
     });
     document.body.addEventListener("htmx:afterSwap", (event) => {
+        if (event.detail.target?.id === "inspector-content" && pendingGalleryProjectPickerImageId) {
+            const picker = document.querySelector("[data-inspector-project-picker]");
+            if (picker?.dataset.imageId === pendingGalleryProjectPickerImageId) {
+                pendingGalleryProjectPickerImageId = null;
+                setInspectorProjectPickerOpen(true, { resetSearch: true, focusSearch: true });
+            }
+        }
         if (event.detail.target?.id === "inspector-project-picker-results") {
             filterInspectorProjectPicker();
         }

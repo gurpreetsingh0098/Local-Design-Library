@@ -148,6 +148,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       galleryMasonryFrames.delete(grid);
       if (!grid.isConnected || !grid.classList.contains("is-masonry")) return;
 
+      if (document.documentElement.dataset.galleryLayout === "grid") return;
+
       const styles = window.getComputedStyle(grid);
       const trackHeight = Number.parseFloat(styles.gridAutoRows);
       const rowGap = Number.parseFloat(styles.rowGap) || 0;
@@ -194,6 +196,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
     scheduleGalleryMasonryLayout(grid);
   }
+
+  document.addEventListener("folio:gallery-layout-change", () => {
+    const grid = document.getElementById("gallery-grid");
+    if (grid) scheduleGalleryMasonryLayout(grid);
+  });
 
   function disconnectGalleryMasonry(grid: HTMLElement | null): void {
     if (!grid) return;
@@ -1026,6 +1033,23 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (noResults) noResults.hidden = !rows.length || visible > 0;
   }
 
+  let pendingGalleryProjectPickerImageId: string | null = null;
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target?.closest<HTMLButtonElement>("[data-gallery-add-to-project]");
+    if (!button) return;
+    const card = button.closest<HTMLElement>(".image-tile");
+    const imageLink = card?.querySelector<HTMLAnchorElement>(".image-link");
+    const imageId = card?.dataset.imageId || "";
+    if (!imageId || !imageLink) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    pendingGalleryProjectPickerImageId = imageId;
+    imageLink.click();
+  }, true);
+
   function setInspectorProjectPickerOpen(open: boolean, options: { resetSearch?: boolean; focusSearch?: boolean } = {}) {
     const picker = document.querySelector("[data-inspector-project-picker]");
     const trigger = document.querySelector("[data-inspector-project-picker-toggle]");
@@ -1170,6 +1194,13 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   });
 
   document.body.addEventListener("htmx:afterSwap", (event) => {
+    if (event.detail.target?.id === "inspector-content" && pendingGalleryProjectPickerImageId) {
+      const picker = document.querySelector<HTMLElement>("[data-inspector-project-picker]");
+      if (picker?.dataset.imageId === pendingGalleryProjectPickerImageId) {
+        pendingGalleryProjectPickerImageId = null;
+        setInspectorProjectPickerOpen(true, { resetSearch: true, focusSearch: true });
+      }
+    }
     if (event.detail.target?.id === "inspector-project-picker-results") {
       filterInspectorProjectPicker();
     }
