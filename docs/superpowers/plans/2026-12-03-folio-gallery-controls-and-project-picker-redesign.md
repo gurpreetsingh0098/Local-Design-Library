@@ -1,6 +1,6 @@
 # Folio gallery controls and card project-picker redesign
 
-**Status:** READY FOR REVIEW — AUTOMATED IMPLEMENTATION VERIFICATION PASSED on latest verified head `abe7a903c1521c611a0837f3654fbfe351b501c8`. Application CI #47193930954, MariaDB/Chromium + Docker Compose runtime #47193931274, and full-history secret scan #47193930859 all passed. Generated assets are current. PR #232 is mergeable and has no unresolved review threads; it is ready for review and not merged. The repository has `allow_auto_merge=false`, so do not manual-merge. Owner screenshot/touch/keyboard/screen-reader acceptance remains Not run.
+**Status:** MERGED — VERIFIED in PR #232 as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`. The exact PR head `c57c2e7eddf88e983a0d0f83fc52543f4b3c6791` passed application CI #47194452591, MariaDB/Chromium + Docker Compose runtime #47194452933, and full-history secret scan #47194452641. Generated assets are current. Owner screenshot/touch/keyboard/screen-reader acceptance remains Not run.
 **Requested:** 2026-12-03
 **Scope:** Cross-phase refinement of the existing Folio shell, gallery toolbar, image cards and inspector project membership controls. This is not a new master redesign phase.
 **Design authority:** The three owner-supplied screenshots in this task: the current gallery, the current image inspector, and the Osenary/Grid inspiration reference. Preserve the established Folio Studio identity; borrow the reference's control geometry, neutral fills, hierarchy and interaction patterns rather than its brand or promotional content.
@@ -198,6 +198,6 @@ The implementation is not accepted until these are demonstrated:
 
 Do not add a second gallery layout mode, new density value, filter group, persistence key, browser URL filter state, project membership endpoint, marketing treatment, extra animation dependency, page-load choreography, per-card eager project list, or unrelated CSS/token rewrite. Do not alter original image files or their read-only routes.
 
-## Owner approval boundary
+## Delivery and acceptance record
 
-This plan records the owner's stated direction and is ready for an autonomous implementation run after it is merged into `main`. The previous draft PR #230 is not approval of the requested visual result and must not be merged. The autonomous run should not ask the owner again for the density label, category wrapping, Filters fill, card Add behavior, picker anchoring, or border-token scope; those decisions are resolved above.
+The implementation in this plan was delivered and merged through PR #232. The previous PR #230 remains closed unmerged and must not be reused. The automated application, MariaDB/Chromium, Docker Compose and full-history secret-scan gates passed on the exact PR head. Human screenshot comparison in the local Docker-hosted app, physical touch-device review and keyboard/screen-reader acceptance remain owner-only and Not run; do not infer those outcomes from CI.

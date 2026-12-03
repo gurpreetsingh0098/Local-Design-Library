@@ -48,13 +48,16 @@ At the beginning of every new task, continuation prompt or new conversation:
 - Plan work as small, independently reviewable and verifiable units with explicit acceptance criteria.
 - Follow the repository's branch, pull-request, review, auto-merge and branch-protection rules. Do not bypass required checks or reviews.
 
-### Automatic merge is the default
+### Direct merge is the default
 
-- Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has been reviewed, required approvals are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
-- Once eligible, mark the PR ready for review and enable GitHub auto-merge using the repository's configured merge method. Let GitHub enforce required checks, reviews and branch-protection rules; do not weaken protections or use an administrator bypass.
-- After enabling auto-merge, verify that GitHub accepted the setting and inspect the PR's live state. Auto-merge being requested is not the same as the PR being merged.
-- If repository auto-merge is disabled or the connected integration cannot enable it, do not silently fall back to a manual merge. Leave the verified PR open and report the blocker. The repository owner must enable **Settings → General → Pull Requests → Allow auto-merge**; then enable auto-merge on the still-eligible PR.
-- After GitHub merges the PR, verify `merged=true`, confirm the merge commit is on the default branch, and update the checkpoint with the merge commit and exact-head verification evidence.
+- Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has been reviewed, approvals required by the live repository ruleset are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
+- Before merging, inspect the live PR, exact head SHA, check runs, reviews, unresolved review threads, active branch rulesets, allowed merge methods and current default-branch head. Do not assume approval counts or required checks from an earlier PR.
+- Once eligible, mark the PR ready for review and use GitHub's **direct merge operation**. Supply the exact verified PR head SHA as the expected head so GitHub rejects the merge if the branch moved after verification.
+- Use a merge method allowed by the repository and its active ruleset. Prefer **squash** for Folio topic branches, consistent with the single-commit squash used for PR #232, unless the repository's configured convention or the specific change requires another allowed method.
+- Direct merging is subject to GitHub's required checks, approvals, review-thread resolution and branch protection. It is not an administrator bypass and does not weaken protections. Do not merge while any required check is failing, pending, cancelled or attached to a different head.
+- Do not enable or wait for GitHub auto-merge by default. The repository's `allow_auto_merge` setting is not a prerequisite for a direct merge.
+- If GitHub rejects the direct merge, inspect the returned reason and live ruleset/check state. Leave the PR open, fix the unmet gate or report the permission blocker; never bypass branch protection or use an administrator merge.
+- After a successful merge response, re-read the PR and default branch. Verify `merged=true`, capture the merge commit SHA, confirm that commit is on the default branch, and update the checkpoint with the merge commit and exact-head verification evidence.
 - Continue an existing issue/PR/branch when it is the correct home for the task. Use a new branch/PR only for a genuinely separate unit.
 - Make changes in coherent batches. Avoid commits that exist only to make activity visible; checkpoint documentation should normally be updated with the same coherent change.
 - Test the narrowest relevant behavior first, then required broader checks. Inspect actual CI logs and fix root causes. A successful build alone is not proof of runtime, accessibility or visual acceptance.
