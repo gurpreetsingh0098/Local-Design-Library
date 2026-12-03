@@ -2843,13 +2843,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 
 /* Gallery toolbar: one pill/segment vocabulary across categories, sort, density, layout and Filters. */
-.gallery-category-chip,
-.gallery-filter-trigger,
-.gallery-sort-form select {
-  min-height: 36px;
-  border-radius: 999px;
-}
-.gallery-filter-trigger { gap: 7px; padding-inline: 12px; }
+.gallery-category-chip { min-height: 36px; border-radius: 999px; }
+.gallery-filter-trigger { min-height: 36px; border-radius: 999px; gap: 7px; padding-inline: 12px; }
+.gallery-sort-form select { min-height: 36px; border-radius: 999px; }
 .gallery-sort-form select { border-color: var(--line); }
 .gallery-sort-form select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -2952,5 +2948,40 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-toolbar-actions {
     flex-wrap: wrap;
     justify-content: flex-start;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .app-dialog-actions .source-button { min-height: var(--control-height-touch); }
+  .app-dialog-header .icon-button, .source-add-dialog-header .icon-button { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .project-color-option { min-height: var(--control-height-touch); }
+  .project-color-custom-control { width: 36px; height: 36px; }
+  .project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }
+  .project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }
+  .notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .notification-entry, .notification-toast { grid-template-columns: 24px minmax(0, 1fr) var(--control-height-touch); }
+  .notification-clear-all { min-height: var(--control-height-touch); }
+  .project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }
+  .project-suggestion-add { min-height: var(--control-height-touch); }
+  .source-path-control input[data-slot="input"] { min-height: var(--control-height-touch); }
+  .source-row-actions .source-button { min-height: var(--control-height-touch); }
+  .source-add-trigger { min-height: var(--control-height-touch); }
+  .source-add-actions .source-button { min-height: var(--control-height-touch); }
+
+  .gallery-category-chip,
+  .gallery-filter-trigger,
+  .gallery-sort-form select { min-height: 44px; }
+  .gallery-density,
+  .gallery-layout-control { height: 44px; }
+  .density-button,
+  .gallery-layout-button { height: 38px; }
+  .gallery-layout-button { width: 38px; min-width: 38px; }
+  .gallery-card-action { width: 44px; height: 44px; }
+  .sidebar .sidebar-collapse-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    flex-basis: 44px;
   }
 }
