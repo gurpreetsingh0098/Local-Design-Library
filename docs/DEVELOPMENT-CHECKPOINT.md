@@ -6,7 +6,7 @@
 
 - **Snapshot date:** 2026-12-04
 - **Default branch:** `main`
-- **Main baseline at this checkpoint refresh:** `f1639c54db96a1f44492d6a30a1e314b57d205b8` — PR #234 (direct-merge workflow completion record) is merged on top of PR #233.
+- **Main baseline:** `f1639c54db96a1f44492d6a30a1e314b57d205b8` — PR #234 (direct-merge workflow completion record) is merged on top of PR #233.
 - **Latest merged feature:** [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) merged on 2026-12-03 at `20:21:17Z` as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`. Its verified PR head was `c57c2e7eddf88e983a0d0f83fc52543f4b3c6791`; the implementation/test commit was `35a499f801e04f25df3537083587e4ac281719ff`; generated frontend assets were synchronized by automation commit `11abf2c172c6198d81bbb849194445ad03030d53`. No active feature branch remains for this completed slice.
 - **Scope correction:** Instagram, Threads, YouTube capture, external-media resolution and Timeline work do not belong to Folio. PR #223 removed the misplaced implementation (merged as `8cf79a9`); the reconciliation in PR #224 merged as `da74030`. That feature belongs in the Personal Intelligence Ecosystem repository.
 - **Continuity protocol:** merged in PR #218 as `dd68bfa`. This file, `docs/DEVELOPMENT-CONTINUITY.md`, `AGENTS.md`, and `docs/roadmap/MASTER-ROADMAP.md` remain the recovery and execution authorities.
