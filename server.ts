@@ -15,7 +15,6 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { pool, initializeDatabase, pathHash } from './src/database/database.ts';
 import { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } from './src/projects/projects.ts';
-import { registerCaptureRoutes } from './src/captures/captures.ts';
 import { requestScan, requestInitialScans, runOneBatch } from './src/catalog/scanner.ts';
 import { scanProgressPercent } from './src/catalog/scan-progress.ts';
 import { runOneVisualAnalysisBatch } from './src/catalog/visual-analysis.ts';
@@ -608,7 +607,6 @@ async function renderAppShell(
     auth_required: AUTH_REQUIRED,
     csrf_token: csrfToken(req),
     settings_page: Boolean(options.settings_page),
-    timeline_page: Boolean(options.timeline_page),
 
     projects_sidebar: projectsSidebar,
   });
@@ -946,16 +944,6 @@ app.get('/images/:imageId', async (req, res, next) => {
 });
 
 registerProjectRoutes(app, { pool, PAGE_SIZE, pageData, imageView, findImage, isHtmx, requireCsrf, csrfToken, nunjucks, renderAppShell });
-registerCaptureRoutes(app, {
-  pool,
-  pageData: () => pageData(),
-  requireCsrf,
-  csrfToken,
-  setFlash,
-  takeFlashes,
-  nunjucks,
-  renderAppShell,
-});
 
 async function safeSourceImage(row: GalleryImageRow): Promise<string> {
   if (typeof row.relative_path !== 'string' || !row.relative_path || row.relative_path.includes('\\')) throw new Error('Invalid image path');
