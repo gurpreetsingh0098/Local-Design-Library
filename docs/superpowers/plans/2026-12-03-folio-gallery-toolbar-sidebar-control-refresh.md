@@ -1,6 +1,6 @@
 # Folio gallery toolbar and sidebar-control refresh
 
-**Status:** IMPLEMENTED — source and generated frontend assets committed; all four automated gates passed on owner-authored head `66de633`; human visual acceptance open
+**Status:** FOLLOW-UP SOURCE IMPLEMENTED ON PR #229 — updated gallery controls and generated-asset synchronization are committed; the next owner-authored exact-head checks are pending; human visual acceptance remains open
 
 **Requested:** 2026-12-03
 
@@ -9,7 +9,7 @@
 
 ## Goal
 
-Give the gallery one coherent language for category pills, sort/density/layout controls, Filters and icon-only actions. Move the **desktop collapse/expand control** into the sidebar's brand row. Keep the mobile menu trigger in the top bar so the off-canvas sidebar can still be opened when hidden.
+Give the gallery one coherent language for category pills, sort/density controls, Filters and icon-only actions. Move the **desktop collapse/expand control** into the sidebar's brand row. Keep the mobile menu trigger in the top bar so the off-canvas sidebar can still be opened when hidden.
 
 This is a cross-phase refinement to the already-implemented shell and gallery. It is not a new Folio master redesign phase.
 
@@ -19,8 +19,8 @@ This is a cross-phase refinement to the already-implemented shell and gallery. I
 |---|---|---|
 | Category rail | `gallery-category-chip` already uses neutral pills and a dark selected state | Keep the pattern; standardize dimensions, spacing and states |
 | Filters | `gallery-filter-trigger` is already a pill with tune icon, label, active count and chevron; the desktop panel and mobile sheet already exist | Refine its balance and selected/open states; preserve the existing panel and behavior |
-| Masonry/Grid | A rounded segmented control with two icon buttons and independent persisted state | Keep the capsule and make the selected/unselected icon states feel consistent with the rest of the toolbar |
-| Density | React `DensityControl` offers Roomy, Balanced and Compact, but its inner buttons still read as a separate rectangular group | Retain three choices and refine their visual grouping without combining them with layout mode |
+| Gallery presentation | One responsive masonry wall with natural image proportions | Keep masonry as the only image presentation; remove the separate Grid mode and its saved preference |
+| Density | React `DensityControl` offers Roomy, Balanced and Compact, but its labels are visually hidden at narrow widths | Keep all three labels visible at every viewport; density becomes the only gallery layout choice |
 | Image-card actions | Add to project and Open original are already circular; 36px desktop and 44px coarse-pointer sizing | Treat them as the existing circular-control reference and align their state tokens with the other icon-only actions |
 | Top-bar controls | Shared `icon-button`; top-bar actions are 44px circular controls | Keep the shared 44px circular treatment and place desktop collapse in the sidebar brand row |
 | Sidebar collapse | Desktop collapse is now in the sidebar brand row; the top bar has a separate mobile menu trigger | Retain the shared delegated handler and resolve the visible trigger at the active breakpoint |
@@ -32,18 +32,18 @@ Several toolbar selectors are declared more than once in `static/css/app.css`, i
 ### Pills and circular controls
 
 - Use existing Folio semantic tokens. Light mode stays neutral-first; dark mode uses the existing graphite surfaces. The active state uses the existing ink/surface contrast; cobalt remains for focus and primary actions rather than decoration.
-- Make categories, sorting, density, layout and Filters feel like one family of compact pills/segments. Preserve horizontal category scrolling and avoid forcing every chip into the available width.
+- Make categories, sorting, density and Filters feel like one family of compact pills/segments. Preserve horizontal category scrolling and avoid forcing every chip into the available width.
 - Use circular treatment only for appropriate icon-only controls. Keep text actions as pills or standard action buttons. A circular icon control needs a centered icon, visible focus ring, and coherent hover, pressed, selected and disabled states.
 - Keep the existing image-card quick actions circular and available on touch. Do not introduce hover-only actions on coarse-pointer devices.
 - Do not copy the reference site's logo, marketing copy, orange offer, promotional badge or `PRO` badge.
 
 ### Gallery toolbar
 
-Retain the existing order and meanings: categories, sort, density, Masonry/Grid and Filters.
+Retain the existing order and meanings: categories, sort, density and Filters.
 
 - Sorting remains the current native select and retains its options and HTMX request.
-- Roomy/Balanced/Compact remains a separate three-option density control and keeps `local-design-library-density`.
-- Masonry/Grid remains a separate two-option control and keeps `local-design-library-gallery-layout`.
+- Roomy/Balanced/Compact remains the three-option density control and keeps `local-design-library-density`; its text labels remain visible on mobile as well as desktop.
+- Masonry remains the only image presentation. Remove the separate Grid toggle, `local-design-library-gallery-layout` preference, and its first-paint bootstrap.
 - Filters remains one disclosure trigger with its icon, label, active count and open-state chevron. The count must remain legible at narrow widths.
 - Refine spacing and grouping, not behavior. Do not add a second toolbar, extra panels or duplicate state.
 
@@ -55,12 +55,22 @@ No new filter group, storage key, URL parameter, query semantic or filter contro
 
 ### Implemented control dimensions
 
-- Category chips, sorting, density and Masonry/Grid segments use 36px desktop heights.
+- Category chips, sorting and density controls use 36px desktop heights.
 - The Filters disclosure trigger deliberately remains 40px on desktop to retain its existing comfortable target; coarse-pointer controls expand to at least 44px.
 - Top-bar icon-only controls use a 44px circular treatment.
 - The desktop collapsed rail remains 86px for fine pointers. Coarse-pointer desktop uses a measured 92px rail so the 44px collapse control fits beside the 38px compact Folio mark without overlap.
-- Density and Masonry/Grid remain independent. Filter query/state behavior is unchanged.
+- Density is the only gallery layout choice. Filter query/state behavior is unchanged.
 
+
+## Follow-up: category rail and single-density layout (2026-12-03)
+
+The owner clarified that Roomy, Balanced and Compact should replace the separate Masonry/Grid buttons, not sit beside them. The gallery now presents one responsive masonry wall with natural image proportions; the three labeled density choices are its only layout controls. The old gallery-layout storage key and bootstrap controller have been removed from the source, and the generated JavaScript cleanup workflow now removes stale files from the checkout before extracting the freshly built output.
+
+Category chips render their actual category labels as visible text, including the all-references chip (which retains its visibility icon). The horizontal category rail measures overflow, fades the relevant edge, and exposes left/right scroll buttons on hover or keyboard focus. Touch users can swipe the rail; the arrow targets expand to 44px on coarse pointers. The controller reconnects after HTMX swaps and history restoration and disconnects observers before the old rail is replaced.
+
+Filters retains its existing behavior and 40px target, while its neutral canvas background and border match the density control. Roomy/Balanced/Compact labels remain visible on narrow screens; below 420px the Filters action moves to its own row to prevent toolbar overflow.
+
+Regression tests were committed first and produced the expected red failures on the old markup and styles. The implementation, updated product/design guidance, and generated-asset synchronization fix are now on this PR branch. Fresh exact-head CI is pending. The owner still needs to review the live Docker-hosted app for visual quality, touch handling and screen-reader behavior.
 
 ## Sidebar collapse-control placement
 
@@ -94,10 +104,10 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 
 1. Re-read `DESIGN.md`, `PRODUCT.md`, `AGENTS.md`, both Impeccable view briefs and the current gallery/sidebar tests.
 2. Normalize scoped pill, segmented and circular icon-control styling using the existing semantic tokens. Consolidate duplicate CSS rules only for the touched controls.
-3. Refine category, sort, density, layout and Filters presentation without changing server-rendered contracts or state modules.
+3. Refine category, sort, density and Filters presentation; keep one natural-proportion masonry wall and remove the obsolete layout preference module.
 4. Move the desktop toggle into the sidebar brand row; retain a mobile top-bar menu trigger; update controller state, labels, ARIA attributes and focus behavior.
 5. Synchronize `PRODUCT.md`, `DESIGN.md`, `README.md`, `AGENTS.md`, `.impeccable/surfaces/views-index-html.md` and `.impeccable/surfaces/templates-index-html.md` with the shipped behavior.
-6. Add focused tests for desktop-toggle placement and mobile-menu behavior. Extend the existing MariaDB/Chromium checks for toolbar states, both themes and responsive layouts. Keep exact filter query key/value assertions and separate density/layout persistence.
+6. Add focused tests for desktop-toggle placement and mobile-menu behavior. Extend the existing MariaDB/Chromium checks for toolbar states, both themes and responsive layouts. Keep exact filter query key/value assertions, density persistence, visible density labels and category-rail overflow behavior.
 7. Run `npm run check`, frontend generated-asset synchronization when source/build inputs change, then the four required exact-head PR gates: application CI, MariaDB runtime, Docker Compose smoke and full-history secret scan.
 8. Perform human screenshot review in the Docker-hosted app across desktop/tablet/mobile, both themes, navigation states, hover/touch and keyboard focus. CI is not a substitute for this acceptance.
 
@@ -111,9 +121,9 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 
 ## Acceptance criteria
 
-- Category, sort, density, layout and Filters form one coherent Folio control system in both themes.
+- Category, sort, density and Filters form one coherent Folio control system in both themes.
 - Icon-only controls use a consistent circular treatment where appropriate; card actions preserve their current functions and touch behavior.
-- Masonry/Grid and Roomy/Balanced/Compact remain independent and both saved preferences continue to work.
+- Masonry remains the single image presentation; Roomy/Balanced/Compact provide the only saved gallery layout choice.
 - Filters looks coherent with the toolbar while every current filter group, Reset/Apply action, active chip and keyboard/mobile behavior remains unchanged.
 - Desktop collapse/expand is inside the sidebar brand row; the top-bar menu remains available on mobile.
 - Mobile drawer focus, scroll-lock, inertness, Escape and backdrop behavior remain correct.
@@ -123,4 +133,4 @@ Coarse-pointer/touch targets remain at least 44px. Desktop controls may look sma
 
 ## Non-goals
 
-No new filters, filter persistence, URL parameters, categories, image-card actions, layout modes, density modes, inspector behavior, project-management features, visual brand, external assets, promotional badges or public-deployment changes. The source implementation and generated bundle are recorded here. Manual visual acceptance remains a separate owner/local-environment gate.
+No new filters, filter persistence, URL parameters, categories, image-card actions, alternate image-layout modes, additional density modes, inspector behavior, project-management features, visual brand, external assets, promotional badges or public-deployment changes. The source implementation and generated bundle are recorded here. Manual visual acceptance remains a separate owner/local-environment gate.
