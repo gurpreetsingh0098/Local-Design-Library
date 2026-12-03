@@ -2886,6 +2886,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 @media (max-width: 620px) {
   .density-button { min-width: 70px; width: auto; padding-inline: 7px; gap: 4px; }
   .density-button .density-label {
+    display: inline;
     position: static;
     width: auto;
     height: auto;
