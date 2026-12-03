@@ -21,7 +21,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 | Runtime operations | The initial Compose stack had app, MariaDB and opt-in maintenance tools but no production indexing worker. | P0 — resolved | **Complete in PR #174:** a dedicated worker runs by default and is exercised by the Compose fixture smoke test. |
 | Network boundary | The current Compose file binds to host loopback and explicitly uses HTTP without a trusted reverse proxy. | P1 | Keep the safe local default. Define and test a separate TLS/reverse-proxy deployment profile before allowing LAN or public exposure. |
 | Secrets | Compose injects secrets as environment variables; this is workable for a local deployment but exposes them to Docker administrators and container inspection. | P1 | Add file-backed secret support and a documented rotation procedure before public production use. |
-| Backups | Logical MariaDB backup/restore exists and is tested, but backup scheduling and retention are manual. Image folders and environment secrets are outside the database backup. | P1 | Add a backup schedule, retention, off-host copy and restore drill. Treat originals and `docker.env` as separate recovery assets. |
+| Backups | Logical MariaDB backup/restore exists and is tested, but backup scheduling and retention are manual. Image folders and environment secrets are outside the database backup. | P1 | Add a backup schedule, retention, off-host copy and restore drill. Treat originals and `.env` as separate recovery assets. |
 | Image delivery | Compose builds a local `folio:local` image. There is no current signed/tagged production image release workflow. | P1 | Add a reproducible image build/release pipeline with immutable version tags, provenance and vulnerability review. |
 | Runtime visibility | App and database logs are available; worker liveness and durable scan-failure alerting need an operational contract. | P2 | Add worker health/readiness signals, structured logs and an actionable operations runbook. |
 | Development workflow | Deployment, code checks and one-time migration commands are mixed across host scripts and Docker commands. | P2 | Keep tests/build checks distinct from application deployment; make Docker the shared local integration environment. |
@@ -64,7 +64,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 2 — Retire native Windows and shared-hosting deployment
 
-**Implementation merged in PR #177 on 2026-12-02.** The PR retired the parallel host application runtime. It did not remove the one-time migration utilities or the supported Windows Docker host option.
+**Implementation merged in PR #177 on 2026-12-02.** The PR retired the parallel host application runtime. At that time, one-time migration utilities remained pending the real catalog cutover; after the owner confirmed that cutover complete on 2026-12-04, those utilities were retired. Windows Docker Desktop remains a supported host option.
 
 **Merged changes:**
 - Removed root `Start.bat`, `Start-MariaDB.ps1` and host-runtime `.env.example`.
@@ -75,7 +75,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 - Updated ignore entries, CSS/JS, test contracts and product/design/engineering/roadmap docs.
 
 **Preserved intentionally:**
-- `export:windows-catalog`, `remap-source-paths` and `source-path-mapping` remain as one-time data migration tools until the user's real catalog cutover is verified.
+- `export:windows-catalog`, `remap-source-paths`, `source-path-mapping` and `import:sqlite` were retired after the owner-confirmed catalog cutover in the 2026-12-04 cleanup.
 - PowerShell contributor utilities for local Git hooks and development skills remain; they do not start or deploy Folio.
 - Docker Desktop on Windows and Windows host paths in Docker examples remain supported.
 
