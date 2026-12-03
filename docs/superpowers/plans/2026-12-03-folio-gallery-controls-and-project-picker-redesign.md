@@ -1,6 +1,6 @@
 # Folio gallery controls and card project-picker redesign
 
-**Status:** AUTOMATED IMPLEMENTATION VERIFICATION PASSED on `3085ad5b71338c0720c4fa7aeecc3863f6726b7d` — application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan all passed. A checkpoint-only follow-up commit will trigger fresh latest-head gates before PR #232 is marked ready. Generated assets are present and current. Owner screenshot/device/keyboard/screen-reader acceptance remains Not run.
+**Status:** AUTOMATED IMPLEMENTATION VERIFICATION PASSED on latest verified branch head `5bab31493b7007a21052ad568b914f4bcf6b2e10`. Application CI #47193390512, MariaDB/Chromium + Docker Compose runtime #47193390611, and full-history secret scan #47193390577 all passed; generated assets are current. PR #232 is mergeable, the full diff is reviewed, and no review threads are unresolved. Owner screenshot/touch/keyboard/screen-reader acceptance remains Not run. Repository auto-merge is disabled, so do not manual-merge.
 **Requested:** 2026-12-03
 **Scope:** Cross-phase refinement of the existing Folio shell, gallery toolbar, image cards and inspector project membership controls. This is not a new master redesign phase.
 **Design authority:** The three owner-supplied screenshots in this task: the current gallery, the current image inspector, and the Osenary/Grid inspiration reference. Preserve the established Folio Studio identity; borrow the reference's control geometry, neutral fills, hierarchy and interaction patterns rather than its brand or promotional content.
