@@ -1179,6 +1179,11 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await page.locator('.gallery-sort-form select[name="sort"]').inputValue(), 'size');
     assert.equal(await page.locator('.active-filters [aria-label="Remove search filter: runtime-smoke-image"]').count(), 1);
     assert.equal(await page.locator('.active-filters [aria-label="Remove category filter: Unsorted"]').count(), 1);
+    assert.equal(
+      await page.locator('.gallery-filter-disclosure--panel').evaluate((element) => (element as HTMLDetailsElement).open),
+      false,
+      'Reset returns the gallery to its collapsed Filters state',
+    );
   } finally {
     await browser.close();
   }
