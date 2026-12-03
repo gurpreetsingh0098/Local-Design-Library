@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   mariadb:
+    # Required-check compatibility: the active main ruleset still keys on this historical context.
+    # Rename only after the ruleset is updated; the SQLite importer itself is retired.
     name: MariaDB server, indexing and SQLite import
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -55,7 +57,7 @@ jobs:
       - name: Install Playwright Chromium and system dependencies
         run: npx playwright install --with-deps chromium
 
-      - name: Start app, index an image, build its palette, serve previews and test SQLite commit/rollback
+      - name: Start app, index an image, build its palette and exercise Chromium interactions
         run: node --test tests/runtime-smoke.test.ts
         env:
           FOLIO_RUNTIME_SMOKE: '1'
@@ -95,7 +97,7 @@ jobs:
             <rect width="32" height="24" fill="#e24b30"/>
           </svg>
           SVG
-          cat > docker.env <<EOF
+          cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
           FOLIO_BACKUP_UID=$(id -u)
@@ -114,9 +116,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker compose --env-file docker.env config --quiet
-          docker compose --env-file docker.env up -d --no-build
-          cleanup() { docker compose --env-file docker.env down; }
+          docker compose config --quiet
+          docker compose up -d --no-build
+          cleanup() { docker compose down; }
           trap cleanup EXIT
 
           for attempt in $(seq 1 60); do
@@ -124,7 +126,7 @@ jobs:
               break
             fi
             if [ "$attempt" -eq 60 ]; then
-              docker compose --env-file docker.env logs
+              docker compose logs
               echo "Folio did not become healthy in time." >&2
               exit 1
             fi
@@ -132,7 +134,7 @@ jobs:
           done
 
           curl --silent --show-error --fail http://127.0.0.1:5057/health
-          worker_id="$(docker compose --env-file docker.env ps -q worker)"
+          worker_id="$(docker compose ps -q worker)"
           test -n "$worker_id"
           test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "running"
           test "$(docker inspect --format '{{.Config.User}}' "$worker_id")" = "node"
@@ -141,15 +143,15 @@ jobs:
           test "$worker_library_writable" = "false"
 
           for attempt in $(seq 1 120); do
-            indexed_count="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM images WHERE file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
-            analysed_count="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_visual_analysis a JOIN images i ON i.id = a.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'' AND a.status = '\''complete'\'';"' | tr -d '\r')"
-            palette_count="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_palette_colors c JOIN images i ON i.id = c.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
+            indexed_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM images WHERE file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
+            analysed_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_visual_analysis a JOIN images i ON i.id = a.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'' AND a.status = '\''complete'\'';"' | tr -d '\r')"
+            palette_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_palette_colors c JOIN images i ON i.id = c.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
             if [ "$indexed_count" -ge 1 ] && [ "$analysed_count" -ge 1 ] && [ "$palette_count" -ge 1 ]; then
               echo "Docker worker indexed the fixture and generated palette colors."
               break
             fi
             if [ "$attempt" -eq 120 ]; then
-              docker compose --env-file docker.env logs worker app db
+              docker compose logs worker app db
               echo "Docker worker did not complete indexing and visual analysis." >&2
               exit 1
             fi
@@ -165,7 +167,7 @@ jobs:
           csrf_token="$(printf '%s' "$login_page" | sed -n 's/.*name="_csrf" value="\([a-f0-9]\{64\}\)".*/\1/p')"
           test -n "$csrf_token"
           echo "Login CSRF token present: yes"
-          session_cookie_setting="$(docker compose --env-file docker.env exec -T app node -p 'process.env.SESSION_COOKIE_SECURE' | tr -d '\r')"
+          session_cookie_setting="$(docker compose exec -T app node -p 'process.env.SESSION_COOKIE_SECURE' | tr -d '\r')"
           echo "Session cookie secure override in app: $session_cookie_setting"
           head -n 1 "$login_headers"
           grep -i '^set-cookie:' "$login_headers" | sed -E 's/^([Ss]et-[Cc]ookie:[[:space:]]*[^=]+=)[^;]*/\1<redacted>/' || echo "No Set-Cookie response header was issued."
@@ -182,8 +184,8 @@ jobs:
           echo "Authenticated page status: $authenticated_status"
           test "$authenticated_status" = "200"
 
-          app_id="$(docker compose --env-file docker.env ps -q app)"
-          db_id="$(docker compose --env-file docker.env ps -q db)"
+          app_id="$(docker compose ps -q app)"
+          db_id="$(docker compose ps -q db)"
           test -n "$app_id"
           test -n "$db_id"
           test "$(docker inspect --format '{{.Config.User}}' "$app_id")" = "node"
@@ -193,11 +195,11 @@ jobs:
           database_host_ports="$(docker inspect --format '{{range .NetworkSettings.Ports}}{{range .}}{{.HostPort}}{{end}}{{end}}' "$db_id")"
           test -z "$database_host_ports"
 
-          docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "CREATE TABLE docker_backup_fixture (id INT PRIMARY KEY, marker INT NOT NULL); INSERT INTO docker_backup_fixture (id, marker) VALUES (1, 1);"'
-          docker compose --env-file docker.env stop worker app
+          docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "CREATE TABLE docker_backup_fixture (id INT PRIMARY KEY, marker INT NOT NULL); INSERT INTO docker_backup_fixture (id, marker) VALUES (1, 1);"'
+          docker compose stop worker app
           test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
           test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
-          docker compose --env-file docker.env --profile maintenance run --rm db-tools backup
+          docker compose --profile maintenance run --rm db-tools backup
 
           backup_file="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' -print -quit)"
           test -n "$backup_file"
@@ -205,12 +207,12 @@ jobs:
           test -s "$backup_file.meta"
           test "$(stat -c '%a' "$backup_file")" = "600"
 
-          docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
-          docker compose --env-file docker.env --profile maintenance run --rm db-tools restore "$(basename "$backup_file")" --replace-database
+          docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
+          docker compose --profile maintenance run --rm db-tools restore "$(basename "$backup_file")" --replace-database
           test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
           test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
           test "$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' | wc -l)" -ge 2
-          restored_marker="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          restored_marker="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
           test "$restored_marker" = "1"
 
           corrupt_name="folio-db-corrupt.sql.gz"
@@ -218,23 +220,12 @@ jobs:
           cp "$backup_file.sha256" "$RUNNER_TEMP/folio-backups/$corrupt_name.sha256"
           cp "$backup_file.meta" "$RUNNER_TEMP/folio-backups/$corrupt_name.meta"
           printf 'tamper' >> "$RUNNER_TEMP/folio-backups/$corrupt_name"
-          if docker compose --env-file docker.env --profile maintenance run --rm db-tools restore "$corrupt_name" --replace-database; then
+          if docker compose --profile maintenance run --rm db-tools restore "$corrupt_name" --replace-database; then
             echo "A modified backup was incorrectly accepted." >&2
             exit 1
           fi
 
-          restored_marker="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          restored_marker="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
           test "$restored_marker" = "1"
 
-          docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "UPDATE sources SET path=CONCAT('\''D:'\'', CHAR(92), '\''D Drive'\''), path_hash=REPEAT('\''a'\'', 64) WHERE id = 1;"'
-          docker compose --env-file docker.env --profile maintenance run --rm catalog-tools --map 'D:\\D Drive=/library'
-          source_path="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT path FROM sources WHERE id = 1;"')"
-          test "$source_path" = 'D:\\D Drive'
-
-          docker compose --env-file docker.env --profile maintenance run --rm catalog-tools --map 'D:\\D Drive=/library' --apply
-          source_path="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT path FROM sources WHERE id = 1;"')"
-          source_hash="$(docker compose --env-file docker.env exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT path_hash FROM sources WHERE id = 1;"')"
-          expected_hash="$(printf '/library' | sha256sum | awk '{print $1}')"
-          test "$source_path" = "/library"
-          test "$source_hash" = "$expected_hash"
-          docker compose --env-file docker.env up -d app worker
+          docker compose up -d app worker
