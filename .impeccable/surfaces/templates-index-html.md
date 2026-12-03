@@ -55,4 +55,3 @@ Use a viewport-filling image inspection surface with a theme-aware preview stage
 ## Timeline surface — link-only stage
 
 Add a separate Timeline destination for saved public Instagram, Threads and YouTube links. Keep it distinct from the indexed image library: no source folders, image rows, local thumbnail generation, provider iframe, scraping, or remote metadata retrieval in the link-only release. Provide one obvious Add link form, canonical public source URLs, provider labels, saved timestamps, confirmed Remove, an actionable empty state and paginated masonry cards. Preserve the Folio Studio light/dark tokens, 44px touch ergonomics, keyboard focus and the shared confirmation and notification patterns.
-
