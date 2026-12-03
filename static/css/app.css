@@ -2842,6 +2842,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 
+/* Allow the sidebar to shrink within its desktop grid track. */
+.sidebar { min-width: 0; }
+
 /* Gallery toolbar: one pill/segment vocabulary across categories, sort, density, layout and Filters. */
 .gallery-category-chip { min-height: 36px; border-radius: 999px; }
 .gallery-filter-trigger { min-height: 36px; border-radius: 999px; gap: 7px; padding-inline: 12px; }
