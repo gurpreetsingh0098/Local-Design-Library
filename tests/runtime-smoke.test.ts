@@ -2029,6 +2029,63 @@ async function verifyInspectorProjectPickerInteractions(
       const searchInput = document.querySelector<HTMLElement>('[data-inspector-project-search]');
       return searchInput !== null && document.activeElement === searchInput;
     });
+
+    // Exercise membership actions from a gallery card, not only from the inspector.
+    const galleryRow = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
+    const galleryAddAction = galleryRow.locator('[data-inspector-project-picker-action]');
+    assert.equal(await galleryAddAction.getAttribute('data-project-action'), 'add');
+    await galleryAddAction.click();
+    await page.waitForFunction((expectedName) => {
+      const row = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-option]'))
+        .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
+      return row?.querySelector<HTMLElement>('[data-inspector-project-picker-action]')?.dataset.projectAction === 'remove';
+    }, projectName);
+    const galleryRemoveAction = galleryRow.locator('[data-inspector-project-picker-action]');
+    assert.equal(await galleryRemoveAction.getAttribute('data-project-action'), 'remove');
+    await galleryRemoveAction.click();
+    await page.waitForFunction((expectedName) => {
+      const row = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-option]'))
+        .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
+      return row?.querySelector<HTMLElement>('[data-inspector-project-picker-action]')?.dataset.projectAction === 'add';
+    }, projectName);
+
+    // Duplicate-name validation stays visible in the project editor; successful
+    // creation then adds this same image and reopens the same anchored picker.
+    const createProjectName = 'Folio gallery picker created project';
+    await page.locator('[data-project-picker-create]').click();
+    const projectEditor = page.locator('#project-editor-dialog');
+    await projectEditor.waitFor({ state: 'visible' });
+    assert.equal(await projectEditor.locator('[data-project-editor-image-id]').inputValue(), imageId);
+    assert.equal(await projectEditor.locator('[data-project-editor-from-picker]').inputValue(), 'true');
+    const projectNameField = projectEditor.locator('#project-editor-name');
+    await projectNameField.fill(projectName);
+    const duplicateResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/projects' && response.request().method() === 'POST',
+    );
+    await projectEditor.locator('[data-project-editor-submit]').click();
+    const duplicateResponse = await duplicateResponsePromise;
+    assert.equal(duplicateResponse.status(), 200);
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('[data-project-editor-feedback]')?.textContent?.includes('A project with that name already exists.') === true,
+    );
+    await projectNameField.fill(createProjectName);
+    const createResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/projects' && response.request().method() === 'POST',
+    );
+    await projectEditor.locator('[data-project-editor-submit]').click();
+    const createResponse = await createResponsePromise;
+    assert.equal(createResponse.status(), 200);
+    await projectEditor.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => {
+      const picker = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
+      return picker?.matches(':popover-open') === true &&
+        picker.dataset.imageId !== '' &&
+        document.activeElement?.matches('[data-inspector-project-search]') === true;
+    });
+    const createdRow = page.locator('[data-inspector-project-option]').filter({ hasText: createProjectName });
+    assert.equal(await createdRow.locator('[data-inspector-project-picker-action]').getAttribute('data-project-action'), 'remove',
+      'creating a project from the gallery picker also adds the selected image');
+
     await page.keyboard.press('Escape');
     await page.waitForFunction(() =>
       !document.querySelector<HTMLElement>('[data-inspector-project-picker]')?.matches(':popover-open') &&
