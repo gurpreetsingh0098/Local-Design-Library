@@ -2767,7 +2767,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .gallery-filter-count { min-width: 20px; height: 20px; }
 .gallery-sort-form { gap: 6px; }
 .gallery-sort-form label { gap: 5px; }
-.gallery-sort-form select { min-height: 40px; border-color: var(--line); border-radius: 999px; padding-inline: 12px 34px; }
+.gallery-sort-form select { min-height: 36px; border-color: var(--line); border-radius: 999px; padding-inline: 12px 34px; }
 @media (min-width: 761px) {
   .gallery-filter-form--panel { width: min(880px, calc(100vw - var(--sidebar-width) - 64px)); }
 }
@@ -2832,6 +2832,14 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-category-rail { width: 100%; flex: 0 0 auto; }
   .gallery-toolbar-actions { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
   .gallery-filter-state-form { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .gallery-filter-form--panel {
+    position-anchor: none;
+    position-area: none;
+    position-try-fallbacks: none;
+    margin: 0;
+  }
 }
 .gallery-sort-form { order: 1; }
 .density-control-root { order: 2; }
@@ -2966,3 +2974,8 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     flex-basis: 44px;
   }
 }
+
+/* Explicit final compatibility rules for the gallery pill controls. */
+.gallery-category-chip { border-radius: 999px; }
+.gallery-filter-trigger { border-radius: 999px; }
+.gallery-card-actions { position: absolute; }
