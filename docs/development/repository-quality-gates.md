@@ -53,7 +53,7 @@ The current workflow responsibilities are intentionally separate:
 | Workflow | Trigger | Responsibility | Decision |
 |---|---|---|---|
 | `CI` | PRs to `main`; manual dispatch | Full `npm run check` plus shipped-asset performance comparison on Ubuntu | Preserve as the primary PR verification gate |
-| `Runtime smoke tests` | PRs to `main`; manual dispatch | Linux MariaDB-backed server/index/import and Chromium browser smoke, plus a separate Linux Docker Compose deployment smoke | Preserve both isolated runtime surfaces; no Windows launcher/Explorer runtime job is configured |
+| `Runtime smoke tests` | PRs to `main`; manual dispatch | Linux MariaDB-backed server/indexing and Chromium browser smoke, plus a separate Linux Docker Compose deployment smoke | Preserve both isolated runtime surfaces; no Windows launcher/Explorer runtime job is configured |
 | `Build and sync generated frontend assets` | Branch pushes matching frontend source/build inputs; manual dispatch | `npm ci`, build browser and React assets, whitespace-check and commit only `static/js/` and `static/ui/` | Keep frontend-only scope and branch concurrency cancellation from PR #114 |
 | `Full-history secret scan` | PRs to `main`; workflow-file changes pushed to `main`; weekly schedule; manual dispatch | Pinned Gitleaks scans current files and complete Git history with findings redacted | Preserve as a dedicated security gate |
 
@@ -61,7 +61,7 @@ The current workflow responsibilities are intentionally separate:
 
 - CI and Runtime smoke tests are independent PR gates. Their different responsibilities justify separate workflows.
 - The Full-history secret scan is a separate security gate: it scans the current tree and every commit reachable from repository refs on pull requests, with a weekly scheduled scan even when no code changes.
-- Runtime smoke currently has two Linux jobs: MariaDB-backed application/index/import/Chromium coverage and Docker Compose deployment coverage. The former Windows launcher/Explorer job was removed in PR #150; the native Folio Manager build/runtime workflow and its Windows-specific application surface were retired in PR #177.
+- Runtime smoke currently has two Linux jobs: MariaDB-backed application/index/import/Chromium coverage and Docker Compose deployment coverage. The former Windows launcher/Explorer job was removed in PR #150; the native Folio Manager build/runtime workflow and its Windows-specific application surface were retired in PR #177. The SQLite catalog importer and Windows export/path-remap utilities were retired after the owner-confirmed migration in this cleanup.
 - The generated-assets workflow is not a second full CI suite: it builds generated outputs only. The full type/test/build gate remains in PR CI.
 - The generated-assets workflow uses the default checkout token and pushes only generated asset paths. GitHub documents that events created with `GITHUB_TOKEN` do not start additional workflow runs for ordinary push events; additionally, `static/js/` and `static/ui/` are not in that workflow's source path filter. No speculative actor filter or PAT/App token is needed.
 - PR #177 removed the native Folio Manager workflow, its source tree and its private manager-control routes; there is no separate Windows companion build in the active workflow matrix.
