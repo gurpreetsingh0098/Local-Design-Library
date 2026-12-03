@@ -428,12 +428,17 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     const sidebarStructure = await page.evaluate(() => {
       const appShell = document.querySelector('#app-shell');
       const sidebar = document.querySelector('#library-sidebar');
-      const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+      const desktopToggle = sidebar?.querySelector<HTMLButtonElement>('.sidebar-collapse-toggle');
+      const mobileToggle = document.querySelector<HTMLButtonElement>('.sidebar-mobile-toggle');
       const close = sidebar?.querySelector<HTMLButtonElement>('[data-sidebar-close]');
       const backdrop = document.querySelector<HTMLButtonElement>('.sidebar-backdrop');
       return {
         sidebarId: sidebar?.id ?? null,
-        toggleControls: toggle?.getAttribute('aria-controls') ?? null,
+        desktopToggleInBrandRow: desktopToggle instanceof HTMLButtonElement &&
+          sidebar?.querySelector('.brand-row .sidebar-collapse-toggle') === desktopToggle,
+        mobileToggleInTopbar: mobileToggle instanceof HTMLButtonElement &&
+          document.querySelector('.topbar .sidebar-mobile-toggle') === mobileToggle,
+        mobileToggleControls: mobileToggle?.getAttribute('aria-controls') ?? null,
         drawerCloseExists: close instanceof HTMLButtonElement,
         backdropImmediatelyAfterShell: appShell?.nextElementSibling === backdrop,
         backdropIsCloseButton: backdrop instanceof HTMLButtonElement &&
@@ -442,7 +447,9 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     });
     assert.deepEqual(sidebarStructure, {
       sidebarId: 'library-sidebar',
-      toggleControls: 'library-sidebar',
+      desktopToggleInBrandRow: true,
+      mobileToggleInTopbar: true,
+      mobileToggleControls: 'library-sidebar',
       drawerCloseExists: true,
       backdropImmediatelyAfterShell: true,
       backdropIsCloseButton: true,
@@ -462,9 +469,9 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     assert.equal(mobileMetrics.topbarHeight, 64);
     assert.equal(mobileMetrics.brandTop, mobileMetrics.topbarTop);
     assert.ok(mobileMetrics.logoHeight > 0 && mobileMetrics.logoHeight <= 48);
-    const trigger = page.locator('[data-sidebar-toggle]');
+    const trigger = page.locator('.sidebar-mobile-toggle');
     await page.waitForFunction(() =>
-      document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.getAttribute('aria-label') === 'Open navigation',
+      document.querySelector<HTMLButtonElement>('.sidebar-mobile-toggle')?.getAttribute('aria-label') === 'Open navigation',
     );
     assert.equal(await trigger.getAttribute('aria-controls'), 'library-sidebar');
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
@@ -482,7 +489,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     }, 'the closed mobile drawer is hidden while its close affordance is styled for mobile');
 
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'close');
     assert.deepEqual(await page.evaluate(() => {
       const backdrop = document.querySelector<HTMLButtonElement>('.sidebar-backdrop')!;
@@ -512,25 +519,25 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
     assert.equal(await mainLink.evaluate((element) => element === document.activeElement), false);
 
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
 
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     await page.locator('.sidebar-backdrop').click({ position: { x: 350, y: 420 } });
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.locator('.material-symbols-outlined').textContent(), 'menu');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
 
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     const drawerClose = page.locator('.sidebar-drawer-close');
     await drawerClose.waitFor({ state: 'visible' });
     await page.waitForFunction(() => document.activeElement?.matches('.sidebar-drawer-close'));
     await drawerClose.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
     assert.equal(await page.locator('html').evaluate((element) => element.hasAttribute('data-mobile-navigation-open')), false);
@@ -540,7 +547,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
       document.documentElement.dataset.sidebarCollapsed = 'true';
     });
     await trigger.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForFunction(() =>
       document.querySelector('#app-shell')?.getAttribute('data-sidebar-open') === 'false' &&
@@ -548,7 +555,7 @@ async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
       !document.documentElement.hasAttribute('data-mobile-navigation-open'),
     );
     assert.equal(await page.evaluate(() => localStorage.getItem('local-design-library-sidebar')), 'true');
-    assert.equal(await page.locator('[data-sidebar-toggle]').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('.sidebar-collapse-toggle').getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator('.sidebar-drawer-close').evaluate((element) => getComputedStyle(element).display), 'none',
       'the drawer-only close button is hidden again at the desktop breakpoint');
     assert.equal(await page.locator('.sidebar-backdrop').evaluate((element) => getComputedStyle(element).display), 'none');
@@ -629,13 +636,13 @@ async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
       'repeated events must not steal focus');
 
     await page.setViewportSize({ width: 390, height: 844 });
-    const sidebarToggle = page.locator('[data-sidebar-toggle]');
+    const sidebarToggle = page.locator('.sidebar-mobile-toggle');
     await sidebarToggle.click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
+    await page.waitForFunction(() => document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'true');
     await page.waitForFunction(() => document.activeElement?.closest('#library-sidebar') !== null);
     await page.keyboard.press('/');
     await page.waitForFunction(() =>
-      document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'false' &&
+      document.querySelector('.sidebar-mobile-toggle')?.getAttribute('aria-expanded') === 'false' &&
       document.activeElement?.id === 'global-search',
     );
     assert.equal(await page.locator('.main-column').evaluate((element) => (element as HTMLElement).inert), false);
@@ -654,6 +661,21 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
 
     const toolbar = page.getByRole('group', { name: 'Workspace controls' });
     await toolbar.waitFor({ state: 'visible' });
+    await page.waitForSelector('.gallery-density');
+    const galleryControlStyles = await page.evaluate(() =>
+      ['.gallery-category-chip', '.gallery-sort-form select', '.gallery-density',
+        '.gallery-layout-control', '.gallery-filter-trigger'].map((selector) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return { selector, height: 0, radius: '' };
+        const style = getComputedStyle(element);
+        return { selector, height: element.getBoundingClientRect().height, radius: style.borderRadius };
+      }),
+    );
+    assert.equal(galleryControlStyles.length, 5);
+    for (const control of galleryControlStyles) {
+      assert.equal(control.height, 36, control.selector + ' aligns to the 36px gallery toolbar');
+      assert.equal(control.radius, '999px', control.selector + ' uses the shared pill shape');
+    }
 
     await page.locator('#category-links').evaluate((container) => {
       const link = document.createElement('a');
@@ -800,7 +822,7 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
         return { x: value.x, y: value.y, width: value.width, height: value.height };
       };
       const nav = document.querySelector('.sidebar-nav')!;
-      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.topbar .icon-button'));
+      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.topbar .icon-button')).filter((button) => button.getClientRects().length > 0);
       return {
         sidebar: getComputedStyle(document.querySelector('.sidebar')!).backgroundColor,
         sidebarText: getComputedStyle(document.querySelector('.sidebar')!).color,
@@ -820,7 +842,9 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
         contentOverflowY: getComputedStyle(document.querySelector('#content-region')!).overflowY,
         scrollbarWidth: getComputedStyle(nav).getPropertyValue('scrollbar-width'),
         webkitScrollbarWidth: getComputedStyle(nav, '::-webkit-scrollbar').width,
-        toggleIcon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+        toggleIcon: document.querySelector('.sidebar-collapse-toggle .material-symbols-outlined')?.textContent,
+        sidebarCollapse: rect('.sidebar-collapse-toggle'),
+        sidebarCollapseRadius: getComputedStyle(document.querySelector('.sidebar-collapse-toggle')!).borderRadius,
       };
     });
 
@@ -836,13 +860,18 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     assert.equal(expanded.projectAction.width, 28);
     assert.equal(expanded.projectAction.height, 28);
     assert.ok(expanded.searchWidth <= 520, 'global search remains compact on wide screens');
-    assert.ok(expanded.headerButtons.length >= 4);
+    assert.ok(expanded.headerButtons.length >= 3);
     assert.ok(expanded.headerButtons.every((button) =>
-      button.width === 44 && button.height === 44 && button.radius === '10px',
-    ), 'topbar icon actions share one 44px square shape');
+      button.width === 44 && button.height === 44 && button.radius === '999px',
+    ), 'topbar icon actions share one 44px circular shape');
     assert.equal(expanded.scrollbarWidth, 'thin');
     assert.equal(expanded.webkitScrollbarWidth, '3px', 'idle scrollbar is only 3px wide');
     assert.equal(expanded.toggleIcon, 'left_panel_close');
+    assert.equal(expanded.sidebarCollapse.width, 36);
+    assert.equal(expanded.sidebarCollapse.height, 36);
+    assert.equal(expanded.sidebarCollapseRadius, '999px');
+    assert.ok(expanded.sidebarCollapse.x > expanded.logo.x + expanded.logo.width - 1,
+      'desktop collapse control sits after the full wordmark in the sidebar brand row');
 
     await page.mouse.move(1000, 120);
     const idleThumb = await page.locator('.sidebar-nav').evaluate((element) =>
@@ -879,17 +908,20 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
       nav.append(fixture);
     });
 
-    await page.locator('[data-sidebar-toggle]').click();
+    await page.locator('.sidebar-collapse-toggle').click();
     const collapsed = await page.evaluate(() => {
       const metrics = (selector: string) => {
         const element = document.querySelector(selector)!;
         const box = element.getBoundingClientRect();
-        return { width: box.width, height: box.height, radius: getComputedStyle(element).borderRadius };
+        return { x: box.x, right: box.right, width: box.width, height: box.height, radius: getComputedStyle(element).borderRadius };
       };
       const iconLeft = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
       return {
-        expanded: document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded'),
-        icon: document.querySelector('[data-sidebar-toggle] .material-symbols-outlined')?.textContent,
+        sidebar: metrics('.sidebar'),
+        brandMark: metrics('.brand-logo-mark'),
+        collapseButton: metrics('.sidebar-collapse-toggle'),
+        expanded: document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded'),
+        icon: document.querySelector('.sidebar-collapse-toggle .material-symbols-outlined')?.textContent,
         category: metrics('.category-link'),
         project: metrics('.sidebar-project-link'),
         archived: metrics('.sidebar-archived-projects > summary'),
@@ -903,6 +935,15 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
     });
     assert.equal(collapsed.expanded, 'false');
     assert.equal(collapsed.icon, 'left_panel_open');
+    assert.equal(collapsed.sidebar.width, 86, 'the collapsed sidebar retains its 86px track');
+    assert.equal(collapsed.brandMark.width, 38);
+    assert.equal(collapsed.collapseButton.width, 36);
+    assert.equal(collapsed.collapseButton.height, 36);
+    assert.equal(collapsed.collapseButton.radius, '999px');
+    assert.ok(collapsed.collapseButton.x >= collapsed.brandMark.right,
+      'the collapse control does not overlap the compact Folio symbol');
+    assert.ok(collapsed.collapseButton.right <= collapsed.sidebar.right,
+      'the collapse control stays within the 86px sidebar');
     for (const control of [collapsed.category, collapsed.project, collapsed.archived]) {
       assert.equal(control.width, 40);
       assert.equal(control.height, 40);
@@ -912,9 +953,9 @@ async function verifyDesktopShell(baseUrl: string): Promise<void> {
       'category, project and archived icons share one fixed left-aligned rail');
     assert.equal(collapsed.archiveChevron, 'none', 'archived chevron does not distort the collapsed tile');
 
-    await page.locator('[data-sidebar-toggle]').click();
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-toggle]')?.getAttribute('aria-expanded') === 'true');
-    assert.equal(await page.locator('[data-sidebar-toggle] .material-symbols-outlined').textContent(), 'left_panel_close');
+    await page.locator('.sidebar-collapse-toggle').click();
+    await page.waitForFunction(() => document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded') === 'true');
+    assert.equal(await page.locator('.sidebar-collapse-toggle .material-symbols-outlined').textContent(), 'left_panel_close');
   } finally {
     await browser.close();
   }
