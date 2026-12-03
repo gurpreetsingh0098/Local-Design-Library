@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-03
-**Repository baseline:** `main` at `da74030ef2fb94d07a9bf9255a7dc8600c0da083`
+**Repository baseline:** `main` at `47a6512c75afba13525cdaf250c355deacd09594`
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -195,7 +195,7 @@ The migration's implementation phases should not be restarted. The historical im
 |---|---|---|
 | 1 — Error prevention (clone-local hooks, formatting/line endings) | **Implemented** | PR #115 |
 | 2 — GitHub Actions responsibility/trigger audit | **Implemented** | PR #115 and later workflow reconciliation |
-| 3 — Testing quality | **In progress; incremental** | PR #116 began filter-state behavior seams; PR #158 and #160–#171 substantially expanded Chromium coverage. The latest gallery filter submission contract also moves hidden-field duplication coverage to the live MariaDB/Chromium request boundary. Continue targeted conversion of source-coupled assertions only when a meaningful executable seam exists; do not delete tests merely to reduce their count |
+| 3 — Testing quality | **In progress; incremental** | PR #116 began filter-state behavior seams; PR #158 and #160–#171 substantially expanded Chromium coverage. [PR #225](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/225) completed another targeted slice: hidden-field duplication coverage now runs through the live MariaDB/Chromium gallery request boundary. Continue targeted conversion of source-coupled assertions only when a meaningful executable seam exists; do not delete tests merely to reduce their count |
 | 4 — ChatGPT-assisted development protocol | **Implemented** | PR #159; PR template, exact-head checks, manual-check status and evidence-linked error ledger |
 
 Phase 3 is a continuous engineering-quality backlog, not a second user-facing product phase and not a reason to delay the Phase 5 manual acceptance run. Keep its audit current as tests are added or source-coupled checks are replaced.
