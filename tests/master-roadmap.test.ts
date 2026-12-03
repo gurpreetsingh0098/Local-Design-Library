@@ -44,10 +44,14 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(roadmap, /## 3\. Docker-only deployment and production-readiness workstream/);
   assert.match(roadmap, /Docker Compose is the only supported application deployment path/);
   assert.match(roadmap, /\| 0 \| Audit existing runtime paths and establish Docker-only policy \| \*\*Complete\*\*/);
-  assert.match(roadmap, /\| 1 \| Complete production Docker runtime with an indexing\/visual-analysis worker \| \*\*Implementation merged; local restore acceptance open\*\*/);
+  assert.match(roadmap, /\| 1 \| Complete production Docker runtime with an indexing\/visual-analysis worker \| \*\*Implementation merged; local backup\/restore acceptance owner-reported complete\*\*/);
   assert.ok(roadmap.includes('| 2 | Retire native Windows and shared-hosting deployment paths | **Merged** | PR #177 merged on 2026-12-02'));
   assert.match(roadmap, /PR #176 merged on 2026-12-02/);
-  assert.match(roadmap, /local Docker-host restore drill remains \*\*Not run\*\*/);
+  assert.match(roadmap, /owner confirmed successful backup and restore of the MariaDB catalog and original image folders using the previously supplied commands/);
+  assert.doesNotMatch(roadmap, /local Docker-host restore drill remains \*\*Not run\*\*/);
+  assert.match(docker, /## Original image-library backup and restore/);
+  assert.match(docker, /Robocopy/);
+  assert.match(docker, /rsync/);
   assert.ok(roadmap.includes('| 3 | Production network and secret boundary | **Design documented; implementation not started** |'));
   assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);

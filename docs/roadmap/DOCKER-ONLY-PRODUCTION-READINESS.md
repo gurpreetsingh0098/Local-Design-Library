@@ -1,6 +1,6 @@
 # Docker-only production readiness
 
-**Status:** Phases 0–2 implementation merged; Phase 1 local Docker-host restore acceptance and real user catalog cutover remain manual, not run. Phase 3 network/secrets design is proposed in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md); implementation has not started.
+**Status:** Phases 0–2 implementation merged; the owner reports the Phase 1 local database-catalog and original-image-folder backup/restore drill completed on 2026-12-03. The one-time real-user legacy catalog cutover remains a separate owner verification if still outstanding. Phase 3 network/secrets design is proposed in [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md); implementation has not started. The stated future target is a server accessed over the public internet through a domain name.
 **Decision:** Docker Compose is the only supported way to deploy and run the Folio application. Windows remains a supported *Docker host* through Docker Desktop; a native Windows application runtime, host-installed MariaDB deployment, or host-run Node.js production deployment is not supported.
 
 ## Objective
@@ -12,7 +12,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 ## Initial architecture audit (Phase 0 baseline)
 
 | Area | Phase 0 baseline finding | Priority at audit | Current disposition |
-| Production indexing | The production web process did not run its local index loop, and the original Compose stack had no dedicated worker. | P0 — resolved | **Complete in PRs #174 and #176:** dedicated worker, resumable scan behavior and Docker/runtime regression coverage. The local Docker-host restore drill remains open operator acceptance. |
+| Production indexing | The production web process did not run its local index loop, and the original Compose stack had no dedicated worker. | P0 — resolved | **Complete in PRs #174 and #176:** dedicated worker, resumable scan behavior and Docker/runtime regression coverage. The owner reports successful local backup/restore of the catalog and original image folders on 2026-12-03; Phase 4 clean-host and encrypted off-host recovery remain open. |
 | Native Windows deployment | `Start.bat` and `Start-MariaDB.ps1` started the website and database on the host. | P0 — resolved | **Complete in PR #177:** both launchers and the host deployment entrypoint were removed. |
 | Native Windows manager | `tools/FolioManager/` was a Win32 tray manager with a legacy host-runtime mode and separate Windows build path. | P0 — resolved | **Complete in PR #177:** manager source/assets/tests and stale build/setup references were removed. |
 | Server platform coupling | `server.ts` contained PowerShell folder picking, manager control endpoints, supervised restart and Windows browser auto-launch. | P0 — resolved | **Complete in PR #177:** host-only endpoints and process/browser controls were removed. |
@@ -48,7 +48,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 ### Phase 1 — Complete the Docker runtime
 
-**Implementation merged in PR #174 and PR #176; local Docker-host restore acceptance remains Not run**
+**Implementation merged in PR #174 and PR #176; owner-reported local Docker-host catalog/image backup and restore completed 2026-12-03**
 
 - Add a dedicated always-on `worker` service using the same application image and database credentials as the app.
 - Run image discovery/indexing and visual palette analysis from that worker in production.
@@ -79,7 +79,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 - PowerShell contributor utilities for local Git hooks and development skills remain; they do not start or deploy Folio.
 - Docker Desktop on Windows and Windows host paths in Docker examples remain supported.
 
-**Implementation verification:** latest-head application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan passed on PR #177's final head. The actual local Docker-host restore drill and real user catalog comparison are separate operator acceptance items and remain open unless recorded elsewhere.
+**Implementation verification:** latest-head application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan passed on PR #177's final head. **Owner-reported local restore:** the owner confirmed successful catalog and image-folder backup/restore on 2026-12-03; this closes the local Docker-host drill on owner report. The real legacy catalog cutover remains a separate comparison if still outstanding.
 
 ### Phase 3 — Production network and secret boundary
 
@@ -87,7 +87,7 @@ The existing Docker migration workstream (PRs #137–#150) delivered a secure lo
 
 The proposal preserves the loopback-only Compose default. An opt-in Caddy profile provides TLS termination; the app trusts only the configured Caddy container address on a dedicated ingress network. Database and worker services stay on a separate backend network. Caddy's default reverse-proxy behavior ignores client-supplied values for the sensitive `X-Forwarded-*` headers unless an upstream proxy is explicitly trusted: [Caddy reverse_proxy headers](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy). Sensitive values are mounted from host files through Compose service-scoped secrets and read by the app/maintenance tools from `/run/secrets`; the host files are not encrypted by Compose and still require restrictive host permissions. The ADR includes a STRIDE pass for forwarded-header spoofing, secret/config tampering, auditability, credential disclosure, service abuse and privilege boundaries.
 
-The plan includes public DNS/firewall prerequisites for ACME certificates, a documented local Caddy CA export and host/browser trust procedure, secure-cookie and exact proxy configuration, file-secret setup and rotation, existing database-volume initialization caveats, and CI coverage. The container skips trust-store installation; the operator exports only `root.crt`, verifies its fingerprint and installs it on each required client. Never export `root.key`. No public domain or public host binding is selected in this proposal. The default stays private and loopback-only.
+The owner-stated future target (2026-12-03) is to deploy Folio on a server and access it over the public internet through a domain name. This makes the proposed ingress/secrets work directly relevant, but no host provider, domain, DNS records or public bind address has been selected. The plan includes public DNS/firewall prerequisites for ACME certificates, a documented local Caddy CA export and host/browser trust procedure, secure-cookie and exact proxy configuration, file-secret setup and rotation, existing database-volume initialization caveats, and CI coverage. The container skips trust-store installation; the operator exports only `root.crt`, verifies its fingerprint and installs it on each required client. Never export `root.key`. Do not expose public ingress until ADR-001 is explicitly accepted and Phases 3–6 plus the production-readiness exit criteria are complete. The default stays private and loopback-only.
 
 - Preserve loopback-only binding as the default local deployment.
 - Design an opt-in production Compose profile for a trusted reverse proxy and HTTPS. Require explicit trusted-proxy configuration; use secure session cookies on TLS deployments.

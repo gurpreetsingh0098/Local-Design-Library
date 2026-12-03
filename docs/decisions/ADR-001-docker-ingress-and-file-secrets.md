@@ -12,6 +12,8 @@ Proposed
 
 Folio's supported application runtime is Docker Compose. The current default deliberately publishes the app on host loopback, keeps MariaDB off the host network, and runs the app and worker in hardened Linux containers. It is a private local deployment, not a public HTTPS deployment.
 
+Owner-stated deployment direction (2026-12-03): Folio is intended to be deployed on a server and accessed over the public internet through a domain name. This identifies the future target use case for the ingress and credential boundary below; it does not select a host provider or domain, approve the exact design, or authorize public DNS/firewall/host-binding changes. ADR-001 remains Proposed until the owner reviews and explicitly accepts it.
+
 Phase 3 of the Docker-only production-readiness plan needs an intentional route for optional TLS/reverse-proxy ingress and a safer way to provide database and application credentials. The current Compose file passes `DB_PASSWORD`, `MARIADB_ROOT_PASSWORD`, `AUTH_PASSWORD` and `SESSION_SECRET` through container environment variables. At the original proposal baseline, the Express application had a production fallback that trusted one proxy hop when `TRUST_PROXY` was unset; Compose overrode that with `false`. The loopback-only runtime is now hardened in PR #194 to keep proxy trust disabled even when the variable is absent and to reject every non-false value until this ADR is accepted and its ingress profile is implemented. The future ingress implementation must replace this loopback-only guard with the exact validated Caddy peer address, not restore a hop-count fallback.
 
 The data and trust boundaries are:
