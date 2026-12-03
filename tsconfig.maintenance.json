@@ -8,10 +8,6 @@
   },
   "include": [
     "scripts/index-worker.ts",
-    "scripts/export-windows-catalog.ts",
-    "scripts/remap-source-paths.ts",
-    "scripts/source-path-mapping.ts",
-    "scripts/import-sqlite.ts",
     "scripts/performance-assets.ts",
     "scripts/git-hook.ts",
     "types/**/*.ts"
