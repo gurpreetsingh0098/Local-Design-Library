@@ -49,7 +49,10 @@ function registerCaptureRoutes(app: Application, deps: CaptureRouteDependencies)
     res: Response,
     options: { pageNumber?: number; formError?: string; submittedUrl?: string; statusCode?: number } = {},
   ) {
-    const currentPage = options.pageNumber || timelinePageNumber(req.query.page);
+    const [countRows] = await pool.execute<RowDataPacket[]>('SELECT COUNT(*) AS total FROM captures');
+    const totalCount = Number(countRows[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+    const currentPage = Math.min(options.pageNumber || timelinePageNumber(req.query.page), totalPages);
     const [rows] = await pool.execute<CaptureRow[]>(
       "SELECT id, provider, canonical_id, canonical_url, status, captured_at, " +
       "DATE_FORMAT(captured_at, '%d %b %Y · %H:%i') AS captured_label " +
@@ -64,6 +67,7 @@ function registerCaptureRoutes(app: Application, deps: CaptureRouteDependencies)
     const page = await pageData();
     const region = nunjucks.render('timeline.html', {
       captures,
+      total_count: totalCount,
       csrf_token: csrfToken(req),
       current_page: currentPage,
       has_previous: currentPage > 1,
