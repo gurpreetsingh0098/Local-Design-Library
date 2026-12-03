@@ -97,6 +97,91 @@ The restore command validates the filename, database metadata, SHA-256 checksum 
 
 These are database-only backups. They do not include the original image folders or the generated thumbnail cache. Back up original image folders independently; thumbnails can be regenerated. Back up `docker.env` separately and privately because it contains database and sign-in secrets. The current implementation is manual: it does not schedule backups or automatically prune older archives.
 
+These are database-only backups. They do not include the original image folders or the generated thumbnail cache. Back up original image folders independently; thumbnails can be regenerated. Back up `docker.env` separately and privately because it contains database and sign-in secrets. The current implementation is manual: it does not schedule backups or automatically prune older archives.
+
+## Original image-library backup and restore
+
+The MariaDB archive contains the catalog and metadata, not the image files themselves. Back up the **entire host folder configured by `FOLIO_LIBRARY_PATH`**, including every source subfolder, to a separate disk or off-host backup destination. Preserve the directory tree: Folio mounts this host root at `/library`, and catalog records refer to paths beneath that mount. Never use Folio or a container to write to the original image library.
+
+### Windows host — PowerShell / Robocopy
+
+Replace the example paths with your actual `FOLIO_LIBRARY_PATH` and a separate backup drive. This copies the contents of the source root and does not delete extra files already at the destination:
+
+```powershell
+$Source = 'D:\D Drive'
+$Backup = 'E:\Folio-Backups\image-library'
+$Log = 'E:\Folio-Backups\image-library-backup.log'
+
+New-Item -ItemType Directory -Force -Path $Backup | Out-Null
+robocopy $Source $Backup /E /COPY:DAT /DCOPY:DAT /R:2 /W:5 /XJ /FFT /MT:8 /TEE /LOG:$Log
+if ($LASTEXITCODE -ge 8) {
+    throw "Robocopy failed with exit code $LASTEXITCODE. Review $Log."
+}
+```
+
+Restore into a **new, empty host folder** first. Do not restore over or delete the original library:
+
+```powershell
+$Backup = 'E:\Folio-Backups\image-library'
+$Restore = 'D:\Folio-Library-Restored'
+$Log = 'E:\Folio-Backups\image-library-restore.log'
+
+if (Test-Path -LiteralPath $Restore) {
+    throw 'Choose a new restore destination that does not already exist.'
+}
+New-Item -ItemType Directory -Force -Path $Restore | Out-Null
+robocopy $Backup $Restore /E /COPY:DAT /DCOPY:DAT /R:2 /W:5 /XJ /FFT /MT:8 /TEE /LOG:$Log
+if ($LASTEXITCODE -ge 8) {
+    throw "Robocopy failed with exit code $LASTEXITCODE. Review $Log."
+}
+```
+
+Robocopy exit codes from 0 through 7 are non-failure outcomes; 8 or higher indicates a copy failure. Check the log, compare source and restored file counts and total byte sizes, and compare SHA-256 hashes for representative files (or a full manifest for a high-assurance restore).
+
+### Linux host — rsync
+
+Replace the paths with the source root and a separate backup destination:
+
+```sh
+SOURCE='/mnt/storage/design-library'
+BACKUP='/mnt/backup/Folio/image-library'
+
+mkdir -p "$BACKUP"
+rsync -a --human-readable --info=progress2 -- "$SOURCE/" "$BACKUP/"
+```
+
+Restore into a new, empty directory so the original source remains untouched:
+
+```sh
+BACKUP='/mnt/backup/Folio/image-library'
+RESTORE='/mnt/storage/design-library-restored'
+
+test ! -e "$RESTORE" || {
+  echo "Choose a new restore destination that does not already exist." >&2
+  exit 1
+}
+mkdir -p "$RESTORE"
+rsync -a --human-readable --info=progress2 -- "$BACKUP/" "$RESTORE/"
+```
+
+Do not add `--delete` to these commands. Verify file counts, total sizes and representative SHA-256 hashes before using the restored tree.
+
+### Reconnect a restored image library to Folio
+
+1. Restore the MariaDB catalog using the database procedure above. Keep both `app` and `worker` stopped throughout the database restore.
+2. Restore the complete image-library tree independently, preserving every relative folder name.
+3. Set `FOLIO_LIBRARY_PATH` in the private `docker.env` to the restored host root. The in-container mount remains `/library`; keeping the same relative tree means the catalog's existing `/library/...` paths remain valid.
+4. Validate and restart the stack:
+
+   ```sh
+   docker compose --env-file docker.env config --quiet
+   docker compose --env-file docker.env up -d
+   ```
+
+5. Check the expected source folders, project/image counts, image previews and a sample of known files. Keep the original library and backup copy until this comparison is satisfactory.
+
+The app-data volume contains generated thumbnails and can be rebuilt; it is not a substitute for backing up original image files. For full server recovery, also protect `docker.env` and any later Phase 3 secret/Caddy state independently. Phase 4's [data durability and recovery plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) defines the broader encrypted clean-host recovery requirements.
+
 ## Routine operations
 
 Run commands from the repository directory and include `--env-file docker.env`:
