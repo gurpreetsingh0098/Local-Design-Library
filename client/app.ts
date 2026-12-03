@@ -234,6 +234,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       ? (mobileOpen ? "Close navigation" : "Open navigation")
       : (collapsed ? "Expand navigation" : "Collapse navigation");
 
+    sidebarButton = document.querySelector<HTMLButtonElement>(
+      mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle",
+    );
     sidebarButton?.setAttribute("aria-controls", "library-sidebar");
     sidebarButton?.setAttribute("aria-expanded", String(mobileQuery.matches ? mobileOpen : !collapsed));
     sidebarButton?.setAttribute("aria-label", label);
@@ -462,7 +465,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     categoryInput = document.getElementById("search-category");
     sortInput = document.getElementById("search-sort");
     themeButton = document.querySelector("[data-theme-toggle]");
-    sidebarButton = document.querySelector("[data-sidebar-toggle]");
+    sidebarButton = document.querySelector<HTMLButtonElement>(
+      mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle",
+    );
     syncProjectsNavigation();
 
     searchInput?.addEventListener("input", updateCategoryLinks);
