@@ -91,4 +91,3 @@ The initial local source is `D:\D Drive`; other paths are user-configured and ca
 - Browse saved links in a separate Timeline masonry wall. Each card identifies the provider, links back to the public source and shows when it was saved.
 - Remove a saved link with an explicit confirmation. This removes only Folio's capture record; it never changes the original post, downloads media, or affects the local image catalogue.
 - The first release is link-only. Provider metadata and embeds are not fetched until the separate provider-resolution stage and its outbound-egress security review are accepted.
-
