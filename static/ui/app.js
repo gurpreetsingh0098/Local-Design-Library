@@ -11128,7 +11128,7 @@ function Lt() {
 			className: "density-button",
 			onClick: () => t(n),
 			size: "sm",
-			title: i,
+			title: `${r} density · ${i}`,
 			variant: "ghost",
 			children: [/* @__PURE__ */ (0, M.jsx)(Pt, { value: n }), /* @__PURE__ */ (0, M.jsx)("span", {
 				className: "density-label",
@@ -11139,14 +11139,17 @@ function Lt() {
 }
 // ui/src/components/search-submit.tsx
 function Rt() {
-	return /* @__PURE__ */ (0, M.jsxs)(Ot, {
+	return /* @__PURE__ */ (0, M.jsx)(Ot, {
 		className: "search-submit",
 		type: "submit",
-		children: [/* @__PURE__ */ (0, M.jsx)("span", {
+		size: "icon",
+		"aria-label": "Search",
+		title: "Search",
+		children: /* @__PURE__ */ (0, M.jsx)("span", {
 			className: "material-symbols-outlined",
 			"aria-hidden": "true",
-			children: "search"
-		}), /* @__PURE__ */ (0, M.jsx)("span", { children: "Search" })]
+			children: "arrow_forward"
+		})
 	});
 }
 // ui/src/main.tsx

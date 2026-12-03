@@ -4,10 +4,10 @@
 
 ## Repository baseline
 
-- **Snapshot date:** 2026-12-03
+- **Snapshot date:** 2026-12-04
 - **Default branch:** `main`
-- **Main baseline:** `0a58fe5ac76eef65116389d7ce38c41ca0da87de` — PR #229 is merged.
-- **Active work branch:** `docs/gallery-controls-project-picker-redesign-20261203`, PR #231. The PR head immediately before this checkpoint cleanup was `3dd38c707cd8b637a26cdec17d059a74cfa6343f`; this checkpoint update creates a newer head and requires fresh exact-head checks.
+- **Main baseline:** `06129e05ca6bb5fb3949ab29088f97decc090858` — PR #231 (gallery redesign specification) is merged.
+- **Active work branch:** `feat/gallery-shared-project-picker-20261204`, draft [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library). Implementation/test commit `35a499f801e04f25df3537083587e4ac281719ff` is the last code/test change; latest verified implementation and PR-ready head is `abe7a903c1521c611a0837f3654fbfe351b501c8`. The current checkpoint follow-up is documentation-only. The implementation source commit is `86455e80d0dca69a49a82c7460577ed248b14114`; generated frontend assets were synchronized by automation commit `11abf2c172c6198d81bbb849194445ad03030d53`.
 - **Scope correction:** Instagram, Threads, YouTube capture, external-media resolution and Timeline work do not belong to Folio. PR #223 removed the misplaced implementation (merged as `8cf79a9`); the reconciliation in PR #224 merged as `da74030`. That feature belongs in the Personal Intelligence Ecosystem repository.
 - **Continuity protocol:** merged in PR #218 as `dd68bfa`. This file, `docs/DEVELOPMENT-CONTINUITY.md`, `AGENTS.md`, and `docs/roadmap/MASTER-ROADMAP.md` remain the recovery and execution authorities.
 
@@ -18,6 +18,7 @@
 
 ## Most recent merged work
 
+- **Gallery controls and anchored project-picker specification — MERGED — VERIFIED:** [PR #231](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/231) merged into `main` as `06129e05`. It records the approved gallery control, card label, shared picker, accessibility, motion and responsive requirements.
 - **Gallery toolbar/sidebar controls — MERGED — VERIFIED:** [PR #229](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/229) merged into `main` as `0a58fe5`. It delivered visible category labels, the overflow-aware category rail, one masonry presentation, Roomy/Balanced/Compact density choices, the neutral Filters treatment, and the sidebar desktop/mobile control split. The separate grid-layout preference/controller and stale generated asset were removed. The previous implementation's automated gates passed; owner screenshot, physical touch and screen-reader acceptance remain open.
 - **Local backup/restore and deployment-direction documentation — MERGED — VERIFIED:** [PR #228](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/228) merged as `339ebaa974ec11a332d363bac7b9cce892d14588`. The local restore drill is owner-reported; actual legacy catalog cutover remains a separate check.
 - **Repository-quality filter-request verification — MERGED — VERIFIED:** PR #225 merged as `47a6512c75afba13525cdaf250c355deacd09594`.
@@ -26,16 +27,15 @@
 
 ## Active task — gallery controls and anchored project picker
 
-- **Status:** PLANNED — NOT IMPLEMENTED. [PR #231](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/231) contains the documentation, design contract and regression-test registration only. Implementation must start from the latest `main` after this plan PR merges.
-- **Resolved density direction:** the visible/accessibility labels are Roomy, **Balanced**, and Compact. Preserve the existing internal value `comfortable` and `local-design-library-density` preference; do not rename or migrate saved values.
-- **Required UI work:** icon-led three-segment density capsule; one-row horizontally scrollable categories with conditional fades/arrows; a soft neutral Filters pill; image-card Add opens one lazy shared project picker anchored to the actual Add trigger without opening the inspector; picker-family borders use `--line`, not `--line-strong`.
-- **Preserve:** one natural-proportion masonry gallery, existing search/filter/sort semantics, membership routes and server authorization/CSRF behavior, project colours through `/project-colors.css`, the existing inspector, and Folio Studio's visual identity.
-- **Root cause:** the current card Add handler synthetically clicks the image link and waits for the inspector swap before opening the picker. Replace that click-through with direct shared-picker opening; do not create a second membership model.
-- **Previous exact-head verification (before this checkpoint cleanup):** on `3dd38c707cd8b637a26cdec17d059a74cfa6343f`, application CI [run 47170994772](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47170994772), Docker Compose smoke within [runtime run 47170994748](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47170994748), and full-history secret scan [run 47170994698](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47170994698) passed. The MariaDB/Chromium runtime job was still running when this checkpoint was refreshed. **These results do not apply to the new checkpoint commit**; all four required gates must be re-verified for the resulting latest PR head.
-- **Generated assets:** not applicable to this documentation/test-contract PR; no browser-source/build inputs changed.
-- **Manual acceptance:** the supplied screenshots are the visual authority for the plan but were not independently rendered here. Local Docker screenshot review, physical touch-device review and keyboard/screen-reader acceptance remain Not run.
-- **Review state:** no review submissions or inline review threads were present at the last live query. Keep the PR draft until the latest-head gates, complete diff review and any required approvals are satisfied.
-- **Merge blocker:** repository metadata reports `allow_auto_merge=false`. The continuity protocol prohibits a manual merge fallback. The repository owner must enable **Settings → General → Pull Requests → Allow auto-merge**; then enable auto-merge on PR #231 once all merge conditions are satisfied.
+- **Status:** READY FOR REVIEW — AUTOMATED VERIFICATION PASSED — NOT MERGED — [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) is open and mergeable; GitHub auto-merge remains blocked by repository settings.
+- **Implemented on the feature branch:** image-card Add opens the picker directly without an inspector request or URL change; inspector and gallery Add share one lazy picker and existing project membership/create flows; card previews show one bottom-left category pill; search submit is a circular icon-only arrow; density uses three circular icon controls in one capsule with Roomy/Balanced/Compact labels and unchanged `comfortable` storage; Filters/category chips use the neutral pill treatment; picker-family borders use `--line`.
+- **Modal-context correction:** the inspector is a native modal dialog. A shared popover left outside that dialog is inert while the modal is open. The shared picker is temporarily reparented into the active dialog for inspector invocation and restored to its page-level home for gallery invocation or after close. Chromium interaction coverage is in the latest MariaDB runtime run.
+- **Preserve:** one natural-proportion masonry gallery; existing density key/value semantics; category/filter/sort behavior; existing membership authorization, CSRF and idempotency; project colors through `/project-colors.css`; project creation and sidebar refresh; Folio Studio visual identity. No social-media capture or Timeline work belongs in Folio.
+- **Latest exact-head automated verification — PASS:** verified head `abe7a903c1521c611a0837f3654fbfe351b501c8`. Application CI [run #47193930954](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193930954) passed. MariaDB/Chromium runtime and Docker Compose smoke [run #47193931274](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193931274) passed both jobs. Full-history secret scan [run #47193930859](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193930859) passed. Generated asset sync [run #47181515523](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47181515523) produced `11abf2c172c6198d81bbb849194445ad03030d53`; no client/UI source changes followed that sync. The earlier browser timeout [#47191257847](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47191257847) was traced to a test predicate checking the first picker row rather than the searched row; corrected on `35a499f`, and the full runtime passed thereafter.
+- **Generated assets:** build/sync is run by repository automation. Do not edit `static/js/app.js` or `static/ui/app.js` by hand; verify the automation commit is included in the final diff.
+- **Manual acceptance:** owner screenshot review in the local Docker-hosted app, physical touch-device review, and keyboard/screen-reader acceptance remain Not run. Source-level and CI results do not establish rendered visual acceptance.
+- **Review state:** PR #232 is open, draft and mergeable; latest GitHub query found no submitted reviews or unresolved review threads. The `main` ruleset requires zero approving reviews and requires resolved review threads; none are open. The complete 25-file diff has been reviewed. The active main ruleset requires zero approving reviews and requires resolved review threads; none are open. The latest exact-head gates pass, so the PR is eligible to mark ready. Repository auto-merge is disabled; do not manual-merge.
+- **Merge blocker:** repository metadata reports `allow_auto_merge=false`; the attempted auto-merge request was not accepted. Do not manual-merge or bypass branch protection. The repository owner must enable **Settings → General → Pull Requests → Allow auto-merge**; then request auto-merge on the still-eligible PR.
 
 ## Outstanding owner/local-environment gates
 
@@ -47,9 +47,9 @@
 
 ## Next actions
 
-1. Complete and re-check the latest exact-head gates for PR #231; review the complete diff and resolve any required review/approval conditions.
-2. Resolve the repository auto-merge setting through GitHub repository settings. Do not manually merge or weaken branch protection. Once eligible, enable GitHub auto-merge and verify the eventual merge commit on `main`.
-3. After PR #231 merges, implement its approved plan from the latest `main` on a coherent feature branch/PR. Do not reuse PR #230.
+1. Finish the MariaDB/Chromium run on the latest PR #232 head and fix any remaining runtime failure at its root.
+2. Re-run all required gates on the checkpoint-only latest head, then mark PR #232 ready and enable GitHub auto-merge if repository settings permit. Do not manual-merge.
+3. The owner must enable repository auto-merge in Settings → General → Pull Requests → Allow auto-merge. Never use a manual merge fallback; enable PR auto-merge only after all checks and review gates pass.
 4. Record owner screenshot/device/screen-reader acceptance separately from CI.
 5. Verify the real legacy catalog cutover if still outstanding.
 6. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3; complete Phases 3–6 before any public exposure.
@@ -63,6 +63,6 @@
 - [x] Record owner-reported local database-catalog and original-image-folder backup/restore completion.
 - [x] Merge PR #229 with its single masonry layout, density controls, category rail and sidebar-control refinement.
 - [x] Close PR #230 as superseded; do not reuse its partial implementation.
-- [ ] Merge PR #231 through the required GitHub auto-merge path after exact-head verification and review.
-- [ ] Implement the approved shared-picker/gallery-controls plan after PR #231 merges.
+- [x] Merge PR #231's approved gallery-controls/shared-picker specification into `main`.
+- [ ] Complete PR #232 implementation, exact-head verification and required review; then use GitHub auto-merge.
 - [ ] Complete owner-only local migration, visual, touch and screen-reader acceptance; accept ADR-001 before deployment Phase 3.

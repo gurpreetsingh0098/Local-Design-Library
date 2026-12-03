@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
-**Last audited:** 2026-12-03
-**Repository baseline:** `main` at `0a58fe5ac76eef65116389d7ce38c41ca0da87de` (PR #229 merged)
+**Last audited:** 2026-12-04
+**Repository baseline:** `main` at `06129e05ca6bb5fb3949ab29088f97decc090858` (PR #231 merged)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -20,7 +20,7 @@ The current position is:
 - **TypeScript migration:** implementation Phases 0–7 are merged. Remaining browser/visual acceptance is tracked in the redesign gates; legacy Windows folder-picker and Start.bat/MariaDB startup checks were superseded by Docker-only Phase 2 in PR #177 and are no longer active requirements.
 - **Repository quality/test-quality plan:** Phases 1, 2 and 4 are implemented; Phase 3 remains an incremental testing-quality workstream. It is not a separate product release phase.
 - **Gallery toolbar/sidebar control refresh:** merged and verified in PR #229 (`0a58fe5`); the latest PR head `7712da1` passed application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. Human screenshot/device acceptance remains open. This is a cross-phase refinement to completed shell/gallery work, not a new top-level redesign phase.
-- **Gallery controls and anchored project picker:** PLANNED — NOT IMPLEMENTED. The owner rejected the prior draft's rendered result; PR #230 is closed as superseded and must not be reused. The canonical follow-up specification is [Gallery controls and card project-picker redesign](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md).
+- **Gallery controls and anchored project picker:** IN PROGRESS in [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232). PR #231 merged the specification as `06129e0`; implementation now covers the global lazy picker, card/inspector triggers, category-only card label, density capsule, neutral Filters/search controls and softer picker borders. A Chromium runtime regression exposed that an external popover is inert while the inspector's native modal dialog is open; the shared root now moves into the open dialog for inspector invocation and returns to its original location for gallery use. Exact-head MariaDB/Chromium verification remains open. PR #230 remains closed unmerged and must not be reused.
 
 ## 2. Canonical product redesign plan — Phases 0–6
 
@@ -78,7 +78,11 @@ The durable task plan is [Gallery toolbar and sidebar-control refresh](../superp
 
 ### Cross-phase refinement: gallery controls and anchored project picker
 
-**Status:** PLANNED — NOT IMPLEMENTED; specification under review in [draft PR #231](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/231). Priority: next gallery/UI implementation after the documentation plan merges. This is a cross-phase refinement, not a new numbered master redesign phase.
+**Status: READY FOR REVIEW — AUTOMATED IMPLEMENTATION VERIFICATION PASSED — NOT MERGED — [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232).** This is a cross-phase refinement, not a new numbered master redesign phase. Latest verified head: `abe7a903c1521c611a0837f3654fbfe351b501c8`; implementation/test code last changed in `35a499f`.
+
+**All required automated gates passed on `abe7a90`:** application CI [#47193930954](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193930954); MariaDB/Chromium runtime plus Docker Compose smoke [#47193931274](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47193931274); full-history secret scan [#47193930859](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47193930859). Generated frontend assets are synchronized by run [#47181515523](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47181515523), producing `11abf2c172c6198d81bbb849194445ad03030d53`; no client/UI source changes followed that sync. The prior browser timeout in #47191257847 was a test predicate checking the first project row; corrected on `35a499f`, and the subsequent browser runtime passed.
+
+The complete 25-file PR diff has been reviewed; PR #232 is Ready for review, mergeable and has no unresolved review threads. The active `main` ruleset requires zero approving reviews, zero unresolved threads, and the application/MariaDB checks; all required checks passed. The PR-ready transition succeeded. GitHub auto-merge was attempted but not accepted because the repository reports `allow_auto_merge=false`; owner action is required to enable **Settings → General → Pull Requests → Allow auto-merge**. No manual merge is permitted. Owner screenshot/touch/screen-reader acceptance remains **Not run** and is separate from automation.
 
 The owner re-reviewed the running local UI using two current-state screenshots and the original Osenary/Grid inspiration reference. The supplied screenshots show an unaccepted result: categories still wrap, the density control does not use the intended segmented-capsule visual language, Filters is not the matching filled neutral pill, and card Add opens the image viewer before the picker. The inspector's Add and picker borders are too dark.
 
@@ -88,6 +92,7 @@ The owner re-reviewed the running local UI using two current-state screenshots a
 - Give Filters the same soft neutral filled pill surface as inactive categories; retain its icon, count, chevron and existing filter semantics.
 - Give each image card one bottom-left category pill; do not render filename/file-type captions. Preserve filename/category accessibility. Keep image, Add and Open original actions independent.
 - Replace the card Add click-through-to-inspector flow with one shared, lazy-loaded project picker in the browser top layer, anchored to the actual card Add trigger. Reuse the inspector's existing project-choice and membership routes; do not create a duplicate membership system or preload choices for every card.
+- Keep the one shared picker interactive in both contexts: page-level for gallery-card use, temporarily reparented inside the active native modal inspector dialog when opened by the inspector Add trigger, because content outside a modal dialog is inert.
 - Soften all project-picker-family border declarations to `--line`, including Add hover/expanded, picker shell, search field, popover override and inspector-specific Add override. Do not weaken the global `--line-strong` token or unrelated borders.
 - Follow the detailed [implementation and motion plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md). Preserve reduced-motion, keyboard/focus, light/dark and 44px coarse-pointer requirements.
 
@@ -239,7 +244,7 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 
 ## 7. Ordered next work
 
-1. **Implement the gallery controls and anchored project picker redesign** from [the task-level plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md) after its documentation PR merges. Start from latest `main`; do not merge or branch from superseded PR #230. Preserve the single masonry presentation, existing density storage, filter semantics and Folio Studio visual identity.
+1. **Complete implementation and exact-head verification of PR #232** for the [gallery controls and anchored project picker plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md). Resolve the inspector modal-context runtime failure, confirm card and inspector membership/create flows, review the complete diff and generated assets, then complete required exact-head gates. Do not merge or reuse superseded PR #230. Preserve the single masonry presentation, existing density storage, filter semantics and Folio Studio visual identity.
 2. **Gallery Phase 3 baseline is merged:** #209 (`68bbd2c`) added the Filters Reset browser regression and #210 (`3e378f2`) refreshed the gallery toolbar, layout modes and card actions. Their latest-head application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret-scan gates passed.
 3. **Phase 1 local backup/restore acceptance is owner-reported complete (2026-12-03):** the owner successfully backed up and restored the database catalog and original image folders using the previously supplied commands. The Docker guide now documents image-folder backup/restore on Windows and Linux. This does not close Phase 4's encrypted clean-host/off-host recovery gate.
 4. **Complete the one-time legacy catalog cutover verification** if it has not already been done: export, restore, preview/remap, compare projects and gallery content, and preserve the original catalog until the Docker copy is trusted.

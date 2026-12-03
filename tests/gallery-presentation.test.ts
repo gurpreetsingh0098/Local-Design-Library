@@ -10,6 +10,11 @@ const css = read("static/css/app.css");
 const design = read("DESIGN.md");
 const index = read("views/index.html");
 const gallery = read("views/gallery_items.html");
+const inspector = read("views/inspector.html");
+const projects = read("src/projects/projects.ts");
+const app = read("client/app.ts");
+const density = read("ui/src/components/density-control.tsx");
+const searchSubmit = read("ui/src/components/search-submit.tsx");
 
 function lastRule(selector: string): string {
   const position = css.lastIndexOf(selector + " {");
@@ -26,21 +31,15 @@ test("gallery headings use a stable product type scale", () => {
   assert.ok(lastRule(".library-subheading").includes("font-size: 14px;"));
 });
 
-test("gallery filenames and image metadata meet the Folio minimum type size", () => {
-  assert.ok(lastRule(".image-name").includes("font-size: 13px;"));
-  assert.ok(lastRule(".image-type").includes("font-size: 12px;"));
-  assert.ok(lastRule(".image-category").includes("font-size: 12px;"));
-  assert.ok(lastRule(".image-category").includes("background: var(--accent-wash);"));
+test("gallery cards use one bottom-left category pill without filename or file-type captions", () => {
+  const category = lastRule(".image-category");
+  assert.match(css, /\.image-category\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*11px;[^}]*left:\s*11px;/s);
+  assert.ok(category.includes("background: var(--surface);"));
+  assert.ok(category.includes("font-size: 12px;"));
   assert.ok(design.includes("Each image card has one bottom-left category pill over the preview; do not display a filename or file-type caption as a second visual label."));
-});
-
-test("gallery cards retain image-first framing and a compact caption rhythm", () => {
-  assert.ok(css.includes(".image-tile { overflow: hidden; border: 1px solid var(--line); border-radius: 13px;"));
-  assert.ok(lastRule(".image-link, .image-frame").includes("border-radius: 12px;"));
-  assert.ok(lastRule(".image-caption").includes("gap: 10px;"));
-  assert.ok(lastRule(".image-caption").includes("padding-top: 10px;"));
-  assert.ok(gallery.includes('class="image-frame"><img'));
-  assert.ok(gallery.includes('class="image-caption"><span class="image-name"'));
+  assert.match(gallery, /<div class="image-frame"><img[\s\S]*?<span class="image-category" data-slot="badge">{{ image.category }}<\/span>/);
+  assert.match(gallery, /aria-label="Inspect {{ image.file_name }} · {{ image.category }}"/);
+  assert.doesNotMatch(gallery, /class="image-type"|class="image-name"|class="image-caption"/);
 });
 
 test("gallery image dimensions and first-image loading priority remain unchanged", () => {
@@ -49,7 +48,7 @@ test("gallery image dimensions and first-image loading priority remain unchanged
   assert.ok(gallery.includes('loading="lazy"{% endif %} decoding="async"'));
 });
 
-test("gallery toolbar uses labeled density choices and an overflow-aware category rail", () => {
+test("category rail remains a single overflow-aware row and Filters matches its neutral pill", () => {
   const toolbar = read("views/gallery.html");
   assert.ok(toolbar.includes('class="gallery-category-rail"'));
   assert.ok(toolbar.includes('class="gallery-category-scroll"'));
@@ -61,28 +60,35 @@ test("gallery toolbar uses labeled density choices and an overflow-aware categor
   assert.ok(index.includes('/static/js/gallery-density-state.js'));
   assert.ok(!index.includes("gallery-layout-state.js"));
   assert.ok(lastRule(".gallery-category-chip").includes("border-radius: 999px;"));
-  assert.ok(lastRule(".gallery-filter-trigger").includes("border-radius: 999px;"));
+  assert.match(css, /\.gallery-category-chip\s*\{[^}]*background:\s*var\(--canvas\)/s);
+  assert.match(css, /\.gallery-filter-trigger\s*\{[^}]*border-radius:\s*999px;/s);  const filterHover = css.slice(css.lastIndexOf(".gallery-filter-trigger:hover,"));
+  assert.match(filterHover, /\.gallery-filter-trigger:hover,\s*\.gallery-filter-disclosure\[open\] > \.gallery-filter-trigger\s*\{\s*border-color:\s*var\(--line\);\s*background:\s*var\(--surface\);\s*color:\s*var\(--ink\);/);
+
+  assert.match(css, /\.gallery-filter-trigger\s*\{[^}]*min-height:\s*40px/s);
+  assert.match(css, /\.gallery-category-track\s*\{[^}]*flex-wrap:\s*nowrap/s);
   assert.match(css, /\.gallery-category-rail\[data-can-scroll-end="true"\]::after/);
   const filterTriggerRules = Array.from(css.matchAll(/\.gallery-filter-trigger\s*\{([^}]*)\}/g), (match) => match[1]);
   assert.ok(filterTriggerRules.some((rule) =>
     /background: var\(--canvas\);/.test(rule) && /border: 1px solid var\(--line\);/.test(rule),
-  ), "Filters has a single neutral canvas surface with the density control's border");
+  ));
   assert.doesNotMatch(css, /data-gallery-layout/);
 });
 
-test("gallery cards provide separate project and original-file actions", () => {
+test("gallery cards provide separate Add and Open original actions with touch-sized targets", () => {
   assert.ok(gallery.includes('data-gallery-add-to-project'));
+  assert.ok(gallery.includes('data-project-picker-trigger'));
   assert.ok(gallery.includes('data-gallery-open-original'));
   assert.ok(gallery.includes('href="{{ image.file_url }}"'));
   assert.ok(gallery.includes('aria-label="Add {{ image.file_name }} to a project"'));
+  assert.ok(gallery.includes('aria-controls="project-membership-picker"'));
   assert.ok(lastRule(".gallery-card-actions").includes("position: absolute;"));
   assert.ok(lastRule(".image-tile:focus-within .gallery-card-actions").includes("opacity: 1;"));
   assert.ok(css.includes(".gallery-card-action:focus-visible"));
-  assert.ok(css.includes("@media (hover: none), (pointer: coarse) {\n  .gallery-card-actions { opacity: 1; pointer-events: auto; }"));
+  assert.ok(css.includes("@media (hover: none), (pointer: coarse) {\n  .search-submit"));
   assert.ok(css.includes("  .gallery-card-action { width: 44px; height: 44px; }"));
 });
 
-test("desktop Filters panel anchors to its trigger and legacy dropdown positioning excludes the panel", () => {
+test("desktop Filters panel keeps its existing anchor and viewport fallback", () => {
   assert.match(css, /\.gallery-filter-trigger \{[^}]*anchor-name: --gallery-filter-panel-anchor;/);
   assert.match(css, /@supports \(position-anchor: --gallery-filter-panel-anchor\)/);
   assert.match(css, /\.gallery-filter-disclosure--panel\[open\] \.gallery-filter-form--panel \{[^}]*position-anchor: --gallery-filter-panel-anchor;[^}]*position-area: block-end span-inline-start;[^}]*position-try-fallbacks: flip-block;/s);
@@ -96,11 +102,49 @@ test("desktop Filters panel anchors to its trigger and legacy dropdown positioni
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261203-1/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261204-1/);
+  assert.match(index, /\/static\/js\/app\.js\?v=20261204-1/);
 });
 
-
-test("gallery toolbar wraps Filters below 380px rather than overflowing its action row", () => {
+test("gallery toolbar wraps Filters below narrow widths without wrapping the category rail", () => {
   assert.ok(css.includes("@media (max-width: 420px) {\n  .gallery-toolbar-actions { grid-template-columns: minmax(0, 1fr) auto; }"));
   assert.ok(css.includes(".gallery-filter-state-form {\n    grid-column: 1 / -1;"));
+});
+
+test("density is an icon-led three-segment capsule with stable saved values", () => {
+  assert.match(density, /Roomy/);
+  assert.match(density, /Balanced/);
+  assert.match(density, /Compact/);
+  assert.match(density, /local-design-library-density/);
+  assert.match(density, /value: "comfortable"/);
+  const finalControls = css.slice(css.lastIndexOf("/* Final gallery control geometry:"));
+  assert.match(finalControls, /\.gallery-density\s*\{[^}]*height:\s*36px;[^}]*border-radius:\s*999px/s);
+  assert.match(finalControls, /\.density-button\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%/s);
+  assert.match(finalControls, /\.density-label\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
+  assert.match(finalControls, /\.density-button\[aria-pressed="true"\]/);
+  assert.match(finalControls, /@media \(max-width: 620px\)[\s\S]*?\.density-button \.density-label\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
+  assert.match(finalControls, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.density-button\s*\{[^}]*width:\s*44px;[^}]*min-width:\s*44px;[^}]*height:\s*44px/s);
+});
+
+test("gallery and inspector share one lazily loaded, globally anchored project picker", () => {
+  assert.match(index, /id="project-membership-picker"[^>]*data-inspector-project-picker[^>]*popover="manual"/);
+  assert.equal((index.match(/data-inspector-project-picker/g) || []).length, 1);
+  assert.match(inspector, /data-inspector-project-picker-toggle/);
+  assert.doesNotMatch(inspector, /data-inspector-project-picker data-image-id/);
+  assert.match(projects, /\/projects\/images\/\:imageId\/project-picker/);
+  assert.match(projects, /Cache-Control', 'no-store/);
+  assert.match(app, /showPopover\(\{ source: nextTrigger \}\)/);
+  assert.match(app, /requestId !== projectPickerRequestId/);
+  assert.match(app, /activeProjectPickerImageId !== imageId/);
+  assert.match(css, /position-area: block-end span-inline-end/);
+  assert.match(css, /position-try-fallbacks: flip-inline;/);
+  assert.match(css, /\.inspector-project-picker\[popover\][\s\S]*?border: 1px solid var\(--line\)/);
+  assert.doesNotMatch(css, /\.inspector-project-picker(?:-toggle|-search|\s*\[popover\])[^\{]*\{[^}]*border(?:-color)?\s*:[^;}]*var\(--line-strong\)/);
+});
+
+test("global search is a full neutral pill with a circular accessible arrow action", () => {
+  assert.match(css, /\.search-form\s*\{[^}]*border-radius:\s*999px/s);
+  assert.match(css, /\.search-submit\s*\{[^}]*border-radius:\s*50%/s);
+  assert.match(searchSubmit, /size="icon" aria-label="Search"/);
+  assert.match(searchSubmit, /arrow_forward/);
 });
