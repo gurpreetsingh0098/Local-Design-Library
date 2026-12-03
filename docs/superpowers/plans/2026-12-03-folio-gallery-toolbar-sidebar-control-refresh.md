@@ -1,6 +1,6 @@
 # Folio gallery toolbar and sidebar-control refresh
 
-**Status:** FOLLOW-UP SOURCE IMPLEMENTED ON PR #229 — updated gallery controls and generated-asset synchronization are committed; the next owner-authored exact-head checks are pending; human visual acceptance remains open
+**Status:** FOLLOW-UP IMPLEMENTATION VERIFIED ON PR #229 — source, generated assets and docs pass all four automated gates on exact head `95ebab3`; human visual acceptance remains open
 
 **Requested:** 2026-12-03
 
@@ -70,7 +70,7 @@ Category chips render their actual category labels as visible text, including th
 
 Filters retains its existing behavior and 40px target, while its neutral canvas background and border match the density control. Roomy/Balanced/Compact labels remain visible on narrow screens; below 420px the Filters action moves to its own row to prevent toolbar overflow.
 
-Regression tests were committed first and produced the expected red failures on the old markup and styles. The implementation, updated product/design guidance, and generated-asset synchronization fix are now on this PR branch. Fresh exact-head CI is pending. The owner still needs to review the live Docker-hosted app for visual quality, touch handling and screen-reader behavior.
+Regression tests were committed first and produced the expected red failures on the old markup and styles. The implementation, updated product/design guidance and generated-asset synchronization fix are now on this PR branch. All four exact-head gates passed on `95ebab3`: application CI, MariaDB/Chromium + Docker Compose runtime and full-history secret scan. The owner still needs to review the live Docker-hosted app for visual quality, physical touch handling and screen-reader behavior.
 
 ## Sidebar collapse-control placement
 
