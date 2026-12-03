@@ -1,6 +1,6 @@
 # Folio gallery toolbar and sidebar-control refresh
 
-**Status:** FOLLOW-UP IMPLEMENTATION VERIFIED ON PR #229 — source, generated assets and docs pass all four automated gates on exact head `95ebab3`; human visual acceptance remains open
+**Status:** MERGED — VERIFIED in PR #229 as `0a58fe5`; source, generated assets and docs passed all four automated gates on latest PR head `7712da1`. Human screenshot, physical touch and screen-reader acceptance remain open.
 
 **Requested:** 2026-12-03
 

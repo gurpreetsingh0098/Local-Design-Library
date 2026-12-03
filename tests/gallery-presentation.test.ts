@@ -26,21 +26,28 @@ test("gallery headings use a stable product type scale", () => {
   assert.ok(lastRule(".library-subheading").includes("font-size: 14px;"));
 });
 
-test("gallery filenames and image metadata meet the Folio minimum type size", () => {
-  assert.ok(lastRule(".image-name").includes("font-size: 13px;"));
-  assert.ok(lastRule(".image-type").includes("font-size: 12px;"));
-  assert.ok(lastRule(".image-category").includes("font-size: 12px;"));
-  assert.ok(lastRule(".image-category").includes("background: var(--accent-wash);"));
-  assert.ok(design.includes("filenames at 13px and category/file-type metadata at 12px"));
+test("gallery cards show a category pill over the image without a visible filename caption", () => {
+  const pill = lastRule(".image-category-pill");
+  assert.ok(pill.includes("position: absolute;"));
+  assert.ok(pill.includes("inset-block-end: 10px;"));
+  assert.ok(pill.includes("border-radius: 999px;"));
+  assert.ok(pill.includes("background: var(--surface);"));
+  assert.ok(pill.includes("color: var(--ink);"));
+  assert.ok(pill.includes("font-size: 12px;"));
+  assert.ok(gallery.includes('class="image-category-pill" data-slot="badge" title="{{ image.category }}">{{ image.category }}</span>'));
+  assert.doesNotMatch(gallery, /image-caption|image-name|image-type/);
+  assert.ok(gallery.includes('aria-label="Inspect {{ image.file_name }}"'));
+  assert.ok(gallery.includes('alt="{{ image.file_name }}"'));
+  assert.ok(design.includes("bottom-left category pill"));
 });
 
-test("gallery cards retain image-first framing and a compact caption rhythm", () => {
+test("gallery cards retain image-first framing and image-loading priorities", () => {
   assert.ok(css.includes(".image-tile { overflow: hidden; border: 1px solid var(--line); border-radius: 13px;"));
   assert.ok(lastRule(".image-link, .image-frame").includes("border-radius: 12px;"));
-  assert.ok(lastRule(".image-caption").includes("gap: 10px;"));
-  assert.ok(lastRule(".image-caption").includes("padding-top: 10px;"));
-  assert.ok(gallery.includes('class="image-frame"><img'));
-  assert.ok(gallery.includes('class="image-caption"><span class="image-name"'));
+  assert.ok(gallery.includes('class="image-frame">'));
+  assert.ok(gallery.includes('class="image-category-pill"'));
+  assert.ok(gallery.includes('loading="eager" fetchpriority="high"'));
+  assert.ok(gallery.includes('loading="lazy"'));
 });
 
 test("gallery image dimensions and first-image loading priority remain unchanged", () => {
@@ -96,11 +103,27 @@ test("desktop Filters panel anchors to its trigger and legacy dropdown positioni
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261203-1/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261203-2/);
 });
 
 
 test("gallery toolbar wraps Filters below 380px rather than overflowing its action row", () => {
   assert.ok(css.includes("@media (max-width: 420px) {\n  .gallery-toolbar-actions { grid-template-columns: minmax(0, 1fr) auto; }"));
   assert.ok(css.includes(".gallery-filter-state-form {\n    grid-column: 1 / -1;"));
+});
+
+
+test("global search is a full pill with a circular submit and neutral icon hover", () => {
+  assert.ok(lastRule(".search-form").includes("border-radius: 999px;"));
+  const submit = lastRule(".search-submit");
+  assert.ok(submit.includes("width: 32px;"));
+  assert.ok(submit.includes("height: 32px;"));
+  assert.ok(submit.includes("border-radius: 999px;"));
+  assert.ok(lastRule(".icon-button").includes("border-radius: 999px;"));
+  const hover = lastRule(".icon-button:hover");
+  assert.ok(hover.includes("border-radius: 999px;"));
+  assert.ok(hover.includes("background: color-mix(in srgb, var(--ink) 7%, var(--surface));"));
+  const component = read("ui/src/components/search-submit.tsx");
+  assert.ok(component.includes('aria-label="Submit image search"'));
+  assert.ok(component.includes(">arrow_forward</span>"));
 });

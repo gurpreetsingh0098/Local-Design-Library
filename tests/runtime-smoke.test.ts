@@ -685,6 +685,71 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       assert.equal(control.radius, '999px', control.selector + ' uses the shared pill shape');
     }
 
+    const searchShape = await page.locator('.search-form').evaluate((element) => {
+      const formStyle = getComputedStyle(element);
+      const submit = element.querySelector<HTMLElement>('.search-submit');
+      const submitStyle = submit ? getComputedStyle(submit) : null;
+      const bounds = submit?.getBoundingClientRect();
+      return {
+        radius: formStyle.borderRadius,
+        height: element.getBoundingClientRect().height,
+        submitRadius: submitStyle?.borderRadius ?? '',
+        submitWidth: bounds?.width ?? 0,
+        submitHeight: bounds?.height ?? 0,
+        submitLabel: submit?.getAttribute('aria-label') ?? '',
+        submitIcon: submit?.querySelector('.material-symbols-outlined')?.textContent?.trim() ?? '',
+      };
+    });
+    assert.equal(searchShape.radius, '999px');
+    assert.equal(searchShape.height, 44);
+    assert.equal(searchShape.submitRadius, '999px');
+    assert.equal(searchShape.submitWidth, 32);
+    assert.equal(searchShape.submitHeight, 32);
+    assert.equal(searchShape.submitLabel, 'Submit image search');
+    assert.equal(searchShape.submitIcon, 'arrow_forward');
+
+    const iconControl = page.locator('.topbar-utilities .icon-button').first();
+    await iconControl.hover();
+    const iconHover = await iconControl.evaluate((element) => ({
+      radius: getComputedStyle(element).borderRadius,
+      background: getComputedStyle(element).backgroundColor,
+    }));
+    assert.equal(iconHover.radius, '999px');
+    const expectedIconHoverBackground = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'color-mix(in srgb, var(--ink) 7%, var(--surface))';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+    assert.equal(iconHover.background, expectedIconHoverBackground);
+
+    const firstCard = page.locator('.image-tile').first();
+    await firstCard.waitFor({ state: 'visible' });
+    const cardCategory = await firstCard.evaluate((element) => {
+      const pill = element.querySelector<HTMLElement>('.image-category-pill');
+      const style = pill ? getComputedStyle(pill) : null;
+      return {
+        count: element.querySelectorAll('.image-category-pill').length,
+        text: pill?.textContent?.trim() ?? '',
+        title: pill?.getAttribute('title') ?? '',
+        position: style?.position ?? '',
+        radius: style?.borderRadius ?? '',
+        filenameCaption: element.querySelector('.image-caption, .image-name') !== null,
+        imageAccessibleName: element.querySelector('.image-link')?.getAttribute('aria-label') ?? '',
+        imageAlt: element.querySelector('.image-frame img')?.getAttribute('alt') ?? '',
+      };
+    });
+    assert.equal(cardCategory.count, 1);
+    assert.ok(cardCategory.text.length > 0);
+    assert.equal(cardCategory.text, cardCategory.title);
+    assert.equal(cardCategory.position, 'absolute');
+    assert.equal(cardCategory.radius, '999px');
+    assert.equal(cardCategory.filenameCaption, false);
+    assert.match(cardCategory.imageAccessibleName, /^Inspect\s+/);
+    assert.ok(cardCategory.imageAlt.length > 0);
+
     const filterSurface = await page.locator('.gallery-filter-trigger').evaluate((element) => ({
       background: getComputedStyle(element).backgroundColor,
       border: getComputedStyle(element).borderColor,

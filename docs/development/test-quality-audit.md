@@ -1,7 +1,7 @@
 # Folio test-quality audit
 
 **Status (reconciled 2026-12-03):** Initial inventory complete; browser coverage substantially expanded through PRs #158 and #160–#171; native Windows manager/build retirement was completed in PR #177; live gallery filter-request assertions merged in PR #225; roadmap-contract coverage was extended in PR #228 for backup/restore guidance and owner-reported completion. Source-test cleanup remains incremental.
-**Repository baseline:** `main` at `339ebaa974ec11a332d363bac7b9cce892d14588`
+**Repository baseline:** `main` at `0a58fe5ac76eef65116389d7ce38c41ca0da87de` (PR #229 merged)
 **Scope:** Regression-test quality, platform coverage, and practical UI interaction coverage. This is a focused inventory, not a claim that every test or historical Actions run has been exhaustively classified. The [master roadmap](../roadmap/MASTER-ROADMAP.md) records how this work relates to the Folio product phases.
 
 ## Test categories
@@ -112,3 +112,8 @@ The scan-progress copy update retains its focused executable seam in `client/not
 1. Continue converting source-coupled tests only where a meaningful executable seam already exists; keep source contracts that protect a real invariant when no executable seam is appropriate.
 2. Keep inspector geometry/navigation and preview-state unit tests; Chromium now covers image error timing, accessible fallback, zoom recovery, project picker interactions, sidebar/search/toolbar flows, Filters focus restoration and density persistence.
 3. Preserve the MariaDB/Chromium and Docker Compose runtime jobs. Do not reintroduce Windows launcher/Explorer or native manager build/runtime workflows unless a new product requirement is explicitly accepted.
+
+
+## Reference-inspired search and card presentation (2026-12-03)
+
+The active refinement adds source and MariaDB/Chromium runtime coverage for the global search pill and its circular accessible submit action, theme-aware circular neutral hover for icon-only controls, and a single category pill over each image preview. The card filename and file-type caption are removed from visible presentation; the filename remains in the image link's accessible name and image alt text, with full metadata in the inspector. Screenshot/device review remains a manual acceptance item.

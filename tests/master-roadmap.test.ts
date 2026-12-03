@@ -330,8 +330,8 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md');
 
   assert.match(roadmap, /Cross-phase refinement: gallery toolbar and sidebar controls/);
-  assert.match(roadmap, /Complete PR #229's latest-head verification and human visual acceptance/);
-  assert.match(plan, /\*\*Status:\*\* FOLLOW-UP IMPLEMENTATION VERIFIED ON PR #229/);
+  assert.match(roadmap, /MERGED — VERIFIED in PR #229/);
+  assert.match(plan, /\*\*Status:\*\* MERGED — VERIFIED in PR #229/);
   assert.match(plan, /not a new Folio master redesign phase/);
   assert.match(plan, /Remove the separate Grid toggle, `local-design-library-gallery-layout` preference/);
   assert.match(plan, /Roomy\/Balanced\/Compact remains the three-option density control and keeps `local-design-library-density`/);
@@ -342,4 +342,15 @@ test('gallery toolbar and sidebar-control refresh is registered as a cross-phase
   assert.match(plan, /86px for fine pointers/);
   assert.match(plan, /Build-and-sync run/);
   assert.match(plan, /Reset clearing filter groups while retaining search, category and sort/);
+});
+
+
+test('reference-inspired gallery search/card refinement is registered without opening a new redesign phase', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const plan = read('docs/superpowers/plans/2026-12-03-reference-inspired-gallery-search-and-card-treatment.md');
+  assert.match(roadmap, /Cross-phase refinement: reference-inspired search and card treatment/);
+  assert.match(roadmap, /not a new redesign phase/);
+  assert.match(plan, /one bottom-left category pill/);
+  assert.match(plan, /filename and file-type captions/);
+  assert.match(plan, /Motion thesis/);
 });

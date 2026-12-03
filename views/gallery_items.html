@@ -1,7 +1,10 @@
 {% for image in page.images %}
 <article class="image-tile" data-slot="card" data-image-id="{{ image.id }}">
   <a class="image-link" href="{{ image.detail_url }}" hx-get="{{ image.detail_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="{{ image.detail_url }}" aria-label="Inspect {{ image.file_name }}">
-    <div class="image-frame"><img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}"{% if image.width > 0 and image.height > 0 %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if loop.first %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"><span class="image-type" data-slot="badge">{{ image.extension }}</span></div>
+    <div class="image-frame">
+      <img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}"{% if image.width > 0 and image.height > 0 %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if loop.first %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async">
+      <span class="image-category-pill" data-slot="badge" title="{{ image.category }}">{{ image.category }}</span>
+    </div>
   </a>
   <div class="gallery-card-actions" role="group" aria-label="Actions for {{ image.file_name }}">
     <button class="gallery-card-action" type="button" data-gallery-add-to-project aria-label="Add {{ image.file_name }} to a project" title="Add to project">
@@ -11,6 +14,5 @@
       <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
     </a>
   </div>
-  <div class="image-caption"><span class="image-name" title="{{ image.file_name }}">{{ image.file_name }}</span><span class="image-category" data-slot="badge">{{ image.category }}</span></div>
 </article>
 {% endfor %}
