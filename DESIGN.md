@@ -213,3 +213,7 @@ Preserve visible focus, accessible names for icon-only controls, keyboard access
 - Keep form validation adjacent to the relevant field when it needs correction there; use the shared notification system for activity/status feedback and the shared dialog for blocking confirmation.
 - Preserve the existing Node.js routes, template variables, and HTMX contracts unless a requested feature requires a change.
 - Update `PRODUCT.md`, this file, `AGENTS.md`, the linked design briefs, and the README when product behavior, shared interface rules, or setup steps change.
+## Timeline — link-only capture stage
+
+The Timeline is a separate, task-focused wall for public social/video links, not an extension of the local image gallery. Use the same Folio neutral surfaces, compact metadata typography, restrained accent, accessible focus and theme-aware borders. The Add link panel should be easy to scan at desktop and stack cleanly on narrow screens. Link cards use a responsive masonry column flow, clearly name Instagram, Threads or YouTube, display the canonical source URL and saved timestamp, and expose a visibly labeled Remove action. Use the shared confirmation dialog and notification system. In the link-only stage, do not render fake previews, placeholder images, provider iframes or thumbnails; the canonical link is the content. Keep every action at least 44px on touch surfaces.
+
