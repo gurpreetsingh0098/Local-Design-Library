@@ -1,6 +1,6 @@
 # External media capture and Timeline — implementation plan
 
-**Status (2026-12-03):** Prioritized planning record. The user requested public-link capture, a visual Timeline wall and reliable removal. No capture feature is present on main yet. Stage 0 documents the product and safety contract; later stages are not shipped.
+**Status (2026-12-03):** Stage 0 is documented. Stage 1 link-only implementation is in progress on a dedicated branch; no provider adapters or outbound provider requests are enabled. Later stages are not shipped.
 **Owner of scope:** Separate External Media Capture workstream. This is not a new Folio redesign phase and must not be renumbered as Phase 7.
 **Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [design specification](../specs/2026-12-03-external-media-capture-timeline-design.md), [PRODUCT.md](../../../PRODUCT.md), [Docker readiness plan](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md).
 
