@@ -63,7 +63,9 @@ test("gallery toolbar uses labeled density choices and an overflow-aware categor
   assert.ok(lastRule(".gallery-category-chip").includes("border-radius: 999px;"));
   assert.ok(lastRule(".gallery-filter-trigger").includes("border-radius: 999px;"));
   assert.match(css, /\.gallery-category-rail\[data-can-scroll-end="true"\]::after/);
-  assert.match(css, /\.gallery-filter-trigger \{[^}]*background: var\(--canvas\);[^}]*border: 1px solid var\(--line\);/s);
+  const filterTriggerRule = css.match(/\.gallery-filter-trigger\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(filterTriggerRule, /background: var\(--canvas\);/);
+  assert.match(filterTriggerRule, /border: 1px solid var\(--line\);/);
   assert.doesNotMatch(css, /data-gallery-layout/);
 });
 
