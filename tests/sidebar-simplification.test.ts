@@ -145,7 +145,7 @@ test('desktop collapse lives in the sidebar brand row while the mobile menu stay
   assert.ok(brandStart >= 0 && brandEnd > brandStart);
   assert.match(brand, /class="icon-button sidebar-collapse-toggle"[^>]*data-sidebar-toggle/);
   assert.match(brand, /aria-label="Collapse navigation"/);
-  assert.match(topbar, /class="icon-button sidebar-mobile-toggle"[^>]*data-sidebar-toggle/);
+  assert.match(topbar, /class="icon-button [^"]*sidebar-mobile-toggle"[^>]*data-sidebar-toggle/);
   assert.match(topbar, /aria-label="Open navigation"/);
   assert.doesNotMatch(topbar, /sidebar-collapse-toggle/);
 });
