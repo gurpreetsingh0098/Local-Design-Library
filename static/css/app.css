@@ -2847,7 +2847,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 /* Gallery toolbar: one pill/segment vocabulary across categories, sort, density, layout and Filters. */
 .gallery-category-chip { min-height: 36px; border-radius: 999px; }
-.gallery-filter-trigger { min-height: 36px; border-radius: 999px; gap: 7px; padding-inline: 12px; }
+.gallery-filter-trigger { min-height: 40px; border-radius: 999px; gap: 7px; padding-inline: 12px; }
 .gallery-sort-form select { min-height: 36px; border-radius: 999px; }
 .gallery-sort-form select { border-color: var(--line); }
 .gallery-sort-form select[data-slot="select-trigger"] { border-radius: 999px; }
