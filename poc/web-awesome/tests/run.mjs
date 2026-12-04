@@ -441,7 +441,7 @@ try {
     assert.ok(measured.some((asset) => asset.file.endsWith(".css")));
     await writeFile(
       artifactsDirectory + "/bundle-report.json",
-      JSON.stringify({ packageVersion: "3.14.0", assets: measured }, null, 2),
+      JSON.stringify({ packageVersion: "3.15.0", assets: measured }, null, 2),
     );
   });
 
