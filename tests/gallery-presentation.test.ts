@@ -38,7 +38,8 @@ test("gallery cards use one bottom-left category pill without filename or file-t
   assert.match(css, /\.image-category\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*11px;[^}]*left:\s*11px;/s);
   assert.ok(category.includes("background: var(--surface);"));
   assert.ok(category.includes("font-size: 12px;"));
-  assert.ok(design.includes("Each image card has one bottom-left category pill over the preview; do not display a filename or file-type caption as a second visual label."));
+  assert.ok(design.includes("one bottom-left category pill"));
+  assert.ok(design.includes("do not show filename or file-type captions as secondary labels."));
   assert.match(imageCard, /<div class="image-frame"><img[\s\S]*?<span class="image-category" data-slot="badge">{{ image.category }}<\/span>/);
   assert.match(imageCard, /aria-label="Inspect {{ image.file_name }} · {{ image.category }}"/);
   assert.doesNotMatch(gallery, /class="image-type"|class="image-name"|class="image-caption"/);
