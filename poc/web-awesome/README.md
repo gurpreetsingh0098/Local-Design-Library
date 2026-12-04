@@ -30,7 +30,7 @@ The CI workflow runs these checks on changes to this fixture. It uploads machine
 - Named form-associated wa-input submission through HTMX and the disposable CSRF-protected Express endpoint.
 - Explicit type=submit and action-button semantics, because wa-button defaults to button.
 - Popover concurrency, anchor timing, Escape and light-dismiss; dialog focus entry/return; dropdown keyboard operation.
-- Light/dark token mapping, CSS parts, a Material Symbols slot, 44px project action target and reduced-motion gating.
+- Light/dark token mapping using Web Awesome's documented `--wa-color-brand-fill-normal` / `--wa-color-brand-on-normal` tokens, CSS parts, a Material Symbols slot, 44px project action target and reduced-motion gating.
 - A compressed/uncompressed bundle-size report for the cherry-picked fixture.
 - A Folio-style polite live-region adapter alongside Web Awesome Toast; the library's own guidance calls out transient-toast accessibility limitations, so the custom element does not replace Folio's notification authority or announcements.
 
