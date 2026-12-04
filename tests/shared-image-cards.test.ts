@@ -22,6 +22,21 @@ test("Gallery, Project Collection and suggestions share one image-card presentat
   assert.doesNotMatch(projects, /class="project-image-copy"|class="project-image-frame"|class="image-type"/);
 });
 
+test("shared image media and context actions remain separate and preserve intrinsic sizing", () => {
+  const linkStart = macro.indexOf('<a class="image-link"');
+  const linkEnd = macro.indexOf("</a>", linkStart);
+  const actionGroupStart = macro.indexOf('<div class="gallery-card-actions"');
+
+  assert.ok(linkStart >= 0 && linkEnd > linkStart, "the image/inspect link should be present");
+  assert.ok(actionGroupStart > linkEnd, "context actions should be siblings, not nested in the inspect link");
+  const inspectContent = macro.slice(macro.indexOf(">", linkStart) + 1, linkEnd);
+  assert.doesNotMatch(inspectContent, /<(?:a|button|form|input|select|textarea)\\b/i);
+
+  assert.match(macro, /width="{{ image.width }}" height="{{ image.height }}"/);
+  assert.match(macro, /loading="eager" fetchpriority="high"/);
+  assert.match(macro, /loading="lazy"/);
+});
+
 test("Gallery keeps Add and Open original as independent actions", () => {
   assert.match(gallery, /data-gallery-add-to-project/);
   assert.match(gallery, /data-project-picker-trigger/);
