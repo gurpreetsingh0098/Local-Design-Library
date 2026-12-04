@@ -140,7 +140,8 @@ function projectColorStylesheetRules(rows: Array<{ id: unknown; color: unknown }
     const id = Number(row.id);
     const color = validateColor(row.color);
     if (!Number.isSafeInteger(id) || id < 1 || !color || color === DEFAULT_COLOR) continue;
-    rules.push('.sidebar-project-link[data-project-id="' + id + '"], .project-title-name[data-project-id="' + id + '"], .inspector-project-picker-name[data-project-id="' + id + '"] { color: ' + color + '; }');
+    rules.push('.project-color-marker[data-project-id="' + id + '"] { background-color: ' + color + '; }');
+    rules.push('.inspector-project-picker-name[data-project-id="' + id + '"] { color: ' + color + '; }');
     rules.push('.inspector-project-picker-color[data-project-id="' + id + '"] { background-color: ' + color + '; }');
   }
   return rules.join('\n');

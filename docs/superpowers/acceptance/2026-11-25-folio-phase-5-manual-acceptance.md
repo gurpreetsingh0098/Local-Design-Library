@@ -50,6 +50,8 @@ For every profile:
 - [ ] No clipped, overlapping, or unreachable content or actions.
 - [ ] Dialogs and popovers remain within the usable viewport and their content can scroll.
 - [ ] Long project names, folder paths, and notification messages wrap or truncate without covering controls.
+- [ ] Active project selection fills the complete sidebar row behind the name, pin and More options controls; verify expanded, collapsed and mobile drawer states.
+- [ ] Project color markers stay accurate in the sidebar and detail heading in both themes while project names remain neutral; long detail titles wrap at 320 CSS px.
 - [ ] Settings navigation, server actions, and project/source controls remain reachable.
 - [ ] Mobile landscape remains usable at its constrained height, not merely its width.
 
@@ -126,6 +128,7 @@ Use only **Not run**, **Pass**, or **Fail**. Do not mark a group Pass based on s
 | Reduced motion and zoom | Not run | | | |
 | Screen reader | Not run | | | |
 | Notification lifecycle | Not run | | | |
+| Project row and identity markers | Not run | | Light and dark | |
 
 Suggested screenshot names: `phase5-<group>-<viewport>-<theme>-<case>.png`. Keep evidence in the associated review/QA record rather than committing personal library screenshots to the repository.
 

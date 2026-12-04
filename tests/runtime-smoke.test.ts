@@ -2267,6 +2267,122 @@ async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, ima
 }
 
 
+
+async function verifyProjectRowIdentity(baseUrl: string, projectId: string, projectName: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(baseUrl + '/projects/' + projectId, { waitUntil: 'domcontentloaded' });
+    await page.mouse.move(1200, 850);
+
+    const row = page.locator('.sidebar-project-row[data-project-sidebar-row][data-project-id="' + projectId + '"]');
+    await row.waitFor({ state: 'visible' });
+    await page.waitForFunction((id) => {
+      const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]');
+      return activeRow?.classList.contains('is-active') &&
+        activeRow.querySelector('[data-project-sidebar-link][aria-current="page"]') !== null;
+    }, projectId);
+    await page.waitForFunction((id) => {
+      const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]');
+      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(237, 238, 255)';
+    }, projectId);
+    await page.waitForFunction((id) => {
+      const marker = document.querySelector<HTMLElement>('.project-color-marker--detail[data-project-id="' + id + '"]');
+      return Boolean(marker && getComputedStyle(marker).backgroundColor === 'rgb(255, 0, 170)');
+    }, projectId);
+
+    const light = await row.evaluate((element) => {
+      const rect = (node: Element | null) => {
+        const bounds = node?.getBoundingClientRect();
+        return bounds ? { left: bounds.left, right: bounds.right, width: bounds.width } : null;
+      };
+      const link = element.querySelector<HTMLElement>('[data-project-sidebar-link]');
+      const pin = element.querySelector<HTMLElement>('[data-project-pin-toggle]');
+      const menu = element.querySelector<HTMLElement>('[data-project-action-trigger]');
+      const sidebar = document.querySelector<HTMLElement>('.sidebar-nav');
+      const title = document.querySelector<HTMLElement>('.project-title-name');
+      const marker = document.querySelector<HTMLElement>('.project-color-marker--detail');
+      return {
+        row: rect(element), link: rect(link), pin: rect(pin), menu: rect(menu), sidebar: rect(sidebar),
+        selected: link?.getAttribute('aria-current') || null,
+        rowBackground: getComputedStyle(element).backgroundColor,
+        linkBackground: link ? getComputedStyle(link).backgroundColor : '',
+        pinBackground: pin ? getComputedStyle(pin).backgroundColor : '',
+        menuBackground: menu ? getComputedStyle(menu).backgroundColor : '',
+        titleColor: title ? getComputedStyle(title).color : '',
+        markerColor: marker ? getComputedStyle(marker).backgroundColor : '',
+        titleText: title?.textContent?.trim() || '',
+      };
+    });
+    assert.equal(light.selected, 'page');
+    assert.equal(light.rowBackground, 'rgb(237, 238, 255)', JSON.stringify(light));
+    assert.equal(light.linkBackground, 'rgba(0, 0, 0, 0)', JSON.stringify(light));
+    assert.equal(light.pinBackground, 'rgba(0, 0, 0, 0)', JSON.stringify(light));
+    assert.equal(light.menuBackground, 'rgba(0, 0, 0, 0)', JSON.stringify(light));
+    assert.equal(light.titleColor, 'rgb(40, 42, 48)', JSON.stringify(light));
+    assert.equal(light.markerColor, 'rgb(255, 0, 170)', JSON.stringify(light));
+    assert.equal(light.titleText, projectName);
+    assert.ok(light.row && light.sidebar && light.link && light.pin && light.menu);
+    assert.ok(light.row.left >= light.sidebar.left - 1 && light.row.right <= light.sidebar.right + 1,
+      'selected background stays within the sidebar row surface: ' + JSON.stringify(light));
+    assert.ok(light.row.right >= Math.max(light.link.right, light.pin.right, light.menu.right) - 1,
+      'row surface extends behind link, pin and More options: ' + JSON.stringify(light));
+
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await page.waitForFunction(() => {
+      const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row.is-active');
+      const title = document.querySelector<HTMLElement>('.project-title-name');
+      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(24, 24, 47)' &&
+        title && getComputedStyle(title).color === 'rgb(247, 248, 248)';
+    });
+    const dark = await row.evaluate(() => ({
+      rowBackground: getComputedStyle(document.querySelector('.sidebar-project-row.is-active')!).backgroundColor,
+      titleColor: getComputedStyle(document.querySelector('.project-title-name')!).color,
+      markerColor: getComputedStyle(document.querySelector('.project-color-marker--detail')!).backgroundColor,
+    }));
+    assert.equal(dark.rowBackground, 'rgb(24, 24, 47)', JSON.stringify(dark));
+    assert.equal(dark.titleColor, 'rgb(247, 248, 248)', JSON.stringify(dark));
+    assert.equal(dark.markerColor, 'rgb(255, 0, 170)', JSON.stringify(dark));
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    const mobileTitle = await page.locator('.project-detail-title').evaluate((element) => ({
+      clientWidth: element.clientWidth, scrollWidth: element.scrollWidth, height: element.getBoundingClientRect().height,
+    }));
+    assert.ok(mobileTitle.clientWidth > 0 && mobileTitle.scrollWidth <= mobileTitle.clientWidth + 1,
+      'long project title wraps without horizontal overflow at 320px: ' + JSON.stringify(mobileTitle));
+
+    await page.locator('.sidebar-mobile-toggle').click();
+    await row.waitFor({ state: 'visible' });
+    const mobileRow = await row.evaluate((element) => ({
+      width: element.getBoundingClientRect().width,
+      sidebarWidth: document.querySelector<HTMLElement>('.sidebar')!.getBoundingClientRect().width,
+    }));
+    assert.ok(mobileRow.width <= mobileRow.sidebarWidth + 1,
+      'full-row selection stays within mobile drawer: ' + JSON.stringify(mobileRow));
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    // Re-navigate into the desktop shell so the mobile drawer's fixed-width
+    // presentation cannot carry over into the desktop collapsed-rail check.
+    await page.goto(baseUrl + '/projects/' + projectId, { waitUntil: 'domcontentloaded' });
+    await row.waitFor({ state: 'visible' });
+    await page.locator('.sidebar-collapse-toggle').click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.sidebarCollapsed === 'true' &&
+      getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('86px'),
+    );
+    const collapsed = await row.evaluate((element) => ({
+      rowWidth: element.getBoundingClientRect().width,
+      sidebarWidth: document.querySelector<HTMLElement>('.sidebar')!.getBoundingClientRect().width,
+      markerDisplay: getComputedStyle(element.querySelector('.project-color-marker--sidebar')!).display,
+    }));
+    assert.equal(collapsed.sidebarWidth, 86, JSON.stringify(collapsed));
+    assert.equal(collapsed.rowWidth, 40, JSON.stringify(collapsed));
+    assert.equal(collapsed.markerDisplay, 'none', JSON.stringify(collapsed));
+  } finally {
+    await browser.close();
+  }
+}
+
 async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -2438,11 +2554,13 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
-    const projectName = 'Folio runtime smoke picker project';
-    await runtimePool.execute(
+    const projectName = 'Folio runtime smoke picker project with a deliberately long title for wrapping';
+    const [projectInsert] = await runtimePool.execute<ResultSetHeader>(
       'INSERT INTO projects (name, color) VALUES (?, ?)',
       [projectName, '#ff00aa'],
     );
+    const projectId = String(projectInsert.insertId);
+    await verifyProjectRowIdentity(baseUrl, projectId, projectName);
     await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyGalleryFilterSubmission(baseUrl);

@@ -10,7 +10,8 @@ test('project colours are served for the sidebar and inspector picker', () => {
   assert.equal(
     projectColorStylesheetRules([{ id: 12, color: '#FF00Aa' }]),
     [
-      '.sidebar-project-link[data-project-id="12"], .project-title-name[data-project-id="12"], .inspector-project-picker-name[data-project-id="12"] { color: #ff00aa; }',
+      '.project-color-marker[data-project-id="12"] { background-color: #ff00aa; }',
+      '.inspector-project-picker-name[data-project-id="12"] { color: #ff00aa; }',
       '.inspector-project-picker-color[data-project-id="12"] { background-color: #ff00aa; }',
     ].join('\n'),
   );
@@ -30,5 +31,5 @@ test('project colour rules ignore invalid IDs and non-preset colour values', () 
 
 test('application stylesheet URL changes when the preview background is restored', () => {
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-3/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261204-4/);
 });

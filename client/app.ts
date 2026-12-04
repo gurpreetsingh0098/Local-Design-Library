@@ -503,7 +503,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const activeId = match ? match[1] : (location.pathname.startsWith("/images/") ? url.searchParams.get("project_id") : null);
     document.querySelectorAll("[data-project-sidebar-link]").forEach((link) => {
       const active = Boolean(activeId && link.dataset.projectId === activeId);
-      link.classList.toggle("is-active", active);
+      const row = link.closest<HTMLElement>(".sidebar-project-row");
+      row?.classList.toggle("is-active", active);
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
