@@ -1,9 +1,9 @@
 # Folio gallery toolbar, shared cards, project identity, primitives and motion
 
-**Status:** IMPLEMENTATION COMPLETE — Slices 1 and 2 are merged and CI-verified in PRs #242 and #244. Owner visual/device/keyboard/screen-reader acceptance remains open and is tracked in the manual acceptance run sheet.
+**Status:** Slices 1 and 2 are merged and CI-verified in PRs #242 and #244. Slice 3 implementation is committed in [PR #247](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/247); final-head verification and owner visual/device/keyboard/screen-reader acceptance remain open.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
-**Baseline:** main at `dbf6ed38523bd0bb131a8fcf68b53d7be9733301` (PR #245 reconciled the checkpoint after shared image-card Slice 2 in PR #244).
+**Baseline:** main at `59b43fa028099a83f7d0ca1f38ffa8ab1c927303` (PR #246 reconciled the checkpoint after Slice 2 in PR #244).
 **Design authority:** The three owner-supplied screenshots in the 2026-12-04 conversation (curated gallery reference, current Folio project detail, current Folio gallery with issue callouts), plus the existing Folio Studio system in DESIGN.md.
 **Related authority:** AGENTS.md, PRODUCT.md, DESIGN.md, docs/superpowers/specs/2026-11-24-folio-full-visual-overhaul-design.md, docs/superpowers/plans/2026-11-24-folio-full-visual-overhaul.md, docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md, docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md, and docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md.
 
@@ -277,7 +277,7 @@ Deliver as coherent PRs, based on the latest main, with source before generated 
 
 ### Slice 2 — Shared image-card contract across Gallery and Projects
 
-**Status: NEXT — application implementation not started.** Use the merged one-row toolbar baseline on current `main`; do not reopen PR #242 or duplicate the shared picker from PR #232.
+**Status: MERGED — VERIFIED in [PR #244](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/244) as squash commit `5c56af4b449ade68cc712a372dccb3e900206b1c` from exact head `24ad0ffb4530c4248203670ac03a1e31375b8eec`.** The shared Nunjucks image-card macro is in use across Gallery, Project Collection and suggestions; do not duplicate or reopen this work.
 
 - Make the existing gallery card structure the source of truth for card geometry, frame, category label, image metadata/accessibility and overlay action placement.
 - Extract a shared Nunjucks include/macro with explicit action/content slots where appropriate; do not force feature-specific server logic into the shared presentation.
@@ -289,6 +289,8 @@ Deliver as coherent PRs, based on the latest main, with source before generated 
 **Tests:** template contract for all surfaces, unique action/form IDs, no nested interactive elements, gallery inspect/Add/Open original independence, project inspect/Remove/reorder, suggestion inspect/Add; browser screenshot comparison in both themes.
 
 ### Slice 3 — Sidebar full-row state and project identity
+
+**Status: IMPLEMENTED — final-head verification pending in [PR #247](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/247).** Automated Chromium coverage checks full-row geometry, marker colors in both themes, long-name wrapping, mobile drawer behavior and the 86px collapsed rail. Human visual, touch and screen-reader acceptance remains Not run.
 
 - Move active/hover background to the entire .sidebar-project-row so link, pin and More options controls share one continuous row surface.
 - Make child links/actions transparent while the row is active; keep focus ring and pin/menu hit targets.
