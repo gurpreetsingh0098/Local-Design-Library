@@ -2560,6 +2560,102 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
 
 
 
+
+async function captureCrossSurfaceVisualEvidence(
+  baseUrl: string,
+  galleryImageId: string,
+  projectId: string,
+  suggestionImageId: string,
+  evidenceDirectory: string,
+): Promise<void> {
+  await fs.mkdir(evidenceDirectory, { recursive: true });
+  const browser = await chromium.launch({ headless: true });
+  const screenshots: string[] = [];
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    for (const theme of ['light', 'dark'] as const) {
+      const surfaces = [
+        {
+          name: 'gallery',
+          route: '/',
+          selector: '.image-tile[data-image-id="' + galleryImageId + '"]',
+        },
+        {
+          name: 'project-collection',
+          route: '/projects/' + projectId,
+          selector: '.project-image-card[data-image-id="' + galleryImageId + '"]',
+        },
+        {
+          name: 'project-suggestions',
+          route: '/projects/' + projectId,
+          selector: '.project-suggestion-card[data-image-id="' + suggestionImageId + '"]',
+        },
+      ];
+      for (const surface of surfaces) {
+        await page.goto(baseUrl + surface.route, { waitUntil: 'load' });
+        await page.evaluate(async (selectedTheme) => {
+          document.documentElement.dataset.theme = selectedTheme;
+          await document.fonts.ready;
+        }, theme);
+        const card = page.locator(surface.selector);
+        await card.waitFor({ state: 'visible' });
+        await card.scrollIntoViewIfNeeded();
+        const image = card.locator('img').first();
+        await image.evaluate(async (element) => {
+          const target = element as HTMLImageElement;
+          if (!target.complete) {
+            await new Promise<void>((resolve) => {
+              target.addEventListener('load', () => resolve(), { once: true });
+              target.addEventListener('error', () => resolve(), { once: true });
+            });
+          }
+          if (target.complete && target.naturalWidth > 0) await target.decode().catch(() => undefined);
+        });
+        const imageDimensions = await image.evaluate((element) => {
+          const target = element as HTMLImageElement;
+          return { width: target.naturalWidth, height: target.naturalHeight };
+        });
+        assert.ok(imageDimensions.width > 0 && imageDimensions.height > 0,
+          surface.name + ' ' + theme + ' evidence image failed to load: ' + surface.selector);
+        await card.hover();
+        await page.waitForFunction((selector) => {
+          const target = document.querySelector<HTMLElement>(selector);
+          const actions = target?.querySelector<HTMLElement>('.gallery-card-actions');
+          return Boolean(actions && Number.parseFloat(getComputedStyle(actions).opacity) >= 0.99);
+        }, surface.selector);
+        const fileName = surface.name + '-' + theme + '.png';
+        await card.screenshot({
+          path: path.join(evidenceDirectory, fileName),
+          animations: 'disabled',
+          caret: 'hide',
+          scale: 'css',
+        });
+        screenshots.push(fileName);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  assert.equal(screenshots.length, 6, 'all three image-card surfaces must be captured in both themes');
+  await fs.writeFile(
+    path.join(evidenceDirectory, 'README.txt'),
+    [
+      'Folio cross-surface image-card visual evidence',
+      'Viewport: 1440 × 900 CSS pixels; device scale factor: 1',
+      'Themes: light and dark',
+      'Surfaces: Gallery, Project Collection, project suggestions',
+      'Each PNG is a cropped card capture with its context action visible on hover.',
+      'These CI captures support visual comparison; they do not constitute owner visual, physical-touch, keyboard or screen-reader acceptance.',
+      '',
+      ...screenshots,
+    ].join('\n'),
+    'utf8',
+  );
+}
+
 test('MariaDB runtime starts the app, indexes a source image and analyses its palette', {
   skip: !runWithMariaDb,
   timeout: 240_000,
