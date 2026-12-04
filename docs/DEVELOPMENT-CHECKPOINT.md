@@ -92,7 +92,7 @@
 3. **Complete Slice 6 — cross-surface verification and owner acceptance.** Review the six CI captures from PR #251 (artifact `folio-cross-surface-visual-evidence`, [run #47342400081](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47342400081)) as supporting evidence, then use the Phase 5 manual acceptance run sheet to review Gallery, Project Collection, suggestions, project identity, toolbar, picker and notifications across desktop/tablet/mobile, light/dark, keyboard/focus, physical touch, reduced motion and screen readers. Record actual browser/device/viewport and screenshots; leave every unperformed group Not run. Automated captures and exact-head gates do not constitute owner visual or device acceptance.
 4. Complete any remaining cross-phase QA Stage A checks and keep the master redesign Phase 5 gate open until its entire result table passes. Phase 6 remains blocked until then.
 5. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3. Keep public ingress disabled and do not configure public DNS or expose host ports before the complete readiness gate passes.
-5. Keep Docker readiness Phases 4–6 behind Phase 3 and repository-quality Phase 3 incremental. Update this checkpoint after each coherent verified implementation slice.
+6. Keep Docker readiness Phases 4–6 behind Phase 3 and repository-quality Phase 3 incremental. Update this checkpoint after each coherent verified implementation slice.
 
 ## Resume checklist
 
