@@ -2799,7 +2799,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       );
     }
 
-    const inspector = await fetch(\`\${baseUrl}/images/\${indexedImage.id}\`);
+    const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
     assert.equal(inspector.status, 200);
     const inspectorHtml = await inspector.text();
     assert.match(inspectorHtml, /runtime-smoke-image\.png/);
