@@ -1020,6 +1020,36 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
     await densityButtons.first().waitFor({ state: 'visible' });
     assert.equal(await densityButtons.count(), 3, 'the gallery exposes all three density choices');
 
+    const selectedBeforeKeyboard = await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label');
+    await densityButtons.first().focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(
+      await densityButtons.nth(1).evaluate((button) => button === document.activeElement),
+      true,
+      'ArrowRight moves focus to the next density without changing selection',
+    );
+    assert.equal(
+      await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'),
+      selectedBeforeKeyboard,
+      'keyboard focus movement does not change the saved density',
+    );
+
+    const nativeFocusGroup = await page.evaluate(() => 'focusGroup' in HTMLElement.prototype);
+    if (!nativeFocusGroup) {
+      await page.keyboard.press('End');
+      assert.equal(
+        await densityButtons.nth(2).evaluate((button) => button === document.activeElement),
+        true,
+        'the fallback Home/End support moves focus to the last density',
+      );
+      await page.keyboard.press('Home');
+      assert.equal(
+        await densityButtons.first().evaluate((button) => button === document.activeElement),
+        true,
+        'the fallback Home/End support returns focus to the first density',
+      );
+    }
+
     const expected = [
       { value: 'roomy' },
       { value: 'comfortable' },
