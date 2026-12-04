@@ -85,7 +85,7 @@ test("gallery cards provide separate Add and Open original actions with touch-si
   assert.ok(lastRule(".gallery-card-actions").includes("position: absolute;"));
   assert.ok(lastRule(".image-tile:focus-within .gallery-card-actions").includes("opacity: 1;"));
   assert.ok(css.includes(".gallery-card-action:focus-visible"));
-  assert.ok(css.includes("@media (hover: none), (pointer: coarse) {\n  .search-submit"));
+  assert.ok(css.includes("@media (hover: none), (pointer: coarse) {\n  .search-form .search-submit"));
   assert.ok(css.includes("  .gallery-card-action { width: 44px; height: 44px; }"));
 });
 
