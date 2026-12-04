@@ -1,6 +1,6 @@
 # Folio gallery toolbar, shared cards, project identity, primitives and motion
 
-**Status:** IN PROGRESS — Slice 1 merged and verified; Slice 2 implementation is on `feat/shared-project-image-cards-20261204` and awaiting exact-head CI and review.
+**Status:** IN PROGRESS — Slice 1 merged and verified; Slice 2 implementation is submitted in [draft PR #244](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/244) from `feat/shared-project-image-cards-20261204`, awaiting exact-head CI and review.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
 **Baseline:** main at `dbcbc81bf78ae048add42249c64f7bdaa063d117` (PR #243 reconciled Slice 1 after PR #242).
