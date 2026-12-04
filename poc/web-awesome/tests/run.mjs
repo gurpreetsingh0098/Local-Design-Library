@@ -141,41 +141,44 @@ try {
   });
 
   await record("Dialog waits for autofocus, closes with Escape and restores trigger focus", async () => {
-    await page.evaluate(() => {
-      window.__pocDialogAfterShow = false;
-      document.querySelector("#poc-dialog").addEventListener("wa-after-show", () => {
-        window.__pocDialogAfterShow = true;
-      }, { once: true });
-    });
-    await page.locator("#dialog-open").click();
-    await page.waitForFunction(() => window.__pocDialogAfterShow === true, null, { timeout: 8000 });
-    const focusState = await page.evaluate(() => {
-      const dialog = document.querySelector("#poc-dialog");
-      let active = document.activeElement;
-      const chain = [];
-      let inside = false;
-
-      while (active) {
-        chain.push({ tag: active.localName, id: active.id || "" });
-        if (active === dialog || dialog.contains(active)) inside = true;
-        if (active.shadowRoot?.activeElement) {
-          active = active.shadowRoot.activeElement;
-          continue;
-        }
-        const root = active.getRootNode();
-        if (root instanceof ShadowRoot) {
-          active = root.host;
-          continue;
-        }
-        break;
-      }
-
-      return { inside, chain };
-    });
-
-    await page.keyboard.press("Escape");
+    let focusState = { inside: false, chain: [] };
     let closedByEscape = false;
+
     try {
+      await page.evaluate(() => {
+        window.__pocDialogAfterShow = false;
+        document.querySelector("#poc-dialog").addEventListener("wa-after-show", () => {
+          window.__pocDialogAfterShow = true;
+        }, { once: true });
+      });
+      await page.locator("#dialog-open").click();
+      await page.waitForFunction(() => window.__pocDialogAfterShow === true, null, { timeout: 8000 });
+
+      focusState = await page.evaluate(() => {
+        const dialog = document.querySelector("#poc-dialog");
+        let active = document.activeElement;
+        const chain = [];
+        const visited = new Set();
+        let inside = false;
+
+        while (active && !visited.has(active)) {
+          visited.add(active);
+          chain.push({ tag: active.localName, id: active.id || "" });
+          if (active === dialog || dialog.contains(active)) inside = true;
+
+          let next = active.shadowRoot?.activeElement || null;
+          if (!next) {
+            const root = active.getRootNode();
+            if (root instanceof ShadowRoot) next = root.host;
+          }
+          if (!next || visited.has(next)) break;
+          active = next;
+        }
+
+        return { inside, chain };
+      });
+
+      await page.keyboard.press("Escape");
       await page.waitForFunction(() => !document.querySelector("#poc-dialog").open, null, { timeout: 8000 });
       closedByEscape = true;
     } finally {
@@ -184,8 +187,13 @@ try {
         if (dialog.open) dialog.open = false;
       });
     }
+
     const restoredFocus = await page.evaluate(() => document.activeElement?.id || "");
-    assert.equal(focusState.inside, true, "focus should enter the dialog after wa-after-show: " + JSON.stringify(focusState.chain));
+    assert.equal(
+      focusState.inside,
+      true,
+      "focus should enter the dialog after wa-after-show: " + JSON.stringify(focusState.chain),
+    );
     assert.equal(closedByEscape, true, "Escape should close the dialog");
     assert.equal(restoredFocus, "dialog-open", "focus should return to the invoker after closing");
   });
