@@ -119,3 +119,13 @@ The final heads of both PRs had successful CI, runtime smoke, and secret-scan ch
 - **Regression coverage:** Keep the existing `verifyResponsiveLayoutMatrix` assertions unchanged. They compare both sheet and backdrop against the exact viewport bounds across mobile and tablet profiles, including 390×844 and 700px width.
 - **Prevention:** Keep desktop anchored-panel sizing inside a desktop media query. Avoid appending late viewport-specific overrides when an existing shared breakpoint already defines the intended behavior; trace the entire cascade before adjusting geometry.
 - **Status:** Corrective CSS commit pushed as `518e480`; latest-head CI, MariaDB/Chromium, Docker and full-history scan are pending.
+
+
+### 2026-12-05 — PR #262: Roadmap baseline label violated the documentation test contract
+
+- **Workflow / check:** CI — Verify application, run [47450777226](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47450777226), job [145451677449](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47450777226/job/145451677449), initial docs-only head `456f817`.
+- **Observed symptom:** The application test step failed in `tests/master-roadmap.test.ts`. Its assertion requires the roadmap's stable `**Repository baseline:** \`main\` at \`<40-character SHA>\`` field; the first PR #262 edit renamed that label to `Repository baseline before this documentation reconciliation`.
+- **Root cause:** A machine-checked documentation field was treated as free-form prose. The contextual explanation belongs after the stable field, not in its label.
+- **Correction:** Commit [`79091a5`](https://github.com/gurpreetsingh0098/Local-Design-Library/commit/79091a559c2fa7eabb5c81265133b0341d4683af) restores the required `Repository baseline:` label and moves the reconciliation context into its parenthetical. The corrected head passed application CI [#47450890278](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47450890278); the full-history secret scan [#47450890147](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47450890147) also passed. The runtime check [#47450890136](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47450890136) was still in progress at the time of this entry.
+- **Prevention:** Keep canonical labels that are consumed by source tests and tooling byte-for-byte stable. Add explanatory context after the machine-checked field. Run the narrow documentation contract test immediately after editing a roadmap/checkpoint header.
+- **Status:** The source correction is verified by application CI and secret scan on the corrected head; runtime verification is still pending. PR #262 remains draft until all latest-head gates pass.
