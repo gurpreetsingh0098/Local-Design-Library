@@ -1,13 +1,13 @@
 # Folio component inventory and coverage map
 
-**Status:** Phase 0 inventory complete; Web Awesome compatibility POC not started
+**Status:** Phase 0 inventory complete; Phase 1 Web Awesome POC verified (PR #261); Phase 2 target selected in ADR-002; Phase 3 API/tokens next
 **Snapshot:** 2026-12-05
 **Audited source:** `main` at `88bb1d1100e749ed5e145065fecace51f6274f14`
 **Owning plan:** [Animate UI motion and unified component-system plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md)
 
 ## Purpose and limits
 
-This is the source-backed inventory required before the component-system proof of concept. It identifies the existing component mechanisms, the surfaces they serve, the behavior each one owns, and the most plausible canonical component boundary. It is not a visual acceptance report, a production library decision, or permission to replace the current markup.
+This is the source-backed Folio inventory used by the isolated Phase 1 compatibility proof and the Phase 2 target decision. It records the existing component mechanisms, surfaces, behavior ownership and migration-sensitive boundaries. The selected target is documented in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md); this inventory is not a visual acceptance report or permission to replace production markup.
 
 The inventory is based on the committed Nunjucks templates, React TypeScript components, client controllers, CSS and relevant regression tests at the snapshot SHA above. No local app, browser, device or assistive technology was run for this inventory. The owner-only Phase 5 visual/touch/keyboard/screen-reader acceptance remains a separate gate.
 
@@ -35,7 +35,7 @@ The source map records these concrete implementation counts within the audited F
 | Shared React primitives | 2 | `Button`, `Input`; server-rendered markup does not invoke these components |
 | Client behavior modules central to this map | 8 | `app`, `gallery-controls`, `sidebar-state`, `gallery-density-state`, `notifications`, `inspector-geometry`, `inspector-navigation`, `inspector-preview` |
 | Folio visual contract / CSS entrypoints | 3 | `DESIGN.md`, `static/css/app.css`, `ui/src/index.css` |
-| Third-party component / motion runtimes installed | 0 | Web Awesome and React primitive/animation alternatives remain uninstalled |
+| Third-party component / motion runtimes installed in production | 0 | Web Awesome is used only by the isolated `poc/web-awesome/` fixture; no production runtime is installed |
 
 These are scoped file/component counts, not claims that Folio has only twelve templates or eight client modules. The coverage table below records the repeated control families and their renderer-specific implementations.
 
@@ -77,11 +77,15 @@ These are scoped file/component counts, not claims that Folio has only twelve te
 
 Other relevant coverage includes `tests/inspector-navigation.test.ts`, `tests/inspector-presentation.test.ts`, `tests/sidebar-first-paint.test.ts`, `tests/sidebar-simplification.test.ts`, `tests/notification-progress.test.ts` and `tests/theme-palette.test.ts`. Existing tests are a baseline, not proof that an alternative component runtime behaves identically.
 
-## Web Awesome POC risk register
+## Web Awesome POC findings and residual risk register
 
-Web Awesome remains the provisional first candidate because its components are standard custom elements usable from plain HTML and React 19. The current official documentation confirms React 19 can render them without legacy wrappers and includes TypeScript JSX declarations. It also warns that custom events need framework-specific handling; standard native events such as `input` can be handled with React's `onInput`. See [React integration](https://webawesome.com/docs/frameworks/react/) and [component usage](https://webawesome.com/docs/usage/).
+The isolated Web Awesome Core 3.15.0 fixture is complete and merged in [PR #261](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/261); it passed 22/22 Chromium checks across Nunjucks, React 19 and HTMX. The target selection and weighted decision are in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md). The original risk register below remains useful for the production pilot: the POC reduces several uncertainties but does not prove every Folio-specific edge case. See [React integration](https://webawesome.com/docs/frameworks/react/) and [component usage](https://webawesome.com/docs/usage/).
 
-The spike must treat these as explicit pass/fail checks rather than assumptions:
+**Verified by the isolated POC:** cross-renderer custom-element registration and interaction; HTMX fragment upgrade; named native form submission/constraint validation and fixture CSRF POST; popover anchor/concurrency/Escape/outside behavior; dropdown keyboard behavior; dialog focus entry/return; tab roles/arrow activation; toast/live-region and progress roles; CSS-part token mapping; light/dark rendered input pixels and contrast; a 44px coarse-pointer action; entry/exit animation lifecycle and reduced-motion suppression. See the merged fixture, workflow artifact and run links in ADR-002.
+
+**Still required in the real-app pilot:** Folio's actual nested project action/color menu and modal inspector reparenting; native form reset and disabled-fieldset semantics; the full notification history/pause/timer authority; production-sized cherry-pick/performance measurement; complete accessibility-tree inspection and real assistive-technology/device acceptance.
+
+The spike treated the following as explicit checks rather than assumptions:
 
 1. **Popover concurrency:** only one Web Awesome popover can be open at a time. Prove or reject compatibility with Folio's nested project action/color menus and shared project picker; see [Popover](https://webawesome.com/docs/components/popover/).
 2. **Anchor lifecycle:** a popover anchor must exist before the popover connects. Exercise an HTMX response that inserts the anchor and popover together, and a response that updates content around an existing anchor.
@@ -94,7 +98,7 @@ The spike must treat these as explicit pass/fail checks rather than assumptions:
 
 Form-associated custom elements must be tested against native form semantics rather than inferred from markup. Modern Web Guidance specifically recommends `ElementInternals` for form-associated controls and implementing reset, disabled-fieldset and state-restore callbacks where a control owns form behavior; the browser support guidance is available in [Form-Associated Custom Elements](https://developer.chrome.com/docs/modern-web-guidance/guides/html/form-associated-custom-elements).
 
-## POC acceptance matrix
+## Phase 1 POC acceptance matrix and production-pilot boundary
 
 | Context | Proof | Must pass |
 |---|---|---|
@@ -109,8 +113,8 @@ Form-associated custom elements must be tested against native form semantics rat
 | Themes and motion | Light/dark tokens, show/hide/entry/exit and reduced-motion preference | Folio appearance, no unrequested animation, reduced motion suppresses every decorative transition |
 | Touch and payload | 44px coarse-pointer target; record component and total JS/CSS payload | Touch target passes; payload and cherry-pick footprint are measured and reviewed |
 
-The POC should stay in a disposable, isolated branch or fixture. It must not add Web Awesome to the root application manifest, modify production routes/templates/styles, touch original image folders, or replace current production controls. If Web Awesome fails any material requirement, record the failing case and only then build the narrow shadcn/Base UI comparison described in the owning plan.
+The disposable Phase 1 fixture is merged under `poc/web-awesome/`; it does not add Web Awesome to the root application manifest or modify production routes/templates/styles, generated assets, user data or original image folders. The exact-head automated acceptance passed; untested production-pilot cases are listed above. No existing production control has been replaced.
 
 ## Exit decision
 
-Phase 0 is complete at the audited source SHA above: the existing control families, rendering mechanisms, styling owners and critical behavior contracts are mapped. Phase 1 remains **NOT STARTED**. No component runtime is selected, no production dependency is authorized, and no product migration has begun.
+Phase 0 inventory is complete at the original audited source SHA above. Phase 1 is **COMPLETE — VERIFIED** by PR #261 (22/22 browser checks; all repository gates passed). Phase 2 selects Web Awesome Core 3.15.0 as the single target runtime in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md); the shadcn/Base UI fallback POC was not warranted because no material Phase 1 criterion failed. **No production runtime is installed and no product migration has begun.** Phase 3 must define the Folio canonical API/tokens and cover the residual pilot checks before production adoption.

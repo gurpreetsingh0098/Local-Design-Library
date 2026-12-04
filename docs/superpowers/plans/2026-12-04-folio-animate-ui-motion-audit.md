@@ -1,6 +1,6 @@
 # Folio — Animate UI motion audit and integration plan
 
-- **Status:** SOURCE AUDIT AND PHASE 0 COMPONENT INVENTORY COMPLETE — PHASE 1 POC NOT STARTED
+- **Status:** SOURCE AUDIT AND PHASE 0 INVENTORY COMPLETE — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 API DESIGN NEXT
 - **Requested:** 2026-12-04
 - **Audited baseline:** `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`
 - **Workstream:** Cross-phase refinement of the existing Folio shell, Gallery, Projects, Inspector and Settings surfaces. This is not a new master redesign phase.
@@ -323,48 +323,37 @@ This plan is the approved execution order for the new cross-phase workstream. Be
 
 ### Phase 1 — Web Awesome compatibility spike (primary candidate)
 
-**Status: NOT STARTED.** Build the isolated three-context fixture only after the inventory is merged. Keep Web Awesome out of the root application dependency manifest and production surfaces.
+**Status: COMPLETE — AUTOMATED ACCEPTANCE VERIFIED — PR #261 MERGED.**
 
-Build an isolated, disposable POC branch or test fixture; do not change production screens or install packages in the main app yet.
+The isolated, disposable fixture is in `poc/web-awesome/`; [PR #261](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/261) merged by squash as `6cb81d4a1b539efe95acaa3801d6e47af7981af3` from exact head `f16ac0a57f71e4e263b5a59fd80829867208b195`. It pins Web Awesome Core `3.15.0` in the dedicated workflow's ephemeral install only. The root package manifest and lockfile, production routes/templates/styles/generated assets, database, runtime configuration and user image folders were not changed.
 
-Prove the same custom elements render and work when:
-1. emitted by a Nunjucks page on the Express server;
-2. placed inside one of the React 19 islands;
-3. returned in an HTMX response and swapped into the live DOM.
+**Exact-head verification — all passed:**
 
-The POC must include:
-- Button variants, IconButton and loading/disabled states;
-- Input and form field validation;
-- a native form submit button / field that posts through the existing route and HTMX contract;
-- Menu/Popover with Escape and outside dismissal;
-- Dialog with focus entry/return;
-- Toast / Progress with announcements;
-- Tabs or Disclosure with keyboard operation;
-- light/dark theme and Folio token mapping;
-- an animated entry/exit with reduced motion;
-- a project-card action-like control with a Material Symbols slot and 44px coarse-pointer target.
+- Application CI — [run #47449898062](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47449898062).
+- MariaDB/indexing/SQLite-import and Docker Compose runtime smoke — [run #47449898056](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47449898056), both jobs passed.
+- Full-history secret scan — [run #47449898273](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47449898273).
+- Nunjucks/React 19/HTMX compatibility — [run #47449898128](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47449898128), **22/22 browser checks passed**.
 
-Prove event/property behavior under React 19 and Nunjucks, TypeScript custom-element declarations, native form association, HTMX reinitialization, accessibility roles/focus and Shadow DOM styling through CSS parts/custom properties. Use self-hosted npm assets, not a third-party CDN in production.
+The browser fixture verifies the same custom elements in server-rendered Nunjucks, a React 19 island and an HTMX-swapped fragment. It exercises custom-element properties/events, native form association and constraint validation, fixture-only CSRF POST, popover anchor/concurrency/dismissal, dropdown keyboard handling, dialog focus entry/return, tabs, toast/live-region and progress semantics, CSS parts, a 44px coarse-pointer action and single-iteration entry / user-triggered exit motion. Reduced motion suppresses both entry and exit. Screenshot-pixel assertions measure the painted input surface in both themes: `#FFFFFF` in light mode and `#0F1011` in dark mode; text, placeholder, label, button and input-boundary contrast assertions pass.
 
-Measure added JS/CSS and per-component cherry-pick output against the current `npm run perf:assets` baseline. Verify that CSS parts can match Folio Studio precisely in both themes without global `!important` overrides or pervasive wrappers. Inventory any Pro-only components needed by actual Folio screens.
+The workflow artifact `folio-web-awesome-compatibility-poc` (artifact ID `15902635374`, temporary retention through 2026-12-18) contains the full-page light/dark captures, mobile action crop, test result and payload reports. The combined fixture is 780,196 bytes raw / 176,330 gzip / 162,975 Brotli; it contains React 19, all POC controls and test harness, so it is **not** an incremental production dependency estimate. Eleven stand-alone component builds are measured separately and are non-additive because shared dependencies are duplicated. Existing Folio React-island assets are included as a reference. A real-app cherry-pick and `npm run perf:assets` comparison remains a Phase 3 pilot gate.
 
+**Residual limits are explicit:** this fixture does not prove the real nested project action/color menu and inspector reparenting end-to-end; native form reset and disabled-fieldset edge cases are not yet covered; the toast is not Folio's production notification/history authority; and no physical-device or real screen-reader audit was performed. The browser role/keyboard checks are not a substitute for assistive-technology acceptance. These remain pilot and owner acceptance items, not reasons to reopen the broad renderer comparison.
+
+**Exit: MET for automated cross-renderer compatibility evidence.** No production component package is installed and no Folio screen has been migrated.
 ### Phase 2 — Compare the fallback and decide the architecture
 
-If Web Awesome fails a material criterion, create a narrowly scoped shadcn + Base UI + Animate UI POC against the same test cases. Measure what a React SSR / HTMX migration would require for the Nunjucks screens before recommending it.
+**Status: DECIDED — WEB AWESOME CORE 3.15.0 SELECTED AS THE TARGET FOR PHASE 3.**
 
-Score candidates against the same weighted criteria:
-- 25%: one runtime implementation across Nunjucks and React (or a verified low-risk path to it);
-- 20%: accessibility, keyboard, touch, focus and form behavior;
-- 15%: fidelity to Folio Studio, light/dark and CSS token control;
-- 15%: animation lifecycle and reduced-motion support;
-- 10%: AI skill/MCP quality and documentation accuracy;
-- 10%: package weight, runtime cost, maintenance and version stability;
-- 5%: license and premium-feature boundary.
+The weighted decision is recorded in [ADR-002 — Web Awesome Core component runtime](../../decisions/ADR-002-web-awesome-core-component-runtime.md). Web Awesome Core scores **83/100** against the desk-researched shadcn + Base UI + Animate UI alternative at **69/100**. The strongest differentiator is the one-runtime path across Folio's existing Nunjucks/HTMX surfaces and React 19 islands. The alternative's React-first strengths do not justify converting the majority server-rendered application simply to share its runtime.
 
-Record measured scores and gaps in the ADR/decision record before selecting exactly one system. Do not let popularity alone override architecture fit. If the winner is Web Awesome, use its generated component skill and design skill as the canonical agent documentation; if the winner is shadcn/Base UI, use the official shadcn skill and registry/MCP plus Animate UI skill. In either case, review and pin every tool/package version before configuration changes. Follow ECC MCP Dependency Review; do not place `@latest`, bare package names or mutable distribution tags into committed MCP configs.
+No material Phase 1 criterion failed, so the plan's conditional shadcn/Base UI fallback POC was **not** built. This is intentional, not an incomplete comparison. The alternative score is a desk-research estimate, not an equivalent browser benchmark; the Web Awesome score is supported by the isolated Chromium POC.
 
-**Exit:** one selected component runtime and one supported source of component examples/API guidance. No parallel fallback library remains as an active production dependency.
+Select Web Awesome **Core** only. The current inventory identifies no required Pro-only component: date filters remain native `input[type=date]`, project membership keeps the existing HTMX picker, and image libraries are mounted read-only folders rather than an upload workflow. No Pro entitlement or purchase is part of this decision. Core's upstream repository license is MIT; Pro components/assets have separate paid terms.
 
+**Decision boundary:** this selects the target runtime for canonical API/token design and a measured pilot. It does **not** authorize adding the production dependency, migrating screens, replacing native controls without benefit, or changing the server/client architecture. Pin the reviewed release for the pilot; re-check release/security/license state when the actual production dependency PR is prepared.
+
+**Exit: MET for target selection.** There is one target runtime for Phase 3 design; no parallel fallback runtime is to be installed.
 ### Phase 3 — Define Folio's canonical component API and visual contract
 
 - Map the chosen library's component primitives into Folio's Button, Field, Input, Select, Menu, Dialog, Toast, Badge, Card, Tabs, Disclosure, Progress and image-action contracts.
