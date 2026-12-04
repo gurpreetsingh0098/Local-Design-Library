@@ -317,7 +317,7 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 6. **Select and migrate the shared component system** only after the component POC and ADR. Keep Nunjucks/HTMX and React as separate rendering layers using one component contract; migrate controls and surfaces in tests-first slices.
 7. **Complete evidence-led security/performance work:** CodeQL, dependency/container release scanning, measured font/bundle/query/thumbnail/worker tuning and resource limits. Dependabot and the full-history secret scan already exist; avoid duplicate tooling.
 8. **Complete master redesign Phase 5 manual acceptance** before starting redesign Phase 6. The component and architecture work does not close this gate.
-9. **Review and explicitly accept or revise ADR-001** before Docker readiness Phase 3. Keep public ingress disabled; do not configure public DNS, expose host ports or apply secrets/TLS changes before the readiness gate is accepted.
+9. **Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3** (revise the proposal first if review requires changes, then explicitly accept the revised ADR). Keep public ingress disabled; do not configure public DNS, expose host ports or apply secrets/TLS changes before the readiness gate is accepted.
 10. **Keep Docker readiness Phases 4–6 behind Phase 3** and repository-quality Phase 3 incremental. Phase 4 retains the clean-host recovery drill; Phase 5 owns immutable image release/provenance; Phase 6 owns operations and development workflow. Do not restart the retired legacy catalog cutover.
 
 ## 9. Plan-management rules
