@@ -78,7 +78,7 @@ test("sidebar selection belongs to the full project row and includes decorative 
   assert.equal(rows.length, 2, "active and archived project rows expose a row-level selection target");
   assert.equal(markers.length, 2, "active and archived projects show their saved color as a marker");
   assert.doesNotMatch(projectSidebarTemplate, /class="sidebar-project-link[^"]*is-active/);
-  assert.match(client, /const row = link\.closest<HTMLElement>\("\.sidebar-project-row"\);[\s\S]*row\?\.classList\.toggle\("is-active", active\)/);
+  assert.match(projectNavigation, /const row = link\.closest<HTMLElement>\("\.sidebar-project-row"\);[\s\S]*row\?\.classList\.toggle\("is-active", active\)/);
   assert.match(client, /if \(active\) link\.setAttribute\("aria-current", "page"\)/);
 });
 
