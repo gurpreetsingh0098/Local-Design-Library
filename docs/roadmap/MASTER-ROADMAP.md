@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-04
-**Repository baseline:** `main` at `fa3b08de675c82451f272fcfdb9711fd66ea4f03` (PR #254 documentation reconciliation after the unified component-system research plan)
+**Repository baseline:** `main` at `205d1c5446000ce996b9d64710e45197a6e77d25` (PR #255 merged the whole-application architecture audit and modernization plan)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -281,6 +281,8 @@ Phase 3 is a continuous engineering-quality backlog, not a second user-facing pr
 ## 6. Architecture audit and streamlined development plan
 
 **Status: SOURCE / CONFIGURATION AUDIT COMPLETE — RECOMMENDATION RECORDED — IMPLEMENTATION NOT STARTED.** The [Folio architecture audit and modernization plan](../superpowers/plans/2026-12-04-folio-architecture-audit-and-modernization-plan.md) records the whole-application review of server/client boundaries, frameworks, runtime, persistence, security, performance, deployment and contributor workflow.
+
+**Documentation delivery — MERGED — VERIFIED:** [PR #255](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/255) merged directly by squash on 2026-12-04 as `205d1c5446000ce996b9d64710e45197a6e77d25` from exact PR head `c78a5555adb32af612c6aaa872a27cda7832f54e`. It adds the architecture audit, official research references and ordered modernization plan; reconciles this roadmap and the checkpoint. Exact-head application CI [#47392967992](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47392967992), MariaDB/Chromium + Docker Compose runtime [#47392967911](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47392967911), and full-history secret scan [#47392967903](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47392967903) all passed. Documentation only: no application code, dependencies or runtime configuration changed.
 
 **Architectural decision: retain the current stack.** Continue Node.js 26 LTS, TypeScript, Express 5, Nunjucks + HTMX as the primary page model, React 19 as the interactive island layer, Vite/Tailwind CSS, MariaDB/mysql2 with parameterized SQL, the DB-backed worker and Docker Compose. Unify components and design contracts, not the rendering frameworks. Do not rewrite Folio in Next.js, TanStack Start, SvelteKit, Fastify, NestJS or Hono; no measured bottleneck or product requirement justifies that migration.
 
