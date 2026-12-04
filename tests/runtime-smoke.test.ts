@@ -2750,7 +2750,56 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.equal(scanProgressRows[0].processed, 1);
     assert.equal(scanProgressRows[0].queue_built, 1);
 
-    const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
+    const evidenceDirectory = process.env.FOLIO_VISUAL_EVIDENCE_DIR;
+    if (evidenceDirectory) {
+      const suggestionRoot = path.join(temporaryRoot, 'visual-evidence-library');
+      const suggestionFileName = 'runtime-smoke-suggestion.png';
+      await fs.mkdir(suggestionRoot, { recursive: true });
+      await fs.copyFile(imagePath, path.join(suggestionRoot, suggestionFileName));
+
+      const sourceBrowser = await chromium.launch({ headless: true });
+      try {
+        const sourcePage = await sourceBrowser.newPage({ viewport: { width: 1280, height: 800 } });
+        await sourcePage.goto(baseUrl + '/settings', { waitUntil: 'load' });
+        const csrfToken = await sourcePage.locator('#add-folder-dialog input[name="_csrf"]').inputValue();
+        const addSource = await sourcePage.request.post(baseUrl + '/sources', {
+          form: { _csrf: csrfToken, path: suggestionRoot },
+        });
+        assert.equal(addSource.status(), 200, await addSource.text());
+      } finally {
+        await sourceBrowser.close();
+      }
+
+      const suggestionImage = await waitForIndexedPalette(runtimePool, suggestionFileName);
+      const [primaryCategoryRows] = await runtimePool.execute<Array<RowDataPacket & { category: string }>>(
+        'SELECT category FROM images WHERE id = ?',
+        [indexedImage.id],
+      );
+      assert.equal(primaryCategoryRows.length, 1);
+      await runtimePool.execute('UPDATE images SET category = ? WHERE id = ?', [
+        primaryCategoryRows[0].category,
+        suggestionImage.id,
+      ]);
+
+      const [visualProjectInsert] = await runtimePool.execute<ResultSetHeader>(
+        'INSERT INTO projects (name, color) VALUES (?, ?)',
+        ['Folio cross-surface visual evidence', '#4856df'],
+      );
+      const visualProjectId = String(visualProjectInsert.insertId);
+      await runtimePool.execute(
+        'INSERT INTO project_images (project_id, image_id) VALUES (?, ?)',
+        [visualProjectId, indexedImage.id],
+      );
+      await captureCrossSurfaceVisualEvidence(
+        baseUrl,
+        String(indexedImage.id),
+        visualProjectId,
+        String(suggestionImage.id),
+        evidenceDirectory,
+      );
+    }
+
+    const inspector = await fetch(\`\${baseUrl}/images/\${indexedImage.id}\`);
     assert.equal(inspector.status, 200);
     const inspectorHtml = await inspector.text();
     assert.match(inspectorHtml, /runtime-smoke-image\.png/);
