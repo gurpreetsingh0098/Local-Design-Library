@@ -6,7 +6,7 @@
 
 - **Snapshot date:** 2026-12-04
 - **Default branch:** `main`
-- **Main baseline:** `2da8c70460fca0398c6e06cda8f80136ebd248f9` — PR #238 (Windows host/runtime boundary audit) is directly squash-merged on top of PR #237.
+- **Main baseline:** `8d95ed8e2d1afc52c6888f61ce257224ae569191` — PR #239 (checkpoint/roadmap reconciliation after PR #238) is directly squash-merged on top of PR #238.
 - **Latest merged feature:** [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) merged on 2026-12-03 at `20:21:17Z` as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`. Its verified PR head was `c57c2e7eddf88e983a0d0f83fc52543f4b3c6791`; the implementation/test commit was `35a499f801e04f25df3537083587e4ac281719ff`; generated frontend assets were synchronized by automation commit `11abf2c172c6198d81bbb849194445ad03030d53`. No active feature branch remains for this completed slice.
 - **Scope correction:** Instagram, Threads, YouTube capture, external-media resolution and Timeline work do not belong to Folio. PR #223 removed the misplaced implementation (merged as `8cf79a9`); the reconciliation in PR #224 merged as `da74030`. That feature belongs in the Personal Intelligence Ecosystem repository.
 - **Continuity protocol:** merged in PR #218 as `dd68bfa`. This file, `docs/DEVELOPMENT-CONTINUITY.md`, `AGENTS.md`, and `docs/roadmap/MASTER-ROADMAP.md` remain the recovery and execution authorities.
@@ -31,6 +31,7 @@
 
 ## Most recent merged work
 
+- **Checkpoint/roadmap reconciliation — MERGED — VERIFIED:** [PR #239](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/239) directly squash-merged as `8d95ed8e2d1afc52c6888f61ce257224ae569191` after its exact head `565054cadfa260e82d638278608897a8ad5f7f8f` passed application CI [#47216560131](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47216560131), MariaDB/Chromium + Docker Compose runtime [#47216560350](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47216560350), and full-history secret scan [#47216560203](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47216560203). Documentation-only baseline reconciliation.
 - **Windows host/runtime boundary audit — MERGED — VERIFIED:** [PR #238](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/238) directly squash-merged on 2026-12-04 at `22:15:24Z` as `2da8c70460fca0398c6e06cda8f80136ebd248f9`. Its exact head `7ff50be5d8c90a365069f38a4a9924f356f0d389` passed application CI [#47214378617](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47214378617), MariaDB/Chromium + Docker Compose runtime [#47214378700](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47214378700), and full-history secret scan [#47214378793](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47214378793). Documentation-only change; no application or runtime configuration changed.
 - **Checkpoint and Docker-readiness reconciliation — MERGED — VERIFIED:** [PR #237](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/237) directly squash-merged on 2026-12-03 at `21:23:03Z` as `3b131e2bc1768dc1ad328777c847c7a959f9b8ae`. Its exact head `0d8b697a7d4d231328f6d5173c97bca9c4e74b91` passed application CI [#47205614756](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47205614756), MariaDB/Chromium + Docker Compose runtime [#47205614638](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47205614638), and full-history secret scan [#47205614626](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47205614626).
 - **Default `.env` and completed migration-tool retirement — MERGED — VERIFIED:** [PR #236](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/236) directly squash-merged on 2026-12-03 at `21:19:10Z` as `671a879bfa469532983400b86f0f93a3f958e2bc`. Exact head `d0c4a605f289013e8a80c543cf4964a3503687cb` passed application CI [#47204875794](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47204875794), MariaDB/Chromium + Docker Compose runtime [#47204875803](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47204875803), and full-history secret scan [#47204875964](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47204875964). Compose now uses root `.env` / `.env.example`; the transitional catalog exporter/importer/remapper and SQLite smoke coverage were removed; Windows Docker Desktop and host-side backup support remain.
@@ -65,12 +66,12 @@
 
 ## Next actions
 
-1. Complete owner screenshot review of the shell/sidebar/gallery and merged controls in the local Docker-hosted app at desktop/tablet/mobile widths, both themes, and expanded/collapsed navigation.
-2. Complete physical touch-device review and keyboard/screen-reader acceptance; keep these separate from automated CI evidence.
-3. Treat the owner-confirmed legacy catalog migration as complete; do not rerun it or recreate the retired migration utilities.
-4. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3; complete Phases 3–6 before any public exposure.
-5. Complete master redesign Phase 5 manual acceptance before starting Phase 6.
-6. Apply the updated direct-merge protocol to future PRs: after exact-head gates and review conditions pass, use the direct merge operation with the verified expected head SHA. Do not depend on GitHub auto-merge.
+1. Execute the [Gallery toolbar, shared cards, project identity, primitives and motion plan](superpowers/plans/2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md) as a cross-phase refinement of existing Gallery Phase 3 and Projects Phase 5. Start with the captured browser baseline and targeted Base UI primitive pilot; do not create a new master phase or rewrite the Nunjucks/HTMX app.
+2. Keep the prior gallery controls/project-picker human visual acceptance open. Recheck the new one-line toolbar and shared card implementation in the actual Docker-hosted app before recording owner acceptance.
+3. Complete cross-phase QA Stage A on the shell/sidebar/gallery at desktop/tablet/mobile sizes, both themes, and expanded/collapsed sidebar states.
+4. Complete the master redesign Phase 5 manual acceptance run sheet, including the updated gallery and project surfaces, before starting Phase 6.
+5. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3. Keep public ingress disabled and do not configure public DNS or expose host ports before the complete readiness gate passes.
+6. Keep Docker readiness Phases 4–6 behind Phase 3 and repository-quality Phase 3 incremental. Update this checkpoint after each coherent verified implementation slice.
 
 ## Resume checklist
 
