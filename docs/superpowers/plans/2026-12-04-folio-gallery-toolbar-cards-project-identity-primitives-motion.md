@@ -1,9 +1,9 @@
 # Folio gallery toolbar, shared cards, project identity, primitives and motion
 
-**Status:** Slices 1 and 2 are merged and CI-verified in PRs #242 and #244. Slice 3 implementation is committed in [PR #247](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/247); final-head verification and owner visual/device/keyboard/screen-reader acceptance remain open.
+**Status:** Slices 1–3 are merged and CI-verified in PRs #242, #244 and #247. Slice 4 is closed with an evidence-backed decision to retain native controls in the audited React islands; no third-party primitive dependency was justified. Owner visual/device/keyboard/screen-reader acceptance remains open.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
-**Baseline:** main at `59b43fa028099a83f7d0ca1f38ffa8ab1c927303` (PR #246 reconciled the checkpoint after Slice 2 in PR #244).
+**Baseline:** main at `249280c9de4748271d4506c2e8e96c0e6b223c3f` (PR #247 merged Slice 3; baseline at start of the Slice 4 decision).
 **Design authority:** The three owner-supplied screenshots in the 2026-12-04 conversation (curated gallery reference, current Folio project detail, current Folio gallery with issue callouts), plus the existing Folio Studio system in DESIGN.md.
 **Related authority:** AGENTS.md, PRODUCT.md, DESIGN.md, docs/superpowers/specs/2026-11-24-folio-full-visual-overhaul-design.md, docs/superpowers/plans/2026-11-24-folio-full-visual-overhaul.md, docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md, docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md, and docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md.
 
@@ -290,7 +290,7 @@ Deliver as coherent PRs, based on the latest main, with source before generated 
 
 ### Slice 3 — Sidebar full-row state and project identity
 
-**Status: IMPLEMENTED — final-head verification pending in [PR #247](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/247).** Automated Chromium coverage checks full-row geometry, marker colors in both themes, long-name wrapping, mobile drawer behavior and the 86px collapsed rail. Human visual, touch and screen-reader acceptance remains Not run.
+**Status: MERGED — VERIFIED in [PR #247](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/247) as squash commit `249280c9de4748271d4506c2e8e96c0e6b223c3f` from exact head `58c8fdf73c593c0e5e1835399ce24c46c0532ef2`.** Exact-head CI, MariaDB/Chromium, Docker and secret-scan checks passed. Automated coverage checks row geometry, marker colors in both themes, long-name wrapping, mobile drawer and collapsed rail. Human visual, touch and screen-reader acceptance remains Not run.
 
 - Move active/hover background to the entire .sidebar-project-row so link, pin and More options controls share one continuous row surface.
 - Make child links/actions transparent while the row is active; keep focus ring and pin/menu hit targets.
@@ -303,16 +303,17 @@ Deliver as coherent PRs, based on the latest main, with source before generated 
 
 ### Slice 4 — Primitives foundation and targeted adoption
 
-- Record a short architecture decision in the plan implementation PR before adding a primitive library: selected base, reason, package versions, and patterns it will own.
-- Prototype Base UI in one high-value React island. Likely candidate is a project actions menu or DensityControl/ToggleGroup only if parity can be maintained; do not migrate the Nunjucks filter panel just because a React component exists.
-- Keep Nunjucks/HTMX state server-owned; React primitive state must not duplicate filter/project membership state or issue parallel requests.
-- Add wrapper components under ui/src/components/ui, keep source readable and tokenized, preserve accessible names, keyboard, disabled, focus and dismissal.
-- Add only the packages required by the adopted component(s). Update components.json only if the chosen shadcn CLI/registry workflow needs it; document that components.json is configuration, not a dependency.
-- Test React 19, Tailwind 4, Vite, TypeScript strictness, SSR/initial render and current Chromium runtime. Compare shipped JS/CSS size before and after.
-- Stop the pilot if the component adds significant bundle/complexity without reducing custom interaction code or improving behavior.
+**Status: CLOSED — evidence-backed decision to keep native controls in the audited surfaces; no primitive library added.**
 
-**Exit:** one adopted primitive family/pattern with passing behavior parity, or an evidence-backed decision to keep native UI for the audited surfaces.
+**Architecture decision (2026-12-04):** We evaluated Base UI `@base-ui/react` v1.9.0 against the existing `DensityControl` React island. Base UI's [ToggleGroup](https://base-ui.com/react/components/toggle-group) supports single selection with `multiple={false}`, but its `value`/`defaultValue` API is `string[]`; adopting it would still require mapping the application's scalar `GalleryDensity` value, preserving `local-design-library-density`, and synchronizing first-paint root/grid state. The current control already uses native buttons, accessible names, `aria-pressed`, a labelled `role="toolbar"`, and `focusgroup="toolbar wrap"` with an Arrow/Home/End fallback when native support is absent. A Chromium runtime regression now verifies ArrowRight and the fallback Home/End path without changing selection. Base UI would replace only this small focus handler while adding a package and wrapper boundary; no measured behavior gain or justified bundle trade-off has been demonstrated for this three-button control. Keep the native implementation.
 
+The project actions menu remains a server-rendered Nunjucks/HTMX surface with CSRF-protected forms, server-owned routes, nested popovers and existing focus restoration; it is not an eligible React-island pilot. The filter form also remains server-owned. No package or lockfile change was made, and no `components.json` file is needed.
+
+Reference review: [Base UI v1.9.0 release notes](https://base-ui.com/react/overview/releases); [Toggle Group API](https://base-ui.com/react/components/toggle-group); [focusgroup browser availability](https://web-platform-dx.github.io/web-features-explorer/features/focusgroup/).
+
+**Revisit rule:** reconsider a primitive when a concrete React interaction is complex enough that the primitive removes meaningful custom interaction code or measurably improves behavior. Before adopting it, record the package/version, measure production JS/CSS delta, and verify keyboard, disabled, focus, dismissal, SSR/initial render and state parity. Do not replace server-owned Nunjucks/HTMX flows.
+
+**Exit:** evidence-backed decision to keep native UI for the currently audited surfaces. No third-party dependency or generated bundle change.
 ### Slice 5 — Motion layer
 
 - Use the motion map in §5.1 to add only interaction-specific transitions after the structure and primitive contracts are stable.

@@ -73,6 +73,7 @@ Complete these without a mouse. Record the active element after every HTMX swap 
 - [ ] **Project editor:** create and edit a project; verify initial focus, sensible tab order, validation, submit/loading state, and focus return.
 - [ ] **Nested project popover:** open the project editor from a nested project popover; close with its close control and Escape; verify focus returns to the outer visible invoker.
 - [ ] **Sidebar project actions:** pin, change colour, archive, restore, and remove. Focus returns to the refreshed control; archive/remove select the nearest surviving project row, falling back to Create project when none remain.
+- [ ] **Gallery density toolbar:** enter the Roomy/Balanced/Compact toolbar with one Tab stop; ArrowLeft/ArrowRight move focus without changing selection; Home/End reach the first/last choice in browsers using the fallback; Enter/Space changes the selected density.
 - [ ] **Source manager:** add a folder, submit invalid input, correct/save a path, hide/show, and remove. Errors remain beside the field and preserve the submitted value. After swaps, focus returns to the relevant refreshed row/control; removal selects the nearest surviving row or Add folder.
 - [ ] **Confirmation dialog:** Cancel has initial focus; Tab/Shift+Tab stay within the modal; Cancel and Escape close and restore focus; Confirm submits the original form and the subsequent HTMX update restores focus appropriately.
 - [ ] **Notification history:** open and close the native popover using the keyboard; dismiss an individual entry; clear all with the keyboard and verify focus moves to the empty-history message.
@@ -129,6 +130,7 @@ Use only **Not run**, **Pass**, or **Fail**. Do not mark a group Pass based on s
 | Screen reader | Not run | | | |
 | Notification lifecycle | Not run | | | |
 | Project row and identity markers | Not run | | Light and dark | |
+| Density toolbar keyboard navigation | Not run | | | |
 
 Suggested screenshot names: `phase5-<group>-<viewport>-<theme>-<case>.png`. Keep evidence in the associated review/QA record rather than committing personal library screenshots to the repository.
 
