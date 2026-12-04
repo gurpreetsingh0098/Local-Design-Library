@@ -331,7 +331,7 @@ try {
         ["input placeholder", state.inputPlaceholder, state.inputBackground, 4.5],
         ["field label", state.labelText, state.labelBackground, 4.5],
         ["button label", state.buttonText, state.buttonBackground, 4.5],
-        ["input boundary", state.inputBorder, state.inputBackground, 3],
+        ["input boundary", state.wrapperBorder, state.inputBackground, 3],
       ];
 
       process.stdout.write("CONTRAST SNAPSHOT " + JSON.stringify({
@@ -348,7 +348,7 @@ try {
         wrapperBackgroundStyle: state.wrapperBackgroundStyle,
         inputText: state.inputText,
         inputPlaceholder: state.inputPlaceholder,
-        inputBorder: state.inputBorder,
+        wrapperBorder: state.wrapperBorder,
         buttonBackground: state.buttonBackground,
       }) + "\\n");
 
@@ -364,6 +364,8 @@ try {
     const light = await snapshot();
     assert.equal(light.theme, "light");
     assert.notEqual(light.brandFill, "");
+    assert.equal(light.inputBackground, "rgb(255, 255, 255)", "Light input pixels must match Folio's white surface");
+    assert.deepEqual(light.sampledWrapperPixel.rgb, [255, 255, 255], "Light wrapper pixel must match Folio's white surface");
     assertThemeContrast(light);
 
     await page.locator("#theme-toggle").click();
@@ -371,6 +373,8 @@ try {
     const dark = await snapshot();
     assert.equal(dark.theme, "dark");
     assert.notEqual(dark.brandFill, light.brandFill);
+    assert.equal(dark.inputBackground, "rgb(15, 16, 17)", "Dark input pixels must match Folio's graphite surface");
+    assert.deepEqual(dark.sampledWrapperPixel.rgb, [15, 16, 17], "Dark wrapper pixel must match Folio's graphite surface");
     assertThemeContrast(dark);
 
     await page.locator("#theme-toggle").click();
