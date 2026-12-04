@@ -141,11 +141,14 @@ try {
   });
 
   await record("Dialog waits for autofocus, closes with Escape and restores trigger focus", async () => {
-    const afterShow = page.evaluate(() => new Promise((resolve) => {
-      document.querySelector("#poc-dialog").addEventListener("wa-after-show", resolve, { once: true });
-    }));
+    await page.evaluate(() => {
+      window.__pocDialogAfterShow = false;
+      document.querySelector("#poc-dialog").addEventListener("wa-after-show", () => {
+        window.__pocDialogAfterShow = true;
+      }, { once: true });
+    });
     await page.locator("#dialog-open").click();
-    await afterShow;
+    await page.waitForFunction(() => window.__pocDialogAfterShow === true);
     const focusState = await page.evaluate(() => {
       const dialog = document.querySelector("#poc-dialog");
       let active = document.activeElement;
