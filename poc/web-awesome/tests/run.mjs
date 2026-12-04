@@ -226,16 +226,25 @@ try {
   await record("Light and dark themes map Folio tokens into Web Awesome", async () => {
     const light = await page.locator("#nunjucks-button").evaluate((element) => {
       const internal = element.shadowRoot.querySelector('[part~="button"]');
-      return getComputedStyle(internal).backgroundColor;
+      return {
+        background: getComputedStyle(internal).backgroundColor,
+        token: getComputedStyle(document.documentElement).getPropertyValue("--wa-color-brand-fill-normal").trim(),
+      };
     });
     await page.locator("#theme-toggle").click();
     const dark = await page.locator("#nunjucks-button").evaluate((element) => {
       const internal = element.shadowRoot.querySelector('[part~="button"]');
-      return getComputedStyle(internal).backgroundColor;
+      return {
+        background: getComputedStyle(internal).backgroundColor,
+        token: getComputedStyle(document.documentElement).getPropertyValue("--wa-color-brand-fill-normal").trim(),
+      };
     });
-    assert.notEqual(light, "");
-    assert.notEqual(dark, "");
-    assert.notEqual(light, dark);
+    assert.notEqual(light.token, "", "light brand fill token should be defined");
+    assert.notEqual(dark.token, "", "dark brand fill token should be defined");
+    assert.notEqual(light.token, dark.token, "brand token should adapt to the dark scheme");
+    assert.notEqual(light.background, "", "light button should have a rendered fill");
+    assert.notEqual(dark.background, "", "dark button should have a rendered fill");
+    assert.notEqual(light.background, dark.background, "the rendered button should use the changed theme token");
     await page.locator("#theme-toggle").click();
   });
 
