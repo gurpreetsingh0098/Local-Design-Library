@@ -83,8 +83,8 @@
 
     <section class="poc-section" id="feedback-surface">
       <h2>5. Tabs, toast and progress</h2>
-      <wa-tab-group id="poc-tabs">
-        <wa-tab panel="overview">Overview</wa-tab>
+      <wa-tab-group id="poc-tabs" active="overview">
+        <wa-tab panel="overview" active>Overview</wa-tab>
         <wa-tab panel="advanced">Advanced</wa-tab>
         <wa-tab-panel name="overview" active>Overview panel</wa-tab-panel>
         <wa-tab-panel name="advanced">Advanced panel</wa-tab-panel>
@@ -93,6 +93,7 @@
         <wa-progress-bar id="poc-progress" value="42" label="Indexing images"></wa-progress-bar>
         <wa-button id="toast-trigger" appearance="filled" variant="success" type="button">Show notification</wa-button>
         <wa-toast id="poc-toast" placement="top-end"></wa-toast>
+        <div id="toast-announcer" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
     </section>
 
