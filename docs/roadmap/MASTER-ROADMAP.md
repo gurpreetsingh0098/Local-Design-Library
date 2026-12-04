@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-04
-**Repository baseline:** `main` at `2da8c70460fca0398c6e06cda8f80136ebd248f9` (PR #238 merged; Windows host/runtime boundary audit)
+**Repository baseline:** `main` at `8d95ed8e2d1afc52c6888f61ce257224ae569191` (PR #239 merged; checkpoint/roadmap reconciliation after PR #238)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -98,6 +98,23 @@ The owner re-reviewed the running local UI using two current-state screenshots a
 - Follow the detailed [implementation and motion plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md). Preserve reduced-motion, keyboard/focus, light/dark and 44px coarse-pointer requirements.
 
 Acceptance requires Chromium checks that card Add never requests the image-inspector route, the picker anchors to the clicked trigger and adds/removes/creates for the correct image, categories never wrap, density/Filters/category styles match in both themes, and project-picker borders use `--line`. All four exact-head GitHub gates must pass. Human screenshot/device/screen-reader acceptance remains separate; do not claim it from automation.
+
+### Cross-phase refinement: single-row Gallery toolbar, shared image cards, project identity, primitives and motion
+
+**Status: PLANNED — implementation not started.** This extends the existing Gallery Phase 3 and Projects Phase 5 work; it is not a new numbered Folio redesign phase and does not replace or close the Phase 5 manual acceptance gate.
+
+The owner supplied three comparison screenshots on 2026-12-04: the desired curated-gallery control language, Folio's current project detail, and Folio's current gallery with toolbar callouts. The new direction is recorded in the [Gallery toolbar, shared cards, project identity, primitives and motion plan](../superpowers/plans/2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md).
+
+The plan covers:
+- One horizontal row for categories, the Roomy/Balanced/Compact density capsule, Sort and Filters; truly circular density buttons inside one capsule; Sort and Search as labeled pills; active filters as pills.
+- A shared image-card presentation across the main gallery, project collection and project suggestions, retaining context-specific Add/Remove/Open-original actions and project drag reordering.
+- Full-row active-project highlighting including pin and More-options controls, neutral sidebar labels, and a project detail title/identity lockup with a small project-color marker rather than colored title text.
+- A scoped primitives decision: Folio has shadcn-style configuration and three React islands but no actual Radix/Base UI/React Aria dependency. Evaluate progressive Base UI adoption in a real React island, leaving simple native elements and the Nunjucks/HTMX architecture intact.
+- A surface-specific motion thesis with feedback and continuity, reduced-motion/keyboard/touch guarantees, and an explicit dependency/bundle gate before introducing Motion or Animate UI.
+
+**Execution order:** baseline screenshots and source inventory → single-row toolbar/control geometry → shared image-card contract → sidebar and project identity → one-component primitive pilot → purposeful motion → cross-surface browser/accessibility/performance and owner acceptance.
+
+The prior gallery-control and project-picker implementations remain the source of their preserved behavior contracts. The new plan supersedes neither their data/query semantics nor the current manual QA result tables. Update the existing Phase 5 acceptance run sheet for the affected surfaces; do not start redesign Phase 6 until the complete manual gate passes.
 
 ### Phase 6 entry rule
 
@@ -250,16 +267,17 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 
 ## 7. Ordered next work
 
-1. **Complete owner-only acceptance of the merged gallery controls and shared picker** using the [gallery controls and anchored project picker plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md). Compare the rendered Docker-hosted UI against the supplied references, and complete physical touch, keyboard and screen-reader review. Preserve the single masonry presentation, existing density storage, filter semantics and Folio Studio visual identity.
-2. **Gallery Phase 3 baseline is merged:** #209 (`68bbd2c`) added the Filters Reset browser regression and #210 (`3e378f2`) refreshed the gallery toolbar, layout modes and card actions. Their latest-head application CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret-scan gates passed.
-3. **Phase 1 local backup/restore acceptance is owner-reported complete (2026-12-03):** the owner successfully backed up and restored the database catalog and original image folders using the previously supplied commands. The Docker guide now documents image-folder backup/restore on Windows and Linux. This does not close Phase 4's encrypted clean-host/off-host recovery gate.
-4. **One-time legacy catalog cutover — complete by owner confirmation (2026-12-04).** The corresponding exporter/importer/remapper were retired in PR #236. Keep the Docker backup/restore procedures for future recovery; do not repeat or recreate the data migration.
-5. **Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3**, after checking the proposal against the future server/domain target; request revisions instead of accepting if required. See [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). ADR-001 remains Proposed, so runtime implementation is gated. Once accepted, keep the public ingress profile opt-in and the default deployment loopback-only until the full production-readiness exit gate passes; do not configure public DNS or expose host ports early.
-6. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery in desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence; do not infer a pass from CI.
-7. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
-8. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
-9. **Keep Docker readiness Phases 4–6 planned behind Phase 3.** Phase 4 data durability/recovery now has a [task-level implementation plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md); it treats original images, secrets and Caddy certificate/CA private keys as separate recovery assets, encrypts sensitive archives, and requires a clean-host restore drill. Phase 5 owns immutable image releases and supply-chain evidence; Phase 6 owns operations and development workflow. Do not implement or mark these phases complete ahead of their dependencies.
-10. **Keep repository-quality Phase 3 incremental** as part of normal PR work; do not create another top-level Folio redesign phase numbering system.
+1. **Execute the Gallery toolbar, shared cards, project identity, primitives and motion plan**: [implementation plan](../superpowers/plans/2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md). This is the next owner-requested cross-phase refinement of existing Gallery Phase 3 and Projects Phase 5 work; it does not create a new top-level redesign phase. Preserve current filter/query semantics, density persistence, shared picker behavior, project membership/reorder, Nunjucks/HTMX boundaries and original-image read-only contracts.
+2. **Complete owner-only visual acceptance of the gallery controls and anchored project picker** using the [gallery controls and anchored project picker plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md), updated with the new toolbar/card design. Verify the Docker-hosted rendered interface, physical touch, keyboard/focus and screen-reader behavior; CI and source inspection are not substitutes.
+3. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery at desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence.
+4. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Include the revised toolbar, shared project/gallery cards, full-row active project and new project identity marker. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.
+5. **Only after redesign Phase 5 passes, start redesign Phase 6** responsive/accessibility/performance hardening and compare measured performance to the Phase 1 baseline. This gate is independent of Docker readiness phases.
+6. **Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3**, after checking the proposal against the future server/domain target; request revisions instead of accepting if required. See [ADR-001](../decisions/ADR-001-docker-ingress-and-file-secrets.md) and the [implementation plan](../superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md). ADR-001 remains Proposed, so runtime implementation is gated. Keep public ingress opt-in and default deployment loopback-only until the full readiness exit gate passes; do not configure public DNS or expose host ports early.
+7. **Gallery Phase 3 baseline is merged:** PR #209 added Filters Reset browser regression and PR #210 refreshed gallery toolbar, layout modes and card actions. Their required automated checks passed.
+8. **Phase 1 local backup/restore acceptance is owner-reported complete (2026-12-03):** the owner successfully backed up and restored the database catalog and original image folders using the supplied commands. This does not close Phase 4's encrypted clean-host/off-host recovery gate.
+9. **One-time legacy catalog cutover — complete by owner confirmation (2026-12-04).** The exporter/importer/remapper were retired in PR #236. Keep the Docker backup/restore procedures for future recovery; do not repeat or recreate the data migration.
+10. **Keep Docker readiness Phases 4–6 planned behind Phase 3.** Phase 4 data durability/recovery has a task-level implementation plan; it treats original images, secrets and Caddy certificate/CA private keys as separate recovery assets, encrypts sensitive archives, and requires a clean-host restore drill. Phase 5 owns immutable image releases and supply-chain evidence; Phase 6 owns operations and development workflow.
+11. **Keep repository-quality Phase 3 incremental** as part of normal PR work; do not create another top-level Folio redesign phase numbering system.
 
 ## 8. Plan-management rules
 
