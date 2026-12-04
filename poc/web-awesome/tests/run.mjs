@@ -30,6 +30,11 @@ async function record(name, action) {
 async function ready(page) {
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(15000);
+  page.on("pageerror", (error) => process.stderr.write("BROWSER PAGE ERROR: " + error.message + "\\n"));
+  page.on("console", (message) => {
+    if (message.type() === "error") process.stderr.write("BROWSER CONSOLE ERROR: " + message.text() + "\\n");
+  });
+  page.on("requestfailed", (request) => process.stderr.write("BROWSER REQUEST FAILED: " + request.url() + " " + request.failure()?.errorText + "\\n"));
   await page.goto(baseUrl, { waitUntil: "networkidle" });
   const missingElements = await page.evaluate(async () => {
     const tags = [
