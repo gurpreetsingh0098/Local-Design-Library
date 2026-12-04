@@ -50,8 +50,8 @@ test("server-rendered actions share standard dimensions", () => {
   assert.ok(actionStyles.includes(".source-button,"));
   assert.ok(actionStyles.includes(".load-more,"));
   assert.ok(actionStyles.includes(".empty-action,"));
-  assert.ok(actionStyles.includes(".open-original,"));
-  assert.ok(actionStyles.includes(".search-submit {"));
+  assert.ok(actionStyles.includes(".open-original {"));
+  assert.match(css, /\.search-form \.search-submit\s*\{[^}]*border-radius:\s*999px/s);
   assert.ok(actionStyles.includes("min-height: var(--control-height);"));
   assert.ok(actionStyles.includes(".gallery-filter-trigger {"));
   assert.ok(actionStyles.includes(".gallery-sort-form select { min-height: var(--control-height);"));
@@ -81,10 +81,10 @@ test("the image inspector retains its historical orthogonal 28px grid", () => {
 });
 
 test("app and login screens use updated stylesheet cache keys", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-1/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261204-2/);
   assert.ok(index.includes("/static/ui/app.css?v=20261201-1"));
-  assert.ok(index.includes("/static/ui/app.js?v=20261201-1"));
-  assert.ok(login.includes("/static/css/app.css?v=20261204-1"));
+  assert.ok(index.includes("/static/ui/app.js?v=20261204-2"));
+  assert.ok(login.includes("/static/css/app.css?v=20261204-2"));
 });
 
 test("design documentation describes the shared CSS control contract", () => {

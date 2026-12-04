@@ -196,7 +196,7 @@ test('reinitializes colour picker controls from the live document after HTMX out
 
 test('mobile gallery Filters sheet disables desktop anchor positioning', () => {
   const css = readFileSync(join(__dirname, '../static/css/app.css'), 'utf8');
-  const panelStart = css.lastIndexOf('.gallery-filter-form--panel {');
+  const panelStart = css.lastIndexOf('.gallery-filter-disclosure--panel[open] .gallery-filter-form--panel {');
   assert.notEqual(panelStart, -1, 'mobile Filters panel override must exist');
   const mobileStart = css.lastIndexOf('@media (max-width: 760px)', panelStart);
   assert.notEqual(mobileStart, -1, 'mobile Filters panel override must be inside the mobile media query');

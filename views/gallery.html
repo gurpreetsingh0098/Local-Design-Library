@@ -10,7 +10,7 @@
       <p class="result-count"><strong>{{ page.total }}</strong><span>images in this view</span></p>
     </header>
 
-    <div class="gallery-toolbar">
+    <div class="gallery-toolbar" role="region" aria-label="Gallery browsing controls" tabindex="0">
       <nav class="gallery-category-rail" aria-label="Browse categories">
         <button class="gallery-category-scroll-arrow gallery-category-scroll-arrow--left" type="button" data-category-scroll="left" aria-label="Scroll categories left" title="Scroll categories left" disabled>
           <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
@@ -237,7 +237,7 @@
           {% for input in page.filter_hidden_inputs %}
           <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
           {% endfor %}
-          <label for="gallery-sort"><span class="material-symbols-outlined" aria-hidden="true">sort</span><span class="sort-label-text">Sort by</span></label>
+          <label for="gallery-sort"><span class="material-symbols-outlined" aria-hidden="true">sort</span><span class="sort-label-text">Sort</span></label>
           <select id="gallery-sort" name="sort" data-gallery-sort data-slot="select-trigger">
             <option value="name"{% if page.sort == "name" %} selected{% endif %}>Name A–Z</option>
             <option value="name_desc"{% if page.sort == "name_desc" %} selected{% endif %}>Name Z–A</option>

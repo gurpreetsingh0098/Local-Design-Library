@@ -11139,17 +11139,21 @@ function Lt() {
 }
 // ui/src/components/search-submit.tsx
 function Rt() {
-	return /* @__PURE__ */ (0, M.jsx)(Ot, {
+	return /* @__PURE__ */ (0, M.jsxs)(Ot, {
 		className: "search-submit",
 		type: "submit",
-		size: "icon",
+		size: "sm",
+		variant: "ghost",
 		"aria-label": "Search",
 		title: "Search",
-		children: /* @__PURE__ */ (0, M.jsx)("span", {
+		children: [/* @__PURE__ */ (0, M.jsx)("span", {
 			className: "material-symbols-outlined",
 			"aria-hidden": "true",
 			children: "arrow_forward"
-		})
+		}), /* @__PURE__ */ (0, M.jsx)("span", {
+			className: "search-submit-label",
+			children: "Search"
+		})]
 	});
 }
 // ui/src/main.tsx
