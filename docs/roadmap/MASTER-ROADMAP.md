@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-05
-**Repository baseline:** `main` at `${mainSha}` (PR #258 finalized the checkpoint/roadmap reconciliation after PR #257)
+**Repository baseline:** `main` at `88bb1d1100e749ed5e145065fecace51f6274f14` (PR #258 finalized the checkpoint/roadmap reconciliation after PR #257)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
