@@ -128,7 +128,7 @@ try {
   await record("Popover closes on outside pointer interaction", async () => {
     await page.locator("#popover-one-anchor").click();
     await page.waitForFunction(() => document.querySelector("#popover-one").open, null, { timeout: 8000 });
-    await page.locator("#nunjucks-surface h2").click();
+    await page.getByRole("heading", { name: "1. Nunjucks-rendered controls" }).click();
     await page.waitForFunction(() => !document.querySelector("#popover-one").open, null, { timeout: 8000 });
   });
 
