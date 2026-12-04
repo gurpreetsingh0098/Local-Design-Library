@@ -262,10 +262,15 @@ try {
         throw new Error("Expected Web Awesome input/button parts were not exposed");
       }
 
+      const inputStyle = getComputedStyle(input);
       const wrapperBackground = getComputedStyle(wrapper).backgroundColor;
       const sectionBackground = getComputedStyle(section).backgroundColor;
-      const inputBackground = wrapperBackground === "rgba(0, 0, 0, 0)" ? sectionBackground : wrapperBackground;
-      const inputStyle = getComputedStyle(input);
+      const isTransparent = (color) =>
+        color === "transparent" ||
+        (color.startsWith("rgba(") && Number(color.slice(color.lastIndexOf(",") + 1).replace(")", "").trim()) === 0);
+      const inputBackground = !isTransparent(inputStyle.backgroundColor)
+        ? inputStyle.backgroundColor
+        : !isTransparent(wrapperBackground) ? wrapperBackground : sectionBackground;
       const wrapperStyle = getComputedStyle(wrapper);
       const buttonStyle = getComputedStyle(buttonPart);
 

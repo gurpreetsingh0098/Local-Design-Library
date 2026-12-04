@@ -72,7 +72,7 @@ for (const component of components) {
   const outputDirectory = resolve(projectDirectory, "dist/component-bundles", component);
   await writeFile(
     entryPath,
-    `import "@awesome.me/webawesome/dist/components/${component}/${component}.js";\\n`,
+    `import "@awesome.me/webawesome/dist/components/${component}/${component}.js";\n`,
     "utf8",
   );
 
