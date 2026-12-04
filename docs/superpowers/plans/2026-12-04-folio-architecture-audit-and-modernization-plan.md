@@ -317,4 +317,3 @@ These sources informed the technology comparison. They are reference material, n
 - [Kysely](https://kysely.dev/) and its [MySQL dialect](https://github.com/kysely-org/kysely/tree/master/src/dialect/mysql) — typed SQL query-builder option.
 - [Drizzle ORM migrations](https://orm.drizzle.team/docs/migrations) and [MySQL driver](https://orm.drizzle.team/docs/get-started/mysql-new) — schema/query abstraction option considered, not selected for the initial migration-runner work.
 - [GitHub CodeQL supported languages](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/) and [default setup](https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning) — focused static-analysis option for JavaScript/TypeScript and GitHub Actions.
-
