@@ -69,6 +69,21 @@
   --wa-form-control-hint-color: var(--folio-muted);
 }
 
+/* Keep the nested input surface aligned with the shared Folio form-control tokens. */
+wa-input::part(input-wrapper) {
+  background-color: var(--wa-form-control-background-color);
+  border-color: var(--wa-form-control-border-color);
+}
+
+wa-input::part(input) {
+  background-color: transparent;
+  color: var(--wa-form-control-value-color);
+}
+
+wa-input::part(input)::placeholder {
+  color: var(--wa-form-control-placeholder-color);
+}
+
 * { box-sizing: border-box; }
 
 body {

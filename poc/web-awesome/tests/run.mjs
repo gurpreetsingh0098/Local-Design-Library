@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
+import sharp from "sharp";
 import { createApp } from "../server.mjs";
 
 const artifactsDirectory = process.env.WA_POC_ARTIFACTS || "artifacts/web-awesome-poc";
@@ -249,44 +250,62 @@ try {
       document.documentElement.classList.remove("wa-dark");
     });
 
-    const snapshot = async () => page.locator("#poc-input").evaluate((host) => {
-      const part = (name) => host.shadowRoot?.querySelector(`[part~="${name}"]`) ?? null;
-      const input = part("input");
-      const wrapper = part("input-wrapper");
-      const label = part("form-control-label");
-      const section = document.querySelector("#form-surface");
-      const button = document.querySelector("#nunjucks-button");
-      const buttonPart = button?.shadowRoot?.querySelector('[part~="button"]');
+    const snapshot = async () => {
+      const geometry = await page.locator("#poc-input").evaluate((host) => {
+        const part = (name) => host.shadowRoot?.querySelector(`[part~="${name}"]`) ?? null;
+        const input = part("input");
+        const wrapper = part("input-wrapper");
+        const label = part("form-control-label");
+        const section = document.querySelector("#form-surface");
+        const button = document.querySelector("#nunjucks-button");
+        const buttonPart = button?.shadowRoot?.querySelector('[part~="button"]');
 
-      if (!input || !wrapper || !label || !section || !buttonPart) {
-        throw new Error("Expected Web Awesome input/button parts were not exposed");
-      }
+        if (!input || !wrapper || !label || !section || !buttonPart) {
+          throw new Error("Expected Web Awesome input/button parts were not exposed");
+        }
 
-      const inputStyle = getComputedStyle(input);
-      const wrapperBackground = getComputedStyle(wrapper).backgroundColor;
-      const sectionBackground = getComputedStyle(section).backgroundColor;
-      const isTransparent = (color) =>
-        color === "transparent" ||
-        (color.startsWith("rgba(") && Number(color.slice(color.lastIndexOf(",") + 1).replace(")", "").trim()) === 0);
-      const inputBackground = !isTransparent(wrapperBackground)
-        ? wrapperBackground
-        : !isTransparent(inputStyle.backgroundColor) ? inputStyle.backgroundColor : sectionBackground;
-      const wrapperStyle = getComputedStyle(wrapper);
-      const buttonStyle = getComputedStyle(buttonPart);
+        const hostRect = host.getBoundingClientRect();
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const inputStyle = getComputedStyle(input);
+        const wrapperStyle = getComputedStyle(wrapper);
+        const buttonStyle = getComputedStyle(buttonPart);
+        const sectionBackground = getComputedStyle(section).backgroundColor;
+
+        return {
+          theme: document.documentElement.classList.contains("wa-dark") ? "dark" : "light",
+          brandFill: getComputedStyle(document.documentElement).getPropertyValue("--wa-color-brand-fill-normal").trim(),
+          inputText: inputStyle.color,
+          inputPlaceholder: getComputedStyle(input, "::placeholder").color,
+          inputBackgroundStyle: inputStyle.backgroundColor,
+          wrapperBackgroundStyle: wrapperStyle.backgroundColor,
+          wrapperBorder: wrapperStyle.borderTopColor,
+          inputBorder: wrapperStyle.borderTopColor,
+          wrapperCenter: {
+            x: wrapperRect.left - hostRect.left + wrapperRect.width / 2,
+            y: wrapperRect.top - hostRect.top + wrapperRect.height / 2,
+          },
+          hostSize: { width: hostRect.width, height: hostRect.height },
+          sectionBackground,
+          labelText: getComputedStyle(label).color,
+          labelBackground: sectionBackground,
+          buttonText: buttonStyle.color,
+          buttonBackground: buttonStyle.backgroundColor,
+        };
+      });
+
+      const png = await page.locator("#poc-input").screenshot();
+      const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const x = Math.max(0, Math.min(info.width - 1, Math.round(geometry.wrapperCenter.x * info.width / geometry.hostSize.width)));
+      const y = Math.max(0, Math.min(info.height - 1, Math.round(geometry.wrapperCenter.y * info.height / geometry.hostSize.height)));
+      const offset = (y * info.width + x) * info.channels;
+      const [red, green, blue] = [data[offset], data[offset + 1], data[offset + 2]];
 
       return {
-        theme: document.documentElement.classList.contains("wa-dark") ? "dark" : "light",
-        brandFill: getComputedStyle(document.documentElement).getPropertyValue("--wa-color-brand-fill-normal").trim(),
-        inputText: inputStyle.color,
-        inputPlaceholder: getComputedStyle(input, "::placeholder").color,
-        inputBackground,
-        inputBorder: wrapperStyle.borderTopColor,
-        labelText: getComputedStyle(label).color,
-        labelBackground: sectionBackground,
-        buttonText: buttonStyle.color,
-        buttonBackground: buttonStyle.backgroundColor,
+        ...geometry,
+        inputBackground: "rgb(" + red + ", " + green + ", " + blue + ")",
+        sampledInputPixel: { x, y, rgb: [red, green, blue] },
       };
-    });
+    };
 
     const assertThemeContrast = (state) => {
       const checks = [
