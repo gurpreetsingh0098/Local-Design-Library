@@ -28,13 +28,21 @@ async function record(name, action) {
 }
 
 async function ready(page) {
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(15000);
   await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.evaluate(async () => {
-    await Promise.all([
+  const missingElements = await page.evaluate(async () => {
+    const tags = [
       "wa-button", "wa-input", "wa-dropdown", "wa-popover", "wa-dialog",
       "wa-progress-bar", "wa-toast", "wa-details", "wa-tab-group", "wa-animation",
-    ].map((tag) => customElements.whenDefined(tag)));
+    ];
+    await Promise.race([
+      Promise.all(tags.map((tag) => customElements.whenDefined(tag))),
+      new Promise((resolve) => window.setTimeout(resolve, 10000)),
+    ]);
+    return tags.filter((tag) => !customElements.get(tag));
   });
+  assert.deepEqual(missingElements, [], "Web Awesome elements did not register before the 10s deadline");
 }
 
 try {
