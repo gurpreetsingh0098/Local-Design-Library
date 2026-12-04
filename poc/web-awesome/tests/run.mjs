@@ -128,7 +128,7 @@ try {
   await record("Popover closes on outside pointer interaction", async () => {
     await page.locator("#popover-one-anchor").click();
     await page.waitForFunction(() => document.querySelector("#popover-one").open, null, { timeout: 8000 });
-    await page.locator("#theme-toggle").click();
+    await page.locator("#nunjucks-surface h2").click();
     await page.waitForFunction(() => !document.querySelector("#popover-one").open, null, { timeout: 8000 });
   });
 
@@ -224,7 +224,12 @@ try {
   });
 
   await record("Light and dark themes map Folio tokens into Web Awesome", async () => {
-    const light = await page.locator("#nunjucks-button").evaluate((element) => {
+    await page.evaluate(() => {
+      document.documentElement.classList.add("wa-light");
+      document.documentElement.classList.remove("wa-dark");
+    });
+
+    const snapshot = async () => page.locator("#nunjucks-button").evaluate((element) => {
       const internal = element.shadowRoot.querySelector('[part~="button"]');
       const hostStyle = getComputedStyle(element);
       const rootStyle = getComputedStyle(document.documentElement);
@@ -238,21 +243,15 @@ try {
         rootClass: document.documentElement.className,
       };
     });
+
+    const light = await snapshot();
+    assert.match(light.rootClass, /wa-light/);
+
     await page.locator("#theme-toggle").click();
-    const dark = await page.locator("#nunjucks-button").evaluate((element) => {
-      const internal = element.shadowRoot.querySelector('[part~="button"]');
-      const hostStyle = getComputedStyle(element);
-      const rootStyle = getComputedStyle(document.documentElement);
-      return {
-        background: getComputedStyle(internal).backgroundColor,
-        rootBrandFill: rootStyle.getPropertyValue("--wa-color-brand-fill-normal").trim(),
-        hostBrandFill: hostStyle.getPropertyValue("--wa-color-brand-fill-normal").trim(),
-        hostContextFill: hostStyle.getPropertyValue("--wa-color-fill-normal").trim(),
-        appearance: element.getAttribute("appearance"),
-        variant: element.getAttribute("variant"),
-        rootClass: document.documentElement.className,
-      };
-    });
+    await page.waitForTimeout(300);
+    const dark = await snapshot();
+    assert.match(dark.rootClass, /wa-dark/);
+
     assert.notEqual(light.rootBrandFill, "", "light brand fill token should be defined");
     assert.notEqual(dark.rootBrandFill, "", "dark brand fill token should be defined");
     assert.notEqual(light.rootBrandFill, dark.rootBrandFill, "brand token should adapt to the dark scheme");
@@ -261,9 +260,11 @@ try {
     assert.notEqual(
       light.background,
       dark.background,
-      "the rendered button should use the changed theme token; snapshots: " + JSON.stringify({ light, dark }),
+      "the rendered button should use the changed theme token after the component transition; snapshots: " + JSON.stringify({ light, dark }),
     );
+
     await page.locator("#theme-toggle").click();
+    await page.waitForTimeout(300);
   });
 
   await record("CSS parts allow Folio-specific button geometry", async () => {
