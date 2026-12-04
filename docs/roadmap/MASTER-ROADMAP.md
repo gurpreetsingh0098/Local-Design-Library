@@ -128,6 +128,14 @@ The plan covers:
 
 The prior gallery-control and project-picker implementations remain the source of their preserved behavior contracts. The new plan supersedes neither their data/query semantics nor the current manual QA result tables. Update the existing Phase 5 acceptance run sheet for the affected surfaces; do not start redesign Phase 6 until the complete manual gate passes.
 
+### Animate UI motion audit and staged integration (2026-12-04)
+
+**Status: SOURCE AUDIT COMPLETE — IMPLEMENTATION NOT STARTED.** The [Animate UI motion audit and integration plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md) compares the current shell, sidebar, Gallery, Projects, image cards, Inspector, dialogs, popovers, notifications, Settings and form controls with the upstream `imskyleen/animate-ui` recipes.
+
+The audit is a cross-phase refinement of existing Gallery/Projects work, not a new redesign phase. It recommends native CSS/WAAPI first (no new package): role-aware reduced motion; dialog/popover entrances and exits; toast lifecycle; density highlight and disclosure continuity; transform-only project reorder settling; and a carefully gated Inspector image transition. Existing card hover, button press and project-color marker feedback are largely sound and should be retained. Avoid mass gallery stagger, animated masonry layout, parallax, tilt, ripples and decorative page effects.
+
+The source inventory found 51 CSS transition declarations, 11 reduced-motion blocks, six keyframe definitions and no `transition: all`. The broad reduced-motion rule also removes useful fade/color feedback; the plan separates spatial movement from state feedback while preserving PR #249's exact 0ms project-marker rule. The Animate UI CLI audit and live browser/device review were not run in this source-only review. Begin with plan Slice A after the audit plan is merged. This does not close Phase 5 manual acceptance or permit Phase 6.
+
 ### Phase 6 entry rule
 
 Phase 6 starts only after Phase 5's manual result table is complete and all required groups pass. Its work is:
