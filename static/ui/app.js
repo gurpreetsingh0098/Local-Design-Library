@@ -11143,6 +11143,7 @@ function Rt() {
 		className: "search-submit",
 		type: "submit",
 		size: "sm",
+		variant: "ghost",
 		"aria-label": "Search",
 		title: "Search",
 		children: [/* @__PURE__ */ (0, M.jsx)("span", {
