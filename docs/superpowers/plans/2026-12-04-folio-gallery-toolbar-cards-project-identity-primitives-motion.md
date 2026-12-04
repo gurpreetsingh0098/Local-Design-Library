@@ -198,7 +198,8 @@ Integration rules:
 - Use a consistent wrapper and variant layer under ui/src/components/ui; prefer copied/shadcn-owned component source rather than a new app-wide runtime abstraction.
 - Keep shared styling in static/css/app.css / the UI CSS tokens, with one component API per interaction pattern.
 - Add only the dependencies actually used. Pin versions in the root package/lockfile and verify React 19, Tailwind 4, Vite and current Playwright/Chromium compatibility.
-- Use the official shadcn CLI/MCP registry workflow as a component discovery/installation aid when available. The current repository components.json does not currently declare registries or an MCP endpoint; do not imply that it already does.
+- Before using the shadcn CLI, reconcile components.json with the actual TypeScript/TSX source: its current tsx flag is false while the React island files use TSX. Confirm aliases and explicitly select the Base UI base rather than relying on an ambient default. Do not regenerate unrelated tokens or overwrite existing Folio styling.
+- Use the official shadcn CLI/MCP registry workflow as a component discovery/installation aid when available. The current repository components.json does not currently declare registries or an MCP endpoint; do not imply that it already does. Configure a registry or MCP endpoint only when an actual component registry is selected and reviewed.
 - For each adopted primitive, document the chosen base library, source component, props/slots, states, keyboard contract, dismissal behavior and owner of focus restoration.
 - Keep native HTML for simple controls. Never add a primitive just to wrap a single button or select that already works.
 - Adopt incrementally: one component family, its callers and tests per slice. Do not run a blanket “install all” or “migrate all” codemod.
@@ -326,6 +327,7 @@ Deliver as coherent PRs, based on the latest main, with source before generated 
 - Verify Density circles have square bounding boxes and do not render as ovals at any breakpoint or pointer mode.
 - Verify project active-row background covers link, pin and menu controls; sidebar text remains neutral; project marker reflects the selected project color.
 - Update the existing Phase 5 manual acceptance run sheet for Projects, Gallery controls, touch, reduced motion/zoom and screen reader. Keep results Not run until the owner actually performs the manual check.
+- Synchronize DESIGN.md and the relevant Impeccable surface/template indexes with the shipped toolbar/card/project-identity patterns and motion tokens. Update PRODUCT.md only if product behavior or capability descriptions change.
 - Do not mark the overarching Phase 5 gate complete or start Phase 6 until the full existing acceptance table passes.
 
 ## 7. Acceptance criteria
