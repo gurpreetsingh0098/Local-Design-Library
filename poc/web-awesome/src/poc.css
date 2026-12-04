@@ -69,6 +69,16 @@
   --wa-form-control-hint-color: var(--folio-muted);
 }
 
+/* Scope shared form tokens onto the custom-element host, where component defaults may shadow inherited root values. */
+wa-input {
+  --wa-form-control-background-color: var(--folio-surface);
+  --wa-form-control-border-color: var(--folio-control-border);
+  --wa-form-control-label-color: var(--folio-ink);
+  --wa-form-control-value-color: var(--folio-ink);
+  --wa-form-control-placeholder-color: var(--folio-muted);
+  --wa-form-control-hint-color: var(--folio-muted);
+}
+
 /* Keep the nested input surface aligned with the shared Folio form-control tokens. */
 wa-input::part(input-wrapper) {
   background-color: var(--wa-form-control-background-color);

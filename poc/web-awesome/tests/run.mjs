@@ -316,6 +316,18 @@ try {
         ["input boundary", state.inputBorder, state.inputBackground, 3],
       ];
 
+      process.stdout.write("CONTRAST SNAPSHOT " + JSON.stringify({
+        theme: state.theme,
+        sampledInputPixel: state.sampledInputPixel,
+        inputBackground: state.inputBackground,
+        inputBackgroundStyle: state.inputBackgroundStyle,
+        wrapperBackgroundStyle: state.wrapperBackgroundStyle,
+        inputText: state.inputText,
+        inputPlaceholder: state.inputPlaceholder,
+        inputBorder: state.inputBorder,
+        buttonBackground: state.buttonBackground,
+      }) + "\\n");
+
       for (const [label, foreground, background, minimum] of checks) {
         const ratio = contrastRatio(foreground, background);
         assert.ok(
