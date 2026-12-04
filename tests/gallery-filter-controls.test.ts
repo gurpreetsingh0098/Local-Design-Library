@@ -114,5 +114,5 @@ test('gallery cards retain reserved dimensions and first-image loading priority'
   const imageCard = read('views/macros/image-card.html');
   assert.ok(imageCard.includes('width="{{ image.width }}" height="{{ image.height }}"'));
   assert.match(imageCard, /loading="eager" fetchpriority="high"/);
-  assert.match(imageCard, /loading="lazy" decoding="async"/);
+  assert.match(imageCard, /loading="lazy"[^>]*decoding="async"/);
 });
