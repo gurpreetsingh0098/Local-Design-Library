@@ -1,8 +1,8 @@
 # Folio component inventory and coverage map
 
-**Status:** Phase 0 inventory complete; Web Awesome compatibility POC not started  
-**Snapshot:** 2026-12-05  
-**Audited source:** `main` at `88bb1d1100e749ed5e145065fecace51f6274f14`  
+**Status:** Phase 0 inventory complete; Web Awesome compatibility POC not started
+**Snapshot:** 2026-12-05
+**Audited source:** `main` at `88bb1d1100e749ed5e145065fecace51f6274f14`
 **Owning plan:** [Animate UI motion and unified component-system plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md)
 
 ## Purpose and limits
