@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-04
-**Repository baseline:** `main` at `fa3b08de675c82451f272fcfdb9711fd66ea4f03` (PR #254 documentation reconciliation after the unified component-system research plan)
+**Repository baseline:** `main` at `205d1c5446000ce996b9d64710e45197a6e77d25` (PR #255 merged the whole-application architecture audit and modernization plan)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -282,7 +282,22 @@ Phase 3 is a continuous engineering-quality backlog, not a second user-facing pr
 
 **Status: SOURCE / CONFIGURATION AUDIT COMPLETE — RECOMMENDATION RECORDED — IMPLEMENTATION NOT STARTED.** The [Folio architecture audit and modernization plan](../superpowers/plans/2026-12-04-folio-architecture-audit-and-modernization-plan.md) records the whole-application review of server/client boundaries, frameworks, runtime, persistence, security, performance, deployment and contributor workflow.
 
+**Documentation delivery — MERGED — VERIFIED:** [PR #255](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/255) merged directly by squash on 2026-12-04 as `205d1c5446000ce996b9d64710e45197a6e77d25` from exact PR head `c78a5555adb32af612c6aaa872a27cda7832f54e`. It adds the architecture audit, official research references and ordered modernization plan; reconciles this roadmap and the checkpoint. Exact-head application CI [#47392967992](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47392967992), MariaDB/Chromium + Docker Compose runtime [#47392967911](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47392967911), and full-history secret scan [#47392967903](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47392967903) all passed. Documentation only: no application code, dependencies or runtime configuration changed.
+
 **Architectural decision: retain the current stack.** Continue Node.js 26 LTS, TypeScript, Express 5, Nunjucks + HTMX as the primary page model, React 19 as the interactive island layer, Vite/Tailwind CSS, MariaDB/mysql2 with parameterized SQL, the DB-backed worker and Docker Compose. Unify components and design contracts, not the rendering frameworks. Do not rewrite Folio in Next.js, TanStack Start, SvelteKit, Fastify, NestJS or Hono; no measured bottleneck or product requirement justifies that migration.
+
+**Security/performance source audit — actionable findings:**
+
+- **P0 before shared/public caching:** the authenticated thumbnail route returns `Cache-Control: public` on both a warm cache hit and a newly generated preview. Make it private and require revalidation; test both branches, failures and auth/logout.
+- **P0 before public exposure:** current access is one shared password, a signed 12-hour client-side session and an in-memory login limiter; Compose deliberately sets Secure cookies false for loopback HTTP. Keep this local-only. Before internet exposure, choose an MFA-capable OIDC/access gateway, decide revocable session behavior, require HTTPS/Secure cookies and preserve app-side authorization.
+- **P0 persistence boundary:** app and worker share one DB identity while app startup performs DDL. Introduce a one-shot migrator, versioned migrations and distinct least-privilege app/worker users; keep root for DB initialization/maintenance only.
+- **P1 parser isolation:** current format limits and SVG checks are valuable, but Sharp commonly uses `failOn: 'none'`, and worker CPU/memory are not explicitly bounded in Compose. Validate decoder strictness against real-format fixtures, cap conversion concurrency and add container resource limits before public use.
+- **P1 network/supply chain:** keep the proposed Caddy-only ingress, exact proxy-peer trust and isolated backend network; worker/DB must not join ingress or have internet egress. Add CodeQL plus release-time dependency/container scanning, SBOM and provenance.
+- **P1 gallery/database scaling:** `pageData` runs category aggregation, total count and page queries; substring/normalized search uses leading-wildcard `LIKE`/repeated `REPLACE()`; deep pages use OFFSET; inspector navigation currently loads every matching image ID into a Node array. Benchmark, then replace the full-ID neighbor lookup with bounded predecessor/successor queries and optimize search/indexing/pagination from `EXPLAIN ANALYZE`.
+- **P1 preview/rendering throughput:** cold thumbnails are generated synchronously on HTTP requests and simultaneous cache misses can duplicate Sharp work. Measure cold/warm p95 and concurrency; use single-flight/bounded conversion first, then move cold generation into the existing worker only if measurements justify it.
+- **P1 first-view payload:** the local symbol font is 4,001,808 raw bytes and the React UI bundle 345,419 raw bytes. Keep intrinsic image dimensions, lazy loading and first-visible-image priority; profile actual network transfer, subset icons and split React islands only when route waterfalls show a benefit.
+
+**Measurement contract:** benchmark disposable 10k/100k/500k catalogues, representative generated image fixtures, MariaDB `EXPLAIN ANALYZE`, cold/warm thumbnail timing, worker queue age/throughput/resource use, and browser LCP/INP/CLS plus p50/p95 server timing. Use Core Web Vitals as the user-experience goals (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1); establish Folio-specific p95 budgets from a reproducible baseline. Never benchmark against the owner's real image library/database.
 
 **Highest-value findings and planned responses:**
 
@@ -292,6 +307,10 @@ Phase 3 is a continuous engineering-quality backlog, not a second user-facing pr
 - **Performance:** refresh the stale asset baseline with real browser timings and a deterministic large catalogue. The current tracked Material Symbols font is 4,001,808 raw bytes and the React UI bundle is 345,419 raw bytes; measure compressed transfer and actual route use before changing either.
 - **Developer workflow:** add an opt-in Docker development profile with source watch/rebuild, one Node version, fast/full check tiers and a low-noise TypeScript/TSX lint pilot. Production Compose behavior and the read-only original-image mount must remain unchanged.
 - **Supply chain:** Dependabot already covers npm, GitHub Actions and Docker. Add focused CodeQL and release-time dependency/container scanning rather than overlapping scanner products.
+
+**P0 security sequence:** private thumbnail cache → current-schema baseline and migration runner → least-privilege app/worker DB roles → MFA/OIDC + revocable session decision → ADR-001 exact-peer TLS ingress and internal backend network → parser/resource limits. Do not expose public DNS/ports before this is accepted and verified.
+
+**P1 performance sequence:** synthetic benchmark first → bounded inspector neighbor queries → measured search/index/pagination changes → cold-preview deduplication/worker decision → measured font/UI/static-delivery optimization → regression guardrails. Do not add cache tiers, Redis, an ORM or a new framework without evidence.
 
 **Execution order:** source audit is complete; implementation workstreams A–E are registered in the linked plan. Preserve the current owner-only Phase 5 visual/touch/keyboard/screen-reader acceptance gate. The architecture work does not grant permission for public ingress, data migration, DNS/firewall changes or a framework rewrite. Runtime-dependent claims remain Not run until isolated GitHub Actions/authorized device evidence exists.
 
