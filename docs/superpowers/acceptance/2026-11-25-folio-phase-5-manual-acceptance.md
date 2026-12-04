@@ -51,7 +51,7 @@ For every profile:
 - [ ] Dialogs and popovers remain within the usable viewport and their content can scroll.
 - [ ] Long project names, folder paths, and notification messages wrap or truncate without covering controls.
 - [ ] Active project selection fills the complete sidebar row behind the name, pin and More options controls; verify expanded, collapsed and mobile drawer states.
-- [ ] Project color markers stay accurate in the sidebar and detail heading in both themes while project names remain neutral; long detail titles wrap at 320 CSS px.
+- [ ] Project color markers stay accurate in the sidebar and detail heading in both themes while project names remain neutral; long detail titles wrap at 320 CSS px. After a saved color change, verify the 120ms background/border-only feedback, no marker resize or first-paint animation, and immediate application under reduced motion.
 - [ ] Settings navigation, server actions, and project/source controls remain reachable.
 - [ ] Mobile landscape remains usable at its constrained height, not merely its width.
 
