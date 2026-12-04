@@ -113,23 +113,23 @@ try {
 
   await record("Popover anchor timing, one-open behavior and Escape dismissal", async () => {
     await page.locator("#popover-one-anchor").click();
-    await page.waitForFunction(() => document.querySelector("#popover-one").open);
+    await page.waitForFunction(() => document.querySelector("#popover-one").open, null, { timeout: 8000 });
     await page.locator("#popover-two-anchor").click();
-    await page.waitForFunction(() => document.querySelector("#popover-two").open);
+    await page.waitForFunction(() => document.querySelector("#popover-two").open, null, { timeout: 8000 });
     const state = await page.evaluate(() => ({
       first: document.querySelector("#popover-one").open,
       second: document.querySelector("#popover-two").open,
     }));
     assert.deepEqual(state, { first: false, second: true }, "opening the second popover should close the first");
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("#popover-two").open);
+    await page.waitForFunction(() => !document.querySelector("#popover-two").open, null, { timeout: 8000 });
   });
 
   await record("Popover closes on outside pointer interaction", async () => {
     await page.locator("#popover-one-anchor").click();
-    await page.waitForFunction(() => document.querySelector("#popover-one").open);
+    await page.waitForFunction(() => document.querySelector("#popover-one").open, null, { timeout: 8000 });
     await page.locator("#theme-toggle").click();
-    await page.waitForFunction(() => !document.querySelector("#popover-one").open);
+    await page.waitForFunction(() => !document.querySelector("#popover-one").open, null, { timeout: 8000 });
   });
 
   await record("Dropdown supports keyboard open and Escape dismissal", async () => {
@@ -148,7 +148,7 @@ try {
       }, { once: true });
     });
     await page.locator("#dialog-open").click();
-    await page.waitForFunction(() => window.__pocDialogAfterShow === true);
+    await page.waitForFunction(() => window.__pocDialogAfterShow === true, null, { timeout: 8000 });
     const focusState = await page.evaluate(() => {
       const dialog = document.querySelector("#poc-dialog");
       let active = document.activeElement;
@@ -176,7 +176,7 @@ try {
     await page.keyboard.press("Escape");
     let closedByEscape = false;
     try {
-      await page.waitForFunction(() => !document.querySelector("#poc-dialog").open);
+      await page.waitForFunction(() => !document.querySelector("#poc-dialog").open, null, { timeout: 8000 });
       closedByEscape = true;
     } finally {
       await page.evaluate(() => {
@@ -194,7 +194,7 @@ try {
     const overview = page.getByRole("tab", { name: "Overview" });
     await overview.click();
     await page.keyboard.press("ArrowRight");
-    await page.waitForFunction(() => document.querySelector("#poc-tabs").active === "advanced");
+    await page.waitForFunction(() => document.querySelector("#poc-tabs").active === "advanced", null, { timeout: 8000 });
     const activePanel = await page.locator("#poc-tabs").evaluate((element) => element.active);
     assert.equal(activePanel, "advanced");
   });
