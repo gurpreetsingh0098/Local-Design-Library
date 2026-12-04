@@ -86,8 +86,11 @@ wa-input::part(input-wrapper) {
 }
 
 wa-input::part(input) {
-  background-color: transparent;
-  color: var(--wa-form-control-value-color);
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: inherit;
+  background-color: var(--folio-surface);
+  color: var(--folio-ink);
 }
 
 wa-input::part(input)::placeholder {

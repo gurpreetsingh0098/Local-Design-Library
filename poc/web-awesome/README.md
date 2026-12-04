@@ -5,7 +5,7 @@ This is a disposable compatibility fixture for Folio's Phase 1 component-system 
 ## Isolation
 
 - The root package manifest and lockfile are not changed.
-- CI installs exactly @awesome.me/webawesome 3.14.0 into its ephemeral runner with --no-save and --no-package-lock.
+- CI installs exactly @awesome.me/webawesome 3.15.0 into its ephemeral runner with --no-save and --no-package-lock.
 - Bundled JS/CSS is written to the ignored poc/web-awesome/dist directory and served locally by the fixture Express server.
 - Nunjucks, React 19 and HTMX each render or insert the same wa-* custom elements.
 - The form endpoint uses a disposable POC CSRF token and is not an application route.
@@ -14,7 +14,7 @@ This is a disposable compatibility fixture for Folio's Phase 1 component-system 
 ## Run in the repository
 
     npm ci
-    npm install --no-save --no-package-lock --ignore-scripts @awesome.me/webawesome@3.14.0
+    npm install --no-save --no-package-lock --ignore-scripts @awesome.me/webawesome@3.15.0
     ./node_modules/.bin/tsc --noEmit -p poc/web-awesome/tsconfig.json
     ./node_modules/.bin/vite build --config poc/web-awesome/vite.config.mjs
     node poc/web-awesome/scripts/measure-bundles.mjs

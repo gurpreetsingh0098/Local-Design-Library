@@ -264,8 +264,14 @@ try {
           throw new Error("Expected Web Awesome input/button parts were not exposed");
         }
 
-        const hostRect = host.getBoundingClientRect();
+        const inputRect = input.getBoundingClientRect();
         const wrapperRect = wrapper.getBoundingClientRect();
+        const absoluteRect = (rect) => ({
+          left: rect.left + window.scrollX,
+          top: rect.top + window.scrollY,
+          width: rect.width,
+          height: rect.height,
+        });
         const inputStyle = getComputedStyle(input);
         const wrapperStyle = getComputedStyle(wrapper);
         const buttonStyle = getComputedStyle(buttonPart);
@@ -277,15 +283,15 @@ try {
           inputText: inputStyle.color,
           inputPlaceholder: getComputedStyle(input, "::placeholder").color,
           inputBackgroundStyle: inputStyle.backgroundColor,
+          inputColorScheme: inputStyle.colorScheme,
+          inputAppearance: inputStyle.appearance,
           wrapperBackgroundStyle: wrapperStyle.backgroundColor,
           wrapperBorder: wrapperStyle.borderTopColor,
-          inputBorder: wrapperStyle.borderTopColor,
-          wrapperCenter: {
-            x: wrapperRect.left - hostRect.left + wrapperRect.width / 2,
-            y: wrapperRect.top - hostRect.top + wrapperRect.height / 2,
-          },
-          hostSize: { width: hostRect.width, height: hostRect.height },
-          sectionBackground,
+          inputRect: absoluteRect(inputRect),
+          wrapperRect: absoluteRect(wrapperRect),
+          devicePixelRatio: window.devicePixelRatio,
+          scrollWidth: document.documentElement.scrollWidth,
+          scrollHeight: document.documentElement.scrollHeight,
           labelText: getComputedStyle(label).color,
           labelBackground: sectionBackground,
           buttonText: buttonStyle.color,
@@ -293,20 +299,32 @@ try {
         };
       });
 
-      const png = await page.locator("#poc-input").screenshot();
+      const png = await page.screenshot({ fullPage: true });
       const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-      const x = Math.max(0, Math.min(info.width - 1, Math.round(geometry.wrapperCenter.x * info.width / geometry.hostSize.width)));
-      const y = Math.max(0, Math.min(info.height - 1, Math.round(geometry.wrapperCenter.y * info.height / geometry.hostSize.height)));
-      const offset = (y * info.width + x) * info.channels;
-      const [red, green, blue] = [data[offset], data[offset + 1], data[offset + 2]];
+      const sampleAt = (rect) => {
+        const x = Math.max(0, Math.min(info.width - 1,
+          Math.round((rect.left + rect.width / 2) * geometry.devicePixelRatio)));
+        const y = Math.max(0, Math.min(info.height - 1,
+          Math.round((rect.top + rect.height / 2) * geometry.devicePixelRatio)));
+        const offset = (y * info.width + x) * info.channels;
+        return {
+          x,
+          y,
+          rgb: [data[offset], data[offset + 1], data[offset + 2]],
+        };
+      };
+      const inputPixel = sampleAt(geometry.inputRect);
+      const wrapperPixel = sampleAt(geometry.wrapperRect);
+      const rgb = inputPixel.rgb;
 
       return {
         ...geometry,
-        inputBackground: "rgb(" + red + ", " + green + ", " + blue + ")",
-        sampledInputPixel: { x, y, rgb: [red, green, blue] },
+        screenshotSize: { width: info.width, height: info.height },
+        sampledInputPixel: inputPixel,
+        sampledWrapperPixel: wrapperPixel,
+        inputBackground: "rgb(" + rgb.join(", ") + ")",
       };
     };
-
     const assertThemeContrast = (state) => {
       const checks = [
         ["input value", state.inputText, state.inputBackground, 4.5],
@@ -319,8 +337,14 @@ try {
       process.stdout.write("CONTRAST SNAPSHOT " + JSON.stringify({
         theme: state.theme,
         sampledInputPixel: state.sampledInputPixel,
+        sampledWrapperPixel: state.sampledWrapperPixel,
+        inputRect: state.inputRect,
+        wrapperRect: state.wrapperRect,
+        screenshotSize: state.screenshotSize,
         inputBackground: state.inputBackground,
         inputBackgroundStyle: state.inputBackgroundStyle,
+        inputColorScheme: state.inputColorScheme,
+        inputAppearance: state.inputAppearance,
         wrapperBackgroundStyle: state.wrapperBackgroundStyle,
         inputText: state.inputText,
         inputPlaceholder: state.inputPlaceholder,

@@ -36,7 +36,7 @@ jobs:
         run: npm ci
 
       - name: Install the exact POC-only Web Awesome version
-        run: npm install --no-save --no-package-lock --ignore-scripts @awesome.me/webawesome@3.14.0
+        run: npm install --no-save --no-package-lock --ignore-scripts @awesome.me/webawesome@3.15.0
 
       - name: Type-check Web Awesome custom elements in React 19
         run: ./node_modules/.bin/tsc --noEmit -p poc/web-awesome/tsconfig.json
