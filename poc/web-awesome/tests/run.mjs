@@ -6,10 +6,9 @@ import { createApp } from "../server.mjs";
 
 const artifactsDirectory = process.env.WA_POC_ARTIFACTS || "artifacts/web-awesome-poc";
 await mkdir(artifactsDirectory, { recursive: true });
-const server = createApp();
-await new Promise((resolve, reject) => {
-  server.once("error", reject);
-  server.listen(0, "127.0.0.1", resolve);
+const server = await new Promise((resolve, reject) => {
+  const listeningServer = createApp().listen(0, "127.0.0.1", () => resolve(listeningServer));
+  listeningServer.once("error", reject);
 });
 const address = server.address();
 if (!address || typeof address === "string") throw new Error("POC server did not bind to a TCP port.");
