@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectDirectory = dirname(fileURLToPath(import.meta.url));
-const repositoryRoot = resolve(projectDirectory, "../../..");
+const repositoryRoot = resolve(projectDirectory, "../..");
 const csrfToken = "folio-poc-only-csrf-token";
 
 export function createApp() {
