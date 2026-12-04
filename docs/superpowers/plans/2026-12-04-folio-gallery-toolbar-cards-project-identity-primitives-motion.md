@@ -15,6 +15,10 @@ The reference contributes a compact pill language, a one-line horizontal browsin
 
 The result must remain Folio: crisp neutral surfaces, graphite dark mode, restrained indigo actions, system typography, and the existing Nunjucks/HTMX application with small React islands.
 
+### Relationship to already-merged work
+
+PR #229 already delivered the category rail, the single masonry presentation and density control; PR #232 delivered the shared anchored project picker behavior. Do not recreate those features or change their server/query semantics. This new brief changes the requested presentation: unlike the earlier toolbar plan's narrow-width allowance for a second action row, the complete category/density/sort/Filters rail must remain one line. The previous icon-only circular search submit is also superseded by the requested labeled Search pill. Preserve the working keyboard, touch, focus, picker and density contracts while changing those visuals.
+
 ## 2. Source-backed current-state audit
 
 The findings below are based on the supplied screenshots and the current main source, not assumptions about a future implementation.
@@ -60,7 +64,7 @@ The desktop and mobile gallery toolbar becomes one logical row:
 Requirements:
 - One flex row with no vertical wrapping. The category rail is the flexible/scrolling region; the right-side controls remain grouped, sized to their content and visible.
 - Category chips keep their existing names, active semantics, overflow fades, directional arrows, and horizontal swipe/trackpad behavior.
-- At narrower viewports, categories scroll horizontally inside their own viewport. Do not allow the page body to become horizontally scrollable. If necessary, right-side controls use compact labels and bounded widths while remaining operable.
+- At narrower viewports, categories scroll horizontally inside their own viewport. Do not allow the page body to become horizontally scrollable. Right-side controls use compact labels and bounded widths while remaining operable. If the combined control rail still exceeds the available width at the narrowest supported viewport, allow the rail itself to scroll horizontally as one continuous line; do not wrap density, Sort or Filters to a second row or hide them behind a non-scrollable clipping edge.
 - Density, sort and Filters do not move to a second toolbar row. This is an explicit visual acceptance criterion, not an optional desktop-only preference.
 - The toolbar remains visually calm: neutral surfaces, fine outlines, consistent heights, compact spacing and restrained ink/accent states.
 - Edge fades and arrows must not obscure category text or steal horizontal touch scrolling. Keyboard access to all category and toolbar actions remains obvious.
@@ -123,6 +127,8 @@ Context-specific actions:
 - Main Gallery: Add to project and Open original.
 - Project Collection: Remove from this project, while preserving drag-from-anywhere reorder, keyboard reorder and insertion indicators.
 - From your library suggestions: Add to project (and hide this action for archived projects as currently required).
+
+Inventory every repeated image-card renderer across the application, not just the two screenshot routes. Apply the shared presentation to all surfaces that serve the same browse/reference-card role; keep semantically different surfaces such as the full-screen inspector preview out of this shared card abstraction.
 
 The shared component must not absorb server membership logic, reorder logic or route decisions. The template caller supplies the correct action/context. Preserve each current HTMX URL, form method, CSRF field, active image/project ID and focus-return behavior.
 
