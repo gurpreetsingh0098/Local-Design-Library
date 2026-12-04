@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTATION COMPLETE — Slices 1 and 2 are merged and CI-verified in PRs #242 and #244. Owner visual/device/keyboard/screen-reader acceptance remains open and is tracked in the manual acceptance run sheet.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
-**Baseline:** main at `5c56af4b449ade68cc712a372dccb3e900206b1c` (PR #244 merged shared image-card Slice 2 after PR #243).
+**Baseline:** main at `dbf6ed38523bd0bb131a8fcf68b53d7be9733301` (PR #245 reconciled the checkpoint after shared image-card Slice 2 in PR #244).
 **Design authority:** The three owner-supplied screenshots in the 2026-12-04 conversation (curated gallery reference, current Folio project detail, current Folio gallery with issue callouts), plus the existing Folio Studio system in DESIGN.md.
 **Related authority:** AGENTS.md, PRODUCT.md, DESIGN.md, docs/superpowers/specs/2026-11-24-folio-full-visual-overhaul-design.md, docs/superpowers/plans/2026-11-24-folio-full-visual-overhaul.md, docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md, docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md, and docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md.
 
