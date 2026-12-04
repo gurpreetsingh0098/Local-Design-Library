@@ -44,7 +44,8 @@ test("project color markers transition paint-only properties with the shared mot
     rule,
     /transition:\s*background-color\s+var\(--motion-fast\)\s+var\(--ease-standard\),\s*border-color\s+var\(--motion-fast\)\s+var\(--ease-standard\)/,
   );
-  assert.doesNotMatch(rule, /(?:^|;)\s*(?:transform|width|height)\s*:/);
+  const transition = rule.match(/(?:^|;)\s*transition\s*:\s*([^;]+)/)?.[1] || "";
+  assert.doesNotMatch(transition, /\b(?:transform|width|height)\b/);
   assert.match(
     css,
     /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?--motion-fast:\s*0ms;/,
