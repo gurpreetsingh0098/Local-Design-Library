@@ -49,7 +49,15 @@
           <h3>Dialog and disclosure</h3>
           <wa-button id="dialog-open" appearance="filled" variant="brand" type="button">Open dialog</wa-button>
           <wa-dialog id="poc-dialog" label="Project details">
-            <wa-input id="dialog-input" label="Project name" value="Folio" autofocus></wa-input>
+            <div class="poc-stack">
+              <wa-input id="dialog-input" label="Project name" value="Folio" autofocus></wa-input>
+              <h4>Project membership picker</h4>
+              <wa-dropdown id="dialog-project-picker">
+                <wa-button id="dialog-project-picker-trigger" slot="trigger" appearance="outlined" with-caret type="button">Choose a project</wa-button>
+                <wa-dropdown-item value="project-alpha">Project Alpha</wa-dropdown-item>
+                <wa-dropdown-item value="project-beta">Project Beta</wa-dropdown-item>
+              </wa-dropdown>
+            </div>
             <wa-button id="dialog-close" slot="footer" appearance="filled" variant="brand" data-dialog="close" type="button">Close dialog</wa-button>
           </wa-dialog>
           <wa-details id="poc-details" summary="More options">
