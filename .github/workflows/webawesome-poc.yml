@@ -44,6 +44,9 @@ jobs:
       - name: Build self-hosted POC assets
         run: ./node_modules/.bin/vite build --config poc/web-awesome/vite.config.mjs
 
+      - name: Measure combined and stand-alone component payloads
+        run: node poc/web-awesome/scripts/measure-bundles.mjs
+
       - name: Cache Playwright Chromium
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

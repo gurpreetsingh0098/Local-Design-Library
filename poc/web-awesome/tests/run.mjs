@@ -240,47 +240,78 @@ try {
     await assertEventually(async () => assert.equal(await announcer.textContent(), "Fixture operation completed"));
     assert.equal(await announcer.getAttribute("role"), "status");
     assert.equal(await announcer.getAttribute("aria-live"), "polite");
+    await toastItem.waitFor({ state: "detached", timeout: 8000 });
   });
 
-  await record("Light and dark themes map Folio tokens into Web Awesome", async () => {
+  await record("Light and dark Folio tokens keep form and button contrast accessible", async () => {
     await page.evaluate(() => {
       document.documentElement.classList.add("wa-light");
       document.documentElement.classList.remove("wa-dark");
     });
 
-    const snapshot = async () => page.locator("#nunjucks-button").evaluate((element) => {
-      const internal = element.shadowRoot.querySelector('[part~="button"]');
-      const hostStyle = getComputedStyle(element);
-      const rootStyle = getComputedStyle(document.documentElement);
+    const snapshot = async () => page.locator("#poc-input").evaluate((host) => {
+      const part = (name) => host.shadowRoot?.querySelector(`[part~="${name}"]`) ?? null;
+      const input = part("input");
+      const wrapper = part("input-wrapper");
+      const label = part("form-control-label");
+      const section = document.querySelector("#form-surface");
+      const button = document.querySelector("#nunjucks-button");
+      const buttonPart = button?.shadowRoot?.querySelector('[part~="button"]');
+
+      if (!input || !wrapper || !label || !section || !buttonPart) {
+        throw new Error("Expected Web Awesome input/button parts were not exposed");
+      }
+
+      const wrapperBackground = getComputedStyle(wrapper).backgroundColor;
+      const sectionBackground = getComputedStyle(section).backgroundColor;
+      const inputBackground = wrapperBackground === "rgba(0, 0, 0, 0)" ? sectionBackground : wrapperBackground;
+      const inputStyle = getComputedStyle(input);
+      const wrapperStyle = getComputedStyle(wrapper);
+      const buttonStyle = getComputedStyle(buttonPart);
+
       return {
-        background: getComputedStyle(internal).backgroundColor,
-        rootBrandFill: rootStyle.getPropertyValue("--wa-color-brand-fill-normal").trim(),
-        hostBrandFill: hostStyle.getPropertyValue("--wa-color-brand-fill-normal").trim(),
-        hostContextFill: hostStyle.getPropertyValue("--wa-color-fill-normal").trim(),
-        appearance: element.getAttribute("appearance"),
-        variant: element.getAttribute("variant"),
-        rootClass: document.documentElement.className,
+        theme: document.documentElement.classList.contains("wa-dark") ? "dark" : "light",
+        brandFill: getComputedStyle(document.documentElement).getPropertyValue("--wa-color-brand-fill-normal").trim(),
+        inputText: inputStyle.color,
+        inputPlaceholder: getComputedStyle(input, "::placeholder").color,
+        inputBackground,
+        inputBorder: wrapperStyle.borderTopColor,
+        labelText: getComputedStyle(label).color,
+        labelBackground: sectionBackground,
+        buttonText: buttonStyle.color,
+        buttonBackground: buttonStyle.backgroundColor,
       };
     });
 
+    const assertThemeContrast = (state) => {
+      const checks = [
+        ["input value", state.inputText, state.inputBackground, 4.5],
+        ["input placeholder", state.inputPlaceholder, state.inputBackground, 4.5],
+        ["field label", state.labelText, state.labelBackground, 4.5],
+        ["button label", state.buttonText, state.buttonBackground, 4.5],
+        ["input boundary", state.inputBorder, state.inputBackground, 3],
+      ];
+
+      for (const [label, foreground, background, minimum] of checks) {
+        const ratio = contrastRatio(foreground, background);
+        assert.ok(
+          ratio >= minimum,
+          state.theme + " " + label + " contrast was " + ratio.toFixed(2) + ":1 (minimum " + minimum + ":1); colors " + foreground + " / " + background,
+        );
+      }
+    };
+
     const light = await snapshot();
-    assert.match(light.rootClass, /wa-light/);
+    assert.equal(light.theme, "light");
+    assert.notEqual(light.brandFill, "");
+    assertThemeContrast(light);
 
     await page.locator("#theme-toggle").click();
     await page.waitForTimeout(300);
     const dark = await snapshot();
-    assert.match(dark.rootClass, /wa-dark/);
-
-    assert.notEqual(light.rootBrandFill, "", "light brand fill token should be defined");
-    assert.notEqual(dark.rootBrandFill, "", "dark brand fill token should be defined");
-    assert.notEqual(light.rootBrandFill, dark.rootBrandFill, "brand token should adapt to the dark scheme");
-    assert.notEqual(light.background, "", "light button should have a rendered fill");
-    assert.notEqual(dark.background, "", "dark button should have a rendered fill");
-    assert.notEqual(
-      light.background,
-      dark.background,
-      "the rendered button should use the changed theme token after the component transition; snapshots: " + JSON.stringify({ light, dark }),
-    );
+    assert.equal(dark.theme, "dark");
+    assert.notEqual(dark.brandFill, light.brandFill);
+    assertThemeContrast(dark);
 
     await page.locator("#theme-toggle").click();
     await page.waitForTimeout(300);
@@ -311,7 +342,7 @@ try {
     });
     assert.ok(size.width >= 44, "project action width was " + size.width + "px");
     assert.ok(size.height >= 44, "project action height was " + size.height + "px");
-    await mobilePage.screenshot({ path: artifactsDirectory + "/mobile-project-action.png" });
+    await mobilePage.locator(".project-card").screenshot({ path: artifactsDirectory + "/mobile-project-action.png" });
   });
 
   const reducedMotionPage = await browser.newPage({
@@ -369,6 +400,35 @@ await writeFile(
 );
 process.stdout.write("\nWeb Awesome POC: " + (results.length - failed.length) + "/" + results.length + " passed.\n");
 if (failed.length > 0) process.exitCode = 1;
+
+function parseCssRgb(value) {
+  const match = value.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!match) throw new Error("Cannot measure contrast for computed color: " + value);
+  return {
+    channels: [Number(match[1]), Number(match[2]), Number(match[3])],
+    alpha: match[4] === undefined ? 1 : Number(match[4]),
+  };
+}
+
+function contrastRatio(foreground, background) {
+  const backdrop = parseCssRgb(background);
+  const foregroundColor = parseCssRgb(foreground);
+  const channels = foregroundColor.channels.map((channel, index) =>
+    channel * foregroundColor.alpha + backdrop.channels[index] * (1 - foregroundColor.alpha),
+  );
+
+  const luminance = (rgb) => {
+    const linear = rgb.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  };
+
+  const first = luminance(channels);
+  const second = luminance(backdrop.channels);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
 
 async function assertEventually(assertion, timeoutMs = 3000) {
   const deadline = Date.now() + timeoutMs;

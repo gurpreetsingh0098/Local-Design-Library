@@ -89,7 +89,7 @@ function bindFixtureInteractions(): void {
 
     if (event.target.closest("#toast-trigger")) {
       const toast = document.querySelector<WaToastHost>("#poc-toast");
-      void toast?.create("Fixture operation completed", { variant: "success", duration: 5000 }).then(() => {
+      void toast?.create("Fixture operation completed", { variant: "success", duration: 1800 }).then(() => {
         const announcer = document.querySelector<HTMLElement>("#toast-announcer");
         if (announcer) announcer.textContent = "Fixture operation completed";
       });

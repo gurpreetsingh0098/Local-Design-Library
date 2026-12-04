@@ -83,7 +83,7 @@
       <p>The field is a form-associated custom element. The hidden token is fixture-only.</p>
       <form id="poc-form" action="/poc/form-submit" method="post" hx-post="/poc/form-submit" hx-target="#form-result" hx-swap="innerHTML">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <wa-input id="poc-input" name="displayName" label="Display name" required minlength="2"></wa-input>
+        <wa-input id="poc-input" name="displayName" label="Display name" placeholder="Use a readable placeholder" required minlength="2"></wa-input>
         <wa-button id="form-submit" class="folio-button" appearance="filled" variant="brand" type="submit">Submit test form</wa-button>
       </form>
       <div id="form-result" role="status" aria-live="polite"></div>

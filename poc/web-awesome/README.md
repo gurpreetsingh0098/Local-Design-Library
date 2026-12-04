@@ -17,6 +17,7 @@ This is a disposable compatibility fixture for Folio's Phase 1 component-system 
     npm install --no-save --no-package-lock --ignore-scripts @awesome.me/webawesome@3.14.0
     ./node_modules/.bin/tsc --noEmit -p poc/web-awesome/tsconfig.json
     ./node_modules/.bin/vite build --config poc/web-awesome/vite.config.mjs
+    node poc/web-awesome/scripts/measure-bundles.mjs
     npx playwright install --with-deps chromium
     node poc/web-awesome/tests/run.mjs
 
@@ -31,8 +32,8 @@ The CI workflow runs these checks on changes to this fixture. It uploads machine
 - Named form-associated wa-input submission through HTMX and the disposable CSRF-protected Express endpoint.
 - Explicit type=submit and action-button semantics, because wa-button defaults to button.
 - Popover concurrency, anchor timing, Escape and light-dismiss; dialog focus entry/return; dropdown keyboard operation.
-- Light/dark token mapping using Web Awesome's documented `--wa-color-brand-fill-normal` / `--wa-color-brand-on-normal` tokens, CSS parts, a Material Symbols slot, 44px project action target and reduced-motion gating.
-- A compressed/uncompressed bundle-size report for the cherry-picked fixture.
+- Light/dark mapping of Folio Studio surface, text, focus, brand and shared `--wa-form-control-*` tokens, with measured WCAG contrast for input values, placeholders, labels, button text and input boundaries; also covers CSS parts, a Material Symbols slot, the 44px project action target and reduced-motion gating.
+- A combined fixture bundle report, per-component stand-alone import builds for all exercised controls, and a current Folio React-island asset reference. Stand-alone component sizes are non-additive because shared dependencies are repeated.
 - A Folio-style polite live-region adapter alongside Web Awesome Toast; the library's own guidance calls out transient-toast accessibility limitations, so the custom element does not replace Folio's notification authority or announcements.
 
 ## Interpretation
