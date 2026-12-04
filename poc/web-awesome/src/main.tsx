@@ -17,7 +17,7 @@ import "./poc.css";
 type WaInputHost = HTMLElement & { value: string };
 type WaDialogHost = HTMLElement & { open: boolean };
 type WaToastHost = HTMLElement & {
-  create: (message: string, options?: { variant?: string; duration?: number }) => HTMLElement;
+  create: (message: string, options?: { variant?: string; duration?: number }) => Promise<HTMLElement>;
 };
 
 function ReactIsland() {
@@ -89,7 +89,10 @@ function bindFixtureInteractions(): void {
 
     if (event.target.closest("#toast-trigger")) {
       const toast = document.querySelector<WaToastHost>("#poc-toast");
-      toast?.create("Fixture operation completed", { variant: "success", duration: 5000 });
+      void toast?.create("Fixture operation completed", { variant: "success", duration: 5000 }).then(() => {
+        const announcer = document.querySelector<HTMLElement>("#toast-announcer");
+        if (announcer) announcer.textContent = "Fixture operation completed";
+      });
     }
 
     if (event.target.closest("#theme-toggle")) {
