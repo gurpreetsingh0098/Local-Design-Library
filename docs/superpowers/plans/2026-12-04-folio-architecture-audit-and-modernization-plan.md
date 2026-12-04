@@ -320,6 +320,8 @@ These sources informed the technology comparison. They are reference material, n
 
 ## 13. Focused security and performance audit — source evidence and acceptance plan
 
+> Focused follow-up review and roadmap expansion: 2026-12-05.
+
 This section deepens the security/performance recommendations against the actual implementation at the audited baseline. It supersedes generic advice where it gives a more precise Folio-specific acceptance test. Findings below distinguish a current source/configuration condition from a confirmed exploit or measured bottleneck.
 
 ### 13.1 Security: current controls worth preserving
