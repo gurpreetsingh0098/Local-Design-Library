@@ -66,3 +66,27 @@ test("sidebar focus restoration falls back when its refreshed target is detached
   assert.ok(client.includes("if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });"));
   assert.ok(client.includes('document.querySelector<HTMLElement>("[data-open-project-create]")?.focus({ preventScroll: true });'));
 });
+
+
+test("sidebar selection belongs to the full project row and includes decorative color markers", () => {
+  const rows = projectSidebarTemplate.match(/<li class="sidebar-project-row" data-project-sidebar-row data-project-id=/g) || [];
+  const markers = projectSidebarTemplate.match(/class="project-color-marker project-color-marker--sidebar" data-project-color-marker/g) || [];
+  assert.equal(rows.length, 2, "active and archived project rows expose a row-level selection target");
+  assert.equal(markers.length, 2, "active and archived projects show their saved color as a marker");
+  assert.doesNotMatch(projectSidebarTemplate, /class="sidebar-project-link[^"]*is-active/);
+  assert.match(client, /const row = link\.closest<HTMLElement>\("\.sidebar-project-row"\);[\s\S]*row\?\.classList\.toggle\("is-active", active\)/);
+  assert.match(client, /if \(active\) link\.setAttribute\("aria-current", "page"\)/);
+});
+
+test("selected project rows use one full-width surface while child controls stay transparent", () => {
+  assert.match(css, /\.sidebar-project-row\.is-active\s*\{[^}]*background:\s*var\(--sidebar-active\)/s);
+  assert.match(css, /\.sidebar-project-row\.is-active\s+\.sidebar-project-link\s*\{[^}]*color:\s*var\(--sidebar-active-ink\)/s);
+  assert.match(css, /\.sidebar-project-row\.is-active\s+:is\(\.sidebar-project-link,\s*\.sidebar-project-pin,\s*\.project-action-trigger\)\s*\{[^}]*background:\s*transparent/s);
+  assert.match(css, /\.sidebar-project-link:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus\)/s);
+});
+
+test("project details use a neutral heading with a separate decorative color marker", () => {
+  assert.match(template, /class="project-color-marker project-color-marker--detail" data-project-color-marker data-project-id="{{ project\.id }}"/);
+  assert.match(css, /\.project-title-name\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
+  assert.match(css, /\.project-color-marker\s*\{[^}]*border-radius:\s*50%/s);
+});
