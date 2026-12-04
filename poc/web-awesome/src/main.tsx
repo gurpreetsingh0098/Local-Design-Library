@@ -1,4 +1,4 @@
-import React, { useState, type FormEvent } from "react";
+import React, { useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import "@awesome.me/webawesome/dist/styles/webawesome.css";
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -23,7 +23,7 @@ type WaToastHost = HTMLElement & {
 function ReactIsland() {
   const [value, setValue] = useState("React 19 custom element");
   const [clicks, setClicks] = useState(0);
-  const handleInput = (event: FormEvent<HTMLElement>) => {
+  const handleInput = (event: Event) => {
     setValue((event.currentTarget as WaInputHost).value);
   };
 
