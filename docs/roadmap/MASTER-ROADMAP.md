@@ -128,6 +128,18 @@ The plan covers:
 
 The prior gallery-control and project-picker implementations remain the source of their preserved behavior contracts. The new plan supersedes neither their data/query semantics nor the current manual QA result tables. Update the existing Phase 5 acceptance run sheet for the affected surfaces; do not start redesign Phase 6 until the complete manual gate passes.
 
+### Unified component system and Animate UI motion refinement (2026-12-04)
+
+**Status: RESEARCH COMPLETE — PROOF-OF-CONCEPT NOT STARTED.** The [component-system and Animate UI motion plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md) now contains two linked tracks: (1) consolidate Folio's many native, Nunjucks, HTMX and React component implementations into one canonical component system; (2) apply the upstream `imskyleen/animate-ui` motion principles component by component.
+
+The current baseline has React 19 and a shadcn-compatible `ui/components.json`, but no installed UI primitive library or animation runtime. Most pages still render through Nunjucks/HTMX. The research compared Web Awesome, shadcn/Base UI/Animate UI, Radix, MUI, Chakra, Mantine, Ant Design, React Aria and Headless UI using adoption, AI-agent guidance, accessibility, styling, animation and compatibility evidence. The November 2026 npm comparison is directional only (downloads include transitive dependencies; shadcn is measured via its CLI).
+
+**Provisional primary candidate for the POC: Web Awesome.** It provides framework-neutral Web Components, first-party component/design Agent Skills and a Web Animations API utility, so the same component tags could render from Nunjucks and React 19. Its smaller adoption footprint and Shadow DOM styling model are explicit risks to test. **Fallback if Folio deliberately becomes React-first:** shadcn/ui + Base UI + Animate UI, which has the strongest registry/MCP/agent workflow and Animate UI integration but cannot be used as the same component runtime in Nunjucks. Do not combine these as parallel production libraries. The selected target must be recorded after identical representative POCs, compatibility tests and bundle measurements.
+
+**Autonomous execution order:** complete the full component inventory → build an isolated Web Awesome POC across Nunjucks, React 19 and HTMX swaps → build a shadcn/Base UI comparison only if a material Web Awesome criterion fails → record one component-runtime decision → define Folio's canonical API/tokens → migrate shared controls in small tests-first slices → migrate remaining screens and remove duplicate implementations → integrate role-appropriate motion → run cross-surface/accessibility/performance checks. Do not install the production dependency or convert pages before the POC decision. Preserve server-owned routes, CSRF, HTMX contracts, original-image read-only behavior, notification lifecycle and all Phase 5/Phase 6/Docker readiness gates.
+
+The motion inventory found 51 CSS transition declarations, 11 reduced-motion blocks, six keyframe definitions and no `transition: all`. The broad reduced-motion rule removes useful fade/color confirmation; the plan separates spatial movement from state feedback while preserving PR #249's exact 0ms project-marker rule. Start with the component inventory and POC; then execute the staged motion plan. The Animate UI CLI audit and live browser/device motion review remain unrun in this source-only review. This work does not close Phase 5 manual acceptance or permit Phase 6.
+
 ### Phase 6 entry rule
 
 Phase 6 starts only after Phase 5's manual result table is complete and all required groups pass. Its work is:
