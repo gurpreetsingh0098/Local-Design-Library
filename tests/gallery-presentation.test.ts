@@ -15,6 +15,7 @@ const projects = read("src/projects/projects.ts");
 const app = read("client/app.ts");
 const density = read("ui/src/components/density-control.tsx");
 const searchSubmit = read("ui/src/components/search-submit.tsx");
+const galleryToolbar = read("views/gallery.html");
 
 function lastRule(selector: string): string {
   const position = css.lastIndexOf(selector + " {");
@@ -102,13 +103,21 @@ test("desktop Filters panel keeps its existing anchor and viewport fallback", ()
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-1/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261204-2/);
   assert.match(index, /\/static\/js\/app\.js\?v=20261204-1/);
 });
 
-test("gallery toolbar wraps Filters below narrow widths without wrapping the category rail", () => {
-  assert.ok(css.includes("@media (max-width: 420px) {\n  .gallery-toolbar-actions { grid-template-columns: minmax(0, 1fr) auto; }"));
-  assert.ok(css.includes(".gallery-filter-state-form {\n    grid-column: 1 / -1;"));
+test("gallery toolbar remains one horizontal rail and scrolls instead of wrapping at narrow widths", () => {
+  const start = css.indexOf("/* A single horizontal gallery control rail");
+  const end = css.indexOf(".gallery-category-rail {", start);
+  const toolbarRule = css.slice(start, end);
+  assert.match(toolbarRule, /flex-wrap:\s*nowrap/);
+  assert.match(toolbarRule, /overflow-x:\s*auto/);
+  assert.match(toolbarRule, /scrollbar-width:\s*none/);
+  assert.match(galleryToolbar, /role="region" aria-label="Gallery browsing controls" tabindex="0"/);
+  assert.match(css, /\.gallery-toolbar-actions\s*\{[^}]*flex-wrap:\s*nowrap/s);
+  assert.doesNotMatch(css, /\.gallery-toolbar\s*\{[^}]*flex-direction:\s*column/s);
+  assert.doesNotMatch(css, /\.gallery-toolbar-actions\s*\{[^}]*flex-wrap:\s*wrap/s);
 });
 
 test("density is an icon-led three-segment capsule with stable saved values", () => {
@@ -117,13 +126,11 @@ test("density is an icon-led three-segment capsule with stable saved values", ()
   assert.match(density, /Compact/);
   assert.match(density, /local-design-library-density/);
   assert.match(density, /value: "comfortable"/);
-  const finalControls = css.slice(css.lastIndexOf("/* Final gallery control geometry:"));
-  assert.match(finalControls, /\.gallery-density\s*\{[^}]*height:\s*36px;[^}]*border-radius:\s*999px/s);
-  assert.match(finalControls, /\.density-button\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%/s);
-  assert.match(finalControls, /\.density-label\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
-  assert.match(finalControls, /\.density-button\[aria-pressed="true"\]/);
-  assert.match(finalControls, /@media \(max-width: 620px\)[\s\S]*?\.density-button \.density-label\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
-  assert.match(finalControls, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.density-button\s*\{[^}]*width:\s*44px;[^}]*min-width:\s*44px;[^}]*height:\s*44px/s);
+  assert.match(css, /\.gallery-density \.density-button[^\{]*\{[^}]*width:\s*30px;[^}]*height:\s*30px;[^}]*aspect-ratio:\s*1/s);
+  assert.match(css, /\.gallery-density \.density-button\[aria-pressed="true"\]/);
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-density \.density-button[^\{]*\{[^}]*width:\s*44px;[^}]*height:\s*44px/s);
+  assert.doesNotMatch(css, /\.density-button[^\{]*\{[^}]*min-width:\s*70px/s);
+  assert.match(css, /\.filter-token\s*\{[^}]*border-radius:\s*999px/s);
 });
 
 test("gallery and inspector share one lazily loaded, globally anchored project picker", () => {
@@ -142,9 +149,11 @@ test("gallery and inspector share one lazily loaded, globally anchored project p
   assert.doesNotMatch(css, /\.inspector-project-picker(?:-toggle|-search|\s*\[popover\])[^\{]*\{[^}]*border(?:-color)?\s*:[^;}]*var\(--line-strong\)/);
 });
 
-test("global search is a full neutral pill with a circular accessible arrow action", () => {
+test("global search uses a labeled Search pill with an accessible submit action", () => {
   assert.match(css, /\.search-form\s*\{[^}]*border-radius:\s*999px/s);
-  assert.match(css, /\.search-submit\s*\{[^}]*border-radius:\s*50%/s);
-  assert.match(searchSubmit, /size="icon" aria-label="Search"/);
+  assert.match(css, /\.search-submit\s*\{[^}]*border-radius:\s*999px/s);
+  assert.match(css, /\.search-submit-label\s*\{[^}]*font-size:\s*12px/s);
+  assert.match(searchSubmit, /type="submit" size="sm" aria-label="Search"/);
+  assert.match(searchSubmit, /search-submit-label">Search/);
   assert.match(searchSubmit, /arrow_forward/);
 });
