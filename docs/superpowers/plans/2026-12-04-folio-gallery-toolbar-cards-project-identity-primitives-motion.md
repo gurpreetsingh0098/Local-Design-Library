@@ -1,9 +1,9 @@
 # Folio gallery toolbar, shared cards, project identity, primitives and motion
 
-**Status:** IN PROGRESS — Slice 1 merged and verified; Slice 2 implementation is submitted in [draft PR #244](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/244) from `feat/shared-project-image-cards-20261204`, awaiting exact-head CI and review.
+**Status:** IMPLEMENTATION COMPLETE — Slices 1 and 2 are merged and CI-verified in PRs #242 and #244. Owner visual/device/keyboard/screen-reader acceptance remains open and is tracked in the manual acceptance run sheet.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
-**Baseline:** main at `dbcbc81bf78ae048add42249c64f7bdaa063d117` (PR #243 reconciled Slice 1 after PR #242).
+**Baseline:** main at `5c56af4b449ade68cc712a372dccb3e900206b1c` (PR #244 merged shared image-card Slice 2 after PR #243).
 **Design authority:** The three owner-supplied screenshots in the 2026-12-04 conversation (curated gallery reference, current Folio project detail, current Folio gallery with issue callouts), plus the existing Folio Studio system in DESIGN.md.
 **Related authority:** AGENTS.md, PRODUCT.md, DESIGN.md, docs/superpowers/specs/2026-11-24-folio-full-visual-overhaul-design.md, docs/superpowers/plans/2026-11-24-folio-full-visual-overhaul.md, docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md, docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md, and docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md.
 
