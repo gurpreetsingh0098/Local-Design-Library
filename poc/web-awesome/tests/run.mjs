@@ -140,29 +140,60 @@ try {
     await page.getByRole("menuitem", { name: "Rename" }).waitFor({ state: "hidden" });
   });
 
-  await record("Dialog enters focus, closes with Escape and restores trigger focus", async () => {
+  await record("Dialog waits for autofocus, closes with Escape and restores trigger focus", async () => {
+    const afterShow = page.evaluate(() => new Promise((resolve) => {
+      document.querySelector("#poc-dialog").addEventListener("wa-after-show", resolve, { once: true });
+    }));
     await page.locator("#dialog-open").click();
-    await page.waitForFunction(() => document.querySelector("#poc-dialog").open);
-    const focusedInside = await page.evaluate(() => {
+    await afterShow;
+    const focusState = await page.evaluate(() => {
       const dialog = document.querySelector("#poc-dialog");
       let active = document.activeElement;
-      for (let depth = 0; depth < 4 && active && active.shadowRoot && active.shadowRoot.activeElement; depth += 1) {
-        active = active.shadowRoot.activeElement;
+      const chain = [];
+      let inside = false;
+
+      while (active) {
+        chain.push({ tag: active.localName, id: active.id || "" });
+        if (active === dialog || dialog.contains(active)) inside = true;
+        if (active.shadowRoot?.activeElement) {
+          active = active.shadowRoot.activeElement;
+          continue;
+        }
+        const root = active.getRootNode();
+        if (root instanceof ShadowRoot) {
+          active = root.host;
+          continue;
+        }
+        break;
       }
-      return active === dialog || dialog.contains(active);
+
+      return { inside, chain };
     });
-    assert.equal(focusedInside, true, "focus should move into the open dialog");
+
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("#poc-dialog").open);
-    assert.equal(await page.evaluate(() => document.activeElement.id), "dialog-open");
+    let closedByEscape = false;
+    try {
+      await page.waitForFunction(() => !document.querySelector("#poc-dialog").open);
+      closedByEscape = true;
+    } finally {
+      await page.evaluate(() => {
+        const dialog = document.querySelector("#poc-dialog");
+        if (dialog.open) dialog.open = false;
+      });
+    }
+    const restoredFocus = await page.evaluate(() => document.activeElement?.id || "");
+    assert.equal(focusState.inside, true, "focus should enter the dialog after wa-after-show: " + JSON.stringify(focusState.chain));
+    assert.equal(closedByEscape, true, "Escape should close the dialog");
+    assert.equal(restoredFocus, "dialog-open", "focus should return to the invoker after closing");
   });
 
-  await record("Tabs expose roles and arrow-key selection", async () => {
+  await record("Tabs expose roles and auto-activate with arrow keys", async () => {
     const overview = page.getByRole("tab", { name: "Overview" });
-    const advanced = page.getByRole("tab", { name: "Advanced" });
-    await overview.focus();
+    await overview.click();
     await page.keyboard.press("ArrowRight");
-    await assertEventually(async () => assert.equal(await advanced.getAttribute("aria-selected"), "true"));
+    await page.waitForFunction(() => document.querySelector("#poc-tabs").active === "advanced");
+    const activePanel = await page.locator("#poc-tabs").evaluate((element) => element.active);
+    assert.equal(activePanel, "advanced");
   });
 
   await record("Progress exposes a named progressbar", async () => {
@@ -170,22 +201,15 @@ try {
     assert.equal(await page.getByRole("progressbar", { name: "Indexing images" }).getAttribute("aria-label"), "Indexing images");
   });
 
-  await record("Toast creates a visible notification with an announcement hook", async () => {
+  await record("Toast renders and Folio-style live region announces the message", async () => {
     await page.locator("#toast-trigger").click();
-    await page.locator("wa-toast-item").waitFor({ state: "attached" });
-    const announcement = await page.locator("wa-toast-item").evaluate((element) => ({
-      role: element.getAttribute("role"),
-      live: element.getAttribute("aria-live"),
-      label: element.getAttribute("aria-label"),
-    }));
-    assert.ok(
-      announcement.role === "status" ||
-      announcement.role === "alert" ||
-      announcement.live === "polite" ||
-      announcement.live === "assertive" ||
-      Boolean(announcement.label),
-      "toast item has no obvious announcement semantics: " + JSON.stringify(announcement),
-    );
+    const toastItem = page.locator("wa-toast-item").first();
+    await toastItem.waitFor({ state: "visible" });
+    await assertEventually(async () => assert.match(await toastItem.textContent() || "", /Fixture operation completed/));
+    const announcer = page.locator("#toast-announcer");
+    await assertEventually(async () => assert.equal(await announcer.textContent(), "Fixture operation completed"));
+    assert.equal(await announcer.getAttribute("role"), "status");
+    assert.equal(await announcer.getAttribute("aria-live"), "polite");
   });
 
   await record("Light and dark themes map Folio tokens into Web Awesome", async () => {
