@@ -5,6 +5,7 @@
     <header class="library-header project-detail-header">
       <div class="heading-copy project-title-lockup">
         <div class="project-title-row">
+          <span class="project-color-marker project-color-marker--detail" data-project-color-marker data-project-id="{{ project.id }}" aria-hidden="true"></span>
           <h1 class="project-detail-title"><span class="project-title-name" data-project-id="{{ project.id }}">{{ project.name }}</span>{% if project.is_pinned %}<span class="project-state-badge project-state-badge--pinned" data-slot="badge"><span class="material-symbols-outlined" aria-hidden="true">push_pin</span>Pinned</span>{% endif %}{% if project.is_archived %}<span class="project-state-badge project-state-badge--archived"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>Archived</span>{% endif %}</h1>
           <div class="project-detail-actions">
             {% set project_action_item = project %}

@@ -475,7 +475,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const section = document.getElementById("settings-panel-content")?.dataset.section;
     document.querySelectorAll(".settings-section-link").forEach((link) => {
       const active = link.dataset.settingsSection === section;
-      link.classList.toggle("is-active", active);
+      const row = link.closest<HTMLElement>(".sidebar-project-row");
+      row?.classList.toggle("is-active", active);
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
