@@ -81,6 +81,16 @@ try {
     assert.equal(await page.locator("#htmx-clicks").textContent(), "1");
   });
 
+  await record("HTMX inserts a popover with its anchor in the same fragment swap", async () => {
+    await page.locator("#load-fragment").click();
+    await page.locator("#htmx-popover-anchor").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#htmx-popover").evaluate((element) => customElements.get(element.localName) !== undefined), true);
+    await page.locator("#htmx-popover-anchor").click();
+    await page.waitForFunction(() => document.querySelector("#htmx-popover").open, null, { timeout: 8000 });
+    await page.getByRole("heading", { name: "3. HTMX fragment insertion" }).click();
+    await page.waitForFunction(() => !document.querySelector("#htmx-popover").open, null, { timeout: 8000 });
+  });
+
   await record("React 19 island mounts after an HTMX fragment swap", async () => {
     await page.locator("#htmx-react-island #react-button").click();
     assert.match(await page.locator("#htmx-react-island #react-button").textContent() || "", /React clicks: 1/);
@@ -140,8 +150,9 @@ try {
     await page.getByRole("menuitem", { name: "Rename" }).waitFor({ state: "hidden" });
   });
 
-  await record("Dialog waits for autofocus, closes with Escape and restores trigger focus", async () => {
+  await record("Dialog contains an interactive project picker and restores focus on close", async () => {
     let focusState = { inside: false, chain: [] };
+    let pickerWorkedInsideDialog = false;
     let closedByEscape = false;
 
     try {
@@ -178,6 +189,13 @@ try {
         return { inside, chain };
       });
 
+      await page.locator("#dialog-project-picker-trigger").click();
+      const projectItem = page.getByRole("menuitem", { name: "Project Alpha" });
+      await projectItem.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await projectItem.waitFor({ state: "hidden" });
+      pickerWorkedInsideDialog = await page.locator("#poc-dialog").evaluate((dialog) => dialog.open);
+
       await page.keyboard.press("Escape");
       await page.waitForFunction(() => !document.querySelector("#poc-dialog").open, null, { timeout: 8000 });
       closedByEscape = true;
@@ -194,7 +212,8 @@ try {
       true,
       "focus should enter the dialog after wa-after-show: " + JSON.stringify(focusState.chain),
     );
-    assert.equal(closedByEscape, true, "Escape should close the dialog");
+    assert.equal(pickerWorkedInsideDialog, true, "project picker should open and dismiss without closing its parent dialog");
+    assert.equal(closedByEscape, true, "Escape should close the dialog after dismissing the picker");
     assert.equal(restoredFocus, "dialog-open", "focus should return to the invoker after closing");
   });
 
