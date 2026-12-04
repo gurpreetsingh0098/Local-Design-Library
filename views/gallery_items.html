@@ -1,15 +1,9 @@
+{% import "macros/image-card.html" as image_cards %}
 {% for image in page.images %}
 <article class="image-tile" data-slot="card" data-image-id="{{ image.id }}">
-  <a class="image-link" href="{{ image.detail_url }}" hx-get="{{ image.detail_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="{{ image.detail_url }}" aria-label="Inspect {{ image.file_name }} · {{ image.category }}">
-    <div class="image-frame"><img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}"{% if image.width > 0 and image.height > 0 %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if loop.first %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"><span class="image-category" data-slot="badge">{{ image.category }}</span></div>
-  </a>
-  <div class="gallery-card-actions" role="group" aria-label="Actions for {{ image.file_name }}">
-    <button class="gallery-card-action" type="button" data-gallery-add-to-project data-project-picker-trigger data-image-id="{{ image.id }}" aria-controls="project-membership-picker" aria-haspopup="dialog" aria-expanded="false" aria-label="Add {{ image.file_name }} to a project" title="Add to project">
-      <span class="material-symbols-outlined" aria-hidden="true">bookmark_add</span>
-    </button>
-    <a class="gallery-card-action" data-gallery-open-original href="{{ image.file_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open original {{ image.file_name }} in a new tab" title="Open original">
-      <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
-    </a>
-  </div>
+  {% call image_cards.image_card(image, image.detail_request_url, image.detail_url, loop.first) %}
+    <button class="gallery-card-action" type="button" data-gallery-add-to-project data-project-picker-trigger data-image-id="{{ image.id }}" aria-controls="project-membership-picker" aria-haspopup="dialog" aria-expanded="false" aria-label="Add {{ image.file_name }} to a project" title="Add to project"><span class="material-symbols-outlined" aria-hidden="true">bookmark_add</span></button>
+    <a class="gallery-card-action" data-gallery-open-original href="{{ image.file_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open original {{ image.file_name }} in a new tab" title="Open original"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+  {% endcall %}
 </article>
 {% endfor %}
