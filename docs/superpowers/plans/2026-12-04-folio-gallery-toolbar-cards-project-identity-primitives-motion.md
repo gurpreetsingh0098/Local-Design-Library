@@ -1,6 +1,6 @@
 # Folio gallery toolbar, shared cards, project identity, primitives and motion
 
-**Status:** Slices 1–3 are merged and CI-verified in PRs #242, #244 and #247. Slice 4 is closed with an evidence-backed decision to retain native controls in the audited React islands; no third-party primitive dependency was justified. Owner visual/device/keyboard/screen-reader acceptance remains open.
+**Status:** Slices 1–3 are merged and CI-verified in PRs #242, #244 and #247. Slice 4 is closed with an evidence-backed decision in PR #248 to retain native controls in the audited React islands. Slice 5 is implemented and merged in PR #249 with all exact-head automated gates passing. Slice 6 cross-surface verification and owner visual/device/keyboard/screen-reader acceptance remain open.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
 **Baseline:** main at `249280c9de4748271d4506c2e8e96c0e6b223c3f` (PR #247 merged Slice 3; baseline at start of the Slice 4 decision).
@@ -316,24 +316,24 @@ Reference review: [Base UI v1.9.0 release notes](https://base-ui.com/react/overv
 **Exit:** evidence-backed decision to keep native UI for the currently audited surfaces. No third-party dependency or generated bundle change.
 ### Slice 5 — Motion layer
 
-- Use the motion map in §5.1 to add only interaction-specific transitions after the structure and primitive contracts are stable.
-- Keep CSS motion for simple pressed, hover, selected and token color changes.
-- Use Base UI's own support for menu/popover/dialog transitions where that primitive is adopted. For any hand-built/native surface, preserve its existing focus and dismissal lifecycle.
-- Evaluate Motion / Animate UI for one complex transition pilot; include its dependency and bundle cost in the PR.
-- Implement reduced-motion, keyboard, touch, interrupt/retrigger and no-first-paint-hiding behavior.
-- Keep grid/masonry, toolbar widths/heights, sidebar width and card layout changes immediate and stable.
+**Implemented — MERGED — VERIFIED:** [PR #249](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/249) squash-merged as `6cee2a3b34746ec353ea017e2a3511a17f867ade` from exact head `43e31112273c3b2383a3c8c1e4360eab8684bb66`.
 
-**Tests:** computed reduced-motion path, focus visible during animation, keyboard/pointer parity, no hover lock on touch, exit/unmount timing, repeated/reversed activation, no duplicate listeners or stale HTMX response animations.
+- Project identity markers transition only `background-color` and `border-color` using the shared 120ms fast token and standard easing.
+- Reduced motion sets the marker transition duration to exactly `0ms`; the render-blocking project-colors stylesheet remains in place so initial saved colors do not animate on first paint.
+- No transform, size, row, toolbar, grid/masonry or card-layout animation is introduced. No JavaScript motion dependency or generated asset change was needed.
+- The evaluated interaction is a simple paint-only state change, so no complex coordinated transition justified adding Motion or Animate UI. Reconsider a library only when a concrete sequence/layout transition has a measured benefit and an acceptable bundle/lifecycle cost.
+- Application CI [#47335387591](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47335387591), MariaDB/Chromium and Docker Compose [#47335387675](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47335387675), and full-history secret scan [#47335387677](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47335387677) all passed on the exact PR head.
+
+**Automated coverage:** unit CSS assertions restrict the transition to paint-only properties; Chromium verifies normal 120ms computed values, no initial animation, exact zero duration/no active transition under reduced motion, and restoration when the preference returns to no-preference.
 
 ### Slice 6 — Cross-surface verification and owner acceptance
 
-- Run focused tests, npm run check, full MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan.
-- Let the existing workflow build/synchronize generated assets; inspect the final source/generated diff.
-- Compare image-card screenshots across Gallery, Project Collection and suggestions in light/dark themes.
+- Exact-head automated gates passed for the completed implementation slices, including the full MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan on PR #249.
+- Review the shared gallery/project/suggestion image-card surfaces, toolbar, project identity, picker and notifications across light/dark themes and desktop/tablet/mobile. Record screenshot and viewport evidence rather than treating browser assertions as visual acceptance.
 - Verify toolbar one-line behavior on all target viewport profiles; all controls must remain reachable, category rail can scroll, and the document must not gain horizontal overflow.
 - Verify Density circles have square bounding boxes and do not render as ovals at any breakpoint or pointer mode.
-- Verify project active-row background covers link, pin and menu controls; sidebar text remains neutral; project marker reflects the selected project color.
-- Update the existing Phase 5 manual acceptance run sheet for Projects, Gallery controls, touch, reduced motion/zoom and screen reader. Keep results Not run until the owner actually performs the manual check.
+- Verify project active-row background covers link, pin and menu controls; sidebar text remains neutral; project marker reflects the selected project color and does not animate on first paint.
+- Complete the owner-operated Phase 5 manual acceptance run sheet for keyboard/focus, physical touch, reduced-motion/zoom and screen reader. Keep results Not run until the owner actually performs and records the check.
 - Synchronize DESIGN.md and the relevant Impeccable surface/template indexes with the shipped toolbar/card/project-identity patterns and motion tokens. Update PRODUCT.md only if product behavior or capability descriptions change.
 - Do not mark the overarching Phase 5 gate complete or start Phase 6 until the full existing acceptance table passes.
 
