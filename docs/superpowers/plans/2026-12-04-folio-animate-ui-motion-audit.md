@@ -1,10 +1,10 @@
 # Folio — Animate UI motion audit and integration plan
 
-**Status:** SOURCE AUDIT COMPLETE — IMPLEMENTATION NOT STARTED  
-**Requested:** 2026-12-04  
-**Audited baseline:** `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`  
-**Workstream:** Cross-phase refinement of the existing Folio shell, Gallery, Projects, Inspector and Settings surfaces. This is not a new master redesign phase.  
-**Design authority:** [DESIGN.md](../../../DESIGN.md), [PRODUCT.md](../../../PRODUCT.md), [AGENTS.md](../../../AGENTS.md), and the existing [Gallery toolbar, shared cards, project identity, primitives and motion plan](2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md).
+- **Status:** SOURCE AUDIT COMPLETE — IMPLEMENTATION NOT STARTED
+- **Requested:** 2026-12-04
+- **Audited baseline:** `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`
+- **Workstream:** Cross-phase refinement of the existing Folio shell, Gallery, Projects, Inspector and Settings surfaces. This is not a new master redesign phase.
+- **Design authority:** [DESIGN.md](../../../DESIGN.md), [PRODUCT.md](../../../PRODUCT.md), [AGENTS.md](../../../AGENTS.md), and the existing [Gallery toolbar, shared cards, project identity, primitives and motion plan](2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md).
 
 ## 1. Outcome
 
