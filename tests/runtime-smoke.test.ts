@@ -1028,6 +1028,13 @@ async function verifyDensityControlInteractions(baseUrl: string): Promise<void> 
       true,
       'ArrowRight moves focus to the next density without changing selection',
     );
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(
+      await densityButtons.first().evaluate((button) => button === document.activeElement),
+      true,
+      'ArrowLeft returns focus to the previous density without changing selection',
+    );
+    await page.keyboard.press('ArrowRight');
     assert.equal(
       await page.locator('.gallery-density .density-button[aria-pressed="true"]').getAttribute('aria-label'),
       selectedBeforeKeyboard,
