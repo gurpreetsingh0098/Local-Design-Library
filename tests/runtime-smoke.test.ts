@@ -2283,6 +2283,10 @@ async function verifyProjectRowIdentity(baseUrl: string, projectId: string, proj
         activeRow.querySelector('[data-project-sidebar-link][aria-current="page"]') !== null;
     }, projectId);
     await page.waitForFunction((id) => {
+      const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]');
+      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(237, 238, 255)';
+    }, projectId);
+    await page.waitForFunction((id) => {
       const marker = document.querySelector<HTMLElement>('.project-color-marker--detail[data-project-id="' + id + '"]');
       return Boolean(marker && getComputedStyle(marker).backgroundColor === 'rgb(255, 0, 170)');
     }, projectId);
@@ -2325,6 +2329,10 @@ async function verifyProjectRowIdentity(baseUrl: string, projectId: string, proj
       'row surface extends behind link, pin and More options: ' + JSON.stringify(light));
 
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await page.waitForFunction(() => {
+      const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row.is-active');
+      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(24, 24, 47)';
+    });
     const dark = await row.evaluate(() => ({
       rowBackground: getComputedStyle(document.querySelector('.sidebar-project-row.is-active')!).backgroundColor,
       titleColor: getComputedStyle(document.querySelector('.project-title-name')!).color,
