@@ -47,7 +47,7 @@ test("gallery cards use one bottom-left category pill without filename or file-t
 test("gallery image dimensions and first-image loading priority remain unchanged", () => {
   assert.ok(imageCard.includes('width="{{ image.width }}" height="{{ image.height }}"'));
   assert.ok(imageCard.includes('loading="eager" fetchpriority="high"'));
-  assert.ok(imageCard.includes('loading="lazy" decoding="async"'));
+  assert.match(imageCard, /loading="lazy"[^>]*decoding="async"/);
 });
 
 test("category rail remains a single overflow-aware row and Filters matches its neutral pill", () => {
