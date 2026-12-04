@@ -26,7 +26,8 @@ The CI workflow runs these checks on changes to this fixture. It uploads machine
 
 - Nunjucks-rendered buttons, inputs, dropdown, popovers, dialog, tabs, disclosure, toast, progress and animation.
 - The same Web Awesome buttons and inputs inside a React 19 island, with the package's TypeScript custom-element declarations.
-- HTMX fragment insertion followed by React island mounting and interaction with newly inserted Web Components.
+- HTMX fragment insertion followed by React island mounting, plus a popover and anchor inserted together in the same swap.
+- A project-membership-picker-style dropdown inside the modal dialog, including dismissal without closing the parent dialog.
 - Named form-associated wa-input submission through HTMX and the disposable CSRF-protected Express endpoint.
 - Explicit type=submit and action-button semantics, because wa-button defaults to button.
 - Popover concurrency, anchor timing, Escape and light-dismiss; dialog focus entry/return; dropdown keyboard operation.
