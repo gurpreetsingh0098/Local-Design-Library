@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-04
-**Repository baseline:** `main` at `8d95ed8e2d1afc52c6888f61ce257224ae569191` (PR #239 merged; checkpoint/roadmap reconciliation after PR #238)
+**Repository baseline:** `main` at `9522bd0e6997f12a823a461c884c026d654749cf` (PR #242 merged; single-row Gallery toolbar and labeled Search)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -101,7 +101,9 @@ Acceptance requires Chromium checks that card Add never requests the image-inspe
 
 ### Cross-phase refinement: single-row Gallery toolbar, shared image cards, project identity, primitives and motion
 
-**Status: PLANNED — implementation not started.** This extends the existing Gallery Phase 3 and Projects Phase 5 work; it is not a new numbered Folio redesign phase and does not replace or close the Phase 5 manual acceptance gate.
+**Status: IN PROGRESS — Slice 1 merged and verified; Slice 2 is next.** This extends the existing Gallery Phase 3 and Projects Phase 5 work; it is not a new numbered redesign phase and does not replace or close the Phase 5 manual acceptance gate.
+
+**Slice 1 — MERGED — VERIFIED:** [PR #242](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/242) directly squash-merged as `9522bd0e6997f12a823a461c884c026d654749cf` from exact head `e0264f9750fc0a3ef3ca2cd7d3799d7919d22b12`. It implements the single-line horizontal control rail, circular density actions, Sort/Filters pills, active-filter pills and labeled Search. Application CI [#47264271633](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47264271633), MariaDB/Chromium plus Docker Compose [#47264271610](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47264271610), and full-history secret scan [#47264271617](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47264271617) passed. Generated React output was synchronized in [run #47263147660](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47263147660) and committed as `a25d59d`. Human visual/device/keyboard/screen-reader acceptance remains Not run.
 
 The owner supplied three comparison screenshots on 2026-12-04: the desired curated-gallery control language, Folio's current project detail, and Folio's current gallery with toolbar callouts. The new direction is recorded in the [Gallery toolbar, shared cards, project identity, primitives and motion plan](../superpowers/plans/2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md).
 
@@ -112,7 +114,7 @@ The plan covers:
 - A scoped primitives decision: Folio has shadcn-style configuration and three React islands but no actual Radix/Base UI/React Aria dependency. Evaluate progressive Base UI adoption in a real React island, leaving simple native elements and the Nunjucks/HTMX architecture intact.
 - A surface-specific motion thesis with feedback and continuity, reduced-motion/keyboard/touch guarantees, and an explicit dependency/bundle gate before introducing Motion or Animate UI.
 
-**Execution order:** baseline screenshots and source inventory → single-row toolbar/control geometry → shared image-card contract → sidebar and project identity → one-component primitive pilot → purposeful motion → cross-surface browser/accessibility/performance and owner acceptance.
+**Execution order:** baseline screenshots and source inventory (complete) → single-row toolbar/control geometry (Slice 1 merged) → shared image-card contract (Slice 2 next) → sidebar and project identity (Slice 3) → one-component primitive pilot (Slice 4) → purposeful motion (Slice 5) → cross-surface browser/accessibility/performance and owner acceptance (Slice 6).
 
 The prior gallery-control and project-picker implementations remain the source of their preserved behavior contracts. The new plan supersedes neither their data/query semantics nor the current manual QA result tables. Update the existing Phase 5 acceptance run sheet for the affected surfaces; do not start redesign Phase 6 until the complete manual gate passes.
 
@@ -267,7 +269,7 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 
 ## 7. Ordered next work
 
-1. **Execute the Gallery toolbar, shared cards, project identity, primitives and motion plan**: [implementation plan](../superpowers/plans/2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md). This is the next owner-requested cross-phase refinement of existing Gallery Phase 3 and Projects Phase 5 work; it does not create a new top-level redesign phase. Preserve current filter/query semantics, density persistence, shared picker behavior, project membership/reorder, Nunjucks/HTMX boundaries and original-image read-only contracts.
+1. **Implement Slice 2 — the shared image-card contract across Gallery and Projects** from the [cross-phase toolbar/cards/project identity plan](../superpowers/plans/2026-12-04-folio-gallery-toolbar-cards-project-identity-primitives-motion.md). Slice 1 (single-row toolbar, circular density buttons, Sort/Filters/active-filter pills and labeled Search) is merged and verified in PR #242. Reuse the gallery card presentation for Project Collection and suggestions, but keep Add/Remove/Open-original/Inspect/reorder actions context-specific and preserve current routes, project membership logic and original-image read-only boundaries.
 2. **Complete owner-only visual acceptance of the gallery controls and anchored project picker** using the [gallery controls and anchored project picker plan](../superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md), updated with the new toolbar/card design. Verify the Docker-hosted rendered interface, physical touch, keyboard/focus and screen-reader behavior; CI and source inspection are not substitutes.
 3. **Complete cross-phase QA Stage A human visual review** on the Docker-hosted app: shell/sidebar/gallery at desktop, tablet and mobile sizes, light/dark themes, collapsed/expanded sidebar and key hover/focus/selected states. Capture evidence.
 4. **Complete the master redesign Phase 5 manual acceptance run sheet** for projects, settings, dialogs, keyboard/focus, notifications, physical touch, reduced motion/zoom and screen reader. Include the revised toolbar, shared project/gallery cards, full-row active project and new project identity marker. Record Pass/Fail/Not run with browser/device/theme/viewport and evidence.

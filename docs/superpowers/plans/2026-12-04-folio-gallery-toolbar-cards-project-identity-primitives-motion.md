@@ -1,9 +1,9 @@
 # Folio gallery toolbar, shared cards, project identity, primitives and motion
 
-**Status:** PLANNED — READY FOR IMPLEMENTATION REVIEW; application work not started.
+**Status:** IN PROGRESS — Slice 1 merged and verified; Slice 2 is the next implementation slice.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
-**Baseline:** main at 8d95ed8e2d1afc52c6888f61ce257224ae569191.
+**Baseline:** main at 9522bd0e6997f12a823a461c884c026d654749cf (PR #242).
 **Design authority:** The three owner-supplied screenshots in the 2026-12-04 conversation (curated gallery reference, current Folio project detail, current Folio gallery with issue callouts), plus the existing Folio Studio system in DESIGN.md.
 **Related authority:** AGENTS.md, PRODUCT.md, DESIGN.md, docs/superpowers/specs/2026-11-24-folio-full-visual-overhaul-design.md, docs/superpowers/plans/2026-11-24-folio-full-visual-overhaul.md, docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md, docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md, and docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md.
 
@@ -263,6 +263,8 @@ Deliver as coherent PRs, based on the latest main, with source before generated 
 
 ### Slice 1 — Single-row toolbar and control geometry
 
+**Status: MERGED — VERIFIED in [PR #242](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/242) as squash commit `9522bd0e6997f12a823a461c884c026d654749cf` from exact head `e0264f9750fc0a3ef3ca2cd7d3799d7919d22b12`.** Application CI [#47264271633](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47264271633), MariaDB/Chromium plus Docker Compose [#47264271610](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47264271610), and full-history secret scan [#47264271617](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47264271617) passed on that exact head. Generated frontend assets were synchronized in [run #47263147660](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47263147660) and committed as `a25d59d`. Human visual/device/keyboard/screen-reader acceptance remains separate and Not run.
+
 - Restructure the gallery toolbar so categories, density capsule, Sort and Filters share one visual line at all target widths.
 - Consolidate the CSS declarations for toolbar controls instead of appending more overrides.
 - Make density buttons square/circular inside one pill capsule, with one selected circle and unchanged local-storage behavior.
@@ -274,6 +276,8 @@ Deliver as coherent PRs, based on the latest main, with source before generated 
 **Tests:** DOM order/semantics, toolbar single-row geometry at all viewport profiles, computed aspect ratios and border radii, search form hidden state and submit context, density local-storage reload and keyboard navigation, filter chip remove semantics.
 
 ### Slice 2 — Shared image-card contract across Gallery and Projects
+
+**Status: NEXT — application implementation not started.** Use the merged one-row toolbar baseline on current `main`; do not reopen PR #242 or duplicate the shared picker from PR #232.
 
 - Make the existing gallery card structure the source of truth for card geometry, frame, category label, image metadata/accessibility and overlay action placement.
 - Extract a shared Nunjucks include/macro with explicit action/content slots where appropriate; do not force feature-specific server logic into the shared presentation.
