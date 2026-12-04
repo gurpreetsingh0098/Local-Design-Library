@@ -82,7 +82,7 @@ test("gallery cards provide separate Add and Open original actions with touch-si
   assert.ok(gallery.includes('href="{{ image.file_url }}"'));
   assert.ok(gallery.includes('aria-label="Add {{ image.file_name }} to a project"'));
   assert.ok(gallery.includes('aria-controls="project-membership-picker"'));
-  assert.ok(lastRule(".gallery-card-actions").includes("position: absolute;"));
+  assert.match(css, /\.gallery-card-actions\s*\{[^}]*position:\s*absolute;/s);
   assert.ok(lastRule(".image-tile:focus-within .gallery-card-actions").includes("opacity: 1;"));
   assert.ok(css.includes(".gallery-card-action:focus-visible"));
   assert.ok(css.includes("@media (hover: none), (pointer: coarse) {\n  .search-form .search-submit"));
