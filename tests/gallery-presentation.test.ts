@@ -118,6 +118,11 @@ test("gallery toolbar remains one horizontal rail and scrolls instead of wrappin
   assert.match(css, /\.gallery-toolbar-actions\s*\{[^}]*flex-wrap:\s*nowrap/s);
   assert.doesNotMatch(css, /\.gallery-toolbar\s*\{[^}]*flex-direction:\s*column/s);
   assert.doesNotMatch(css, /\.gallery-toolbar-actions\s*\{[^}]*flex-wrap:\s*wrap/s);
+  assert.doesNotMatch(css, /\.gallery-toolbar-actions\s*\{[^}]*display:\s*grid/s);
+  const toolbarStart = css.indexOf("/* A single horizontal gallery control rail");
+  const filterStart = css.indexOf(".gallery-filter-trigger {", toolbarStart);
+  const filterHover = css.indexOf(".gallery-filter-trigger:hover", filterStart);
+  assert.match(css.slice(filterStart, filterHover), /min-height:\s*40px/);
 });
 
 test("density is an icon-led three-segment capsule with stable saved values", () => {
@@ -150,10 +155,10 @@ test("gallery and inspector share one lazily loaded, globally anchored project p
 });
 
 test("global search uses a labeled Search pill with an accessible submit action", () => {
-  assert.match(css, /\.search-form\s*\{[^}]*border-radius:\s*999px/s);
+  assert.match(lastRule(".search-form"), /border-radius: 999px;/);
   assert.match(css, /\.search-submit\s*\{[^}]*border-radius:\s*999px/s);
   assert.match(css, /\.search-submit-label\s*\{[^}]*font-size:\s*12px/s);
-  assert.match(searchSubmit, /type="submit" size="sm" aria-label="Search"/);
+  assert.match(searchSubmit, /type="submit" size="sm" variant="ghost" aria-label="Search"/);
   assert.match(searchSubmit, /search-submit-label">Search/);
   assert.match(searchSubmit, /arrow_forward/);
 });
