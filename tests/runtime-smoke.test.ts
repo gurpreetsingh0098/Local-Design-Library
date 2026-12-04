@@ -2309,7 +2309,7 @@ async function verifyProjectRowIdentity(baseUrl: string, projectId: string, proj
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.goto(baseUrl + '/projects/' + projectId, { waitUntil: 'domcontentloaded' });
+    await page.goto(baseUrl + '/projects/' + projectId, { waitUntil: 'load' });
     await page.mouse.move(1200, 850);
 
     const row = page.locator('.sidebar-project-row[data-project-sidebar-row][data-project-id="' + projectId + '"]');
@@ -2326,6 +2326,47 @@ async function verifyProjectRowIdentity(baseUrl: string, projectId: string, proj
     await page.waitForFunction((id) => {
       const marker = document.querySelector<HTMLElement>('.project-color-marker--detail[data-project-id="' + id + '"]');
       return Boolean(marker && getComputedStyle(marker).backgroundColor === 'rgb(255, 0, 170)');
+    }, projectId);
+
+    const marker = page.locator('.project-color-marker--detail[data-project-id="' + projectId + '"]');
+    const initialMotion = await marker.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const durations = style.transitionDuration.split(',').map((value) => {
+        const duration = Number.parseFloat(value);
+        return value.trim().endsWith('ms') ? duration : duration * 1000;
+      });
+      return {
+        properties: style.transitionProperty.split(',').map((value) => value.trim()),
+        durations,
+        runningAnimations: element.getAnimations().filter((animation) => animation.playState === 'running').length,
+      };
+    });
+    assert.ok(initialMotion.properties.includes('background-color'), JSON.stringify(initialMotion));
+    assert.ok(initialMotion.properties.includes('border-color'), JSON.stringify(initialMotion));
+    assert.ok(initialMotion.durations.every((duration) => Math.abs(duration - 120) < 1), JSON.stringify(initialMotion));
+    assert.equal(initialMotion.runningAnimations, 0, 'the project marker must not animate on first page load');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction((id) => {
+      const marker = document.querySelector<HTMLElement>('.project-color-marker--detail[data-project-id="' + id + '"]');
+      if (!marker) return false;
+      return getComputedStyle(marker).transitionDuration.split(',').every((value) => {
+        const duration = Number.parseFloat(value);
+        return (value.trim().endsWith('ms') ? duration : duration * 1000) === 0;
+      });
+    }, projectId);
+    const reducedMotionAnimations = await marker.evaluate((element) =>
+      element.getAnimations().filter((animation) => animation.playState === 'running').length,
+    );
+    assert.equal(reducedMotionAnimations, 0, 'reduced motion must neutralize marker transitions');
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForFunction((id) => {
+      const marker = document.querySelector<HTMLElement>('.project-color-marker--detail[data-project-id="' + id + '"]');
+      return Boolean(marker && getComputedStyle(marker).transitionDuration.split(',').some((value) => {
+        const duration = Number.parseFloat(value);
+        return (value.trim().endsWith('ms') ? duration : duration * 1000) > 0;
+      }));
     }, projectId);
 
     const light = await row.evaluate((element) => {
