@@ -1,0 +1,288 @@
+import assert from "node:assert/strict";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import { chromium } from "playwright";
+import { createApp } from "../server.mjs";
+
+const artifactsDirectory = process.env.WA_POC_ARTIFACTS || "artifacts/web-awesome-poc";
+await mkdir(artifactsDirectory, { recursive: true });
+const server = createApp().listen(0, "127.0.0.1");
+const address = server.address();
+if (!address || typeof address === "string") throw new Error("POC server did not bind to a TCP port.");
+const baseUrl = "http://127.0.0.1:" + address.port;
+const browser = await chromium.launch({ headless: true });
+const results = [];
+
+async function record(name, action) {
+  try {
+    await action();
+    results.push({ name, status: "passed" });
+    process.stdout.write("PASS " + name + "\n");
+  } catch (error) {
+    results.push({ name, status: "failed", error: error instanceof Error ? error.message : String(error) });
+    process.stderr.write("FAIL " + name + ": " + (error instanceof Error ? error.message : String(error)) + "\n");
+  }
+}
+
+async function ready(page) {
+  await page.goto(baseUrl, { waitUntil: "networkidle" });
+  await page.evaluate(async () => {
+    await Promise.all([
+      "wa-button", "wa-input", "wa-dropdown", "wa-popover", "wa-dialog",
+      "wa-progress-bar", "wa-toast", "wa-details", "wa-tab-group", "wa-animation",
+    ].map((tag) => customElements.whenDefined(tag)));
+  });
+}
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  await ready(page);
+
+  await record("Nunjucks server markup upgrades Web Awesome custom elements", async () => {
+    assert.ok(await page.locator("#nunjucks-surface wa-button").count() >= 8);
+    assert.equal(await page.locator("#poc-input").evaluate((element) => element.localName), "wa-input");
+    assert.equal(await page.locator("#poc-dialog").evaluate((element) => customElements.get(element.localName) !== undefined), true);
+  });
+
+  await record("Nunjucks-rendered button responds to interaction", async () => {
+    await page.locator("#nunjucks-button").click();
+    assert.equal(await page.locator("#nunjucks-clicks").textContent(), "1");
+  });
+
+  await record("React 19 island mounts and handles custom-element input properties/events", async () => {
+    await page.locator("#react-button").click();
+    assert.match(await page.locator("#react-button").textContent() || "", /React clicks: 1/);
+    await page.getByRole("textbox", { name: "React island input" }).fill("React input works");
+    assert.equal(await page.locator("#react-output").textContent(), "React input works");
+  });
+
+  await record("HTMX swaps a server fragment and upgrades its Web Components", async () => {
+    await page.locator("#load-fragment").click();
+    await page.locator("#htmx-button").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#htmx-button").evaluate((element) => customElements.get(element.localName) !== undefined), true);
+    await page.locator("#htmx-button").click();
+    assert.equal(await page.locator("#htmx-clicks").textContent(), "1");
+  });
+
+  await record("React 19 island mounts after an HTMX fragment swap", async () => {
+    await page.locator("#htmx-react-island #react-button").click();
+    assert.match(await page.locator("#htmx-react-island #react-button").textContent() || "", /React clicks: 1/);
+    await page.getByRole("textbox", { name: "React island input" }).last().fill("HTMX React works");
+    assert.equal(await page.locator("#htmx-react-island #react-output").textContent(), "HTMX React works");
+  });
+
+  await record("wa-input participates in native FormData and constraint validation", async () => {
+    const initialValidity = await page.locator("#poc-form").evaluate((form) => form.checkValidity());
+    assert.equal(initialValidity, false, "required wa-input should make the form invalid when empty");
+    await page.getByRole("textbox", { name: "Display name" }).fill("Folio POC");
+    const data = await page.locator("#poc-form").evaluate((form) => Object.fromEntries(new FormData(form).entries()));
+    assert.equal(data.displayName, "Folio POC");
+    assert.equal(data._csrf, "folio-poc-only-csrf-token");
+  });
+
+  await record("HTMX submits form-associated wa-input through the fixture POST/CSRF contract", async () => {
+    await page.locator("#form-submit").click();
+    await page.locator("#posted-name").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#posted-name").textContent(), "Folio POC");
+    assert.equal(await page.locator("#form-result-message").textContent(), "HTMX POST accepted.");
+  });
+
+  await record("wa-button default action semantics remain explicit", async () => {
+    const submitType = await page.locator("#form-submit").evaluate((element) => element.type);
+    assert.equal(submitType, "submit");
+    const actionType = await page.locator("#nunjucks-button").evaluate((element) => element.type);
+    assert.equal(actionType, "button");
+  });
+
+  await record("Popover anchor timing, one-open behavior and Escape dismissal", async () => {
+    await page.locator("#popover-one-anchor").click();
+    await page.waitForFunction(() => document.querySelector("#popover-one").open);
+    await page.locator("#popover-two-anchor").click();
+    await page.waitForFunction(() => document.querySelector("#popover-two").open);
+    const state = await page.evaluate(() => ({
+      first: document.querySelector("#popover-one").open,
+      second: document.querySelector("#popover-two").open,
+    }));
+    assert.deepEqual(state, { first: false, second: true }, "opening the second popover should close the first");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#popover-two").open);
+  });
+
+  await record("Popover closes on outside pointer interaction", async () => {
+    await page.locator("#popover-one-anchor").click();
+    await page.waitForFunction(() => document.querySelector("#popover-one").open);
+    await page.locator("#theme-toggle").click();
+    await page.waitForFunction(() => !document.querySelector("#popover-one").open);
+  });
+
+  await record("Dropdown supports keyboard open and Escape dismissal", async () => {
+    await page.locator("#dropdown-trigger").click();
+    await page.getByRole("menuitem", { name: "Rename" }).waitFor({ state: "visible" });
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await page.getByRole("menuitem", { name: "Rename" }).waitFor({ state: "hidden" });
+  });
+
+  await record("Dialog enters focus, closes with Escape and restores trigger focus", async () => {
+    await page.locator("#dialog-open").click();
+    await page.waitForFunction(() => document.querySelector("#poc-dialog").open);
+    const focusedInside = await page.evaluate(() => {
+      const dialog = document.querySelector("#poc-dialog");
+      let active = document.activeElement;
+      for (let depth = 0; depth < 4 && active && active.shadowRoot && active.shadowRoot.activeElement; depth += 1) {
+        active = active.shadowRoot.activeElement;
+      }
+      return active === dialog || dialog.contains(active);
+    });
+    assert.equal(focusedInside, true, "focus should move into the open dialog");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#poc-dialog").open);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "dialog-open");
+  });
+
+  await record("Tabs expose roles and arrow-key selection", async () => {
+    const overview = page.getByRole("tab", { name: "Overview" });
+    const advanced = page.getByRole("tab", { name: "Advanced" });
+    await overview.focus();
+    await page.keyboard.press("ArrowRight");
+    await assertEventually(async () => assert.equal(await advanced.getAttribute("aria-selected"), "true"));
+  });
+
+  await record("Progress exposes a named progressbar", async () => {
+    await page.getByRole("progressbar", { name: "Indexing images" }).waitFor({ state: "visible" });
+    assert.equal(await page.getByRole("progressbar", { name: "Indexing images" }).getAttribute("aria-label"), "Indexing images");
+  });
+
+  await record("Toast creates a visible notification with an announcement hook", async () => {
+    await page.locator("#toast-trigger").click();
+    await page.locator("wa-toast-item").waitFor({ state: "attached" });
+    const announcement = await page.locator("wa-toast-item").evaluate((element) => ({
+      role: element.getAttribute("role"),
+      live: element.getAttribute("aria-live"),
+      label: element.getAttribute("aria-label"),
+    }));
+    assert.ok(
+      announcement.role === "status" ||
+      announcement.role === "alert" ||
+      announcement.live === "polite" ||
+      announcement.live === "assertive" ||
+      Boolean(announcement.label),
+      "toast item has no obvious announcement semantics: " + JSON.stringify(announcement),
+    );
+  });
+
+  await record("Light and dark themes map Folio tokens into Web Awesome", async () => {
+    const light = await page.locator("#nunjucks-button").evaluate((element) => {
+      const internal = element.shadowRoot.querySelector('[part~="button"]');
+      return getComputedStyle(internal).backgroundColor;
+    });
+    await page.locator("#theme-toggle").click();
+    const dark = await page.locator("#nunjucks-button").evaluate((element) => {
+      const internal = element.shadowRoot.querySelector('[part~="button"]');
+      return getComputedStyle(internal).backgroundColor;
+    });
+    assert.notEqual(light, "");
+    assert.notEqual(dark, "");
+    assert.notEqual(light, dark);
+    await page.locator("#theme-toggle").click();
+  });
+
+  await record("CSS parts allow Folio-specific button geometry", async () => {
+    const style = await page.locator("#nunjucks-button").evaluate((element) => {
+      const internal = element.shadowRoot.querySelector('[part~="button"]');
+      return internal ? getComputedStyle(internal).borderRadius : "";
+    });
+    assert.notEqual(style, "", "button exposes a styleable button part");
+    assert.match(style, /10px|0.625rem/);
+  });
+
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  });
+  const mobilePage = await mobileContext.newPage();
+  await ready(mobilePage);
+  await record("Project-card action meets the 44px coarse-pointer target", async () => {
+    const size = await mobilePage.locator("#project-action").evaluate((element) => {
+      const internal = element.shadowRoot.querySelector('[part~="button"]');
+      const rect = internal.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    });
+    assert.ok(size.width >= 44, "project action width was " + size.width + "px");
+    assert.ok(size.height >= 44, "project action height was " + size.height + "px");
+    await mobilePage.screenshot({ path: artifactsDirectory + "/mobile-project-action.png" });
+  });
+
+  const reducedMotionPage = await browser.newPage({
+    viewport: { width: 1000, height: 800 },
+    reducedMotion: "reduce",
+  });
+  await ready(reducedMotionPage);
+  await record("Reduced-motion preference prevents Web Awesome animation from starting", async () => {
+    const state = await reducedMotionPage.locator("#poc-animation").evaluate((element) => ({
+      play: element.hasAttribute("play"),
+      running: element.querySelector("div")?.getAnimations().some((animation) => animation.playState === "running") ?? false,
+    }));
+    assert.deepEqual(state, { play: false, running: false });
+  });
+
+  await record("Normal-motion preference enables the isolated entry animation", async () => {
+    assert.equal(await page.locator("#poc-animation").getAttribute("play"), "");
+  });
+
+  await record("POC assets are self-hosted and payload is measured", async () => {
+    const assetDirectory = "poc/web-awesome/dist/assets";
+    const filenames = await readdir(assetDirectory);
+    const measured = [];
+    for (const filename of filenames) {
+      const file = assetDirectory + "/" + filename;
+      const metadata = await stat(file);
+      if (!metadata.isFile()) continue;
+      const bytes = await readFile(file);
+      measured.push({ file: filename, bytes: bytes.byteLength, gzipBytes: gzipSync(bytes).byteLength });
+    }
+    assert.ok(measured.some((asset) => asset.file.endsWith(".js")));
+    assert.ok(measured.some((asset) => asset.file.endsWith(".css")));
+    await writeFile(
+      artifactsDirectory + "/bundle-report.json",
+      JSON.stringify({ packageVersion: "3.14.0", assets: measured }, null, 2),
+    );
+  });
+
+  await page.screenshot({ path: artifactsDirectory + "/desktop-light.png", fullPage: true });
+  await page.locator("#theme-toggle").click();
+  await page.screenshot({ path: artifactsDirectory + "/desktop-dark.png", fullPage: true });
+
+  await context.close();
+  await mobileContext.close();
+  await reducedMotionPage.close();
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
+
+const failed = results.filter((result) => result.status === "failed");
+await writeFile(
+  artifactsDirectory + "/results.json",
+  JSON.stringify({ passed: results.length - failed.length, failed: failed.length, results }, null, 2),
+);
+process.stdout.write("\nWeb Awesome POC: " + (results.length - failed.length) + "/" + results.length + " passed.\n");
+if (failed.length > 0) process.exitCode = 1;
+
+async function assertEventually(assertion, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      await assertion();
+      return;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  throw lastError ?? new Error("Expected state did not become true.");
+}

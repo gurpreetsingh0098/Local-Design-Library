@@ -1,0 +1,38 @@
+# Web Awesome compatibility POC
+
+This is a disposable compatibility fixture for Folio's Phase 1 component-system evaluation. It is deliberately outside the production application entrypoints.
+
+## Isolation
+
+- The root package manifest and lockfile are not changed.
+- CI installs exactly @awesome.me/webawesome 3.14.0 into its ephemeral runner with --no-save and --no-package-lock.
+- Bundled JS/CSS is written to the ignored poc/web-awesome/dist directory and served locally by the fixture Express server.
+- Nunjucks, React 19 and HTMX each render or insert the same wa-* custom elements.
+- The form endpoint uses a disposable POC CSRF token and is not an application route.
+- All test data is in memory; no user image folder, catalog or production configuration is touched.
+
+## Run in the repository
+
+    npm ci
+    npm install --no-save --no-package-lock --ignore-scripts @awesome.me/webawesome@3.14.0
+    ./node_modules/.bin/tsc --noEmit -p poc/web-awesome/tsconfig.json
+    ./node_modules/.bin/vite build --config poc/web-awesome/vite.config.mjs
+    npx playwright install --with-deps chromium
+    node poc/web-awesome/tests/run.mjs
+
+The CI workflow runs these checks on changes to this fixture. It uploads machine-readable results and browser screenshots for inspection.
+
+## What the fixture exercises
+
+- Nunjucks-rendered buttons, inputs, dropdown, popovers, dialog, tabs, disclosure, toast, progress and animation.
+- The same Web Awesome buttons and inputs inside a React 19 island, with the package's TypeScript custom-element declarations.
+- HTMX fragment insertion followed by React island mounting and interaction with newly inserted Web Components.
+- Named form-associated wa-input submission through HTMX and the disposable CSRF-protected Express endpoint.
+- Explicit type=submit and action-button semantics, because wa-button defaults to button.
+- Popover concurrency, anchor timing, Escape and light-dismiss; dialog focus entry/return; dropdown keyboard operation.
+- Light/dark token mapping, CSS parts, a Material Symbols slot, 44px project action target and reduced-motion gating.
+- A compressed/uncompressed bundle-size report for the cherry-picked fixture.
+
+## Interpretation
+
+This is evidence gathering, not a component selection. A failed compatibility assertion is reported as a blocker to evaluate, not papered over by production code. Do not add this package to the root app or migrate a production surface from this branch alone.
