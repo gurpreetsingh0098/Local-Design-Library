@@ -30,7 +30,7 @@ test("shared image media and context actions remain separate and preserve intrin
   assert.ok(linkStart >= 0 && linkEnd > linkStart, "the image/inspect link should be present");
   assert.ok(actionGroupStart > linkEnd, "context actions should be siblings, not nested in the inspect link");
   const inspectContent = macro.slice(macro.indexOf(">", linkStart) + 1, linkEnd);
-  assert.doesNotMatch(inspectContent, /<(?:a|button|form|input|select|textarea)\\b/i);
+  assert.doesNotMatch(inspectContent, /<(?:a|button|form|input|select|textarea)\b/i);
 
   assert.match(macro, /width="{{ image.width }}" height="{{ image.height }}"/);
   assert.match(macro, /loading="eager" fetchpriority="high"/);
