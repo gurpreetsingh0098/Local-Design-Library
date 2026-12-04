@@ -1,9 +1,9 @@
 # Folio gallery toolbar, shared cards, project identity, primitives and motion
 
-**Status:** IN PROGRESS — Slice 1 merged and verified; Slice 2 is the next implementation slice.
+**Status:** IN PROGRESS — Slice 1 merged and verified; Slice 2 implementation is on `feat/shared-project-image-cards-20261204` and awaiting exact-head CI and review.
 **Requested:** 2026-12-04
 **Workstream:** Cross-phase refinement of the existing Gallery Phase 3 and Projects Phase 5 surfaces. This is not a new master redesign phase.
-**Baseline:** main at 9522bd0e6997f12a823a461c884c026d654749cf (PR #242).
+**Baseline:** main at `dbcbc81bf78ae048add42249c64f7bdaa063d117` (PR #243 reconciled Slice 1 after PR #242).
 **Design authority:** The three owner-supplied screenshots in the 2026-12-04 conversation (curated gallery reference, current Folio project detail, current Folio gallery with issue callouts), plus the existing Folio Studio system in DESIGN.md.
 **Related authority:** AGENTS.md, PRODUCT.md, DESIGN.md, docs/superpowers/specs/2026-11-24-folio-full-visual-overhaul-design.md, docs/superpowers/plans/2026-11-24-folio-full-visual-overhaul.md, docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md, docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md, and docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md.
 
