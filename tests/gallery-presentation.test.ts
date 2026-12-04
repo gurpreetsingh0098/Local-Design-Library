@@ -10,6 +10,7 @@ const css = read("static/css/app.css");
 const design = read("DESIGN.md");
 const index = read("views/index.html");
 const gallery = read("views/gallery_items.html");
+const imageCard = read("views/macros/image-card.html");
 const inspector = read("views/inspector.html");
 const projects = read("src/projects/projects.ts");
 const app = read("client/app.ts");
@@ -37,16 +38,17 @@ test("gallery cards use one bottom-left category pill without filename or file-t
   assert.match(css, /\.image-category\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*11px;[^}]*left:\s*11px;/s);
   assert.ok(category.includes("background: var(--surface);"));
   assert.ok(category.includes("font-size: 12px;"));
-  assert.ok(design.includes("Each image card has one bottom-left category pill over the preview; do not display a filename or file-type caption as a second visual label."));
-  assert.match(gallery, /<div class="image-frame"><img[\s\S]*?<span class="image-category" data-slot="badge">{{ image.category }}<\/span>/);
-  assert.match(gallery, /aria-label="Inspect {{ image.file_name }} · {{ image.category }}"/);
+  assert.ok(design.includes("one bottom-left category pill"));
+  assert.ok(design.includes("do not show filename or file-type captions as secondary labels."));
+  assert.match(imageCard, /<div class="image-frame"><img[\s\S]*?<span class="image-category" data-slot="badge">{{ image.category }}<\/span>/);
+  assert.match(imageCard, /aria-label="Inspect {{ image.file_name }} · {{ image.category }}"/);
   assert.doesNotMatch(gallery, /class="image-type"|class="image-name"|class="image-caption"/);
 });
 
 test("gallery image dimensions and first-image loading priority remain unchanged", () => {
-  assert.ok(gallery.includes('width="{{ image.width }}" height="{{ image.height }}"'));
-  assert.ok(gallery.includes('loading="eager" fetchpriority="high"'));
-  assert.ok(gallery.includes('loading="lazy"{% endif %} decoding="async"'));
+  assert.ok(imageCard.includes('width="{{ image.width }}" height="{{ image.height }}"'));
+  assert.ok(imageCard.includes('loading="eager" fetchpriority="high"'));
+  assert.match(imageCard, /loading="lazy"[^>]*decoding="async"/);
 });
 
 test("category rail remains a single overflow-aware row and Filters matches its neutral pill", () => {
@@ -103,7 +105,7 @@ test("desktop Filters panel keeps its existing anchor and viewport fallback", ()
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-2/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261204-3/);
   assert.match(index, /\/static\/js\/app\.js\?v=20261204-1/);
 });
 

@@ -111,8 +111,8 @@ test('gallery filters share one grouped panel and one persistent Apply/Reset foo
 });
 
 test('gallery cards retain reserved dimensions and first-image loading priority', () => {
-  const galleryItems = read('views/gallery_items.html');
-  assert.ok(galleryItems.includes('width="{{ image.width }}" height="{{ image.height }}"'));
-  assert.match(galleryItems, /loading="eager" fetchpriority="high"/);
-  assert.ok(galleryItems.includes('loading="lazy"{% endif %} decoding="async"'));
+  const imageCard = read('views/macros/image-card.html');
+  assert.ok(imageCard.includes('width="{{ image.width }}" height="{{ image.height }}"'));
+  assert.match(imageCard, /loading="eager" fetchpriority="high"/);
+  assert.match(imageCard, /loading="lazy"[^>]*decoding="async"/);
 });

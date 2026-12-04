@@ -1,3 +1,4 @@
+{% import "macros/image-card.html" as image_cards %}
 <main id="content-region" class="content-region project-content" data-project-error="{% if project_error or create_error %}true{% else %}false{% endif %}" data-project-editor-open="{% if create_error or (project_error and project) %}true{% else %}false{% endif %}" data-project-editor-id="{% if project and project_error %}{{ project.id }}{% endif %}" data-project-editor-name="{% if create_error %}{{ create_name }}{% elif project_error %}{{ edit_name }}{% endif %}" data-project-editor-description="{% if create_error %}{{ create_description }}{% elif project_error %}{{ edit_description }}{% endif %}" data-project-editor-color="{% if create_error %}{{ create_color }}{% elif project_error %}{{ edit_color }}{% endif %}">
   <section class="library-view projects-view">
     {% if project %}
@@ -33,15 +34,13 @@
       {% if project_images.length > 1 %}<p class="visually-hidden" id="project-image-reorder-help">Press Space or Enter to pick up an image, use the arrow keys to move it, then press Space or Enter to drop. Press Escape to cancel.</p>{% endif %}
       <div class="project-image-grid" data-project-image-grid data-density="comfortable" data-project-id="{{ project.id }}" data-reorder-url="/projects/{{ project.id }}/reorder-images" data-csrf="{{ csrf_token }}">
         {% for image in project_images %}
-        <article class="project-image-card" data-project-image-card data-image-id="{{ image.id }}" aria-label="{{ image.file_name }}"{% if project_images.length > 1 %} tabindex="0" aria-describedby="project-image-reorder-help"{% endif %}>
-          <a class="project-image-open" href="{{ image.detail_url }}" hx-get="{{ image.detail_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="{{ image.detail_url }}" aria-label="Inspect {{ image.file_name }}">
-            <div class="project-image-frame"><img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}" loading="lazy" decoding="async"><span class="image-type" data-slot="badge">{{ image.extension }}</span></div>
-            <div class="project-image-copy"><strong title="{{ image.file_name }}">{{ image.file_name }}</strong><span>{{ image.category }}</span></div>
-          </a>
-          <form action="/projects/{{ project.id }}/images/{{ image.id }}/remove" method="post" hx-post="/projects/{{ project.id }}/images/{{ image.id }}/remove" hx-target="#content-region" hx-swap="outerHTML">
-            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-            <button class="project-image-remove" type="submit" aria-label="Remove {{ image.file_name }} from this project" title="Remove from project"><span class="material-symbols-outlined" aria-hidden="true">remove_circle_outline</span></button>
-          </form>
+        <article class="image-tile project-image-card" data-project-image-card data-image-id="{{ image.id }}" aria-label="{{ image.file_name }}"{% if project_images.length > 1 %} tabindex="0" aria-describedby="project-image-reorder-help"{% endif %}>
+          {% call image_cards.image_card(image, image.detail_url, image.detail_url) %}
+            <form action="/projects/{{ project.id }}/images/{{ image.id }}/remove" method="post" hx-post="/projects/{{ project.id }}/images/{{ image.id }}/remove" hx-target="#content-region" hx-swap="outerHTML">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <button class="gallery-card-action project-image-remove" type="submit" aria-label="Remove {{ image.file_name }} from this project" title="Remove from project"><span class="material-symbols-outlined" aria-hidden="true">remove_circle_outline</span></button>
+            </form>
+          {% endcall %}
         </article>
         {% endfor %}
       </div>
@@ -85,19 +84,17 @@
       {% if project_suggestions.length %}
       <div class="project-suggestion-grid">
         {% for image in project_suggestions %}
-        <article class="project-suggestion-card">
-          <a class="project-image-open" href="{{ image.detail_url }}" hx-get="{{ image.detail_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="{{ image.detail_url }}" aria-label="Inspect {{ image.file_name }}">
-            <div class="project-image-frame"><img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}" loading="lazy" decoding="async"><span class="image-type" data-slot="badge">{{ image.extension }}</span></div>
-            <div class="project-image-copy"><strong title="{{ image.file_name }}">{{ image.file_name }}</strong><span>{{ image.category }}</span></div>
-          </a>
-          {% if not project.is_archived %}
-          <form action="/projects/add-image" method="post" hx-post="/projects/add-image" hx-target="#content-region" hx-swap="outerHTML">
-            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-            <input type="hidden" name="project_id" value="{{ project.id }}">
-            <input type="hidden" name="image_id" value="{{ image.id }}">
-            <button class="project-suggestion-add" type="submit"><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add to project</span></button>
-          </form>
-          {% endif %}
+        <article class="image-tile project-suggestion-card" data-image-id="{{ image.id }}">
+          {% call image_cards.image_card(image, image.detail_url, image.detail_url) %}
+            {% if not project.is_archived %}
+            <form action="/projects/add-image" method="post" hx-post="/projects/add-image" hx-target="#content-region" hx-swap="outerHTML">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="project_id" value="{{ project.id }}">
+              <input type="hidden" name="image_id" value="{{ image.id }}">
+              <button class="gallery-card-action project-suggestion-add" type="submit" aria-label="Add {{ image.file_name }} to this project" title="Add to project"><span class="material-symbols-outlined" aria-hidden="true">bookmark_add</span></button>
+            </form>
+            {% endif %}
+          {% endcall %}
         </article>
         {% endfor %}
       </div>
