@@ -104,7 +104,7 @@ test("desktop Filters panel keeps its existing anchor and viewport fallback", ()
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-2/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261204-3/);
   assert.match(index, /\/static\/js\/app\.js\?v=20261204-1/);
 });
 
