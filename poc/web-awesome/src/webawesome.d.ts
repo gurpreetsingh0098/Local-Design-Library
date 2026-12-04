@@ -10,6 +10,3 @@ declare module "react" {
 
   interface CSSProperties extends CustomCssProperties {}
 }
-
-
-declare module "*.css";
