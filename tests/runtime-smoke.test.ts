@@ -2331,7 +2331,9 @@ async function verifyProjectRowIdentity(baseUrl: string, projectId: string, proj
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await page.waitForFunction(() => {
       const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row.is-active');
-      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(24, 24, 47)';
+      const title = document.querySelector<HTMLElement>('.project-title-name');
+      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(24, 24, 47)' &&
+        title && getComputedStyle(title).color === 'rgb(247, 248, 248)';
     });
     const dark = await row.evaluate(() => ({
       rowBackground: getComputedStyle(document.querySelector('.sidebar-project-row.is-active')!).backgroundColor,
