@@ -73,12 +73,22 @@
 - Master redesign Phase 5 manual acceptance. The run sheet still has the responsive, theme, keyboard/focus, touch, reduced-motion/zoom, screen-reader and notification-lifecycle groups marked Not run. Phase 6 remains gated on Phase 5 acceptance.
 - Docker readiness Phase 3 remains **BLOCKED pending explicit ADR-001 acceptance**. Phases 4–6 remain dependent on Phase 3. Do not enable public ingress or configure public DNS before the complete production-readiness exit gate.
 
+## Active work — Animate UI motion audit (2026-12-04)
+
+- **Status:** SOURCE AUDIT COMPLETE — IMPLEMENTATION NOT STARTED. The owner requested a component-by-component comparison against `imskyleen/animate-ui`.
+- **Plan:** [Animate UI motion audit and integration plan](superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md).
+- **Branch:** `docs/animate-ui-motion-audit-20261204`, based on `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`; audit document commit `11974281e19de6aff257f1c373e07251b0609e52`.
+- **Source evidence:** `static/css/app.css` contains 51 transition declarations, 11 reduced-motion blocks, six keyframe definitions and no `transition: all`. Timings range from 120–300ms for ordinary interactions. The global reduced-motion rule compresses nearly every transition/animation to 0.01ms, which also removes useful fade/color feedback. Project-color markers remain an explicit accepted exception at exactly 0ms under reduced motion.
+- **Recommended next implementation:** Slice A — role-aware reduced-motion policy and consistent native dialog/popover entry/exit; then toast lifecycle, density/disclosure continuity, reorder/inspector swaps and micro-feedback. Do not add a Motion dependency or start master Phase 6 as part of this audit.
+- **Limitations:** The Animate UI skill/recipes and Folio source were reviewed. `npx @animate-ui/cli audit` and live browser/device motion review were not run because no local checkout/interactive browser was available. No application code or dependencies changed in this audit.
+
 ## Next actions
 
-1. **Complete Slice 6 — cross-surface verification and owner acceptance.** Review the six CI captures from PR #251 (artifact `folio-cross-surface-visual-evidence`, [run #47342400081](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47342400081)) as supporting evidence, then use the Phase 5 manual acceptance run sheet to review Gallery, Project Collection, suggestions, project identity, toolbar, picker and notifications across desktop/tablet/mobile, light/dark, keyboard/focus, physical touch, reduced motion and screen readers. Record actual browser/device/viewport and screenshots; leave every unperformed group Not run. Automated captures and exact-head gates do not constitute owner visual or device acceptance.
-2. Complete any remaining cross-phase QA Stage A checks and keep the master redesign Phase 5 gate open until its entire result table passes. Phase 6 remains blocked until then.
-3. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3. Keep public ingress disabled and do not configure public DNS or expose host ports before the complete readiness gate passes.
-4. Keep Docker readiness Phases 4–6 behind Phase 3 and repository-quality Phase 3 incremental. Update this checkpoint after each coherent verified implementation slice.
+1. **Continue the Animate UI motion refinement** from [the audit plan](superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md), beginning with Slice A (role-aware reduced motion and native dialog/popover motion). Keep this a cross-phase refinement; do not add a motion dependency without a measured need or start master Phase 6.
+2. **Complete Slice 6 — cross-surface verification and owner acceptance.** Review the six CI captures from PR #251 (artifact `folio-cross-surface-visual-evidence`, [run #47342400081](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47342400081)) as supporting evidence, then use the Phase 5 manual acceptance run sheet to review Gallery, Project Collection, suggestions, project identity, toolbar, picker and notifications across desktop/tablet/mobile, light/dark, keyboard/focus, physical touch, reduced motion and screen readers. Record actual browser/device/viewport and screenshots; leave every unperformed group Not run. Automated captures and exact-head gates do not constitute owner visual or device acceptance.
+3. Complete any remaining cross-phase QA Stage A checks and keep the master redesign Phase 5 gate open until its entire result table passes. Phase 6 remains blocked until then.
+4. Review and explicitly accept or revise ADR-001 before Docker readiness Phase 3. Keep public ingress disabled and do not configure public DNS or expose host ports before the complete readiness gate passes.
+5. Keep Docker readiness Phases 4–6 behind Phase 3 and repository-quality Phase 3 incremental. Update this checkpoint after each coherent verified implementation slice.
 
 ## Resume checklist
 
