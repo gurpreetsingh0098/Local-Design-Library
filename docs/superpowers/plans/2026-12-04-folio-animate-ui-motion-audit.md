@@ -1,6 +1,6 @@
 # Folio — Animate UI motion audit and integration plan
 
-- **Status:** SOURCE AUDIT COMPLETE — IMPLEMENTATION NOT STARTED
+- **Status:** SOURCE AUDIT AND PHASE 0 COMPONENT INVENTORY COMPLETE — PHASE 1 POC NOT STARTED
 - **Requested:** 2026-12-04
 - **Audited baseline:** `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`
 - **Workstream:** Cross-phase refinement of the existing Folio shell, Gallery, Projects, Inspector and Settings surfaces. This is not a new master redesign phase.
@@ -236,6 +236,8 @@ For every shipped slice:
 
 ## 11. Current Folio component architecture
 
+**Phase 0 component coverage map — complete:** [docs/development/component-inventory.md](../../development/component-inventory.md) records the audited source-to-component map and migration-sensitive behavior contracts.
+
 The root `package.json` is the only package manifest. It currently includes React 19, React DOM 19, Tailwind CSS 4, Vite, TypeScript, `clsx`, `tailwind-merge` and `class-variance-authority`, but no component primitive or animation runtime such as `@base-ui/react`, `radix-ui`, `react-aria-components`, `@awesome.me/webawesome`, `motion` or `@animate-ui/react`.
 
 The existing `ui/components.json` is a shadcn-compatible configuration (`new-york`, CSS variables, Tailwind 4, `tsx: false`, `rsc: false`), but the project has not installed the shadcn CLI, copied a complete shadcn component set or selected a primitive library. React currently owns three small islands. Most user-visible surfaces are Nunjucks templates, macros, native HTML controls, CSS and HTMX.
@@ -311,15 +313,17 @@ This plan is the approved execution order for the new cross-phase workstream. Be
 
 ### Phase 0 — Complete the component inventory
 
-- Inventory every rendered component by type, surface, source file, implementation mechanism, state/variant, accessibility behavior, event contract, and CSS owner.
-- Include Nunjucks macros/templates, native HTML controls, client controllers, React islands and `ui/src/components/ui`.
-- Identify duplicated controls (Button, IconButton, Input/Field, Select, Checkbox, Switch, Menu, Popover, Dialog, Badge, Toast, Card, Tabs, Disclosure, Progress) and distinguish genuine semantic variants from one-off renderings.
-- Record all behavior contracts that must survive migration: HTML form submission, HTMX events/swaps, CSRF, native dialog focus return, top-layer/popover behavior, menu keyboard handling, notification timers/history, card inspect/Add/Remove actions, project reorder and touch targets.
-- Produce a component coverage map: current count by implementation type; duplicated variants; target canonical component; missing capability; migration risk.
+- **Status: COMPLETE — 2026-12-05.** The source-backed coverage map is recorded in [Folio component inventory and coverage map](../../development/component-inventory.md).
+- The map covers Nunjucks templates/macros, native HTML controls, HTMX fragment behavior, the three React islands, the two React primitives, client controllers, CSS ownership, state/variant surfaces and the existing behavior/test contracts.
+- It distinguishes shared primitives from Folio-specific compositions such as the image card, inspector, shared project picker, filter state, sidebar/drawer and notification lifecycle.
+- The inventory records concrete Web Awesome risks from current official documentation: one-open-popover behavior, anchor registration timing, button submit defaults, form validation, dialog focus lifecycle, Shadow DOM styling and reduced-motion gating.
+- **Implementation remains unchanged:** no application source, dependency, generated asset, route or production stylesheet was changed.
 
-**Exit:** every repeated interactive component is accounted for; no migration work begins from a partial inventory.
+**Exit: MET.** The current repeated controls, implementation mechanisms, ownership boundaries and migration-sensitive contracts are accounted for. Phase 1 can now start from the mapped baseline rather than a partial inventory.
 
 ### Phase 1 — Web Awesome compatibility spike (primary candidate)
+
+**Status: NOT STARTED.** Build the isolated three-context fixture only after the inventory is merged. Keep Web Awesome out of the root application dependency manifest and production surfaces.
 
 Build an isolated, disposable POC branch or test fixture; do not change production screens or install packages in the main app yet.
 
