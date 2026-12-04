@@ -475,8 +475,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const section = document.getElementById("settings-panel-content")?.dataset.section;
     document.querySelectorAll(".settings-section-link").forEach((link) => {
       const active = link.dataset.settingsSection === section;
-      const row = link.closest<HTMLElement>(".sidebar-project-row");
-      row?.classList.toggle("is-active", active);
+      link.classList.toggle("is-active", active);
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
@@ -504,7 +503,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const activeId = match ? match[1] : (location.pathname.startsWith("/images/") ? url.searchParams.get("project_id") : null);
     document.querySelectorAll("[data-project-sidebar-link]").forEach((link) => {
       const active = Boolean(activeId && link.dataset.projectId === activeId);
-      link.classList.toggle("is-active", active);
+      const row = link.closest<HTMLElement>(".sidebar-project-row");
+      row?.classList.toggle("is-active", active);
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });

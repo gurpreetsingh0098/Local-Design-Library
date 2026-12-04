@@ -35,6 +35,10 @@ test("project image removal and suggestion actions meet touch target sizing", ()
 const projectActionsTemplate = readFileSync(path.join(root, "views/project-actions-menu.html"), "utf8");
 const projectSidebarTemplate = readFileSync(path.join(root, "views/project-sidebar-list.html"), "utf8");
 const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
+const projectNavigation = client.slice(
+  client.indexOf("function syncProjectsNavigation()"),
+  client.indexOf("function restoreSourceFormFeedback(root"),
+);
 
 test("sidebar project mutation controls expose their action and project identity", () => {
   const actionForms = projectActionsTemplate.match(/<form\b[^>]*hx-target="#project-sidebar-list"[^>]*>/g) || [];
