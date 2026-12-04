@@ -111,13 +111,16 @@ function bindFixtureInteractions(): void {
     }
   });
 
-  const exitAnimation = document.querySelector<HTMLElement>("#poc-exit-animation");
-  if (exitAnimation) {
-    exitAnimation.addEventListener("wa-start", () => exitAnimation.setAttribute("data-started", ""));
-    exitAnimation.addEventListener("wa-finish", () => exitAnimation.setAttribute("data-finished", ""));
-  }
-
   const animation = document.querySelector<HTMLElement>("#poc-animation");
+  const exitAnimation = document.querySelector<HTMLElement>("#poc-exit-animation");
+
+  for (const [element, startedAttribute, finishedAttribute] of [
+    [animation, "data-started", "data-finished"],
+    [exitAnimation, "data-started", "data-finished"],
+  ] as const) {
+    element?.addEventListener("wa-start", () => element.setAttribute(startedAttribute, ""));
+    element?.addEventListener("wa-finish", () => element.setAttribute(finishedAttribute, ""));
+  }
   if (animation) {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduceMotion) animation.removeAttribute("play");

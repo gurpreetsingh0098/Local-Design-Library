@@ -436,9 +436,16 @@ try {
     });
   });
 
-  await record("Normal motion completes a user-triggered fade-out exit", async () => {
+  await record("Normal motion completes both the entry and user-triggered fade-out exit", async () => {
+    const entry = page.locator("#poc-animation");
+    await page.waitForFunction(() => {
+      const element = document.querySelector("#poc-animation");
+      return element?.hasAttribute("data-started") && element?.hasAttribute("data-finished");
+    }, null, { timeout: 5000 });
+    assert.equal(await entry.getAttribute("iterations"), "1");
+    assert.equal(await entry.getAttribute("play"), null, "Entry play state clears after its single iteration");
+
     const exit = page.locator("#poc-exit-animation");
-    assert.equal(await page.locator("#poc-animation").getAttribute("play"), "");
     assert.equal(await exit.getAttribute("name"), "fadeOut");
     await exit.evaluate((element) => {
       element.removeAttribute("data-started");
