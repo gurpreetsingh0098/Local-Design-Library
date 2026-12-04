@@ -268,9 +268,9 @@ try {
       const isTransparent = (color) =>
         color === "transparent" ||
         (color.startsWith("rgba(") && Number(color.slice(color.lastIndexOf(",") + 1).replace(")", "").trim()) === 0);
-      const inputBackground = !isTransparent(inputStyle.backgroundColor)
-        ? inputStyle.backgroundColor
-        : !isTransparent(wrapperBackground) ? wrapperBackground : sectionBackground;
+      const inputBackground = !isTransparent(wrapperBackground)
+        ? wrapperBackground
+        : !isTransparent(inputStyle.backgroundColor) ? inputStyle.backgroundColor : sectionBackground;
       const wrapperStyle = getComputedStyle(wrapper);
       const buttonStyle = getComputedStyle(buttonPart);
 
