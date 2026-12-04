@@ -43,6 +43,6 @@ test("Settings uses a content-first single-column layout without server or brows
 test("Settings design and stylesheet cache keys match the Docker-only surface", () => {
   assert.match(design, /single Libraries page/);
   assert.doesNotMatch(design, /two-destination switcher|Server presents Status|Start\.bat enables it|Windows tray companion/i);
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-4/);
-  assert.match(login, /\/static\/css\/app\.css\?v=20261204-4/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261204-5/);
+  assert.match(login, /\/static\/css\/app\.css\?v=20261204-5/);
 });

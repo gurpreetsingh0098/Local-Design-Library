@@ -1006,8 +1006,11 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .sidebar-project-row.is-active :is(.sidebar-project-link, .sidebar-project-pin, .project-action-trigger) { background: transparent; border-color: transparent; }
 .sidebar-project-row.is-active .sidebar-project-pin, .sidebar-project-row.is-active .project-action-trigger { color: var(--sidebar-active-ink); }
 .sidebar-project-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.project-color-marker { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; }
+.project-color-marker { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard); }
 .project-color-marker--detail { width: 10px; height: 10px; flex-basis: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .project-color-marker { transition-duration: 0ms !important; }
+}
 .sidebar-project-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-project-archived-mark { color: var(--sidebar-muted); font-size: 14px; }
 .sidebar-project-empty { padding: 7px 10px 7px 18px; color: var(--sidebar-muted); font-size: var(--sidebar-label-size); }
