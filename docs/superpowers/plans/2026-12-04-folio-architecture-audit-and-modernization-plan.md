@@ -291,3 +291,30 @@ This audit inspected the live recursive GitHub tree (632 tracked entries), repos
 The following checks were **not** performed in this environment: running Folio, installing dependencies, executing tests/builds, browser interaction, Lighthouse, DB EXPLAIN/load testing, image fuzzing, dynamic security scanning, a full pen test or owner-device acceptance. The code-execution sandbox required by the security-audit workflow was unavailable. All items depending on runtime evidence remain planned/not run until their exact tests run in the repository's isolated GitHub Actions environment or the owner's authorized device.
 
 The audit is complete when the recommended architecture and decision rationale are clear. Implementation tasks are complete only when their own tests and required exact-head PR gates pass. Public production readiness remains governed by the Docker readiness and owner acceptance plans, not this document.
+
+## 12. Official references reviewed
+
+These sources informed the technology comparison. They are reference material, not a mandate to adopt every product.
+
+### Runtime and server
+
+- [Node.js release schedule](https://github.com/nodejs/Release) and [Node.js v26.13.0 release](https://nodejs.org/en/blog/release/v26.13.0) — supported-major/LTS planning.
+- [Express production performance best practices](https://expressjs.com/en/advanced/best-practice-performance/) and [security best practices](https://expressjs.com/en/advanced/best-practice-security/) — keep the existing server hardened rather than assume a framework swap solves production concerns.
+- [Fastify validation and serialization](https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/) — strongest reason to consider Fastify if Folio becomes a schema-driven JSON API.
+
+### Rendering frameworks and UI
+
+- [HTMX hypermedia-driven applications](https://htmx.org/essays/hypermedia-driven-applications/) — the existing server-driven HTML architecture.
+- [Next.js App Router](https://nextjs.org/docs/app) — React-first server/client component alternative considered.
+- [TanStack Start](https://tanstack.com/start/latest/docs/framework/react/overview) — full-stack React alternative considered.
+- [SvelteKit](https://svelte.dev/docs/kit/introduction) and [adapter-node](https://svelte.dev/docs/kit/adapter-node) — server-rendered alternative considered.
+- [Web Awesome framework support](https://webawesome.com/docs/) and [Web Awesome Agent Skills](https://webawesome.com/docs/resources/agent-skills) — current component-system POC candidate; compatibility and Shadow DOM theming still require direct proof.
+- [shadcn/ui Base UI](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default) and [Base UI](https://base-ui.com/react/overview/about) — React-first component alternative.
+- [Biome supported languages](https://biomejs.dev/internals/language-support/) — formatter/linter pilot boundary; do not apply unsupported HTML formatting to Nunjucks.
+
+### Database, build and supply chain
+
+- [Kysely](https://kysely.dev/) and its [MySQL dialect](https://github.com/kysely-org/kysely/tree/master/src/dialect/mysql) — typed SQL query-builder option.
+- [Drizzle ORM migrations](https://orm.drizzle.team/docs/migrations) and [MySQL driver](https://orm.drizzle.team/docs/get-started/mysql-new) — schema/query abstraction option considered, not selected for the initial migration-runner work.
+- [GitHub CodeQL supported languages](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/) and [default setup](https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning) — focused static-analysis option for JavaScript/TypeScript and GitHub Actions.
+
