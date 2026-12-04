@@ -447,6 +447,7 @@ try {
 
   await page.screenshot({ path: artifactsDirectory + "/desktop-light.png", fullPage: true });
   await page.locator("#theme-toggle").click();
+  await page.waitForTimeout(350);
   await page.screenshot({ path: artifactsDirectory + "/desktop-dark.png", fullPage: true });
 
   await context.close();
