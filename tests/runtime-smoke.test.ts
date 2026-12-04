@@ -2560,6 +2560,102 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
 
 
 
+
+async function captureCrossSurfaceVisualEvidence(
+  baseUrl: string,
+  galleryImageId: string,
+  projectId: string,
+  suggestionImageId: string,
+  evidenceDirectory: string,
+): Promise<void> {
+  await fs.mkdir(evidenceDirectory, { recursive: true });
+  const browser = await chromium.launch({ headless: true });
+  const screenshots: string[] = [];
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    for (const theme of ['light', 'dark'] as const) {
+      const surfaces = [
+        {
+          name: 'gallery',
+          route: '/',
+          selector: '.image-tile[data-image-id="' + galleryImageId + '"]',
+        },
+        {
+          name: 'project-collection',
+          route: '/projects/' + projectId,
+          selector: '.project-image-card[data-image-id="' + galleryImageId + '"]',
+        },
+        {
+          name: 'project-suggestions',
+          route: '/projects/' + projectId,
+          selector: '.project-suggestion-card[data-image-id="' + suggestionImageId + '"]',
+        },
+      ];
+      for (const surface of surfaces) {
+        await page.goto(baseUrl + surface.route, { waitUntil: 'load' });
+        await page.evaluate(async (selectedTheme) => {
+          document.documentElement.dataset.theme = selectedTheme;
+          await document.fonts.ready;
+        }, theme);
+        const card = page.locator(surface.selector);
+        await card.waitFor({ state: 'visible' });
+        await card.scrollIntoViewIfNeeded();
+        const image = card.locator('img').first();
+        await image.evaluate(async (element) => {
+          const target = element as HTMLImageElement;
+          if (!target.complete) {
+            await new Promise<void>((resolve) => {
+              target.addEventListener('load', () => resolve(), { once: true });
+              target.addEventListener('error', () => resolve(), { once: true });
+            });
+          }
+          if (target.complete && target.naturalWidth > 0) await target.decode().catch(() => undefined);
+        });
+        const imageDimensions = await image.evaluate((element) => {
+          const target = element as HTMLImageElement;
+          return { width: target.naturalWidth, height: target.naturalHeight };
+        });
+        assert.ok(imageDimensions.width > 0 && imageDimensions.height > 0,
+          surface.name + ' ' + theme + ' evidence image failed to load: ' + surface.selector);
+        await card.hover();
+        await page.waitForFunction((selector) => {
+          const target = document.querySelector<HTMLElement>(selector);
+          const actions = target?.querySelector<HTMLElement>('.gallery-card-actions');
+          return Boolean(actions && Number.parseFloat(getComputedStyle(actions).opacity) >= 0.99);
+        }, surface.selector);
+        const fileName = surface.name + '-' + theme + '.png';
+        await card.screenshot({
+          path: path.join(evidenceDirectory, fileName),
+          animations: 'disabled',
+          caret: 'hide',
+          scale: 'css',
+        });
+        screenshots.push(fileName);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  assert.equal(screenshots.length, 6, 'all three image-card surfaces must be captured in both themes');
+  await fs.writeFile(
+    path.join(evidenceDirectory, 'README.txt'),
+    [
+      'Folio cross-surface image-card visual evidence',
+      'Viewport: 1440 × 900 CSS pixels; device scale factor: 1',
+      'Themes: light and dark',
+      'Surfaces: Gallery, Project Collection, project suggestions',
+      'Each PNG is a cropped card capture with its context action visible on hover.',
+      'These CI captures support visual comparison; they do not constitute owner visual, physical-touch, keyboard or screen-reader acceptance.',
+      '',
+      ...screenshots,
+    ].join('\n'),
+    'utf8',
+  );
+}
+
 test('MariaDB runtime starts the app, indexes a source image and analyses its palette', {
   skip: !runWithMariaDb,
   timeout: 240_000,
@@ -2653,6 +2749,55 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.equal(scanProgressRows[0].discovered, 1);
     assert.equal(scanProgressRows[0].processed, 1);
     assert.equal(scanProgressRows[0].queue_built, 1);
+
+    const evidenceDirectory = process.env.FOLIO_VISUAL_EVIDENCE_DIR;
+    if (evidenceDirectory) {
+      const suggestionRoot = path.join(temporaryRoot, 'visual-evidence-library');
+      const suggestionFileName = 'runtime-smoke-suggestion.png';
+      await fs.mkdir(suggestionRoot, { recursive: true });
+      await fs.copyFile(imagePath, path.join(suggestionRoot, suggestionFileName));
+
+      const sourceBrowser = await chromium.launch({ headless: true });
+      try {
+        const sourcePage = await sourceBrowser.newPage({ viewport: { width: 1280, height: 800 } });
+        await sourcePage.goto(baseUrl + '/settings', { waitUntil: 'load' });
+        const csrfToken = await sourcePage.locator('#add-folder-dialog input[name="_csrf"]').inputValue();
+        const addSource = await sourcePage.request.post(baseUrl + '/sources', {
+          form: { _csrf: csrfToken, path: suggestionRoot },
+        });
+        assert.equal(addSource.status(), 200, await addSource.text());
+      } finally {
+        await sourceBrowser.close();
+      }
+
+      const suggestionImage = await waitForIndexedPalette(runtimePool, suggestionFileName);
+      const [primaryCategoryRows] = await runtimePool.execute<Array<RowDataPacket & { category: string }>>(
+        'SELECT category FROM images WHERE id = ?',
+        [indexedImage.id],
+      );
+      assert.equal(primaryCategoryRows.length, 1);
+      await runtimePool.execute('UPDATE images SET category = ? WHERE id = ?', [
+        primaryCategoryRows[0].category,
+        suggestionImage.id,
+      ]);
+
+      const [visualProjectInsert] = await runtimePool.execute<ResultSetHeader>(
+        'INSERT INTO projects (name, color) VALUES (?, ?)',
+        ['Folio cross-surface visual evidence', '#4856df'],
+      );
+      const visualProjectId = String(visualProjectInsert.insertId);
+      await runtimePool.execute(
+        'INSERT INTO project_images (project_id, image_id) VALUES (?, ?)',
+        [visualProjectId, indexedImage.id],
+      );
+      await captureCrossSurfaceVisualEvidence(
+        baseUrl,
+        String(indexedImage.id),
+        visualProjectId,
+        String(suggestionImage.id),
+        evidenceDirectory,
+      );
+    }
 
     const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
     assert.equal(inspector.status, 200);

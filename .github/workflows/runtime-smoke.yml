@@ -65,6 +65,16 @@ jobs:
           DB_PORT: 3306
           DB_USER: root
           DB_PASSWORD: folio-smoke
+          FOLIO_VISUAL_EVIDENCE_DIR: artifacts/folio-visual-evidence
+
+      - name: Upload cross-surface visual evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: folio-cross-surface-visual-evidence
+          path: artifacts/folio-visual-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
 
   docker:
     name: Docker Compose deployment smoke test
