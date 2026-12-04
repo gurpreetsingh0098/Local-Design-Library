@@ -87,6 +87,12 @@ function bindFixtureInteractions(): void {
       if (dialog) dialog.open = true;
     }
 
+    if (event.target.closest("#motion-exit-trigger")) {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const exitAnimation = document.querySelector<HTMLElement>("#poc-exit-animation");
+      if (exitAnimation && !reduceMotion) exitAnimation.setAttribute("play", "");
+    }
+
     if (event.target.closest("#toast-trigger")) {
       const toast = document.querySelector<WaToastHost>("#poc-toast");
       void toast?.create("Fixture operation completed", { variant: "success", duration: 1800 }).then(() => {
@@ -104,6 +110,12 @@ function bindFixtureInteractions(): void {
       if (toggle) toggle.textContent = dark ? "Use dark theme" : "Use light theme";
     }
   });
+
+  const exitAnimation = document.querySelector<HTMLElement>("#poc-exit-animation");
+  if (exitAnimation) {
+    exitAnimation.addEventListener("wa-start", () => exitAnimation.setAttribute("data-started", ""));
+    exitAnimation.addEventListener("wa-finish", () => exitAnimation.setAttribute("data-finished", ""));
+  }
 
   const animation = document.querySelector<HTMLElement>("#poc-animation");
   if (animation) {

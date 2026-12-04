@@ -414,16 +414,42 @@ try {
     reducedMotion: "reduce",
   });
   await ready(reducedMotionPage);
-  await record("Reduced-motion preference prevents Web Awesome animation from starting", async () => {
-    const state = await reducedMotionPage.locator("#poc-animation").evaluate((element) => ({
-      play: element.hasAttribute("play"),
-      running: element.querySelector("div")?.getAnimations().some((animation) => animation.playState === "running") ?? false,
-    }));
-    assert.deepEqual(state, { play: false, running: false });
+  await record("Reduced motion suppresses both entry and user-triggered exit animations", async () => {
+    await reducedMotionPage.locator("#motion-exit-trigger").click();
+    const state = await reducedMotionPage.evaluate(() => {
+      const entry = document.querySelector("#poc-animation");
+      const exit = document.querySelector("#poc-exit-animation");
+      const entryTarget = entry?.querySelector("div");
+      const exitTarget = exit?.querySelector("span");
+      return {
+        entryPlay: entry?.hasAttribute("play") ?? false,
+        entryRunning: entryTarget?.getAnimations().some((animation) => animation.playState === "running") ?? false,
+        exitPlay: exit?.hasAttribute("play") ?? false,
+        exitRunning: exitTarget?.getAnimations().some((animation) => animation.playState === "running") ?? false,
+      };
+    });
+    assert.deepEqual(state, {
+      entryPlay: false,
+      entryRunning: false,
+      exitPlay: false,
+      exitRunning: false,
+    });
   });
 
-  await record("Normal-motion preference enables the isolated entry animation", async () => {
+  await record("Normal motion completes a user-triggered fade-out exit", async () => {
+    const exit = page.locator("#poc-exit-animation");
     assert.equal(await page.locator("#poc-animation").getAttribute("play"), "");
+    assert.equal(await exit.getAttribute("name"), "fadeOut");
+    await exit.evaluate((element) => {
+      element.removeAttribute("data-started");
+      element.removeAttribute("data-finished");
+    });
+    await page.locator("#motion-exit-trigger").click();
+    await page.waitForFunction(() => {
+      const element = document.querySelector("#poc-exit-animation");
+      return element?.hasAttribute("data-started") && element?.hasAttribute("data-finished");
+    }, null, { timeout: 5000 });
+    assert.equal(await exit.getAttribute("play"), null, "Web Awesome removes play after the exit completes");
   });
 
   await record("POC assets are self-hosted and payload is measured", async () => {

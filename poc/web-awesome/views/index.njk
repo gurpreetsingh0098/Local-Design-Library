@@ -106,8 +106,14 @@
     </section>
 
     <section class="poc-section" id="motion-surface">
-      <h2>6. Reduced-motion gate</h2>
-      <wa-animation id="poc-animation" name="fadeIn" duration="120"><div>Folio entry motion sample</div></wa-animation>
+      <h2>6. Entry, exit and reduced-motion gate</h2>
+      <div class="poc-stack">
+        <wa-animation id="poc-animation" name="fadeIn" duration="120"><div>Folio entry motion sample</div></wa-animation>
+        <div class="poc-row">
+          <wa-button id="motion-exit-trigger" appearance="outlined" type="button">Play exit motion</wa-button>
+          <wa-animation id="poc-exit-animation" name="fadeOut" duration="120" iterations="1"><span>Folio exit motion sample</span></wa-animation>
+        </div>
+      </div>
     </section>
 
     <section class="poc-section" id="project-card-surface">

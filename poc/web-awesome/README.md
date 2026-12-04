@@ -32,7 +32,7 @@ The CI workflow runs these checks on changes to this fixture. It uploads machine
 - Named form-associated wa-input submission through HTMX and the disposable CSRF-protected Express endpoint.
 - Explicit type=submit and action-button semantics, because wa-button defaults to button.
 - Popover concurrency, anchor timing, Escape and light-dismiss; dialog focus entry/return; dropdown keyboard operation.
-- Light/dark mapping of Folio Studio surface, text, focus, brand and shared `--wa-form-control-*` tokens, with measured WCAG contrast for input values, placeholders, labels, button text and input boundaries; also covers CSS parts, a Material Symbols slot, the 44px project action target and reduced-motion gating.
+- Light/dark mapping of Folio Studio surface, text, focus, brand and shared `--wa-form-control-*` tokens, with measured WCAG contrast for input values, placeholders, labels, button text and input boundaries; also covers CSS parts, a Material Symbols slot, the 44px project action target, a user-triggered fade-out exit and reduced-motion suppression for both entry and exit.
 - A combined fixture bundle report, per-component stand-alone import builds for all exercised controls, and a current Folio React-island asset reference. Stand-alone component sizes are non-additive because shared dependencies are repeated.
 - A Folio-style polite live-region adapter alongside Web Awesome Toast; the library's own guidance calls out transient-toast accessibility limitations, so the custom element does not replace Folio's notification authority or announcements.
 
