@@ -224,3 +224,216 @@ For every shipped slice:
 - Live browser/device visual review: **not run**.
 - Implementation: **not started**.
 - New packages, CSS/JS source changes, generated assets and runtime behavior: **none**.
+
+
+---
+
+# Part II — One Folio component system: library research and consolidation plan
+
+**Requested:** 2026-12-04  
+**Status:** RESEARCH COMPLETE — TARGET PROOF-OF-CONCEPT NOT STARTED  
+**Architecture goal:** standardize the entire UI on one component system, with one canonical API, visual language, accessibility contract and motion policy. Avoid a long-term mixture of unrelated component families.
+
+## 11. Current Folio component architecture
+
+The root `package.json` is the only package manifest. It currently includes React 19, React DOM 19, Tailwind CSS 4, Vite, TypeScript, `clsx`, `tailwind-merge` and `class-variance-authority`, but no component primitive or animation runtime such as `@base-ui/react`, `radix-ui`, `react-aria-components`, `@awesome.me/webawesome`, `motion` or `@animate-ui/react`.
+
+The existing `ui/components.json` is a shadcn-compatible configuration (`new-york`, CSS variables, Tailwind 4, `tsx: false`, `rsc: false`), but the project has not installed the shadcn CLI, copied a complete shadcn component set or selected a primitive library. React currently owns three small islands. Most user-visible surfaces are Nunjucks templates, macros, native HTML controls, CSS and HTMX.
+
+This explains the inconsistency the owner sees: components are authored through several different mechanisms, not through several well-governed variants of one component system.
+
+### What “one component system” means
+
+- One canonical catalog and component name/API for common controls and surfaces: Button, IconButton, Input, Field, Select, Checkbox, Radio, Switch, Badge, Card, Menu, Popover, Dialog, Tabs, Disclosure, Toast and Progress.
+- One token and semantic-variant vocabulary for light/dark surfaces, size, density, disabled, loading, selected, destructive and focus states.
+- One accessibility contract for focus, keyboard movement, roles, names, announcements, touch targets and reduced motion.
+- One motion vocabulary and lifecycle contract for enter, exit, press, selection, disclosure, list reflow and cancellation.
+- No new unrelated UI library or one-off bespoke control when an existing canonical component covers the need.
+- Existing server routes, Nunjucks/HTMX response ownership, CSRF, native form semantics, project membership, drag ordering, image loading and original-image read-only behavior remain intact unless a separately approved architecture change explicitly replaces them.
+
+The target is a single implementation/runtime where practical, not a cosmetic re-skin of many independent component APIs.
+
+## 12. Research method and adoption snapshot
+
+The research compared official library capabilities, current first-party AI documentation/skills, animation support, React 19 and plain-HTML interoperability, accessibility approach, theme/customization model and adoption signals.
+
+A recent third-party usage comparison ranks weekly package downloads for 5–11 November 2026. It reports Base UI at about 29.2M, Radix at 27.5M, the shadcn CLI at 17.8M, Material UI at 13.7M, Headless UI at 9.6M, React Aria at 9.0M, Ant Design at 5.1M, Mantine at 3.7M and Chakra UI at 2.0M. These numbers are a directional adoption signal, not unique application counts: Base UI and Radix are transitive dependencies, and shadcn's number is its CLI package rather than component-runtime usage. Source: [Better Design, 12 best React component libraries in 2026](https://better-design.com/blog/react-component-library), weekly range 5–11 November 2026.
+
+For a framework-agnostic candidate, the available npm snapshot for `@awesome.me/webawesome` showed roughly 265K weekly downloads, with a 3.x release line and an actively updated project. This is materially smaller than the leading React primitive packages, and the snapshot is from a different date/package page; it must not be compared as an exactly synchronized ranking. Source: [npm package page](https://www.npmjs.com/package/@awesome.me/webawesome).
+
+Popularity does not decide the architecture. The important distinction is that a React-only component library cannot be dropped into Nunjucks templates as the same component implementation. A component that works in both Nunjucks and React needs a web-standard runtime, or Folio must deliberately migrate the server-rendered UI to React.
+
+## 13. Candidate comparison
+
+| Candidate | Adoption / ecosystem | AI-agent support | Components and animation | Fit for Folio |
+|---|---|---|---|---|
+| **Web Awesome (successor to Shoelace)** | About 265K weekly npm downloads in the queried npm snapshot; smaller ecosystem than leading React libraries. | First-party `webawesome` and `webawesome-design` Agent Skills plus generated API references. They are documented as experimental today. | Framework-neutral Web Components; 90+ catalog entries on the current site; `wa-animation` offers nearly 100 Web Animations API presets. CSS tokens, parts and states allow theming. | **Best direct fit to test first:** the same custom elements can be emitted by Nunjucks and used in React 19. Shadow DOM styling, event/form behavior, premium-only components and the smaller ecosystem are risks to prove in a POC. |
+| **shadcn/ui + Base UI + Animate UI** | One of the strongest current React ecosystems: Base UI and Radix are among the most downloaded primitive packages; shadcn is among the most starred UI projects. New shadcn projects default to Base UI from July 2026, while Radix remains supported. | **Best React-specific agent workflow:** official shadcn Agent Skill reads `components.json`, teaches composition/base-specific APIs, and discovers components; official MCP browses, searches and installs from public/private registries. | shadcn provides copied, owned component source; Base UI supplies headless accessible behavior; Animate UI adds Motion-powered animated primitives that support Base UI, Radix and React Aria. | **Best if Folio becomes React-first.** Does not make a React component usable in a Nunjucks template. A full conversion to React SSR/islands would be a separate architectural migration with significant HTMX, form, focus and server-rendering risk. |
+| **Radix UI + shadcn + Animate UI** | Very mature and widely used; broad community patterns. | Benefits from the same shadcn Skill and MCP workflow. | Accessible, unstyled primitives; Animate UI supports them. | Viable, but no reason to pick it over Base UI for a new standard after shadcn made Base UI its default. Keep Radix only when existing components already depend on it; do not mix the two bases. |
+| **Material UI (MUI)** | Very high adoption: about 13.7M weekly `@mui/material` downloads and roughly 99K GitHub stars in the cited November comparison. | First-party MUI MCP gives AI tools access to official documentation and examples. | Large styled React catalog; built-in Fade, Grow, Slide, Zoom and Collapse transitions; configurable reduced motion. | Powerful but React-only, carries a recognizable Material visual language and its own styling/theming model. It would require significant adaptation to Folio Studio and does not unify Nunjucks. |
+| **Chakra UI** | Around 2.0M weekly downloads in the cited comparison, with a substantial community. | First-party Chakra v3 builder, migrate and refactor Agent Skills. | Complete styled React system; compound APIs; CSS animation support for entering and exiting `data-state` surfaces and reduced-motion variants. | Good agent instructions and animation support, but React-only and introduces a second styling/token system beside Folio's own CSS. |
+| **Mantine** | Around 3.7M weekly downloads in the cited comparison. | Strong documentation and conventional React APIs; no equivalent official registry/MCP workflow surfaced in this comparison. | Broad styled React catalog and a reusable Transition component with premade fade, scale, slide, pop and custom transitions. | Fast implementation, but React-only, and its styled system would compete with Folio's current token/CSS system. |
+| **Ant Design** | Around 5.1M weekly downloads and about 100K GitHub stars in the cited comparison. | Conventional documentation and community examples; no comparable component registry Agent Skill/MCP workflow was verified here. | Large business/enterprise React catalog. | Component-rich but its visual language is strongly associated with enterprise admin interfaces; less suitable for Folio's image-first studio and cannot serve Nunjucks directly. |
+| **React Aria Components** | Around 9.0M weekly downloads in the cited comparison. | Good source documentation; no shadcn-style registry workflow is intrinsic to it. | Accessible, composable React components and robust collection/form behaviors; explicitly supported by Animate UI. | Strong accessibility option for complex React widgets, but still React-only and has a more involved composition model. |
+| **Headless UI** | Around 9.6M weekly downloads in the cited comparison. | Common Tailwind/React/Vue patterns and broad agent-training exposure. | Headless components for React and Vue, with transition hooks and state attributes. | Useful primitives, but no equivalent one-runtime Nunjucks + React solution or first-party agent registry surfaced here. |
+
+### Primary research sources
+
+- [shadcn/ui — official AI Skills](https://ui.shadcn.com/docs/skills): the skill reads `components.json`, injects project configuration, enforces component composition/base APIs and discovers components/docs.
+- [shadcn/ui — official MCP Server](https://ui.shadcn.com/docs/mcp): browse, search and install components from the official or configured third-party registries; supports common MCP clients including Codex.
+- [shadcn/ui — July 2026 Base UI default](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default): new projects default to Base UI; Radix remains fully supported.
+- [Base UI — About](https://base-ui.com/react/overview/about) and [Accessibility](https://base-ui.com/react/overview/accessibility): unstyled React components, no bundled CSS, WAI-ARIA patterns, keyboard, pointer and focus behavior.
+- [Animate UI — Introduction](https://animate-ui.com/docs): Motion-powered primitives for Base UI, Radix and React Aria with interruptible, reduced-motion-aware patterns.
+- [Animate UI — Installation](https://animate-ui.com/docs/installation): install its React/Motion packages and animate shadcn-compatible components.
+- [MUI — MCP](https://mui.com/material-ui/getting-started/mcp/) and [Transitions](https://mui.com/material-ui/transitions/): official AI documentation connection and transition components.
+- [Chakra — AI Skills](https://chakra-ui.com/docs/get-started/ai/skills) and [Animation](https://chakra-ui.com/docs/components/concepts/animation): v3 builder/migration/refactor skills and CSS entry/exit motion.
+- [Mantine — Transition](https://mantine.dev/core/transition/): mounted/unmounted animation lifecycle and premade transitions.
+- [Radix — Introduction](https://www.radix-ui.com/primitives/docs/overview/introduction): unstyled, composable, accessible and incrementally adoptable React primitives.
+- [Web Awesome — About and framework support](https://webawesome.com/support): Web Components usable in plain HTML, Nunjucks and React 19; successor to Shoelace.
+- [Web Awesome — Agent Skills](https://webawesome.com/docs/resources/agent-skills): generated component API skill plus hand-authored design skill, designed for progressive disclosure.
+- [Web Awesome — Component catalog](https://webawesome.com/docs/components): 90+ components, including dialogs, popovers and `wa-animation`.
+- [Web Awesome — Animation](https://webawesome.com/docs/components/animation/): nearly 100 declarative Web Animations API presets.
+- [Web Awesome — Customizing & Theming](https://webawesome.com/docs/customizing): CSS parts, custom properties and custom states for Shadow DOM customization.
+
+## 14. Provisional recommendation
+
+**Run a Web Awesome proof-of-concept first because it is the strongest candidate for one actual component implementation across Folio's existing Nunjucks and React 19 surfaces.** It is the only shortlisted option in this research that directly addresses the current two-renderer boundary without first converting the majority of the product to React. The same `<wa-button>`, `<wa-input>`, `<wa-dialog>`, `<wa-popover>`, `<wa-menu>`, `<wa-tab-group>` etc. can be emitted in server-rendered templates and used in React islands.
+
+This recommendation is provisional, not a package-selection ADR. Web Awesome's smaller adoption footprint and Shadow DOM styling model are meaningful risks. Its Agent Skills are documented as experimental; its `wa-animation` catalog provides common effects but is not a complete replacement for Motion's shared-layout and React lifecycle primitives. Its premium component boundaries must be checked before adoption.
+
+**Keep shadcn/ui + Base UI + Animate UI as the fallback if the team chooses a React-first application architecture.** This combination has the strongest dedicated agent tooling, a large usage ecosystem, a high-quality headless primitive API and the strongest direct fit for Animate UI. It cannot be used as the same runtime component set inside Nunjucks.
+
+Do not combine Web Awesome and shadcn/Base UI as two competing component systems. The POC must recommend exactly one long-term component runtime. Use Animate UI's motion principles as design references even if Web Awesome is selected; do not install two animation engines.
+
+## 15. Autonomous execution plan — component-system consolidation
+
+This plan is the approved execution order for the new cross-phase workstream. Begin with read-only inventory and candidate POCs; then continue independently through implementation slices when their criteria pass. Keep all current master Phase 5/Phase 6 and Docker-readiness gates intact. This is a cross-phase workstream, not a renumbering of the master visual redesign phases.
+
+### Phase 0 — Complete the component inventory
+
+- Inventory every rendered component by type, surface, source file, implementation mechanism, state/variant, accessibility behavior, event contract, and CSS owner.
+- Include Nunjucks macros/templates, native HTML controls, client controllers, React islands and `ui/src/components/ui`.
+- Identify duplicated controls (Button, IconButton, Input/Field, Select, Checkbox, Switch, Menu, Popover, Dialog, Badge, Toast, Card, Tabs, Disclosure, Progress) and distinguish genuine semantic variants from one-off renderings.
+- Record all behavior contracts that must survive migration: HTML form submission, HTMX events/swaps, CSRF, native dialog focus return, top-layer/popover behavior, menu keyboard handling, notification timers/history, card inspect/Add/Remove actions, project reorder and touch targets.
+- Produce a component coverage map: current count by implementation type; duplicated variants; target canonical component; missing capability; migration risk.
+
+**Exit:** every repeated interactive component is accounted for; no migration work begins from a partial inventory.
+
+### Phase 1 — Web Awesome compatibility spike (primary candidate)
+
+Build an isolated, disposable POC branch or test fixture; do not change production screens or install packages in the main app yet.
+
+Prove the same custom elements render and work when:
+1. emitted by a Nunjucks page on the Express server;
+2. placed inside one of the React 19 islands;
+3. returned in an HTMX response and swapped into the live DOM.
+
+The POC must include:
+- Button variants, IconButton and loading/disabled states;
+- Input and form field validation;
+- a native form submit button / field that posts through the existing route and HTMX contract;
+- Menu/Popover with Escape and outside dismissal;
+- Dialog with focus entry/return;
+- Toast / Progress with announcements;
+- Tabs or Disclosure with keyboard operation;
+- light/dark theme and Folio token mapping;
+- an animated entry/exit with reduced motion;
+- a project-card action-like control with a Material Symbols slot and 44px coarse-pointer target.
+
+Prove event/property behavior under React 19 and Nunjucks, TypeScript custom-element declarations, native form association, HTMX reinitialization, accessibility roles/focus and Shadow DOM styling through CSS parts/custom properties. Use self-hosted npm assets, not a third-party CDN in production.
+
+Measure added JS/CSS and per-component cherry-pick output against the current `npm run perf:assets` baseline. Verify that CSS parts can match Folio Studio precisely in both themes without global `!important` overrides or pervasive wrappers. Inventory any Pro-only components needed by actual Folio screens.
+
+### Phase 2 — Compare the fallback and decide the architecture
+
+If Web Awesome fails a material criterion, create a narrowly scoped shadcn + Base UI + Animate UI POC against the same test cases. Measure what a React SSR / HTMX migration would require for the Nunjucks screens before recommending it.
+
+Score candidates against the same weighted criteria:
+- 25%: one runtime implementation across Nunjucks and React (or a verified low-risk path to it);
+- 20%: accessibility, keyboard, touch, focus and form behavior;
+- 15%: fidelity to Folio Studio, light/dark and CSS token control;
+- 15%: animation lifecycle and reduced-motion support;
+- 10%: AI skill/MCP quality and documentation accuracy;
+- 10%: package weight, runtime cost, maintenance and version stability;
+- 5%: license and premium-feature boundary.
+
+Record measured scores and gaps in the ADR/decision record before selecting exactly one system. Do not let popularity alone override architecture fit. If the winner is Web Awesome, use its generated component skill and design skill as the canonical agent documentation; if the winner is shadcn/Base UI, use the official shadcn skill and registry/MCP plus Animate UI skill. In either case, review and pin every tool/package version before configuration changes. Follow ECC MCP Dependency Review; do not place `@latest`, bare package names or mutable distribution tags into committed MCP configs.
+
+**Exit:** one selected component runtime and one supported source of component examples/API guidance. No parallel fallback library remains as an active production dependency.
+
+### Phase 3 — Define Folio's canonical component API and visual contract
+
+- Map the chosen library's component primitives into Folio's Button, Field, Input, Select, Menu, Dialog, Toast, Badge, Card, Tabs, Disclosure, Progress and image-action contracts.
+- Make Folio's design tokens the single visual authority; adapt the library's CSS variables/tokens rather than retaining an unthemed second palette.
+- Document supported variants, sizes and states; document what must remain native HTML rather than wrapped.
+- Establish motion tokens and entrance/exit semantics consistent with Part I of this plan.
+- Create stable typed contracts and component examples that ECC/other AI agents can follow.
+- Add a usage/lint/test convention that prevents new one-off component patterns or imports from an unselected library.
+
+**Exit:** a canonical catalogue and API exist, with tested light/dark/touch/reduced-motion styles and agent-readable references.
+
+### Phase 4 — Migrate shared high-frequency primitives first
+
+Migrate one category at a time using tests-first (ECC TDD), not a large-bang rewrite:
+1. Buttons, icon buttons, fields, input, select and form states.
+2. Checkbox, radio, switch, toggle, segmented selection, badge and tooltip.
+3. Menu, dropdown, popover and context actions.
+4. Dialog, confirmation, drawer and toast.
+5. Tabs, disclosure, progress, empty/loading/error states.
+6. Shared image-card action slots and project identity primitives.
+
+Each migration replaces the old rendering rather than adding a second version. Preserve routes, Nunjucks context data, HTMX targets and events, form fields/names, CSRF, status messages, local storage, focus return and existing browser tests. Remove superseded CSS declarations, React wrappers and duplicate templates only after the last use has migrated.
+
+### Phase 5 — Convert remaining surfaces and remove duplicate systems
+
+- Migrate all remaining repeated UI controls and patterns in Gallery, Project Collection, Suggestions, Inspector, Projects navigation, Settings, Source Manager and Notifications to the selected component runtime.
+- Keep domain behavior in existing server and browser modules; visual components do not own project/database authority.
+- Remove unused legacy component CSS, wrappers, duplicate templates and stale imports in the same logical PR after usage search proves they are unreferenced.
+- Keep image tiles/masonry as a purpose-built Folio visual component unless the chosen library can demonstrably preserve intrinsic sizing, lazy loading, keyboard actions and reorder without fighting the gallery architecture.
+- Do not remove native semantic elements where the library offers no improvement. The canonical system may intentionally wrap native elements for plain content and static layout.
+
+### Phase 6 — Unified motion integration
+
+- Apply Part I's priority order after component APIs are stable.
+- Use the selected runtime's native transition hooks for dialogs/popovers/disclosures/toasts.
+- Adopt Animate UI-style role-aware motion, interruption, retargeting, transform-only reflow and reduced-motion rules. If Web Awesome wins, use its WAAPI layer plus small CSS/WAAPI choreography; do not install `@animate-ui/react` simply to animate web components.
+- If shadcn/Base UI wins, use Animate UI's Base UI primitives for the specific dialogs, menus, popovers, disclosures, lists and toasts that benefit.
+- Keep the existing 120ms project-color marker with exact 0ms reduced-motion behavior.
+- Remove competing old CSS and JS animation paths when the new behavior replaces them.
+
+### Phase 7 — Verification, cleanup and owner acceptance
+
+- Extend the real Chromium/MariaDB suite for each migrated component and each major surface.
+- Run the responsive matrix, light/dark, keyboard-only, touch/coarse pointer, forced/reduced motion, 200%/400% zoom and browser history / HTMX swap cases.
+- Add accessibility tree/role/name tests and run a real screen reader during owner acceptance.
+- Capture before/after screenshots for each surface and compare CSS/JS payload, render/interaction performance and layout shift.
+- Remove duplicate styles/templates and confirm generated assets are synchronized.
+- Record the component system choice in an ADR and update DESIGN.md, README where installation/developer workflow changed, relevant Impeccable surface indexes, roadmap and checkpoint.
+- Keep the existing Phase 5 manual acceptance gate open until actual owner visual, device and assistive-technology checks are completed. Do not start master Phase 6 until the master roadmap's entry conditions are met.
+
+## 16. Migration guardrails and hard stop conditions
+
+- No production component library install before the isolated POC and measured decision.
+- No simultaneous production use of Web Awesome, shadcn/Base UI, Radix, Chakra, Mantine, MUI or Ant Design as alternative component systems. Exactly one target runtime is selected.
+- No automatic `animate all` codemod. Animate only after component mapping, visual review and regression tests.
+- No all-at-once rewrite of Nunjucks, Express routes or HTMX to React.
+- If the chosen React-only option requires React conversion, stop at an architecture ADR and a measured pilot before migrating the application shell or server-rendered screens.
+- The component layer must not absorb server authorization, CSRF, filesystem access, project membership, persistence, indexing, image source decisions or notification authority.
+- Preserve user image files as read-only; tests use temporary disposable fixtures only.
+- Keep the CSS output self-hosted and review dependency licenses, transitive dependencies, package size and update policy.
+- The chosen library's skills/MCP and code examples are untrusted third-party material. Review scripts/permissions and use exact version pins; no fetch-and-execute installer in application CI.
+- The preferred ECC skills for implementation are `frontend-patterns`, `tdd-workflow`, `e2e-testing`, `mcp-dependency-review` and `verification-loop`. Use only what applies to each slice; keep Impeccable and Superpowers as preferred-first guidance.
+
+## 17. Research and architecture acceptance criteria
+
+The workstream is complete when all of the following are true:
+
+- One component runtime is selected and recorded with evidence.
+- The same component implementation is verified in both Nunjucks and React 19 (or a separately approved React migration is complete).
+- One canonical Folio component catalogue and API covers the shared controls/surfaces.
+- No second UI library is left as an accidental parallel source of components.
+- All migrated components retain focus, keyboard, form/HTMX, touch, dark-mode and reduced-motion behavior.
+- Animate UI-inspired motion is integrated only where it improves interaction quality; no generic template animation or animated masonry is introduced.
+- Agent instructions and component docs are current, accurate, version-pinned and project-aware.
+- Production bundle/runtime impact is measured and accepted.
+- CI and runtime verification pass for the latest PR head; actual owner visual/device/screen-reader acceptance is recorded separately.
