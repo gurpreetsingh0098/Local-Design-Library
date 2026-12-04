@@ -2361,8 +2361,15 @@ async function verifyProjectRowIdentity(baseUrl: string, projectId: string, proj
       'full-row selection stays within mobile drawer: ' + JSON.stringify(mobileRow));
 
     await page.setViewportSize({ width: 1280, height: 900 });
+    // Re-navigate into the desktop shell so the mobile drawer's fixed-width
+    // presentation cannot carry over into the desktop collapsed-rail check.
+    await page.goto(baseUrl + '/projects/' + projectId, { waitUntil: 'domcontentloaded' });
+    await row.waitFor({ state: 'visible' });
     await page.locator('.sidebar-collapse-toggle').click();
-    await page.waitForFunction(() => document.documentElement.dataset.sidebarCollapsed === 'true');
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.sidebarCollapsed === 'true' &&
+      getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('86px'),
+    );
     const collapsed = await row.evaluate((element) => ({
       rowWidth: element.getBoundingClientRect().width,
       sidebarWidth: document.querySelector<HTMLElement>('.sidebar')!.getBoundingClientRect().width,
