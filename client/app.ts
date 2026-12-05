@@ -107,6 +107,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   let savedProjectsExpanded: string | null = null;
   let pendingProjectPinId: string | null = null;
+  let pendingProjectSidebarPositions: Map<string, DOMRect> | null = null;
+  let pendingProjectPickerPositions: Map<string, DOMRect> | null = null;
+  let pendingProjectPickerPinId: string | null = null;
   let pendingProjectSidebarFocus: {
     action: "pin" | "color" | "archive" | "restore" | "remove";
     projectId: string;
@@ -745,8 +748,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         });
       }
     }
-    const sortSelect = document.querySelector("[data-gallery-sort]");
-    if (sortSelect) sortSelect.value = sort;
+    const sortValue = document.querySelector<HTMLInputElement>("[data-gallery-sort]");
+    if (sortValue) sortValue.value = sort;
+    syncGallerySortControl();
     updateCategoryLinks();
   }
 
