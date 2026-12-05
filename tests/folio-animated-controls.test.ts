@@ -26,7 +26,7 @@ test("Folio uses one shared anchored tooltip with a native title fallback", () =
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?#folio-shared-tooltip/);
 });
 
-test("pinning reuses server order and animates the sidebar and shared Add picker", () => {
+test("pinning keeps one continuous unlabeled list and animates the live rows", () => {
   const projectList = read("views/project-sidebar-list.html");
   const projectRow = read("views/project-sidebar-row.html");
   const picker = read("views/inspector-project-picker-results.html");
@@ -34,26 +34,27 @@ test("pinning reuses server order and animates the sidebar and shared Add picker
   const client = read("client/app.ts");
   const css = read("static/css/app.css");
 
-  assert.match(projectList, /data-project-list-heading="pinned">Pinned/);
-  assert.match(projectList, /data-project-list-heading="all">All projects/);
-  assert.match(projectList, /for project in projects_sidebar\.pinned/);
-  assert.match(projectList, /for project in projects_sidebar\.unpinned/);
+  assert.doesNotMatch(projectList, /data-project-list-heading|sidebar-project-list-heading|Pinned|All projects/);
+  assert.match(projectList, /for project in projects_sidebar\\.pinned[\\s\\S]*for project in projects_sidebar\\.unpinned/);
   assert.match(projectRow, /data-project-sidebar-action="pin"/);
 
-  assert.match(picker, /data-project-list-heading="pinned">Pinned/);
-  assert.match(picker, /data-project-list-heading="all">All projects/);
+  assert.doesNotMatch(picker, /data-project-list-heading|inspector-project-list-heading|data-project-group|Pinned|All projects/);
+  assert.match(picker, /for project in project_choices_pinned[\\s\\S]*for project in project_choices_unpinned/);
   assert.match(picker, /data-project-picker-pin-toggle/);
   assert.match(picker, /data-inspector-project-picker-action/);
-  assert.match(projects, /p\.is_pinned DESC, CASE WHEN p\.is_pinned = 1 THEN p\.sort_order END/);
-  assert.match(projects, /project_choices_pinned: projectChoices\.filter/);
-  assert.match(projects, /project_choices_unpinned: projectChoices\.filter/);
+  assert.match(projects, /p\\.is_pinned DESC, CASE WHEN p\\.is_pinned = 1 THEN p\\.sort_order END/);
+  assert.match(projects, /project_choices_pinned: projectChoices\\.filter/);
+  assert.match(projects, /project_choices_unpinned: projectChoices\\.filter/);
 
   assert.match(client, /function captureProjectListPositions/);
   assert.match(client, /function animateProjectListPositions/);
   assert.match(client, /function finishProjectPinMutation/);
-  assert.match(client, /window\.htmx\?\.process\(incomingResults\)/);
+  assert.match(client, /const projectSidebar = document\\.getElementById\\("project-sidebar-list"\\);[\\s\\S]*finishProjectPinMutation\\(projectSidebar\\)/);
+  assert.match(client, /animateProjectListPositions\\(incomingResults, options\\.beforePositions/);
+  assert.match(client, /window\\.htmx\\?\\.process\\(incomingResults\\)/);
   assert.match(client, /focusProjectId/);
-  assert.match(css, /\.inspector-project-picker-pin/);
-  assert.match(css, /\.sidebar-project-pin\.is-toggling/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.doesNotMatch(css, /\\.sidebar-project-list-heading|\\.inspector-project-list-heading/);
+  assert.match(css, /\\.inspector-project-picker-pin/);
+  assert.match(css, /\\.sidebar-project-pin\\.is-toggling/);
+  assert.match(css, /@media \\(prefers-reduced-motion: reduce\\)/);
 });
