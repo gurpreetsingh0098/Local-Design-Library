@@ -45,6 +45,10 @@ For repository work, inspect the current branch and changes first. Read `AGENTS.
 
 Use the Node.js version pinned in the repository-root `.nvmrc` for local development. Respect original image folders as read-only. Preserve existing Node.js/Express/Nunjucks/HTMX/MariaDB architecture and React/Vite/Tailwind UI boundaries. Treat `static/ui/` as generated output; edit `ui/src/` and rebuild. Do not add Rust, Cargo or Python fallbacks. Keep project documentation synchronized when behavior or workflow changes.
 
+## Single active task check
+
+Before implementation or any mutating GitHub operation, inspect the current conversation's visible generation state, the checkpoint's Active task guard record, all relevant open PR branches, commits and exact-head Actions runs. Do not start a second implementation task in this repository while the register is `RUNNING` or `UNKNOWN — RECONCILE`. Reconcile first using read-only GitHub inspection. Treat PRs waiting for reviews and Actions waiting/running as external work, not proof that ChatGPT is still executing; do not modify the same branch or invalidate checks in progress. Claim the task in the checkpoint before writing, update it at milestones, and release it only as `WAITING — EXTERNAL`, `COMPLETED` or `STOPPED` with evidence. Never expire a lock by time alone. This register coordinates protocol-following sessions but cannot inspect another conversation's hidden ChatGPT generation state; when that status cannot be checked, keep it UNKNOWN and ask the user to inspect the original tab before another write task.
+
 ## Execution and verification
 
 For substantial changes, use the relevant Superpowers workflow: clarify requirements/design, plan coherent work, use TDD where practical, implement the smallest complete change, verify, and review. A single delivery phase may still contain multiple independently verifiable tasks and commits.
@@ -99,5 +103,7 @@ These instructions apply to conversations inside this ChatGPT Project. A reposit
 At the start of every new conversation or continuation, follow `docs/DEVELOPMENT-CONTINUITY.md` and reconcile `docs/DEVELOPMENT-CHECKPOINT.md` against the live GitHub branches, commits, PRs, issues and Actions. Then read `docs/roadmap/MASTER-ROADMAP.md` and continue from the highest-priority actionable incomplete task without asking the user to repeat established project context.
 
 The repository is the durable source of truth; conversation history is temporary. A context-limit warning, missing response or new-chat transition is not a completion signal. Verify every operation and update the checkpoint after each coherent verified work unit and before ending a substantial session.
+
+When a response stream is interrupted (for example, “Connection interrupted. Waiting for the complete answer”), treat the result of any in-flight GitHub write as **UNKNOWN — RECONCILE**. Read back branches, commits, files, PRs and Actions before retrying; never blindly replay a side-effecting action. Resume from the latest verified checkpoint in small work units and provide milestone updates.
 
 **Reusable user command:** “Use the Persistent Development Continuity Protocol: read the protocol and checkpoint, reconcile against live GitHub and the master roadmap, then continue autonomously.”
