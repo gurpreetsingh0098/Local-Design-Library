@@ -1,6 +1,6 @@
 # Folio architecture audit and streamlined development plan
 
-- **Status:** SOURCE / CONFIGURATION AUDIT COMPLETE — WORKSTREAM A1 NODE 26.14.0 AND A2 PRIVATE THUMBNAIL CACHE COMPLETE — A3/A4 NEXT
+- **Status:** SOURCE / CONFIGURATION AUDIT COMPLETE — WORKSTREAM A1/A2 COMPLETE — A3 BENCHMARK HARNESS IMPLEMENTED; FIRST BASELINE RUN PENDING
 - **Requested:** 2026-12-04
 - **Audited baseline:** main at 0bcf927c1d8e90a1dfb490d43f284d0ba0805294 (PR #270; A1/A2 completion reconciled 2026-12-05)
 - **Scope:** Whole-application architecture, runtime/framework choices, browser/server boundaries, persistence, security, performance, deployment and contributor workflow.
@@ -407,7 +407,7 @@ The following extends Workstreams A, B and E above; it does not replace the comp
 4. [ ] **SP4 — exact-proxy and network boundary (P0 before ingress).** Implement ADR-001 only after explicit acceptance; test exact Caddy peer trust, Host/forwarded-header spoofing, Secure cookies, TLS/HSTS and the worker/DB internal backend boundary with disposable containers.
 5. [ ] **SP5 — hostile-file and resource envelope (P1).** Review Sharp \`failOn: 'none'\`, byte/pixel limits, SVG parsing, native work concurrency and shutdown handling. Test malformed files in an isolated environment; add worker CPU/memory and operation limits based on measured peak behavior.
 6. [ ] **SP6 — security supply chain and observability (P1).** Add CodeQL or supported default scanning, release dependency/container scan, SBOM/provenance and redacted structured security/worker logs. Keep npm, Actions and Docker updates pinned/reviewed.
-7. [ ] **PP1 — capture benchmark baseline (P0 for optimization decisions).** Add the 10k/100k/500k synthetic dataset tiers, SQL \`EXPLAIN ANALYZE\`, browser metrics, cold/warm preview timing and worker resource/queue measurements.
+7. [ ] **PP1 — capture benchmark baseline (P0 for optimization decisions) — IN PROGRESS.** The isolated harness and dedicated Actions workflow are implemented in `scripts/performance-benchmark.ts` and `.github/workflows/performance-benchmark.yml`. The new [A3 runtime baseline report](../../performance/2026-12-05-folio-a3-runtime-baseline.md) defines the 10k default run and opt-in 100k/500k stress tiers. Keep PP1 open until a successful artifact records query plans, p50/p95, browser, cold/warm preview and worker metrics.
 8. [ ] **PP2 — fix inspector neighbor query (P1 candidate).** Remove the all-matching-IDs-to-Node behavior with a bounded query and preserve every sort/filter/relevance behavior.
 9. [ ] **PP3 — improve gallery search/pagination only from plans (P1 candidate).** Benchmark leading-wildcard/normalized search and deep OFFSET; then choose indexed normalized fields, full-text/substr strategy or keyset pagination based on compatibility and actual query plans.
 10. [ ] **PP4 — optimize preview generation and worker (P1 candidate).** Prevent duplicate same-key work; move cold preview rendering to bounded worker processing only when user-visible latency data warrants it; tune Sharp and container resources from observed data.
