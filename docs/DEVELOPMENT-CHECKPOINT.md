@@ -4,14 +4,14 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — the filter/HTMX interaction-order fix is committed; GitHub Actions is responsible for the next exact-head A3 run and PR checks. No assistant write operation is in flight.
+- **Agent execution:** WAITING — the benchmark's filter-close interaction now uses Folio's actual panel close button; GitHub Actions is responsible for the next exact-head A3 run and PR checks. No assistant write operation is in flight.
 - **Scope:** `scripts/performance-benchmark.ts`, A3 report, architecture plan, master roadmap and checkpoint. Measurement-only; isolated MariaDB schema/app user, temporary image root and synthetic fixtures only.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/273), OPEN / DRAFT, based on `main` `a0a29cbdce7da11c25bff419e0cb8e4a6f3fa80a`.
-- **Last verified head:** `030498f08d13a898aeade19b24e9ebb340f89dea`. Application CI #47497669917, full-history secret scan #47497669847, MariaDB/Chromium runtime and Docker Compose #47497669866 all passed.
-- **A3 auth, SQL and browser status:** run #47497664019 passed the production-mode loopback auth preflight, inserted 10,000 synthetic rows and completed all 13 SQL cases. It reached `1440x900` light in the browser matrix.
-- **A3 current blocker:** the filter interaction timed out waiting for `details.gallery-filter-disclosure--panel[open]` after clicking the summary. Partial artifact `15922214929` (571 bytes) is not a baseline. Search/input visibility is now captured by profile and the prior redirect, cookie, and Node/Chromium percentile issues are fixed.
-- **A3 remediation:** execute the native filter disclosure before search; after search fill, wait for `htmx:afterSettle` with a bounded timeout. Record attempted/opened/closed and attempted/completed interaction outcomes in the profile payload; do not silently assume either interaction succeeded.
-- **Next action:** verify the next complete 10k artifact includes all SQL/query plans, all six responsive browser profiles, control geometry and interaction outcomes, cold/warm previews and worker metrics. Keep A3/PP1 incomplete and A4 blocked until the full artifact is successful and inspected.
+- **Last verified head:** `6623e21eb40949b4cc96f1e060fb8a62778c11fb`. Application CI #47497984938, full-history secret scan #47497985104, and MariaDB/Chromium runtime + Docker Compose #47497985097 passed.
+- **A3 auth and SQL status:** run #47497980212 passed auth preflight, inserted the 10,000-row synthetic fixture and completed all 13 SQL cases; it progressed through the first responsive browser profile and opened the filter disclosure.
+- **A3 current blocker:** the expanded filter panel overlays its summary, so the benchmark's second summary click was intercepted by the panel content at `390x844` dark. Partial artifact `15922689256` (571 bytes) is not a baseline. The earlier auth redirect, browser percentile boundary, search visibility and HTMX sequencing issues have been corrected or instrumented.
+- **A3 remediation:** close the open filter through `.gallery-filter-panel-close` / `[data-gallery-filter-close]`, the real app control whose controller closes the owning details element and restores focus; retain the closed-state check and search HTMX settle wait.
+- **Next action:** inspect the next full 10k artifact for SQL/query plans, all six responsive browser profiles, search/filter geometry and interaction results, cold/warm previews and worker metrics. Keep A3/PP1 incomplete and A4 blocked until the complete artifact is successful and reviewed.
 ## Repository baseline
 
 - **Snapshot date:** 2026-12-05 (reconciled for PR #274)

@@ -556,7 +556,7 @@ async function benchmarkBrowserProfile(
         return disclosure instanceof HTMLDetailsElement && disclosure.open;
       }, null, { timeout: 1500 }).then(() => true).catch(() => false);
       if (filterInteraction.opened) {
-        await filter.click();
+        await page.locator('.gallery-filter-panel-close').click();
         filterInteraction.closed = await page.waitForFunction(() => {
           const disclosure = document.querySelector('.gallery-filter-trigger')?.closest('details');
           return disclosure instanceof HTMLDetailsElement && !disclosure.open;
