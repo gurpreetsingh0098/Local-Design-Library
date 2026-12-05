@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (relativePath: string): string =>
+  readFileSync(path.join(root, relativePath), "utf8");
+
+test("the development stack is explicit and never auto-overrides production Compose", () => {
+  const production = read("compose.yaml");
+  const development = read("compose.development.yaml");
+
+  assert.match(development, /services:/);
+  assert.match(development, /target: development/);
+  assert.match(development, /client-builder:/);
+  assert.match(development, /ui-builder:/);
+  assert.doesNotMatch(production, /client-builder|ui-builder|folio-development/);
+  assert.equal(existsSync(path.join(root, "compose.override.yaml")), false);
+});
+
+test("the development image retains build tools while production still prunes them", () => {
+  const dockerfile = read("Dockerfile");
+
+  assert.match(dockerfile, /FROM build AS development/);
+  assert.match(dockerfile, /FROM build AS production-dependencies/);
+  assert.match(dockerfile, /RUN npm prune --omit=dev/);
+  assert.match(dockerfile, /COPY --from=production-dependencies/);
+  assert.match(dockerfile, /USER node/);
+});
+
+test("development watchers build only into isolated static output", () => {
+  const packageJson = JSON.parse(read("package.json")) as {
+    scripts: Record<string, string>;
+  };
+  const development = read("compose.development.yaml");
+
+  assert.equal(
+    packageJson.scripts["dev:client"],
+    "tsc -p tsconfig.client.json --watch --preserveWatchOutput",
+  );
+  assert.equal(
+    packageJson.scripts["dev:ui"],
+    "vite build --config ui/vite.config.mjs --watch",
+  );
+  assert.match(development, /folio-development-static:\/app\/static/);
+  assert.match(development, /folio-development-node-modules:\/app\/node_modules/);
+});
+
+test("the app binds on the container interface only when explicitly configured", () => {
+  const server = read("server.ts");
+  const development = read("compose.development.yaml");
+
+  assert.match(server, /const host = process\.env\.HOST \?\? \(IS_PRODUCTION \? '0\.0\.0\.0' : '127\.0\.0\.1'\)/);
+  assert.match(development, /HOST: 0\.0\.0\.0/);
+  assert.match(development, /node --watch|--watch-preserve-output/);
+});
+
+test("the development overlay mounts selected source read-only and never mounts secrets or Docker", () => {
+  const development = read("compose.development.yaml");
+
+  for (const target of ["/app/server.ts", "/app/src", "/app/views", "/app/scripts", "/app/client", "/app/ui"]) {
+    assert.ok(
+      development.includes(target),
+      `Expected selected read-only source mount at ${target}`,
+    );
+  }
+
+  assert.match(development, /read_only: true/);
+  assert.doesNotMatch(development, /source: \.\s*\n\s*target: \/app\s*\n\s*read_only: false/);
+  assert.doesNotMatch(development, /docker\.sock|privileged: true/);
+  assert.doesNotMatch(development, /\.env:/);
+});
+
+test("development Compose smoke workflow validates config, watchers, isolation, and cleanup", () => {
+  const workflow = read(".github/workflows/compose-development-smoke.yml");
+  const smoke = read("scripts/compose-development-smoke.ts");
+
+  assert.match(workflow, /docker-development/);
+  assert.match(workflow, /compose-development-smoke/);
+  assert.match(workflow, /docker compose/);
+  assert.match(workflow, /if: always\(\)/);
+  assert.match(smoke, /docker compose/);
+  assert.match(smoke, /127\.0\.0\.1/);
+  assert.match(smoke, /ReadOnlyRootfs/);
+  assert.match(smoke, /docker\.sock/);
+  assert.match(smoke, /folio-development-static/);
+});
