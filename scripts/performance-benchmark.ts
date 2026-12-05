@@ -337,20 +337,38 @@ async function analyseAndMeasure(pool: Pool, cases: QueryCase[]): Promise<Record
 }
 
 async function login(page: Page, baseUrl: string): Promise<void> {
-  const response = await page.goto(baseUrl + '/login', { waitUntil: 'domcontentloaded' });
-  if (!response?.ok()) {
-    throw new Error('Benchmark login page returned HTTP ' + (response?.status() ?? 'no response') + '.');
+  const pageResponse = await page.goto(baseUrl + '/login', { waitUntil: 'domcontentloaded' });
+  if (!pageResponse?.ok()) {
+    throw new Error('Benchmark login page returned HTTP ' + (pageResponse?.status() ?? 'no response') + '.');
   }
   await page.locator('input[name="_csrf"]').waitFor({ state: 'attached' });
-  await page.locator('#password').fill(authPassword);
+  const csrf = await page.locator('input[name="_csrf"]').inputValue();
+  const cookieSnapshot = async () => (await page.context().cookies(baseUrl)).map((cookie) => ({
+    name: cookie.name,
+    secure: cookie.secure,
+    sameSite: cookie.sameSite,
+    valueLength: cookie.value.length,
+    path: cookie.path,
+  }));
+  const cookiesAfterGet = await cookieSnapshot();
   const [loginResponse] = await Promise.all([
     page.waitForResponse((candidate) =>
       candidate.url() === baseUrl + '/login' && candidate.request().method() === 'POST',
     ),
-    page.locator('form[action="/login"] button[type="submit"]').click(),
+    (async () => {
+      await page.locator('#password').fill(authPassword);
+      await page.locator('form[action="/login"] button[type="submit"]').click();
+    })(),
   ]);
+  const cookiesAfterPost = await cookieSnapshot();
   if (!loginResponse.ok()) {
-    throw new Error('Benchmark form login failed with HTTP ' + loginResponse.status() + ': ' + (await loginResponse.text()).slice(0, 500));
+    throw new Error(
+      'Benchmark form login failed with HTTP ' + loginResponse.status() +
+      ': ' + (await loginResponse.text()).slice(0, 500) +
+      '; csrfLength=' + csrf.length +
+      '; cookiesAfterGet=' + JSON.stringify(cookiesAfterGet) +
+      '; cookiesAfterPost=' + JSON.stringify(cookiesAfterPost),
+    );
   }
   const homeResponse = await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
   if (!homeResponse?.ok()) {
