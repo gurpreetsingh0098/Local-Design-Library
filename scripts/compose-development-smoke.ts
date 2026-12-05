@@ -323,6 +323,19 @@ async function main(): Promise<void> {
       assert.equal(sha256(path.join(root, pair[0])), pair[1], "Host generated asset changed unexpectedly: " + pair[0]);
     }
     console.log("Development Compose smoke passed: base config, isolated project, container controls, source watchers, Nunjucks reload and synthetic-library immutability.");
+  } catch (error) {
+    if (projectStarted) {
+      try {
+        console.error("Development Compose service state before cleanup:\\n" + compose(["ps", "--all"]));
+        console.error(
+          "Development Compose service logs before cleanup:\\n" +
+            compose(["logs", "--no-color", "--tail", "120", "app", "worker", "client-builder", "ui-builder"]),
+        );
+      } catch (diagnosticError) {
+        console.error("Could not collect development Compose diagnostics:", diagnosticError);
+      }
+    }
+    throw error;
   } finally {
     restoreSources();
     if (projectStarted) {
