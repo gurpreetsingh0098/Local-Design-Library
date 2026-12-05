@@ -20,6 +20,7 @@ The branch implementation adds only compose.development.yaml and a development D
 ## Security and data boundaries
 
 - Bind the app's development port to `127.0.0.1` only. Do not publish MariaDB or worker ports to the host.
+- Keep `AUTH_REQUIRED=true` in the development app so the local stack continues to exercise the login and CSRF flow; use the ignored local `.env` for its password and session secret.
 - Keep the original image-library bind mount read-only in every environment. Use a disposable synthetic directory for indexing and browser smoke fixtures; never use the owner's real library for watcher/worker tests.
 - Use a separate development Compose project name and separate named MariaDB/app-data volumes. Never attach the production volume names or reuse a production database.
 - Read secrets from the ignored local `.env` or process environment; do not add committed fallback passwords, session secrets or a sample file containing live values.
