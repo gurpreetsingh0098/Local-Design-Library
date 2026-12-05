@@ -4,13 +4,13 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — same-context browser login fix is committed; a new A3 benchmark and exact-head gates are running. No assistant write operation is in flight.
+- **Agent execution:** WAITING — EXTERNAL — same-context browser login fix is committed; the dedicated 10k benchmark and exact-head PR gates are running. No assistant write operation is in flight.
 - **Scope:** `scripts/performance-benchmark.ts`, `.github/workflows/performance-benchmark.yml`, `docs/performance/2026-12-05-folio-a3-runtime-baseline.md`, architecture plan, master roadmap and this checkpoint. Measurement-only; no product behavior or real-library data touched.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/273), OPEN / DRAFT.
 - **Latest implementation commit:** `4ab62796af79b64e8b9e351eebda7f0e069626b7` — benchmark login now submits through the page's own browser context using same-origin fetch and same-origin credentials, keeping the CSRF session cookie and form token in one browser cookie jar. Prior run `47488471835` reached all 13 SQL cases but failed browser auth with HTTP 400 `The page expired`; this is a benchmark-harness issue, not an application regression.
 - **Last confirmed activity:** 2026-12-05 — reviewed A3 contract and application harness; added isolated benchmark script, manual stress-tier workflow, baseline report, architecture-plan/master-roadmap status and opened PR #273.
-- **In-flight operation:** GitHub Actions triggered a dedicated 10k benchmark run and exact-head PR gates after commit `4ab62796af79b64e8b9e351eebda7f0e069626b7`. Prior exact-head gates on `57f1c538278c73c616cd254bf81664c253266590` passed (CI #47488510447, runtime #47488510466, secret scan #47488510443), but they do not verify the current head. Earlier benchmark runs failed and were not baseline evidence.
-- **Next action:** inspect the new exact-head CI/runtime/secret-scan runs and dedicated benchmark artifact. If the run succeeds, validate every JSON section and update the A3 report from measurements; if it fails, read the job log and correct the next root cause. Keep A3/PP1 incomplete until a successful, complete 10k artifact exists; start A4 only afterward.
+- **In-flight operation:** dedicated 10k benchmark run #47489745548 is still running on `4ab62796af79b64e8b9e351eebda7f0e069626b7`; runtime smoke #47489784161 and secret scan #47489784197 are queued/running against final docs head `f7058e7506bc8083f542531c064ba985765d4110`, while CI #47489784199 is in progress. The application CI on the code head passed (#47489748990); prior exact-head runs on `57f1c538278c73c616cd254bf81664c253266590` are not evidence for the current head. Earlier benchmark runs failed and are not baseline evidence.
+- **Next action:** inspect benchmark run #47489745548 to completion, then inspect exact-final-head CI #47489784199, runtime #47489784161 and secret scan #47489784197. If the benchmark succeeds, validate every JSON section and update the A3 report from measurements; if it fails, read the job log and correct the next root cause. Keep A3/PP1 incomplete until a successful, complete 10k artifact exists; start A4 only afterward.
 
 ## Repository baseline
 
