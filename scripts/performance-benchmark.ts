@@ -338,13 +338,15 @@ async function analyseAndMeasure(pool: Pool, cases: QueryCase[]): Promise<Record
 
 async function login(page: Page, baseUrl: string): Promise<void> {
   await page.goto(baseUrl + '/login', { waitUntil: 'domcontentloaded' });
-  await page.locator('#password').fill(authPassword);
-  await Promise.all([
-    page.waitForURL(baseUrl + '/'),
-    page.locator('form button[type="submit"]').click(),
-  ]);
+  const csrf = await page.locator('input[name="_csrf"]').inputValue();
+  const loginResponse = await page.context().request.post(baseUrl + '/login', {
+    form: { _csrf: csrf, password: authPassword },
+  });
+  if (!loginResponse.ok()) {
+    throw new Error('Benchmark login failed with HTTP ' + loginResponse.status() + ': ' + (await loginResponse.text()).slice(0, 500));
+  }
   const response = await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
-  if (!response?.ok()) throw new Error('Authenticated benchmark homepage returned an unexpected status.');
+  if (!response?.ok()) throw new Error('Authenticated benchmark homepage returned HTTP ' + (response?.status() ?? 'no response') + '.');
 }
 
 async function installPerformanceObservers(page: Page, theme: 'light' | 'dark'): Promise<void> {
