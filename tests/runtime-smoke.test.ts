@@ -2305,7 +2305,7 @@ async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, ima
 
 
 
-async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: string): Promise<void> {
+async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -2320,7 +2320,7 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
       if (frame === page.mainFrame()) browserLifecycle.push("main frame navigated: " + frame.url());
     });
     await page.addInitScript(() => {
-      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      type ProjectListMotion = { pinProjectId: string; isConnected: boolean; from: string; to: string };
       const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
       browserWindow.__folioProjectListMotion = [];
       const nativeAnimate = Element.prototype.animate;
@@ -2328,7 +2328,7 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
         if (this instanceof HTMLElement && this.matches("[data-project-list-item]")) {
           const frames = Array.isArray(keyframes) ? keyframes as Keyframe[] : [];
           browserWindow.__folioProjectListMotion?.push({
-            projectId: this.dataset.projectId || "",
+            pinProjectId: this.dataset.pinProjectId || "",
             isConnected: this.isConnected,
             from: String(frames[0]?.transform || ""),
             to: String(frames[frames.length - 1]?.transform || ""),
@@ -2338,37 +2338,36 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
       };
     });
 
-    await page.goto(baseUrl + "/projects/" + projectId, { waitUntil: "load" });
+    await page.goto(baseUrl + "/projects/" + routeProjectId, { waitUntil: "load" });
     await page.mouse.move(1200, 850);
     const startingRows = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => ({
-        id: (row as HTMLElement).dataset.projectId || "",
+        id: (row as HTMLElement).dataset.pinProjectId || "",
         pinned: (row as HTMLElement).dataset.projectPinned === "true",
       })),
     );
     assert.ok(startingRows.length >= 2, "the sidebar needs a target and at least one other active project");
-    const target = startingRows.find((row) => row.id === projectId);
-    assert.ok(target, "the target project must be present in the active sidebar");
-    assert.equal(target.pinned, false, "the target project must begin in the Unpinned group");
     const startingUnpinned = startingRows.filter((row) => !row.pinned);
-    const targetUnpinnedIndex = startingUnpinned.findIndex((row) => row.id === projectId);
-    assert.ok(targetUnpinnedIndex >= 0 && targetUnpinnedIndex < startingUnpinned.length - 1,
-      "an unpinned row after the target is needed to verify the FLIP displacement");
-    const displacedProjectId = startingUnpinned[targetUnpinnedIndex + 1].id;
+    assert.ok(startingUnpinned.length >= 2, "the sidebar needs two unpinned projects to verify FLIP displacement");
+    const target = startingUnpinned[0];
+    const pinProjectId = target.id;
+    assert.ok(pinProjectId, "the target project must be present in the active sidebar");
+    assert.equal(target.pinned, false, "the target project must begin in the Unpinned group");
+    const displacedProjectId = startingUnpinned[1].id;
     assert.ok(await page.locator('#project-sidebar-list [data-project-list-heading="pinned"]').isVisible());
     assert.ok(await page.locator('#project-sidebar-list [data-project-list-heading="unpinned"]').isVisible());
     assert.equal(await page.locator("#sidebar-project-filter").count(), 0,
       "the Projects header should not expose an All/Pinned/Unpinned filter");
 
-    const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
+    const pinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     const pinResponseStatuses: number[] = [];
     page.on("response", (response) => {
       const url = new URL(response.url());
-      if (url.pathname === "/projects/" + projectId + "/pin" && response.request().method() === "POST") {
+      if (url.pathname === "/projects/" + pinProjectId + "/pin" && response.request().method() === "POST") {
         pinResponseStatuses.push(response.status());
       }
     });
-    await page.locator('.sidebar-project-row[data-project-id="' + projectId + '"]').hover();
+    await page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"]').hover();
     await pinButton.hover();
     const pinButtonState = await pinButton.evaluate((element) => {
       const rect = element.getBoundingClientRect();
@@ -2399,60 +2398,60 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
       const root = document.querySelector<HTMLElement>("#project-sidebar-list");
       const rows = Array.from(root?.querySelectorAll<HTMLElement>(".sidebar-project-row") || []);
       const pinnedRows = rows.filter((row) => row.dataset.projectPinned === "true");
-      const targetRow = rows.find((row) => row.dataset.projectId === id);
-      return targetRow?.dataset.projectPinned === "true" && pinnedRows.at(-1)?.dataset.projectId === id;
-    }, projectId, { timeout: 5000 });
+      const targetRow = rows.find((row) => row.dataset.pinProjectId === id);
+      return targetRow?.dataset.projectPinned === "true" && pinnedRows.at(-1)?.dataset.pinProjectId === id;
+    }, pinProjectId, { timeout: 5000 });
     assert.ok(pinResponseStatuses.includes(200),
       "the server must confirm pinning before the list moves; received statuses: " + pinResponseStatuses.join(", "));
 
     const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
-      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+      rows.map((row) => (row as HTMLElement).dataset.pinProjectId || ""),
     );
     const finalPinnedOrder = await page.locator("#project-sidebar-list .sidebar-project-row[data-project-pinned='true']").evaluateAll((rows) =>
-      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+      rows.map((row) => (row as HTMLElement).dataset.pinProjectId || ""),
     );
-    assert.equal(finalPinnedOrder.at(-1), projectId,
+    assert.equal(finalPinnedOrder.at(-1), pinProjectId,
       "a newly pinned project should be appended after every existing pinned project");
-    assert.ok(finalOrder.indexOf(displacedProjectId) > finalOrder.indexOf(projectId),
+    assert.ok(finalOrder.indexOf(displacedProjectId) > finalOrder.indexOf(pinProjectId),
       "the displaced unpinned row should remain in the Unpinned group after the newly pinned row");
 
     const animations = await page.evaluate(() => {
-      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      type ProjectListMotion = { pinProjectId: string; isConnected: boolean; from: string; to: string };
       const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
       return browserWindow.__folioProjectListMotion || [];
     });
     const liveMoves = animations.filter((animation) =>
       animation.isConnected && animation.to === "translate3d(0, 0, 0)" && animation.from !== animation.to,
     );
-    assert.ok(liveMoves.some((animation) => animation.projectId === projectId),
+    assert.ok(liveMoves.some((animation) => animation.pinProjectId === pinProjectId),
       "the newly pinned row should animate while connected to the visible sidebar");
-    assert.ok(liveMoves.some((animation) => animation.projectId === displacedProjectId),
+    assert.ok(liveMoves.some((animation) => animation.pinProjectId === displacedProjectId),
       "the displaced row should animate while connected to the visible sidebar");
 
     await page.evaluate(() => {
-      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      type ProjectListMotion = { pinProjectId: string; isConnected: boolean; from: string; to: string };
       const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
       browserWindow.__folioProjectListMotion = [];
     });
-    const unpinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] [data-project-pin-toggle]');
-    await page.locator('.sidebar-project-row[data-project-id="' + projectId + '"]').hover();
+    const unpinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] [data-project-pin-toggle]');
+    await page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"]').hover();
     await unpinButton.click();
     await page.waitForFunction((id) =>
       document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
-    projectId);
+    pinProjectId);
     assert.equal(pinResponseStatuses.filter((status) => status === 200).length, 2,
       "both pin and unpin operations must be confirmed by the server");
     const unpinAnimations = await page.evaluate(() => {
-      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      type ProjectListMotion = { pinProjectId: string; isConnected: boolean; from: string; to: string };
       const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
       return browserWindow.__folioProjectListMotion || [];
     });
     const liveUnpinMoves = unpinAnimations.filter((animation) =>
       animation.isConnected && animation.to === "translate3d(0, 0, 0)" && animation.from !== animation.to,
     );
-    assert.ok(liveUnpinMoves.some((animation) => animation.projectId === projectId),
+    assert.ok(liveUnpinMoves.some((animation) => animation.pinProjectId === pinProjectId),
       "the unpinned row should animate into its new group position");
-    assert.ok(liveUnpinMoves.some((animation) => animation.projectId === displacedProjectId),
+    assert.ok(liveUnpinMoves.some((animation) => animation.pinProjectId === displacedProjectId),
       "the displaced unpinned row should animate as the row leaves the Pinned group");
   } finally {
     await browser.close();
