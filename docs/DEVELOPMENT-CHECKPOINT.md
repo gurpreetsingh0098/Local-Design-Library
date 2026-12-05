@@ -1,22 +1,20 @@
 ## Active task guard
 
-- **Agent execution:** COMPLETED — shared button press feedback shipped in PR #287 and the implementation is merged into `main`. No assistant-authored writes or background operations are in flight.
-- **Task:** Adopt Animate UI Copy Button's press-down interaction across Folio's existing native Nunjucks/HTMX and shared React action buttons.
-- **Implementation PR:** [PR #287](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/287) squash-merged as `4ba42dab0cdf4fee4f6008f18ce81ee219cb2958`, from exact tested PR head `9ce3b1e8ae74c00e79b16d36058b9137096bf860`.
-- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, `main` at `4ba42dab0cdf4fee4f6008f18ce81ee219cb2958`.
-- **Interaction contract:** Enabled native and React buttons scale to `0.97` during activation, with the 120ms Folio fast-motion token. Disabled buttons do not animate. The category scroll arrow retains its vertical centering transform, and the full-screen filter backdrop is excluded.
-- **Reduced motion:** `prefers-reduced-motion: reduce` removes spatial press scaling while preserving existing semantic state, colour and focus feedback. The implementation uses native CSS `:active` only; no Motion/Animate UI package, runtime or JavaScript handler was added.
-- **Scope boundary:** Folio does not currently expose a clipboard-copy button. This implementation intentionally adopts the reference's press interaction only; it does not invent a clipboard operation or copy-to-checkmark confirmation state.
-- **Exact-head application CI:** [#47580214673](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47580214673) passed on `9ce3b1e8`: strict TypeScript checks, client and UI production builds, asset-budget comparison and **290 passing tests, 0 failures, 1 skipped**.
-- **Exact-head runtime:** [#47580214678](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47580214678) passed both MariaDB/indexing/SQLite-import + Chromium coverage and Docker Compose deployment smoke.
-- **Other exact-head gates:** full-history secret scan [#47580215338](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47580215338) and advisory TypeScript lint [#47580214683](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47580214683) passed.
-- **Ruleset and merge:** The active `Protect main` ruleset required `Verify application` and `MariaDB server, indexing and SQLite import`, required review-thread resolution, and allowed squash with zero mandatory approvals. PR #287 had zero reviews, comments or review threads. The merge was pinned to the exact tested head; no branch-protection bypass or auto-merge was used.
-- **Generated assets:** No generated JS/CSS asset workflow was required; the production CSS is served by the cache-busted stylesheet reference updated in PR #287.
-- **Manual acceptance still open:** Owner visual review at `http://127.0.0.1:5057`, desktop/mobile screenshots, light/dark appearance, physical touch-device interaction, keyboard/focus behavior, reduced-motion behavior and screen-reader review have not been performed in this environment. Automated Chromium smoke tests do not replace this manual gate.
-- **Unrelated open work:** PR #277 remains DRAFT for the A4 development overlay. Its Windows Docker Desktop watcher acceptance is independent and was not changed.
-- **Previous completed UI work:** gallery pagination shipped in PR #285 and was reconciled in PR #286. Projects sidebar simplification shipped in PR #282 and was reconciled in PR #283. Their remaining owner-side manual acceptance, where recorded below, remains outstanding.
+- **Agent execution:** IN PROGRESS — the radio-selection implementation is committed on the topic branch; documentation and regression contract are being reconciled before PR verification. No remote operation is in flight.
+- **Task:** Adapt Animate UI's Base UI Radio Group selection and press feedback to Folio's native Nunjucks controls without changing the established form model or adding an animation runtime.
+- **Scope:** Gallery orientation radios and project-colour radio swatches. Implementation: `static/css/app.css`; stylesheet cache keys: `views/index.html` and `views/login.html`; regression coverage: `tests/radio-motion.test.ts`; design/product/contract/motion/surface docs are being synchronized.
+- **Branch:** `feat/radio-group-selection-motion-20261206`, created from `main` at `8e40aee6c92c663658a09552650eeda1e434601b`.
+- **Latest implementation commit:** `3f1353755bff0beca0dac60a0cc61b86105e2ec4` — implementation source, focused test contract, Product and Design documentation. The following docs/checkpoint reconciliation is a separate commit.
+- **Interaction contract:** Gallery orientation options use a 300ms 70%-to-full accent surface and a 220ms spring-like dot pop. Project-colour choices use an expanding halo behind (not over) the selected hue. Both controls use a 0.97 press scale on enabled user interaction.
+- **Accessibility/behavior boundary:** Native radio inputs, fieldset/legend and radiogroup semantics, existing names/values, server-rendered checked state, browser arrow-key selection, custom colour input, HTMX filter submission and current hit areas are preserved. Initial server-rendered choices remain settled; only subsequent user selection transitions. Reduced motion retains opacity feedback only and removes spatial scaling.
+- **Architecture boundary:** CSS-only. No Base UI, Animate UI, Motion, new dependency, JavaScript radio state, React conversion or generated frontend asset was added.
+- **Verification:** IMPLEMENTED — UNVERIFIED. GitHub Actions has not yet run against this implementation head. No local test/build/browser environment was available; local hooks are not run.
+- **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, desktop/mobile, light/dark, pointer, keyboard arrow-key, server/HTMX-rendered selected states, custom colour input and reduced-motion review remain unrun.
+- **Repository/default branch:** Folio — `gurpreetsing0098/Local-Design-Library`; latest verified `main` baseline remains `8e40aee6c92c663658a09552650eeda1e434601b`.
+- **Unrelated open work:** PR #277 remains DRAFT on `feat/a4-compose-development-2026-12`; it does not overlap this change.
+- **Ruleset:** Active `Protect main` ruleset ID `28401880`; required contexts are `Verify application` and `MariaDB server, indexing and SQLite import`, review-thread resolution is required, squash is allowed, zero mandatory approvals and no bypass actors.
 - **In-flight operation:** none.
-- **Next action:** update the local checkout with `git pull`, run `docker compose up -d --build`, and manually inspect the button press response on desktop and touch devices in both themes, using mouse, keyboard and reduced-motion settings. Record each acceptance result only after it is actually tested.
+- **Next action:** finish documentation reconciliation, open one draft PR, inspect the complete diff and run all required checks against the exact PR head; leave it draft until gates are green.
 
 - **Prior UI slice:**
 

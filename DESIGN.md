@@ -151,7 +151,7 @@ Use the approved system-first UI sans-serif stack throughout; do not add a remot
 
 ## Interaction feedback
 
-Button press feedback uses a 0.97 scale over the 120ms fast-motion token. Enabled native buttons and shared React Button controls respond on activation without changing layout or action timing. Keep hover and focus feedback independent, exclude non-interactive backdrops, and remove the scale under `prefers-reduced-motion: reduce`.
+Button press feedback uses a 0.97 scale over the 120ms fast-motion token. Enabled native buttons and shared React Button controls respond on activation without changing layout or action timing. Keep hover and focus feedback independent, exclude non-interactive backdrops, and remove the scale under `prefers-reduced-motion: reduce`. Native radio selection uses a 300ms 70%-to-full surface reveal, a short spring-like dot pop, and the same 0.97 press response. Project-colour swatches animate their surrounding selection halo without covering the chosen hue. Server-rendered initial selections appear settled; user changes, including keyboard selection, animate. Reduced motion keeps only a brief opacity cue.
 
 ## Layout and navigation
 
