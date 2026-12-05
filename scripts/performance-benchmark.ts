@@ -552,6 +552,20 @@ async function readWorkerRss(pid: number): Promise<number> {
   }
 }
 
+async function readWorkerCpuClockTicks(pid: number): Promise<number | null> {
+  try {
+    const stat = await fs.readFile('/proc/' + pid + '/stat', 'utf8');
+    const closingCommandParen = stat.lastIndexOf(')');
+    if (closingCommandParen < 0) return null;
+    const fields = stat.slice(closingCommandParen + 1).trim().split(/\s+/);
+    const userTicks = Number(fields[11]);
+    const systemTicks = Number(fields[12]);
+    return Number.isFinite(userTicks + systemTicks) ? userTicks + systemTicks : null;
+  } catch {
+    return null;
+  }
+}
+
 async function benchmarkWorker(): Promise<Record<string, unknown>> {
   if (!appPool) throw new Error('MariaDB pool is not initialized.');
   await fs.mkdir(workerRoot, { recursive: true });
@@ -583,6 +597,8 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
   const deadline = Date.now() + 150_000;
   let scanStatus = 'pending';
   let visualComplete = false;
+  let workerCpuStartTicks: number | null = null;
+  let workerCpuEndTicks: number | null = null;
   while (Date.now() < deadline) {
     const [scanRows] = await appPool.execute<ScanRow[]>('SELECT status, processed, discovered FROM scan_state WHERE source_id = ?', [sourceId]);
     scanStatus = scanRows[0]?.status || 'missing';
@@ -592,6 +608,11 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
     );
     visualComplete = Number(analysisRows[0]?.total) >= fileCount && Number(analysisRows[0]?.complete) >= fileCount;
     workerMaxRssBytes = Math.max(workerMaxRssBytes, await readWorkerRss(worker.child.pid || -1));
+    const cpuTicks = await readWorkerCpuClockTicks(worker.child.pid || -1);
+    if (cpuTicks !== null) {
+      if (workerCpuStartTicks === null) workerCpuStartTicks = cpuTicks;
+      workerCpuEndTicks = cpuTicks;
+    }
     if (scanStatus === 'complete' && visualComplete) break;
     if (worker.child.exitCode !== null || worker.child.signalCode !== null) {
       throw new Error('Indexing worker stopped before the fixture completed.\n' + worker.output() + worker.errors());
@@ -599,6 +620,8 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
     await new Promise((resolve) => setTimeout(resolve, 400));
   }
   const durationMs = performance.now() - started;
+  const finalCpuTicks = await readWorkerCpuClockTicks(worker.child.pid || -1);
+  if (finalCpuTicks !== null) workerCpuEndTicks = finalCpuTicks;
   if (scanStatus !== 'complete' || !visualComplete) {
     throw new Error('Worker fixture did not complete within 150 seconds. State=' + scanStatus + '\n' + worker.output() + worker.errors());
   }
@@ -612,8 +635,11 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
     elapsedMs: Number(durationMs.toFixed(3)),
     imagesPerSecond: Number((fileCount / (durationMs / 1000)).toFixed(3)),
     maxWorkerRssBytes: workerMaxRssBytes || null,
+    workerCpuClockTicks: workerCpuStartTicks !== null && workerCpuEndTicks !== null
+      ? Math.max(0, workerCpuEndTicks - workerCpuStartTicks)
+      : null,
     queueAgeMs: Number(durationMs.toFixed(3)),
-    note: 'Disposable 24-file PNG scan and visual-analysis job. RSS is sampled from Linux /proc when available; no owner library or persistent worker queue is used.',
+    note: 'Disposable 24-file PNG scan and visual-analysis job. Peak RSS and user+system CPU clock-tick deltas are sampled from Linux /proc when available; ticks are not converted to percentages. No owner library or persistent worker queue is used.',
   };
 }
 
