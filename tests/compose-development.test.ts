@@ -17,7 +17,6 @@ test("the development stack is explicit and never auto-overrides production Comp
   assert.match(development, /client-builder:/);
   assert.match(development, /ui-builder:/);
   assert.match(development, /AUTH_REQUIRED: "true"/);
-  assert.match(packageJson.scripts["dev:ui"], /--configLoader native/);
   assert.doesNotMatch(production, /client-builder|ui-builder|folio-development/);
   assert.equal(existsSync(path.join(root, "compose.override.yaml")), false);
 });
@@ -44,7 +43,7 @@ test("development watchers build only into isolated static output", () => {
   );
   assert.equal(
     packageJson.scripts["dev:ui"],
-    "vite build --config ui/vite.config.mjs --watch",
+    "vite build --config ui/vite.config.mjs --configLoader native --watch",
   );
   assert.match(development, /folio-development-static:\/app\/static/);
   assert.match(development, /folio-development-node-modules:\/app\/node_modules/);
