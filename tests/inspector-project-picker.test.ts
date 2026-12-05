@@ -33,3 +33,19 @@ test('application stylesheet URL changes when the preview background is restored
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
   assert.match(index, /\/static\/css\/app\.css\?v=20261204-5/);
 });
+
+
+test('shared Add picker shows pinned projects first and exposes the existing pin endpoint', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/projects/projects.ts'), 'utf8');
+  const results = fs.readFileSync(path.join(__dirname, '../views/inspector-project-picker-results.html'), 'utf8');
+  const types = fs.readFileSync(path.join(__dirname, '../types/database.ts'), 'utf8');
+
+  assert.match(source, /SELECT p\.id, p\.name, p\.color, p\.is_pinned, pi\.image_id AS included_image_id/);
+  assert.match(source, /project_choices_pinned: projectChoices\.filter\(\(project\) => project\.is_pinned\)/);
+  assert.match(source, /project_choices_unpinned: projectChoices\.filter\(\(project\) => !project\.is_pinned\)/);
+  assert.match(types, /export interface ProjectChoiceRow extends RowDataPacket \{[\s\S]*?is_pinned: number;/);
+  assert.match(results, /data-project-list-heading="pinned">Pinned/);
+  assert.match(results, /data-project-list-heading="all">All projects/);
+  assert.match(results, /hx-post="\/projects\/\{\{ project\.id \}\}\/pin"/);
+  assert.equal((results.match(/data-inspector-project-picker-action/g) || []).length, 2);
+});
