@@ -1456,7 +1456,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         activeProjectPickerTrigger,
         activeProjectPickerImageId,
         requestId,
-        { preserveResults: true, beforePositions: pickerPositions, focusProjectId },
+        { preserveResults: true, beforePositions: pickerPositions, focusProjectId, focusSearch: false },
       );
     }
   }
@@ -1533,6 +1533,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       preserveResults?: boolean;
       beforePositions?: Map<string, DOMRect> | null;
       focusProjectId?: string | null;
+      focusSearch?: boolean;
     } = {},
   ): Promise<void> {
     projectPickerAbortController?.abort();
@@ -1577,8 +1578,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       if (options.focusProjectId && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
         const pinButton = Array.from(incomingResults.querySelectorAll<HTMLElement>("[data-project-picker-pin-toggle]"))
           .find((item) => item.dataset.projectId === options.focusProjectId);
-        pinButton?.focus({ preventScroll: true });
-      } else {
+        if (pinButton) {
+          animateProjectPin(pinButton);
+          pinButton.focus({ preventScroll: true });
+        }
+      } else if (options.focusSearch !== false) {
         const search = picker.querySelector<HTMLInputElement>("[data-inspector-project-search]");
         if (search && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
           search.focus({ preventScroll: true });
