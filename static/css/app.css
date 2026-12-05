@@ -3122,7 +3122,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .inspector-project-picker-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: none), (pointer: coarse) {
-  .inspector-project-picker-pin { width: 40px; height: 40px; flex-basis: 40px; }
+  .inspector-project-picker-pin { width: 44px; height: 44px; flex-basis: 44px; }
 }
 
 /* Base UI-style gallery Sort By: native form state underneath, animated listbox above. */
@@ -3261,6 +3261,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     transform: none !important;
   }
   .gallery-sort-options:popover-open .gallery-sort-option { opacity: 1; }
+  .inspector-project-picker-pin.is-toggling .material-symbols-outlined { animation: none !important; }
 }
 
 @media (min-width: 761px) { :root[data-sidebar-collapsed="true"] .sidebar-project-list-heading { display: none; } }
