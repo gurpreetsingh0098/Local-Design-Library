@@ -4,14 +4,14 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — the A3 browser-metric boundary fix and documentation reconciliation are committed; GitHub Actions is responsible for the next 10k run. No assistant write operation is in flight.
-- **Scope:** `scripts/performance-benchmark.ts`, A3 runtime report, architecture plan, master roadmap and this checkpoint. Benchmark remains measurement-only: isolated schema, disposable app user, temporary image root and generated synthetic fixtures; no owner library or production data.
+- **Agent execution:** WAITING — responsive control instrumentation is committed; GitHub Actions is responsible for the next exact-head A3 benchmark and PR checks. No assistant write operation is in flight.
+- **Scope:** `scripts/performance-benchmark.ts`, A3 runtime report, architecture plan, master roadmap and this checkpoint. Measurement-only: isolated MariaDB schema/app user, temporary image root and generated fixtures; no owner library or production data.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/273), OPEN / DRAFT, based on `main` `a0a29cbdce7da11c25bff419e0cb8e4a6f3fa80a`.
-- **Last reconciled:** 2026-12-05. Exact-head CI #47496968940 and full-history secret scan #47496968898 passed on `045c09654354cf7df0486e6c57be3a4b06313914`; MariaDB/Chromium runtime + Docker Compose #47496968957 passed. Generated-asset rebuild/sync #47496966213 passed without moving the branch head.
-- **A3 authentication:** run #47496966233 passed the focused production-mode loopback Chromium preflight: the native login form returned an expected same-origin redirect to `/`, and the `ldl_session` cookie was present. No cookie values or CSRF tokens are logged.
-- **A3 current blocker:** the same run inserted all 10,000 synthetic rows and completed all 13 SQL cases, then failed during the related-route browser matrix with `ReferenceError: percentile is not defined`. The `page.evaluate()` callback runs in Chromium and cannot access the Node module's percentile helper. Partial artifact `15922029161` is 571 bytes and is not a valid baseline.
-- **A3 remediation:** browser evaluation now returns only raw duration samples; p50/p95 aggregation is performed in Node after the callback returns. The stale cookie-policy override was removed from the indexing-worker environment; `SESSION_COOKIE_SECURE=false` remains only on the disposable loopback web-server child. Production configuration is unchanged.
-- **Next action:** inspect the auth preflight and full 10k benchmark on the next exact head. Keep A3/PP1 incomplete and A4 blocked until a successful artifact includes SQL plans/latencies, browser matrix, cold/warm previews and worker metrics. Keep 100k/500k as manual stress tiers; never use the owner's real image library.
+- **Last verified head:** `8ca5b32dd315fe441983e325f97929edf80a7ee9`. Application CI #47497227118, full-history secret scan #47497227129, Docker Compose smoke and MariaDB/Chromium runtime in #47497227151 all passed.
+- **A3 auth and SQL status:** benchmark #47497220797 passed the production-mode loopback login preflight, inserted all 10,000 synthetic catalogue rows and completed all 13 SQL query-plan/latency cases.
+- **A3 current blocker:** browser matrix then timed out on `locator('#global-search').fill('design-0000')`: the input existed but Playwright reported no visible layout box. The run emitted partial artifact `15922448622` (571 bytes), not a baseline. The previous Node/Chromium percentile boundary issue is fixed; the auth redirect/cookie smoke passes.
+- **A3 remediation:** record global-search input, form and topbar geometry plus computed visibility/opacity at every viewport/theme; only exercise search when the input has a visible box. Record filter-trigger geometry and exercise only when visible. Preserve route fetches and the rest of the browser metrics at all profiles.
+- **Next action:** inspect the next complete A3 10k artifact for all SQL/query plans, responsive browser, cold/warm preview and worker metrics. Keep A3/PP1 incomplete and A4 blocked until that artifact is successful and reviewed. Keep 100k/500k manual-only; never use the owner's real image library.
 ## Repository baseline
 
 - **Snapshot date:** 2026-12-05 (reconciled for PR #274)

@@ -483,17 +483,84 @@ async function benchmarkBrowserProfile(
       };
     }, baseUrl);
 
-    const search = page.locator('#global-search');
-    if (await search.count()) {
+    log('Measuring Chromium profile ' + width + 'x' + height + ' (' + theme + ').');
+    const searchSurface = await page.evaluate(() => {
+      const element = document.querySelector<HTMLInputElement>('#global-search');
+      if (!element) {
+        return {
+          present: false,
+          visible: false,
+          inputDisplay: null,
+          inputVisibility: null,
+          inputOpacity: null,
+          inputWidthPx: 0,
+          inputHeightPx: 0,
+          inputLeftPx: 0,
+          inputRightPx: 0,
+          formDisplay: null,
+          formWidthPx: 0,
+          topbarWidthPx: 0,
+        };
+      }
+      const inputStyle = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const form = element.closest('.search-form');
+      const formStyle = form ? window.getComputedStyle(form) : null;
+      const formRect = form?.getBoundingClientRect();
+      const topbarRect = element.closest('.topbar')?.getBoundingClientRect();
+      const visible = inputStyle.display !== 'none' &&
+        inputStyle.visibility !== 'hidden' &&
+        Number(inputStyle.opacity) > 0 &&
+        rect.width > 0 &&
+        rect.height > 0;
+      return {
+        present: true,
+        visible,
+        inputDisplay: inputStyle.display,
+        inputVisibility: inputStyle.visibility,
+        inputOpacity: inputStyle.opacity,
+        inputWidthPx: Number(rect.width.toFixed(2)),
+        inputHeightPx: Number(rect.height.toFixed(2)),
+        inputLeftPx: Number(rect.left.toFixed(2)),
+        inputRightPx: Number(rect.right.toFixed(2)),
+        formDisplay: formStyle?.display || null,
+        formWidthPx: Number((formRect?.width || 0).toFixed(2)),
+        topbarWidthPx: Number((topbarRect?.width || 0).toFixed(2)),
+      };
+    });
+    let searchInteractionMs: number | null = null;
+    if (searchSurface.visible) {
+      const startedAt = performance.now();
+      const search = page.locator('#global-search');
       await search.fill('design-0000');
       await search.press('Enter');
       await page.waitForLoadState('domcontentloaded');
+      searchInteractionMs = Number((performance.now() - startedAt).toFixed(3));
     }
-    const filter = page.locator('.gallery-filter-trigger');
-    if (await filter.count()) {
+
+    const filterSurface = await page.evaluate(() => {
+      const element = document.querySelector<HTMLElement>('.gallery-filter-trigger');
+      if (!element) return { present: false, visible: false, widthPx: 0, heightPx: 0 };
+      const style = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        present: true,
+        visible: style.display !== 'none' &&
+          style.visibility !== 'hidden' &&
+          Number(style.opacity) > 0 &&
+          rect.width > 0 &&
+          rect.height > 0,
+        widthPx: Number(rect.width.toFixed(2)),
+        heightPx: Number(rect.height.toFixed(2)),
+      };
+    });
+    let filterInteraction = false;
+    if (filterSurface.visible) {
+      const filter = page.locator('.gallery-filter-trigger');
       await filter.click();
       await page.locator('details.gallery-filter-disclosure--panel[open]').waitFor({ state: 'attached' });
       await filter.click();
+      filterInteraction = true;
     }
 
     const routeSamples = await page.evaluate(async () => {
@@ -548,6 +615,10 @@ async function benchmarkBrowserProfile(
       viewport: width + 'x' + height,
       theme,
       initialNavigation: initial,
+      responsiveControls: {
+        search: { ...searchSurface, interactionMs: searchInteractionMs },
+        filters: { ...filterSurface, interactionCompleted: filterInteraction },
+      },
       galleryFetchP50Ms: Number(percentile(routeSamples, 0.5).toFixed(3)),
       galleryFetchP95Ms: Number(percentile(routeSamples, 0.95).toFixed(3)),
       inspectorProjectAndPickerRoutes: relatedRoutes,
