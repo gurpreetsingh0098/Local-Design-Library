@@ -1,7 +1,7 @@
 # Folio component-system contract
 
-**Status:** Phase 3 canonical API and visual contract — implementation draft  
-**Selected runtime:** Web Awesome Core 3.15.0, recorded in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md)  
+**Status:** Phase 3 canonical API and visual contract — implementation draft
+**Selected runtime:** Web Awesome Core 3.15.0, recorded in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md)
 **Scope:** Shared visual primitives across Nunjucks/HTMX and React 19, without moving product behavior into the component layer.
 
 This is the canonical semantic API and renderer-mapping contract for Folio's shared controls. It defines component meaning, supported states and cases that intentionally remain native or Folio-owned. It does not install a package, authorize production migration or replace the real-application pilot gates in ADR-002.
