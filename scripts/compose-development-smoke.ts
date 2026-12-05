@@ -280,6 +280,20 @@ async function main(): Promise<void> {
       path.relative(root, clientProbe),
       clientSource + "\n// FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_FIRST\n",
     );
+    const clientSourceInBuilder = docker([
+      ...composeBase,
+      "exec",
+      "-T",
+      "client-builder",
+      "sh",
+      "-lc",
+      "tail -n 6 /app/client/app.ts",
+    ]);
+    assert.match(
+      clientSourceInBuilder,
+      /FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_FIRST/,
+      "The client-builder bind mount must reflect host source edits before compilation",
+    );
     await waitFor("client TypeScript watcher to rebuild an existing source file", () =>
       docker([...composeBase, "exec", "-T", "client-builder", "cat", clientOutput]).includes("CLIENT_WATCH_FIRST"),
     );
@@ -334,7 +348,7 @@ async function main(): Promise<void> {
         console.error("Development Compose service state before cleanup:\\n" + compose(["ps", "--all"]));
         console.error(
           "Client source visible inside builder before cleanup:\\n" +
-            compose(["exec", "-T", "client-builder", "cat", "/app/client/app.ts"]),
+            compose(["exec", "-T", "client-builder", "sh", "-lc", "tail -n 6 /app/client/app.ts"]),
         );
         console.error(
           "Development Compose service logs before cleanup:\\n" +
