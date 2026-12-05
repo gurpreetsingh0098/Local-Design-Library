@@ -231,7 +231,7 @@ For every shipped slice:
 # Part II — One Folio component system: library research and consolidation plan
 
 **Requested:** 2026-12-04
-**Status:** RESEARCH COMPLETE — TARGET PROOF-OF-CONCEPT NOT STARTED
+**Status:** RESEARCH COMPLETE — PHASE 1 COMPATIBILITY POC VERIFIED — PHASE 2 TARGET SELECTED (ADR-002) — PHASE 3 API DESIGN NEXT
 **Architecture goal:** standardize the entire UI on one component system, with one canonical API, visual language, accessibility contract and motion policy. Avoid a long-term mixture of unrelated component families.
 
 ## 11. Current Folio component architecture
