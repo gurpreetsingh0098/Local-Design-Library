@@ -5,7 +5,7 @@
 - **Repository scope:** normal Folio app only; preserve `compose.yaml`, Dockerfile, port 5057, project picker membership behavior and archived-project disclosure.
 - **Affected paths:** `views/index.html`, `views/project-sidebar-list.html`, `views/project-sidebar-row.html`, `views/inspector-project-picker-results.html`, `client/app.ts`, `static/css/app.css` (generated output remains workflow-owned), `src/projects/projects.ts`, project workspace/runtime/order tests, `PRODUCT.md`, `DESIGN.md`, both Impeccable surface briefs, and this checkpoint.
 - **Branch / PR:** `fix/folio-project-pinned-groups-append-motion-2026-12`; [PR #279](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/279) draft.
-- **Last verified commit:** generated-assets sync commit `c18e24c28e76cc6b208e6b8f5a8459423c012ef8`; code correction is committed.
+- **Last committed PR head:** `579a0bad567a98da285a38e51b1c5878dc721280`; generated-assets sync `c18e24c28e76cc6b208e6b8f5a8459423c012ef8` is an ancestor. The latest PR head has docs/checkpoint changes after the generated-asset sync.
 - **Last confirmed activity:** regression-first CI on `8dfa2d1649f8dd3130aebad6646a8b07cbfe256c` reproduced the missing Pinned/Unpinned headings as expected; Biome and full-history scan passed on that test-only head. The later source/asset head requires fresh successful checks; do not count action-required runs as passes.
 - **In-flight operation:** no write currently in flight.
 - **Next action:** inspect and resolve the latest-head workflow status, then confirm application CI, MariaDB/Chromium + Docker Compose runtime, full-history secret scan, generated-asset synchronization and review checks; merge only when all required gates are green.
