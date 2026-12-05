@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tempRoot = mkdtempSync(path.join(tmpdir(), "folio-compose-development-"));
-const projectName = process.env.FOLIO_DEV_COMPOSE_PROJECT_NAME || ("folio-development-smoke-" + process.pid);
+const projectName = process.env.FOLIO_DEV_COMPOSE_PROJECT_NAME || ("folio-development-smoke-" + path.basename(tempRoot).replace(/^folio-compose-development-/, ""));
 const libraryRoot = process.env.FOLIO_DEV_COMPOSE_LIBRARY || path.join(tempRoot, "library");
 const backupsRoot = process.env.FOLIO_DEV_COMPOSE_BACKUPS || path.join(tempRoot, "backups");
 const envFile = process.env.FOLIO_DEV_COMPOSE_ENV_FILE || path.join(tempRoot, ".env.development");
@@ -146,9 +146,8 @@ async function main(): Promise<void> {
     envValue("SESSION_SECRET", "development-smoke-session-secret-0123456789abcdef0123456789abcdef"),
     envValue("SCAN_BATCH_SIZE", "25"),
   ].join("\n");
-  writeFileSync(envFile, environment + "\n", "utf8");
-
   try {
+    writeFileSync(envFile, environment + "\n", { encoding: "utf8", flag: "wx" });
     const baseConfig = JSON.parse(
       command("docker", ["compose", "--project-name", projectName, "--env-file", envFile, "-f", "compose.yaml", "config", "--format", "json"]),
     ) as Record<string, any>;
@@ -185,8 +184,8 @@ async function main(): Promise<void> {
       );
     }
 
-    compose(["up", "--detach", "--build"], 600_000);
     projectStarted = true;
+    compose(["up", "--detach", "--build"], 600_000);
 
     const healthUrl = "http://127.0.0.1:" + port + "/health";
     await waitForHttp(healthUrl, 200);
