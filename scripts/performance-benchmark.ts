@@ -594,6 +594,10 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
   worker = await runChild(process.execPath, ['scripts/index-worker.ts'], {
     ...process.env,
     NODE_ENV: 'production',
+    // The disposable benchmark server is served over plain HTTP on loopback.
+    // Keep Secure cookies enabled in real production deployments, but disable
+    // that flag only for this local HTTP fixture so Chromium returns its session.
+    SESSION_COOKIE_SECURE: 'false',
     IMAGE_ROOT: imageRoot,
     DB_HOST: dbHost,
     DB_PORT: String(dbPort),
