@@ -18,7 +18,7 @@ export function snapshotSourceTree(sourceRoot: string): Map<string, string> {
         continue;
       }
 
-      if (!entry.isFile() || /\.tsx?$/.test(entry.name)) continue;
+      if (!entry.isFile() || !/\.tsx?$/.test(entry.name)) continue;
 
       const relativePath = path.relative(sourceRoot, absolutePath).split(path.sep).join("/");
       const digest = createHash("sha256").update(readFileSync(absolutePath)).digest("hex");
