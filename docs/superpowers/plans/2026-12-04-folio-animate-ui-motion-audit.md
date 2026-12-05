@@ -115,6 +115,12 @@ The Copy Button reference's press phase is adopted across enabled native and sha
 
 Use existing Folio easing as the default. The Animate UI recipes provide role-specific alternatives—`spring.pop`, `spring.dialog`, `spring.toast`, `spring.selection`, `spring.reflow`, `scale.menu`, `scale.popover`, `scale.toast`—but these are reference behavior values, not a reason to add a Motion package or copy every overshoot. The inspector and everyday menus should be calmer than Animate UI's most expressive defaults.
 
+### Radio-group selection feedback — implemented slice
+
+The Base UI Radio Group reference is adapted to Folio's two existing native radio surfaces. Gallery orientation options reveal a dedicated accent-wash layer from 70% to full size over 300ms, while the centered dot fades and pops in with a short spring-like 220ms scale transition. Project-colour swatches keep their actual hue visible and animate a separate accent halo behind the selected swatch rather than placing a dot over the colour. Enabled choices use the same 0.97 press feedback as Folio buttons; hover does not scale.
+
+This remains CSS-only and does not introduce Base UI, Animate UI, Motion, a custom radio abstraction or JavaScript state. Native inputs, checked form values, keyboard arrow-key selection, the project editor's custom hue input, and the gallery's HTMX filtering form remain the state authorities. Server-rendered selected values appear at rest; only subsequent checked-state changes transition. Under reduced motion the fill/dot/halo retain a short opacity cue and all spatial scaling is removed. These slices do not close the full-app motion audit or Phase 5 owner acceptance.
+
 ### Reduced motion must be role-aware
 
 Replace the blanket rule that accelerates *all* transitions/animations to 0.01ms with scoped behavior:
@@ -126,7 +132,7 @@ Replace the blanket rule that accelerates *all* transitions/animations to 0.01ms
 - Do not animate initial server-rendered state or first-paint project colors.
 - Preserve PR #249's exact project-marker rule: 0ms transition under reduced motion.
 
-This is a foundational implementation slice; do not add new animations until the reduced-motion policy and its Chromium tests are updated.
+The button press and radio-selection slices now have explicit CSS-only reduced-motion paths. The remaining overlay, disclosure, toast, reorder and inspector work remains separately gated; neither slice closes the full-app motion audit or Phase 5 manual acceptance.
 
 ## 6. Ordered implementation plan
 

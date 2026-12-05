@@ -1,19 +1,20 @@
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — implementation of Animate UI Base UI Radio Group selection motion. One scoped task is active on this branch; no separate assistant write is in flight.
-- **Task:** Adapt Animate UI's Base UI Radio Group feedback to Folio's native Nunjucks radios without changing the established HTML forms or introducing an animation runtime.
-- **Scope:** Project colour radio swatches in `views/index.html` and gallery orientation radios in `views/gallery.html`; shared CSS in `static/css/app.css`; regression coverage in `tests/control-system.test.ts`; interaction/design contracts in `DESIGN.md`, `PRODUCT.md`, the component-system contract, and the existing Animate UI motion plan.
-- **Branch:** `feat/radio-group-selection-motion-20261206`, created from `main` at `8e40aee6c92c663658a09552650eeda1e434601b`. Initial branch head is the base commit; implementation has not yet been committed.
-- **Reference behavior:** 0.97 press scale, a 300ms 70%-to-full selection surface, and a spring-like dot/selection-indicator pop. Existing SSR checked state must render settled; keyboard arrow-key selection must animate. Under reduced motion, drop scaling and retain brief opacity feedback.
-- **Architecture boundary:** Preserve native radio inputs, the project's server-rendered checked state, native arrow-key behavior, form names/values, HTMX filter submission, the custom colour input, and existing visual dimensions. CSS only; no Animate UI, Motion, Base UI, JavaScript state wrapper or generated frontend assets.
-- **Repository/default branch:** Folio — `gurpreetsing0098/Local-Design-Library`, `main` baseline `8e40aee6c92c663658a09552650eeda1e434601b`.
-- **Unrelated open work:** PR #277 remains DRAFT on `feat/a4-compose-development-2026-12`; it is separate from this radio UI scope.
-- **Verification:** NOT STARTED. Add a focused regression test before the CSS/template implementation; then run exact-head application CI, MariaDB/Chromium + Docker Compose runtime, full-history secret scan and advisory lint as available.
-- **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, desktop/mobile, light/dark, pointer, keyboard, SSR/HTMX/history-restored selected states and reduced-motion review remain unrun.
-- **Ruleset:** Active `Protect main` ruleset ID `28401880`; require `Verify application` and `MariaDB server, indexing and SQLite import`, resolved review threads, and squash is allowed. Zero mandatory approvals; no bypass actor.
-- **Last verified commit:** `8e40aee6c92c663658a09552650eeda1e434601b` (base only).
+- **Agent execution:** IN PROGRESS — the radio-selection implementation is committed on the topic branch; documentation and regression contract are being reconciled before PR verification. No remote operation is in flight.
+- **Task:** Adapt Animate UI's Base UI Radio Group selection and press feedback to Folio's native Nunjucks controls without changing the established form model or adding an animation runtime.
+- **Scope:** Gallery orientation radios and project-colour radio swatches. Implementation: `static/css/app.css`; stylesheet cache keys: `views/index.html` and `views/login.html`; regression coverage: `tests/radio-motion.test.ts`; design/product/contract/motion/surface docs are being synchronized.
+- **Branch:** `feat/radio-group-selection-motion-20261206`, created from `main` at `8e40aee6c92c663658a09552650eeda1e434601b`.
+- **Latest implementation commit:** `3f1353755bff0beca0dac60a0cc61b86105e2ec4` — implementation source, focused test contract, Product and Design documentation. The following docs/checkpoint reconciliation is a separate commit.
+- **Interaction contract:** Gallery orientation options use a 300ms 70%-to-full accent surface and a 220ms spring-like dot pop. Project-colour choices use an expanding halo behind (not over) the selected hue. Both controls use a 0.97 press scale on enabled user interaction.
+- **Accessibility/behavior boundary:** Native radio inputs, fieldset/legend and radiogroup semantics, existing names/values, server-rendered checked state, browser arrow-key selection, custom colour input, HTMX filter submission and current hit areas are preserved. Initial server-rendered choices remain settled; only subsequent user selection transitions. Reduced motion retains opacity feedback only and removes spatial scaling.
+- **Architecture boundary:** CSS-only. No Base UI, Animate UI, Motion, new dependency, JavaScript radio state, React conversion or generated frontend asset was added.
+- **Verification:** IMPLEMENTED — UNVERIFIED. GitHub Actions has not yet run against this implementation head. No local test/build/browser environment was available; local hooks are not run.
+- **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, desktop/mobile, light/dark, pointer, keyboard arrow-key, server/HTMX-rendered selected states, custom colour input and reduced-motion review remain unrun.
+- **Repository/default branch:** Folio — `gurpreetsing0098/Local-Design-Library`; latest verified `main` baseline remains `8e40aee6c92c663658a09552650eeda1e434601b`.
+- **Unrelated open work:** PR #277 remains DRAFT on `feat/a4-compose-development-2026-12`; it does not overlap this change.
+- **Ruleset:** Active `Protect main` ruleset ID `28401880`; required contexts are `Verify application` and `MariaDB server, indexing and SQLite import`, review-thread resolution is required, squash is allowed, zero mandatory approvals and no bypass actors.
 - **In-flight operation:** none.
-- **Next action:** add the radio-motion contract regression test, implement the CSS and update product/design/roadmap/checkpoint documentation; then open a draft PR and verify its exact head.
+- **Next action:** finish documentation reconciliation, open one draft PR, inspect the complete diff and run all required checks against the exact PR head; leave it draft until gates are green.
 
 - **Prior UI slice:**
 

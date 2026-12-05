@@ -100,6 +100,7 @@ Use role-based motion from [DESIGN.md](../../DESIGN.md) and Part I of the [motio
 | Role | Timing contract | Behavior |
 |---|---:|---|
 | Press / immediate feedback | 120ms | Enabled native and React action buttons briefly scale to 0.97 on activation; the scale is omitted under reduced motion |
+| Radio selection | 220–300ms | Native radio dots pop with a spring-like scale/fade over a 300ms expanding selection surface; project-colour options animate a halo behind the swatch. Initial server-rendered values stay settled; reduced motion fades only |
 | Color / opacity state | 120–150ms | Short feedback without travel |
 | Anchored menus/popovers | 150–180ms in; 120–140ms out | Small opacity/scale from invoking trigger |
 | Dialog surfaces | 180–220ms in; 120–160ms out | Restrained transition and matching backdrop |
