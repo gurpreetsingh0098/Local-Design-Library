@@ -27,7 +27,7 @@ The installer writes only the clone-local Git setting `core.hooksPath=.githooks`
 | Hook | Gate | Why it runs here |
 |---|---|---|
 | `pre-commit` | `git diff --cached --check` | Fast staged whitespace check; no dependency install or full test run on every commit |
-| `pre-push` | Node.js 24.15+, installed dependencies, then `npm run check:update` | Strict type checking and the full Node regression suite before a local push |
+| `pre-push` | Exact Node.js version in root `.nvmrc` (26.14.0), installed dependencies, then `npm run check:update` | Strict type checking and the full Node regression suite before a local push |
 
 The hook runner is implemented in TypeScript and emits explicit failure context. The pre-push hook does not build generated frontend output; the generated-assets workflow owns that task, while PR CI remains responsible for production builds and the performance budget.
 

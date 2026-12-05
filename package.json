@@ -20,7 +20,7 @@
     "typecheck:client-strict": "tsc --noEmit -p tsconfig.client-strict.json"
   },
   "engines": {
-    "node": ">=24.15"
+    "node": ">=26.14.0 <27"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -43,7 +43,7 @@
     "vite": "^8.4.0",
     "@types/cookie-session": "^2.0.49",
     "@types/express": "^5.0.3",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@types/nunjucks": "^3.2.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.3",
