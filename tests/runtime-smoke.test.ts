@@ -2347,7 +2347,39 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
     assert.notEqual(startingOrder[0], projectId, "the target project must start below another active project");
     const displacedProjectId = startingOrder[0];
 
-    const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] [data-project-pin-toggle]');
+    await page.locator(".sidebar-projects").hover();
+    const projectFilter = page.locator("[data-project-filter]");
+    const activeSidebarRows = page.locator("#project-sidebar-list > .sidebar-project-list > .sidebar-project-row");
+    const initialFilterState = await activeSidebarRows.evaluateAll((rows) =>
+      rows.map((row) => ({
+        id: (row as HTMLElement).dataset.projectId || "",
+        pinned: (row as HTMLElement).dataset.projectPinned === "true",
+      })),
+    );
+    await projectFilter.selectOption("pinned");
+    const visiblePinnedIds = await activeSidebarRows.evaluateAll((rows) =>
+      rows.filter((row) => getComputedStyle(row).display !== "none")
+        .map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(visiblePinnedIds, initialFilterState.filter((row) => row.pinned).map((row) => row.id));
+    if (!initialFilterState.some((row) => row.pinned)) {
+      assert.equal((await page.locator("[data-project-filter-empty]").textContent())?.trim(), "No pinned projects");
+    }
+    await projectFilter.selectOption("unpinned");
+    const visibleUnpinnedIds = await activeSidebarRows.evaluateAll((rows) =>
+      rows.filter((row) => getComputedStyle(row).display !== "none")
+        .map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(visibleUnpinnedIds, initialFilterState.filter((row) => !row.pinned).map((row) => row.id));
+    await projectFilter.selectOption("all");
+    const restoredSidebarOrder = await activeSidebarRows.evaluateAll((rows) =>
+      rows.filter((row) => getComputedStyle(row).display !== "none")
+        .map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(restoredSidebarOrder, startingOrder, "All restores the canonical pinned-first list");
+    await page.mouse.move(1200, 850);
+
+    const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     const pinResponseStatuses: number[] = [];
     page.on("response", (response) => {
       const url = new URL(response.url());

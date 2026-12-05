@@ -7,23 +7,38 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
-test("Folio uses one shared anchored tooltip with a native title fallback", () => {
+test("Folio uses native browser title hints without a custom tooltip overlay", () => {
   const shell = read("views/index.html");
   const client = read("client/app.ts");
   const css = read("static/css/app.css");
+  const density = read("ui/src/components/density-control.tsx");
 
-  assert.match(shell, /id="folio-shared-tooltip"[^>]*popover="manual" role="tooltip"/);
-  assert.match(shell, /data-folio-tooltip-content/);
-  assert.match(client, /function showFolioTooltip\(trigger: HTMLElement\)/);
-  assert.match(client, /function hideFolioTooltip\(\)/);
-  assert.match(client, /document\.addEventListener\("pointerover"/);
-  assert.match(client, /document\.addEventListener\("focusin"/);
-  assert.match(client, /event\.key === "Escape" && activeFolioTooltipTrigger/);
-  assert.match(client, /CSS\.supports\("position-area: block-start"\)/);
-  assert.match(client, /trigger\.dataset\.folioTooltip = message;[\s\S]*?trigger\.removeAttribute\("title"\)/);
-  assert.match(css, /#folio-shared-tooltip:popover-open/);
-  assert.match(css, /position-try-fallbacks: flip-block, flip-inline/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?#folio-shared-tooltip/);
+  assert.doesNotMatch(shell, /folio-shared-tooltip|data-folio-tooltip-content/);
+  assert.doesNotMatch(client, /folioTooltip|data-folio-tooltip/);
+  assert.doesNotMatch(css, /#folio-shared-tooltip/);
+  assert.match(shell, /title="Create project"/);
+  assert.match(density, /title=\{/);
+});
+
+test("Projects uses one native filter dropdown for the continuous active list", () => {
+  const shell = read("views/index.html");
+  const projectList = read("views/project-sidebar-list.html");
+  const projectRow = read("views/project-sidebar-row.html");
+  const client = read("client/app.ts");
+  const css = read("static/css/app.css");
+
+  assert.match(shell, /<select[^>]*data-project-filter[^>]*aria-label="Filter projects"/);
+  assert.ok(shell.includes('<option value="all" selected>All</option>'));
+  assert.ok(shell.includes('<option value="pinned">Pinned</option>'));
+  assert.ok(shell.includes('<option value="unpinned">Unpinned</option>'));
+  assert.doesNotMatch(projectList, /Pinned|All projects|data-project-list-heading/);
+  assert.ok(projectRow.includes('data-project-pinned="{% if project.is_pinned %}true'));
+  assert.match(projectList, /data-project-filter-empty/);
+  assert.match(client, /function syncProjectSidebarFilter/);
+  assert.match(client, /document\.addEventListener\("change"/);
+  assert.match(css, /data-project-filter="pinned"/);
+  assert.match(css, /data-project-filter="unpinned"/);
+  assert.match(projectList, /sidebar-archived-projects/);
 });
 
 test("pinning keeps one continuous unlabeled list and animates the live rows", () => {

@@ -1,4 +1,4 @@
-<li class="sidebar-project-row" data-project-sidebar-row data-project-list-item data-project-id="{{ project.id }}">
+<li class="sidebar-project-row" data-project-sidebar-row data-project-list-item data-project-id="{{ project.id }}" data-project-pinned="{% if project.is_pinned %}true{% else %}false{% endif %}">
   <a class="sidebar-project-link" data-project-sidebar-link data-project-id="{{ project.id }}" aria-label="{{ project.name }}" title="{{ project.name }}" href="/projects/{{ project.id }}" hx-get="/projects/{{ project.id }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/projects/{{ project.id }}">
     <span class="material-symbols-outlined sidebar-project-icon" aria-hidden="true">folder</span>
     <span class="project-color-marker project-color-marker--sidebar" data-project-color-marker data-project-id="{{ project.id }}" aria-hidden="true"></span>

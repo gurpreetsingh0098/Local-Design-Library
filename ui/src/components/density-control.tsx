@@ -85,7 +85,14 @@ export function DensityControl(): ReactElement {
   }, [density]);
 
   return (
-    <div className="gallery-density" role="toolbar" focusgroup="toolbar wrap" aria-label="Image density">
+    <div
+      className="gallery-density"
+      role="toolbar"
+      focusgroup="toolbar wrap"
+      aria-label="Image density"
+      data-selected-index={DENSITIES.findIndex((item) => item.value === density)}
+    >
+      <span className="density-selection-indicator" aria-hidden="true" />
       {DENSITIES.map(({ value, label, description }) => (
         <Button
           aria-label={`${label}: ${description}`}
@@ -94,7 +101,7 @@ export function DensityControl(): ReactElement {
           key={value}
           onClick={() => setDensity(value)}
           size="sm"
-          title={`${label} density · ${description}`}
+          title={`${label}: ${description}`}
           variant="ghost"
         >
           <DensityIcon value={value} />
