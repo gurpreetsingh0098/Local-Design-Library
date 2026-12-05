@@ -507,8 +507,8 @@ async function benchmarkBrowserProfile(
       }
       return durations;
     });
-    const relatedRoutes = await page.evaluate(async (paths: string[]) => {
-      const output: Record<string, { p50Ms: number; p95Ms: number; status: number }> = {};
+    const relatedRouteSamples = await page.evaluate(async (paths: string[]) => {
+      const output: Record<string, { durations: number[]; status: number }> = {};
       for (const route of paths) {
         const durations: number[] = [];
         let status = 0;
@@ -520,14 +520,17 @@ async function benchmarkBrowserProfile(
           if (!response.ok) throw new Error('Related route benchmark failed: ' + route + ' (' + status + ')');
           durations.push(performance.now() - start);
         }
-        output[route] = {
-          p50Ms: Number(percentile(durations, 0.5).toFixed(3)),
-          p95Ms: Number(percentile(durations, 0.95).toFixed(3)),
-          status,
-        };
+        output[route] = { durations, status };
       }
       return output;
     }, ['/images/' + firstImageId, '/projects/' + projectId, '/projects/images/' + firstImageId + '/project-picker']);
+    const relatedRoutes = Object.fromEntries(
+      Object.entries(relatedRouteSamples).map(([route, sample]) => [route, {
+        p50Ms: Number(percentile(sample.durations, 0.5).toFixed(3)),
+        p95Ms: Number(percentile(sample.durations, 0.95).toFixed(3)),
+        status: sample.status,
+      }]),
+    );
 
     const final = await page.evaluate(() => {
       const target = window as Window & { __folioPerf?: { lcp: number; cls: number; events: Map<number, number> } };
@@ -655,10 +658,6 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
   worker = await runChild(process.execPath, ['scripts/index-worker.ts'], {
     ...process.env,
     NODE_ENV: 'production',
-    // The disposable benchmark server is served over plain HTTP on loopback.
-    // Keep Secure cookies enabled in real production deployments, but disable
-    // that flag only for this local HTTP fixture so Chromium returns its session.
-    SESSION_COOKIE_SECURE: 'false',
     IMAGE_ROOT: imageRoot,
     DB_HOST: dbHost,
     DB_PORT: String(dbPort),
