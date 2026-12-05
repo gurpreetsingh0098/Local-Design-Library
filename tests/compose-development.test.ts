@@ -40,11 +40,11 @@ test("development watchers build only into isolated static output", () => {
     watchOptions: { watchFile: string; watchDirectory: string };
   };
 
-  assert.equal(tsconfig.watchOptions.watchFile, "dynamicPriorityPolling");
-  assert.equal(tsconfig.watchOptions.watchDirectory, "dynamicPriorityPolling");
+  assert.equal(tsconfig.watchOptions.watchFile, "fixedPollingInterval");
+  assert.equal(tsconfig.watchOptions.watchDirectory, "fixedPollingInterval");
   assert.equal(
     packageJson.scripts["dev:client"],
-    "tsc -p tsconfig.client.json --watch --preserveWatchOutput",
+    "tsc -p tsconfig.client.json --watch --watchFile fixedPollingInterval --watchDirectory fixedPollingInterval --preserveWatchOutput",
   );
   assert.equal(
     packageJson.scripts["dev:ui"],
