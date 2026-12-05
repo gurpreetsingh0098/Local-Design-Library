@@ -160,7 +160,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         folioTooltip.setAttribute("aria-hidden", "false");
         const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\s+/g, " ").trim();
         if (message.replace(/\s+/g, " ").trim() !== accessibleName) {
-            const ids = (trigger.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean);
+            const ids = (trigger.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
             if (!ids.includes(folioTooltip.id))
                 ids.push(folioTooltip.id);
             trigger.setAttribute("aria-describedby", ids.join(" "));
@@ -2101,6 +2101,10 @@ import { inspectorPreviewState } from './inspector-preview.js';
     });
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const target = event.detail.target;
+        if (activeFolioTooltipTrigger && target instanceof Element &&
+            (target === activeFolioTooltipTrigger || target.contains(activeFolioTooltipTrigger))) {
+            hideFolioTooltip();
+        }
         const form = event.detail.elt;
         if (target?.id === "settings-panel-content") {
             const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;
