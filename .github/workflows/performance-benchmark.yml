@@ -6,7 +6,6 @@ on:
       - perf/a3-runtime-baseline-2026-12
     paths:
       - scripts/performance-benchmark.ts
-      - docs/performance/2026-12-05-folio-a3-runtime-baseline.md
       - .github/workflows/performance-benchmark.yml
   workflow_dispatch:
     inputs:
