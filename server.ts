@@ -19,6 +19,7 @@ import { scanProgressPercent } from './src/catalog/scan-progress.ts';
 import { runOneVisualAnalysisBatch } from './src/catalog/visual-analysis.ts';
 import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } from './src/catalog/image-formats.ts';
 import { buildImageSearch } from './src/catalog/search.ts';
+import { buildGalleryPaginationItems } from './src/catalog/gallery-pagination.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './src/catalog/gallery-filters.ts';
 import type { ResultSetHeader } from 'mysql2/promise';
 import type {
@@ -45,6 +46,15 @@ const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
 const VIEWS_DIR = path.join(BASE_DIR, 'views');
 const PORT = Number(process.env.PORT || 5057);
 const PAGE_SIZE = 80;
+
+function galleryOffsetFromPage(value: unknown): number {
+  const text = String(value ?? "");
+  if (!/^\d{1,7}$/.test(text)) return 0;
+  const page = Number(text);
+  return Number.isSafeInteger(page) && page >= 1
+    ? (Math.min(page, 1_000_000) - 1) * PAGE_SIZE
+    : 0;
+}
 const MAX_FILTER_LENGTH = 160;
 const MAX_SOURCE_PATH_LENGTH = 4096;
 const SORT_ORDERS = Object.freeze({
@@ -310,10 +320,10 @@ async function imageView(
     thumbnail_url: '/thumbnails/' + row.id,
     file_url: '/media/' + row.id,
     detail_url: queryHref('/images/' + row.id, {
-      q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '',
+      q, category, page: Math.floor(offset / PAGE_SIZE) + 1, sort: sort === 'name' ? '' : sort, project_id: projectId || '',
     }),
     detail_request_url: queryHref('/images/' + row.id, {
-      q, category, offset: offset || '', sort: sort === 'name' ? '' : sort,
+      q, category, page: Math.floor(offset / PAGE_SIZE) + 1, sort: sort === 'name' ? '' : sort,
       project_id: projectId || '', ...filterParams,
     }),
   };
@@ -385,6 +395,7 @@ async function pageData(
   let total = 0;
   let images: ImageView[] = [];
   let hasMore = false;
+  let resolvedPageCount = 0;
 
   if (availableSources.length) {
     const allIds = availableSources.map((source) => source.id);
@@ -420,7 +431,9 @@ async function pageData(
       const fromWhere = `FROM images i JOIN sources s ON s.id = i.source_id WHERE ${conditions.join(" AND ")}`;
       const [countRows] = await pool.execute<SourceCountRow[]>(`SELECT COUNT(*) AS count ${fromWhere}`, values);
       total = Number(countRows[0].count);
-      offset = Math.min(offset, Math.max(0, total - 1));
+      const pageCount = Math.ceil(total / PAGE_SIZE);
+      resolvedPageCount = pageCount;
+      offset = Math.min(Math.floor(offset / PAGE_SIZE) * PAGE_SIZE, Math.max(0, (pageCount - 1) * PAGE_SIZE));
       const [rows] = await pool.execute<GalleryImageRow[]>(
         `SELECT i.id, i.source_id, s.path AS source_path, i.relative_path, i.file_name, i.category, i.extension,
                 i.size_bytes, i.modified_ns, i.width, i.height, i.mime_type, i.preview_status, i.preview_error
@@ -439,8 +452,27 @@ async function pageData(
     { value: "", label: "All images", count: allCount },
     ...Object.entries(categoryCounts).map(([label, count]) => ({ value: label, label, count })),
   ];
+  const pageCount = resolvedPageCount;
+  if (pageCount === 0) offset = 0;
+  const currentPage = pageCount > 0 ? Math.floor(offset / PAGE_SIZE) + 1 : 1;
   const cleanQuery = { q, category, sort: sortParam };
   const baseQuery = { ...cleanQuery, ...filterParams };
+  const pageHref = (page: number) => queryHref("/gallery", { ...cleanQuery, page });
+  const pageRequestHref = (page: number) => queryHref("/gallery", { ...baseQuery, page, pagination: "1" });
+  const paginationPages = buildGalleryPaginationItems(currentPage, pageCount).map((item) =>
+    item.kind === "page"
+      ? { ...item, href: pageHref(item.page), request_href: pageRequestHref(item.page) }
+      : item,
+  );
+  const previousPage = currentPage > 1
+    ? { page: currentPage - 1, href: pageHref(currentPage - 1), request_href: pageRequestHref(currentPage - 1) }
+    : null;
+  const nextPage = currentPage < pageCount
+    ? { page: currentPage + 1, href: pageHref(currentPage + 1), request_href: pageRequestHref(currentPage + 1) }
+    : null;
+  const paginationSummary = total > 0
+    ? `Showing ${(offset + 1).toLocaleString()}–${Math.min(offset + images.length, total).toLocaleString()} of ${total.toLocaleString()} · Page ${currentPage} of ${pageCount}`
+    : "No images to display";
   const categoryItems = categories.map((item) => {
     const params = { ...baseQuery, category: item.value };
     const cleanParams = { ...cleanQuery, category: item.value };
@@ -452,12 +484,7 @@ async function pageData(
       partial_href: queryHref("/gallery", params),
     };
   });
-  const nextOffset = offset + images.length;
-  const nextQuery = { ...baseQuery, offset: nextOffset, more: "1" };
-  const nextHref = hasMore
-    ? queryHref("/gallery", { ...cleanQuery, offset: nextOffset, more: "1" })
-    : "";
-  const nextRequestHref = hasMore ? queryHref("/gallery", nextQuery) : "";
+
   const visibleSourceCount = sources.filter((source) => source.visible).length;
   const hiddenSourceCount = sources.length - visibleSourceCount;
   const filterHiddenInputs = Object.entries(filterParams).flatMap(([name, value]) => {
@@ -578,11 +605,15 @@ async function pageData(
     index_warning_id: state.warningId,
     index_error_at: state.errorAt,
     index_error_id: state.errorId,
-    refresh_href: queryHref("/gallery", baseQuery),
+    refresh_href: queryHref("/gallery", { ...baseQuery, page: currentPage }),
     offset,
     has_more: hasMore,
-    next_href: nextHref,
-    next_request_href: nextRequestHref,
+    page_count: pageCount,
+    current_page: currentPage,
+    pagination_pages: paginationPages,
+    pagination_summary: paginationSummary,
+    previous_page: previousPage,
+    next_page: nextPage,
   };
 }
 
@@ -648,7 +679,8 @@ function scheduleLocalIndexing() {
 
 app.get('/', async (req, res, next) => {
   try {
-    const page = await pageData(req.query.q, req.query.category, 0, req.query.sort, isHtmx(req) ? req.query : {});
+    const offset = req.query.page !== undefined ? galleryOffsetFromPage(req.query.page) : 0;
+    const page = await pageData(req.query.q, req.query.category, offset, req.query.sort, isHtmx(req) ? req.query : {});
     await renderFullPage(res, page, '', false, req);
     scheduleLocalIndexing();
   } catch (error) { next(error); }
@@ -656,9 +688,12 @@ app.get('/', async (req, res, next) => {
 
 app.get('/gallery', async (req, res, next) => {
   try {
-    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
-    if (isHtmx(req) && req.query.more === '1') {
-      res.set('Vary', 'HX-Request').render('gallery_more.html', { page });
+    const offset = req.query.page !== undefined
+      ? galleryOffsetFromPage(req.query.page)
+      : req.query.offset;
+    const page = await pageData(req.query.q, req.query.category, offset, req.query.sort, isHtmx(req) ? req.query : {});
+    if (isHtmx(req) && req.query.pagination === "1") {
+      res.set('Vary', 'HX-Request').render('gallery_page.html', { page });
       return;
     }
     if (isHtmx(req)) {
@@ -827,7 +862,7 @@ async function imageNavigation(
   const filterParams: GalleryQuery = { ...serializeGalleryFilters(filters) };
   const detailLink = (id: number, offset = 0): { href: string; request: string } => {
     const cleanParams = {
-      q, category, offset: offset || '', sort: sort === 'name' ? '' : sort, project_id: projectId || '',
+      q, category, page: Math.floor(offset / PAGE_SIZE) + 1, sort: sort === 'name' ? '' : sort, project_id: projectId || '',
     };
     return {
       href: queryHref('/images/' + id, cleanParams),
@@ -920,7 +955,10 @@ app.get('/images/:imageId', async (req, res, next) => {
     if (!row) return res.sendStatus(404);
     const rawProjectId = Number(req.query.project_id);
     const projectId = Number.isSafeInteger(rawProjectId) && rawProjectId > 0 ? rawProjectId : null;
-    const page = await pageData(req.query.q, req.query.category, req.query.offset, req.query.sort, isHtmx(req) ? req.query : {});
+    const offset = req.query.page !== undefined
+      ? galleryOffsetFromPage(req.query.page)
+      : req.query.offset;
+    const page = await pageData(req.query.q, req.query.category, offset, req.query.sort, isHtmx(req) ? req.query : {});
     const image: ImageView = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
     // Reuse this normalized page for adjacent-image lookup; only boundary navigation loads another page.
     Object.assign(image, await imageNavigation(image.id, page, projectId));
