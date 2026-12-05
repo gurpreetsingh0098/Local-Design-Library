@@ -2357,10 +2357,17 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const currentGrid = currentResults.querySelector("#gallery-grid");
         const incomingGrid = incomingResults.querySelector("#gallery-grid");
         if (!currentGrid && incomingGrid) {
-            currentResults.replaceWith(incomingResults.cloneNode(true));
-            const newGrid = currentResults.querySelector("#gallery-grid");
+            const nextResults = incomingResults.cloneNode(true);
+            currentResults.replaceWith(nextResults);
+            const newGrid = nextResults.querySelector("#gallery-grid");
             setupGalleryMasonry(newGrid);
-            window.htmx?.process(document.getElementById("gallery-results"));
+            window.htmx?.process(nextResults);
+            if (newGrid) {
+                document.body.dispatchEvent(new CustomEvent("htmx:afterSwap", {
+                    bubbles: true,
+                    detail: { target: newGrid },
+                }));
+            }
             return;
         }
         if (currentGrid && !incomingGrid) {
@@ -2399,11 +2406,28 @@ import { inspectorPreviewState } from './inspector-preview.js';
             known.add(id);
             window.htmx?.process(tile);
         });
-        const currentMore = currentResults.querySelector("#load-more-container");
-        const incomingMore = incomingResults.querySelector("#load-more-container");
-        if (currentMore && incomingMore && currentMore.innerHTML !== incomingMore.innerHTML) {
-            currentMore.replaceWith(incomingMore.cloneNode(true));
-            window.htmx?.process(currentResults.querySelector("#load-more-container"));
+        const currentPagination = currentResults.querySelector("#gallery-pagination-bar");
+        const incomingPagination = incomingResults.querySelector("#gallery-pagination-bar");
+        if (currentPagination && incomingPagination) {
+            const currentSummary = currentPagination.querySelector("#gallery-pagination-summary");
+            const incomingSummary = incomingPagination.querySelector("#gallery-pagination-summary");
+            if (currentSummary && incomingSummary)
+                currentSummary.replaceWith(incomingSummary.cloneNode(true));
+            const currentLinks = currentPagination.querySelector("#gallery-pagination-links");
+            const incomingLinks = incomingPagination.querySelector("#gallery-pagination-links");
+            if (currentLinks && incomingLinks && currentLinks.outerHTML !== incomingLinks.outerHTML) {
+                currentLinks.replaceWith(incomingLinks.cloneNode(true));
+                window.htmx?.process(currentPagination);
+                document.body.dispatchEvent(new CustomEvent("htmx:oobAfterSwap", {
+                    bubbles: true,
+                    detail: { target: currentPagination.querySelector("#gallery-pagination-links") },
+                }));
+            }
+            const pageCount = Number(currentPagination.querySelector("#gallery-pagination-links")?.dataset.pageCount || 0);
+            currentPagination.hidden = pageCount < 2;
+            const paginationNav = currentPagination.querySelector("#gallery-pagination");
+            if (paginationNav)
+                paginationNav.hidden = pageCount < 2;
         }
         setupGalleryMasonry(currentGrid);
     }

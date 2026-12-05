@@ -170,7 +170,7 @@ The gallery defaults to a responsive masonry wall. Gallery, Project Collection a
 
 Show active filters as removable chips immediately below the toolbar, with one Clear all action. Keep applied filters in the current gallery view and carry them through in-page category navigation, search, sorting, pagination, and inspector previous/next requests. Do not store filter settings in browser storage or put them in browser URLs; a full page reload starts with filters cleared. Applying any filter panel submits the complete current filter selection; changing one group replaces only that group's values and preserves every other group. Multiple values inside one group use OR; separate groups combine with AND. Keep the panel usable by keyboard and on narrow screens.
 
-Category pages use the same page width, heading/count alignment, filter controls, and density controls.
+Category pages use the same page width, heading/count alignment, filter controls, and density controls. The library gallery uses numbered, bookmarkable pagination with a visible `?page=` query parameter; keep the 80-image page size, previous/next navigation, current-page semantics, and applied filters across HTMX requests. The active page indicator glides with a restrained spring-like motion; it is static on first paint and switches to non-spatial feedback under reduced motion. Keep page links semantic and keyboard-operable, and return focus to the gallery after a page change.
 
 ### Projects
 

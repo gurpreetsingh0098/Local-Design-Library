@@ -1,6 +1,0 @@
-{% include "gallery_items.html" %}
-<div id="load-more-container" class="load-more-container" hx-swap-oob="outerHTML">
-  {% if page.has_more %}
-  <a id="load-more" class="load-more" data-slot="button" data-variant="outline" href="{{ page.next_href }}" hx-get="{{ page.next_request_href }}" hx-target="#gallery-grid" hx-swap="beforeend" hx-push-url="false"><span>Load more images</span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></a>
-  {% endif %}
-</div>

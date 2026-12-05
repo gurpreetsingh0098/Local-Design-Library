@@ -1,0 +1,12 @@
+{% if pagination_oob %}
+<p id="gallery-pagination-summary" class="gallery-pagination-summary" role="status" aria-live="polite" aria-atomic="true" hx-swap-oob="outerHTML">{{ page.pagination_summary }}</p>
+{% include "gallery-pagination-links.html" %}
+{% else %}
+<div id="gallery-pagination-bar" class="gallery-pagination-bar"{% if page.page_count < 2 %} hidden{% endif %}>
+  <p id="gallery-pagination-summary" class="gallery-pagination-summary" role="status" aria-live="polite" aria-atomic="true">{{ page.pagination_summary }}</p>
+  <nav id="gallery-pagination" class="gallery-pagination" data-gallery-pagination aria-label="Image result pages"{% if page.page_count < 2 %} hidden{% endif %}>
+    <span class="gallery-pagination-indicator" data-gallery-page-indicator aria-hidden="true"></span>
+    {% include "gallery-pagination-links.html" %}
+  </nav>
+</div>
+{% endif %}
