@@ -333,6 +333,10 @@ async function main(): Promise<void> {
       try {
         console.error("Development Compose service state before cleanup:\\n" + compose(["ps", "--all"]));
         console.error(
+          "Client source visible inside builder before cleanup:\\n" +
+            compose(["exec", "-T", "client-builder", "cat", "/app/client/app.ts"]),
+        );
+        console.error(
           "Development Compose service logs before cleanup:\\n" +
             compose(["logs", "--no-color", "--tail", "120", "app", "worker", "client-builder", "ui-builder"]),
         );
