@@ -14,7 +14,7 @@ const libraryRoot = process.env.FOLIO_DEV_COMPOSE_LIBRARY || path.join(tempRoot,
 const backupsRoot = process.env.FOLIO_DEV_COMPOSE_BACKUPS || path.join(tempRoot, "backups");
 const envFile = process.env.FOLIO_DEV_COMPOSE_ENV_FILE || path.join(tempRoot, ".env.development");
 const composeBase = ["compose", "--project-name", projectName, "--env-file", envFile, "-f", "compose.yaml", "-f", "compose.development.yaml"];
-const modifiedFiles = new Map<string, string>();
+const modifiedFiles = new Map<string, string | null>();
 let projectStarted = false;
 
 function command(commandName: string, args: string[], timeout = 120_000): string {
@@ -90,13 +90,20 @@ async function waitForHttp(url: string, status: number): Promise<Response> {
 function replaceSource(relativePath: string, next: string): void {
   const absolutePath = path.join(root, relativePath);
   if (!modifiedFiles.has(absolutePath)) {
-    modifiedFiles.set(absolutePath, readFileSync(absolutePath, "utf8"));
+    modifiedFiles.set(absolutePath, existsSync(absolutePath) ? readFileSync(absolutePath, "utf8") : null);
   }
   writeFileSync(absolutePath, next, "utf8");
 }
 
 function restoreSources(): void {
-  for (const [file, original] of modifiedFiles) writeFileSync(file, original, "utf8");
+  for (const [file, original] of modifiedFiles) {
+    if (original === null) rmSync(file, { force: true });
+    else writeFileSync(file, original, "utf8");
+  }
+}
+
+function requestCookie(response: Response): string {
+  return response.headers.getSetCookie().map((header) => header.split(";", 1)[0]).join("; ");
 }
 
 function checkContainerSecurity(container: Record<string, any>, label: string): void {
@@ -189,8 +196,32 @@ async function main(): Promise<void> {
 
     const healthUrl = "http://127.0.0.1:" + port + "/health";
     await waitForHttp(healthUrl, 200);
-    const login = await waitForHttp("http://127.0.0.1:" + port + "/login", 200);
-    assert.match(await login.text(), /password/i);
+    const loginUrl = "http://127.0.0.1:" + port + "/login";
+    const login = await waitForHttp(loginUrl, 200);
+    const loginHtml = await login.text();
+    assert.match(loginHtml, /type="password"/i);
+    const csrfToken = loginHtml.match(/name="_csrf" value="([a-f0-9]{64})"/i)?.[1];
+    assert.ok(csrfToken, "Development sign-in must render a session-bound CSRF token");
+    const loginCookie = requestCookie(login);
+    assert.match(loginCookie, /ldl_session=/i, "Development sign-in must issue its session cookie");
+    const loginResponse = await fetch(loginUrl, {
+      method: "POST",
+      headers: {
+        cookie: loginCookie,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        _csrf: csrfToken,
+        password: "development-smoke-login-password",
+      }),
+      redirect: "manual",
+    });
+    assert.equal(loginResponse.status, 302, "CSRF-protected sign-in should redirect after valid credentials");
+    const authenticated = await fetch("http://127.0.0.1:" + port + "/", {
+      headers: { cookie: requestCookie(loginResponse) },
+      redirect: "manual",
+    });
+    assert.equal(authenticated.status, 200, "An authenticated development session should reach the library");
 
     const app = inspectService("app");
     const worker = inspectService("worker");
