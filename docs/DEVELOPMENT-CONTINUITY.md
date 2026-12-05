@@ -48,6 +48,41 @@ At the beginning of every new task, continuation prompt or new conversation:
 - Plan work as small, independently reviewable and verifiable units with explicit acceptance criteria.
 - Follow the repository's branch, pull-request, review, direct-merge and branch-protection rules. Do not bypass required checks or reviews.
 
+## Single active task guard
+
+The purpose of this guard is to prevent duplicate or overlapping repository work when a response is disconnected, a conversation is reopened, or a second session is started. It coordinates sessions that follow this repository protocol; it is not a server-enforced mutex and cannot inspect hidden ChatGPT execution state in another conversation.
+
+### Mandatory preflight before implementation
+
+Before starting any new implementation or other mutating repository task:
+
+1. Inspect the current conversation's visible generation state. If the original conversation still visibly shows generation in progress, do not launch another task for this repository. A disconnected stream alone does not prove that generation stopped.
+2. Read the **Active task guard** record in `docs/DEVELOPMENT-CHECKPOINT.md`. Also inspect all open PRs and their head branches, recent commits, related issues, and workflow runs/checks for the exact relevant heads. A task record on an open PR branch may be newer than the default-branch checkpoint.
+3. Reconcile any task marked `RUNNING` or `UNKNOWN — RECONCILE` against live GitHub evidence before writing. Determine whether a remote operation completed, failed, or remains uncertain.
+4. Classify open PRs and workflows correctly. An open PR waiting for review is not an assistant actively implementing it. A queued/running GitHub Actions job is external work; it does not mean the assistant is still generating, but do not change that PR's head while its checks are being used as evidence.
+
+### Task states
+
+The checkpoint's Active task guard record must identify the task, repository scope, affected paths, branch/PR, last verified commit, last confirmed activity, in-flight operation, and next action. Use one agent-owned implementation task per repository at a time.
+
+- **RUNNING** — an agent following this protocol is actively implementing or performing a mutating operation. Do not start another implementation or write task in this repository. Only continue this exact task or perform read-only reconciliation.
+- **UNKNOWN — RECONCILE** — a response/tool result was lost, an operation may still be running, or execution status cannot be established. Do not start a new implementation or repeat a write. Use read-only GitHub inspection until the operation and task state are reconciled.
+- **WAITING — EXTERNAL** — the agent has finished its current execution; the task is waiting on GitHub Actions, review, approval, merge queue or another external dependency. This is not an active assistant execution. Do not modify the same branch/scope or invalidate checks in progress. A genuinely unrelated task may proceed only after its paths, dependencies and PRs are confirmed not to overlap.
+- **COMPLETED** — the task's repository acceptance criteria are satisfied; record the final commit/PR state and release the active slot.
+- **STOPPED** — execution was explicitly stopped and every potentially in-flight side effect was reconciled. A timeout, missing response, old timestamp or quiet branch is not proof of STOPPED.
+
+### Claim, update and release
+
+- Claim the task in the checkpoint before implementation writes. Keep the record current after coherent milestones and whenever the branch, commit, PR, in-flight operation or blocker changes.
+- Use the exact branch/PR and latest verified commit in the record. Create or update the PR as soon as the coherent unit is reviewable so other sessions can discover its state.
+- Update the record to `WAITING — EXTERNAL` when no agent implementation/write is still running but external gates remain; update it to `COMPLETED` or `STOPPED` only with evidence.
+- Do not auto-expire a `RUNNING` or `UNKNOWN` record based only on elapsed time. A later session must reconcile it. If the old conversation's visible status cannot be checked and GitHub cannot establish whether an operation is still in flight, keep the state UNKNOWN and ask the user to check that original conversation before starting another mutating task.
+- Update the checkpoint with its current blob SHA. If GitHub rejects an update because another session changed the checkpoint, re-read the checkpoint and reconcile the competing task; never overwrite another session's active record blindly.
+
+### Limits of visibility
+
+GitHub can establish whether commits, files, PRs and Actions jobs exist and what state they are in. It cannot prove that ChatGPT is no longer generating in a different browser tab or conversation. Never claim to have checked another conversation's hidden runtime state. When that distinction matters, use the original ChatGPT tab's visible generation/Stop state together with GitHub read-back.
+
 ### Direct merge is the default
 
 - Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has been reviewed, approvals required by the live repository ruleset are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
