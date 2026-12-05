@@ -50,6 +50,7 @@ test("development watchers build only into isolated static output", () => {
     packageJson.scripts["dev:ui"],
     "vite build --config ui/vite.config.mjs --configLoader native --watch",
   );
+  assert.match(read("ui/vite.config.mjs"), /usePolling: true/);
   assert.match(development, /folio-development-static:\/app\/static/);
   assert.match(development, /folio-development-node-modules:\/app\/node_modules/);
 });
