@@ -44,6 +44,7 @@ test("development watchers build only into isolated static output", () => {
   assert.match(clientWatcher, /setInterval\(/);
   assert.match(clientWatcher, /spawn\(process\.execPath/);
   assert.match(clientWatcher, /typescript", "bin", "tsc/);
+  assert.match(clientWatcher, /FOLIO_CLIENT_WATCH_INTERVAL_MS/);
   assert.match(clientWatcher, /every " \+ intervalMs \+ "ms/);
   assert.equal(
     packageJson.scripts["dev:ui"],
