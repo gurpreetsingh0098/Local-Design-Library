@@ -1,6 +1,6 @@
 # Folio — Animate UI motion audit and integration plan
 
-- **Status:** SOURCE AUDIT AND PHASE 0 INVENTORY COMPLETE — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 API DESIGN NEXT
+- **Status:** SOURCE AUDIT AND PHASE 0 INVENTORY COMPLETE — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT IN PROGRESS
 - **Requested:** 2026-12-04
 - **Audited baseline:** `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`
 - **Workstream:** Cross-phase refinement of the existing Folio shell, Gallery, Projects, Inspector and Settings surfaces. This is not a new master redesign phase.
@@ -356,14 +356,16 @@ Select Web Awesome **Core** only. The current inventory identifies no required P
 **Exit: MET for target selection.** There is one target runtime for Phase 3 design; no parallel fallback runtime is to be installed.
 ### Phase 3 — Define Folio's canonical component API and visual contract
 
-- Map the chosen library's component primitives into Folio's Button, Field, Input, Select, Menu, Dialog, Toast, Badge, Card, Tabs, Disclosure, Progress and image-action contracts.
-- Make Folio's design tokens the single visual authority; adapt the library's CSS variables/tokens rather than retaining an unthemed second palette.
-- Document supported variants, sizes and states; document what must remain native HTML rather than wrapped.
-- Establish motion tokens and entrance/exit semantics consistent with Part I of this plan.
-- Create stable typed contracts and component examples that ECC/other AI agents can follow.
-- Add a usage/lint/test convention that prevents new one-off component patterns or imports from an unselected library.
+**Status: IN PROGRESS — canonical API, token aliases, renderer boundaries and regression convention are recorded in the [Folio component-system contract](../../development/component-system-contract.md).**
 
-**Exit:** a canonical catalogue and API exist, with tested light/dark/touch/reduced-motion styles and agent-readable references.
+- Define Folio-semantic Button, IconButton, Field, Input, Select, Menu, Popover, Dialog, Toast, Badge, Card/ImageCard, Tabs, Disclosure, Progress, Search, Drawer and image-action contracts.
+- Keep Button variant/size/type vocabulary stable across Nunjucks and React; preserve explicit submit/reset semantics and current React primitive values.
+- Map Web Awesome 3.15 token surface to Folio theme tokens. The isolated POC provides browser evidence; do not copy fixture literals into production.
+- Record native exceptions and Folio-owned compositions, especially native Select/Checkbox/Radio, density, ImageCard, Inspector, Search, Drawer and notification lifecycle.
+- Define typed API notation, focus/keyboard/form/error states, 36px standard controls, 44px coarse-pointer targets, reduced-motion behavior and role-based motion timing.
+- Add a regression guard that keeps production dependencies and custom-element markup isolated until the measured pilot is approved.
+
+**Exit:** catalogue, API vocabulary, theme-token mapping, native exceptions, motion and usage convention are cross-linked from roadmap, design system and inventory. The isolated POC supplies light/dark/touch/reduced-motion compatibility evidence; real-app form/menu/notification/performance/accessibility gates remain Phase 4 pilot requirements.
 
 ### Phase 4 — Migrate shared high-frequency primitives first
 
