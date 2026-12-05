@@ -1,0 +1,32 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "server.ts",
+      "client/**/*.ts",
+      "scripts/**/*.ts",
+      "src/**/*.ts",
+      "tests/**/*.ts",
+      "types/**/*.ts",
+      "ui/src/**/*.ts",
+      "ui/src/**/*.tsx"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "assist": {
+    "enabled": false
+  }
+}

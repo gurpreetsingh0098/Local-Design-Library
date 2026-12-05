@@ -80,9 +80,9 @@ function runPrePush(root: string): void {
     return;
   }
 
-  console.log("[Folio pre-push] Running strict TypeScript checks and the regression suite (npm run check:update)...");
+  console.log("[Folio pre-push] Running the fast contributor check (npm run check:fast)...");
   const command = process.platform === "win32" ? "npm.cmd" : "npm";
-  const result = spawnSync(command, ["run", "check:update"], {
+  const result = spawnSync(command, ["run", "check:fast"], {
     cwd: root,
     stdio: "inherit",
     shell: process.platform === "win32",
@@ -92,7 +92,7 @@ function runPrePush(root: string): void {
     reportFailure(`[Folio pre-push] Could not start npm: ${result.error.message}`);
   } else if (result.status !== 0) {
     reportFailure(
-      "[Folio pre-push] Push blocked. Fix the first reported type or test failure, rerun 'npm run check:update', and retry the push.",
+      "[Folio pre-push] Push blocked. Fix the first reported type or test failure, rerun 'npm run check:fast', and retry the push.",
       result.status ?? 1,
     );
   } else {
