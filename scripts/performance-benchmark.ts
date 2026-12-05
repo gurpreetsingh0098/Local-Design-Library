@@ -92,21 +92,20 @@ function percentile(samples: number[], fraction: number): number {
 
 async function measure(
   name: string,
-  run: () => Promise<{ rows: number; plan: unknown }>,
+  run: () => Promise<number>,
+  analyse: () => Promise<unknown>,
   repetitions = 9,
 ): Promise<QueryMeasurement> {
   await run();
   await run();
   const durations: number[] = [];
   let resultRows = 0;
-  let plan: unknown = null;
   for (let index = 0; index < repetitions; index += 1) {
     const start = performance.now();
-    const result = await run();
+    resultRows = await run();
     durations.push(performance.now() - start);
-    resultRows = result.rows;
-    if (plan === null) plan = result.plan;
   }
+  const plan = await analyse();
   log('Measured SQL case ' + name);
   return {
     p50Ms: Number(percentile(durations, 0.5).toFixed(3)),
@@ -281,6 +280,11 @@ function queryCases(sourceId: number, projectId: number, offset: number, firstNa
       values: [sourceId, '%0000%'],
     },
     {
+      name: 'filename-normalized-search',
+      sql: "SELECT id FROM images WHERE source_id = ? AND REPLACE(REPLACE(REPLACE(REPLACE(file_name, '-', ''), '*', ''), '_', ''), ' ', '') LIKE ? ESCAPE '!' LIMIT 80",
+      values: [sourceId, '%design0000%'],
+    },
+    {
       name: 'sort-changed',
       sql: 'SELECT id, file_name, modified_ns FROM images WHERE source_id = ? ORDER BY modified_ns DESC, file_name COLLATE utf8mb4_unicode_ci ASC, relative_path COLLATE utf8mb4_unicode_ci ASC LIMIT 80',
       values: [sourceId],
@@ -316,14 +320,18 @@ function queryCases(sourceId: number, projectId: number, offset: number, firstNa
 async function analyseAndMeasure(pool: Pool, cases: QueryCase[]): Promise<Record<string, QueryMeasurement>> {
   const output: Record<string, QueryMeasurement> = {};
   for (const item of cases) {
-    output[item.name] = await measure(item.name, async () => {
-      const [result] = await pool.execute(item.sql, item.values);
-      const rows = Array.isArray(result) ? result.length : 0;
-      const [analysisRows] = await pool.query<RowDataPacket[]>('ANALYZE FORMAT=JSON ' + item.sql, item.values);
-      const first = analysisRows[0];
-      const plan = first ? Object.values(first)[0] : null;
-      return { rows, plan };
-    });
+    output[item.name] = await measure(
+      item.name,
+      async () => {
+        const [result] = await pool.execute(item.sql, item.values);
+        return Array.isArray(result) ? result.length : 0;
+      },
+      async () => {
+        const [analysisRows] = await pool.query<RowDataPacket[]>('ANALYZE FORMAT=JSON ' + item.sql, item.values);
+        const first = analysisRows[0];
+        return first ? Object.values(first)[0] : null;
+      },
+    );
   }
   return output;
 }
