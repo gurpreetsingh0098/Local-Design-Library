@@ -1569,6 +1569,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
       const currentResults = picker.querySelector<HTMLElement>("#inspector-project-picker-results");
       currentResults?.replaceWith(incomingResults);
+      window.htmx?.process(incomingResults);
       incomingResults.classList.remove("is-refreshing");
       picker.removeAttribute("aria-busy");
       filterInspectorProjectPicker();
