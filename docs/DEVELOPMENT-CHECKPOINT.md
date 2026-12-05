@@ -4,17 +4,17 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the current A3 harness revision is committed; no assistant write operation is in flight.
+- **Agent execution:** WAITING — EXTERNAL — same-context browser login fix is committed; a new A3 benchmark and exact-head gates are running. No assistant write operation is in flight.
 - **Scope:** `scripts/performance-benchmark.ts`, `.github/workflows/performance-benchmark.yml`, `docs/performance/2026-12-05-folio-a3-runtime-baseline.md`, architecture plan, master roadmap and this checkpoint. Measurement-only; no product behavior or real-library data touched.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/273), OPEN / DRAFT.
-- **Last verified implementation commit:** `dd481a00dcc0fb9ba5914100224a70ebc92cc2a4` — browser authentication now uses the same-context request flow already used by Folio's runtime smoke suite, with explicit response diagnostics.
+- **Latest implementation commit:** `4ab62796af79b64e8b9e351eebda7f0e069626b7` — benchmark login now submits through the page's own browser context using same-origin fetch and same-origin credentials, keeping the CSRF session cookie and form token in one browser cookie jar. Prior run `47488471835` reached all 13 SQL cases but failed browser auth with HTTP 400 `The page expired`; this is a benchmark-harness issue, not an application regression.
 - **Last confirmed activity:** 2026-12-05 — reviewed A3 contract and application harness; added isolated benchmark script, manual stress-tier workflow, baseline report, architecture-plan/master-roadmap status and opened PR #273.
-- **In-flight operation:** no tool mutation is currently in flight. A new dedicated 10k benchmark run is triggered by the startup-matcher correction; the earlier run on `9b8ab320e395a6b8d1979d14c787300396a83da3` is not acceptable as baseline evidence. Required PR checks will also restart on the current exact head.
-- **Next action:** reconcile the latest branch SHA, exact-head required CI and newest dedicated benchmark run. Read failed job logs/artifacts and correct the harness until a successful 10k artifact exists. Update the A3 report only from that artifact. Keep A3/PP1 incomplete until then; start A4 only after a reproducible baseline.
+- **In-flight operation:** GitHub Actions triggered a dedicated 10k benchmark run and exact-head PR gates after commit `4ab62796af79b64e8b9e351eebda7f0e069626b7`. Prior exact-head gates on `57f1c538278c73c616cd254bf81664c253266590` passed (CI #47488510447, runtime #47488510466, secret scan #47488510443), but they do not verify the current head. Earlier benchmark runs failed and were not baseline evidence.
+- **Next action:** inspect the new exact-head CI/runtime/secret-scan runs and dedicated benchmark artifact. If the run succeeds, validate every JSON section and update the A3 report from measurements; if it fails, read the job log and correct the next root cause. Keep A3/PP1 incomplete until a successful, complete 10k artifact exists; start A4 only afterward.
 
 ## Repository baseline
 
-- **Snapshot date:** 2026-12-05
+- **Snapshot date:** 2026-12-05 (refreshed after the login-failure diagnosis and same-context fix)
 - **Default branch:** `main`
 - **Audited source tree:** 659 recursive Git tree entries (551 tracked files/blobs) at the preceding audited baseline; the latest main after PR #272 is `c10794051b0ca6c315df059ab7186b98f196c67f` (docs-only, same source inventory).
 - **Latest main baseline:** `c10794051b0ca6c315df059ab7186b98f196c67f` — [PR #272](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/272) merged on 2026-12-05, adding response-stream recovery and the Single Active Task Guard. The preceding source inventory was 659 tree entries / 551 blobs; #272 is docs-only.
