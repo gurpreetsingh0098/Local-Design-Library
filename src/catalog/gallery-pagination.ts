@@ -9,12 +9,12 @@ export function buildGalleryPaginationItems(currentPage: number, pageCount: numb
   const current = Number.isFinite(currentPage)
     ? Math.min(count, Math.max(1, Math.trunc(currentPage)))
     : 1;
-  const pages = count <= 5
+  const pages = count <= 7
     ? Array.from({ length: count }, (_unused, index) => index + 1)
     : current <= 3
       ? [1, 2, 3, 4, count]
-      : current >= count - 2
-        ? [1, count - 3, count - 2, count - 1, count]
+      : current >= count - 3
+        ? [1, count - 4, count - 3, count - 2, count - 1, count]
         : [1, current - 1, current, current + 1, count];
 
   const items: GalleryPaginationItem[] = [];

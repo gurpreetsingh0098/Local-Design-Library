@@ -33,7 +33,7 @@ test("page number is bookmarkable and filter values stay in HTMX requests only",
   assert.match(server, /req\.query\.page !== undefined/);
   assert.match(server, /galleryOffsetFromPage\(req\.query\.page\)/);
   assert.match(server, /req\.query\.pagination === "1"/);
-  assert.match(server, /render\("gallery_page\.html"/);
+  assert.match(server, /render\(['"]gallery_page\.html['"]/);
   assert.match(server, /detail_url: queryHref\('\/images\/' \+ row\.id, \{[\s\S]*?page: Math\.floor\(offset \/ PAGE_SIZE\) \+ 1/);
 });
 
