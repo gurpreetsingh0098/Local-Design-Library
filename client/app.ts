@@ -659,25 +659,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     syncProjectsNavigation();
   }
 
-  function syncProjectSidebarFilter(list: HTMLElement | null): void {
-    if (!list) return;
-    const control = document.querySelector<HTMLSelectElement>("[data-project-filter]");
-    const requested = control?.value;
-    const filter = requested === "pinned" || requested === "unpinned" ? requested : "all";
-    list.dataset.projectFilter = filter;
-
-    const rows = Array.from(
-      list.querySelectorAll<HTMLElement>(":scope > .sidebar-project-list > .sidebar-project-row"),
-    );
-    const emptyMessage = list.querySelector<HTMLElement>("[data-project-filter-empty]");
-    if (emptyMessage) {
-      const shouldShow = filter !== "all" && rows.length > 0 &&
-        !rows.some((row) => row.dataset.projectPinned === (filter === "pinned" ? "true" : "false"));
-      emptyMessage.hidden = !shouldShow;
-      emptyMessage.textContent = filter === "pinned" ? "No pinned projects" : "No unpinned projects";
-    }
-  }
-
   function syncProjectsNavigation() {
     const toggle = document.querySelector("[data-projects-toggle]");
     const list = document.getElementById("project-sidebar-list");
@@ -694,7 +675,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       const icon = toggle.querySelector(".material-symbols-outlined");
       if (icon) icon.textContent = expanded ? "expand_more" : "chevron_right";
     }
-    syncProjectSidebarFilter(list);
     const url = new URL(location.href);
     const match = location.pathname.match(/^\/projects\/(\d+)/);
     const activeId = match ? match[1] : (location.pathname.startsWith("/images/") ? url.searchParams.get("project_id") : null);
@@ -706,13 +686,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       else link.removeAttribute("aria-current");
     });
   }
-
-  document.addEventListener("change", (event) => {
-    const target = event.target;
-    if (target instanceof HTMLSelectElement && target.matches("[data-project-filter]")) {
-      syncProjectSidebarFilter(document.getElementById("project-sidebar-list"));
-    }
-  });
 
   function restoreSourceFormFeedback(root: ParentNode): void {
     if (!root.querySelector("[data-source-form-error]")) return;
@@ -1311,7 +1284,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
           { transform: "translate3d(" + x + "px, " + y + "px, 0)" },
           { transform: "translate3d(0, 0, 0)" },
         ],
-        { duration: 340, easing: "cubic-bezier(.18,.84,.22,1)" },
+        { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" },
       );
     });
   }

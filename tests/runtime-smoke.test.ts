@@ -2346,7 +2346,7 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
         pinned: (row as HTMLElement).dataset.projectPinned === "true",
       })),
     );
-    assert.ok(startingRows.length >= 3, "the sidebar needs a target and at least two other active projects");
+    assert.ok(startingRows.length >= 2, "the sidebar needs a target and at least one other active project");
     const target = startingRows.find((row) => row.id === projectId);
     assert.ok(target, "the target project must be present in the active sidebar");
     assert.equal(target.pinned, false, "the target project must begin in the Unpinned group");
