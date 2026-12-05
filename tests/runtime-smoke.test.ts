@@ -2305,6 +2305,73 @@ async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, ima
 
 
 
+async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: string, companionProjectId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.addInitScript(() => {
+      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
+      browserWindow.__folioProjectListMotion = [];
+      const nativeAnimate = Element.prototype.animate;
+      Element.prototype.animate = function (keyframes, options) {
+        if (this instanceof HTMLElement && this.matches("[data-project-list-item]")) {
+          const frames = Array.isArray(keyframes) ? keyframes as Keyframe[] : [];
+          browserWindow.__folioProjectListMotion?.push({
+            projectId: this.dataset.projectId || "",
+            isConnected: this.isConnected,
+            from: String(frames[0]?.transform || ""),
+            to: String(frames[frames.length - 1]?.transform || ""),
+          });
+        }
+        return nativeAnimate.call(this, keyframes, options);
+      };
+    });
+
+    await page.goto(baseUrl + "/projects/" + projectId, { waitUntil: "load" });
+    await page.mouse.move(1200, 850);
+    const startingOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
+      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(startingOrder.slice(0, 2), [companionProjectId, projectId],
+      "the unpinned companion should start ahead of the target project");
+
+    const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] [data-project-pin-toggle]');
+    const responsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/projects/" + projectId + "/pin" &&
+      response.request().method() === "POST",
+    );
+    await pinButton.click();
+    const response = await responsePromise;
+    assert.equal(response.status(), 200, "the server must confirm pinning before the list moves");
+
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
+    projectId);
+    const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
+      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(finalOrder.slice(0, 2), [projectId, companionProjectId],
+      "the pinned row should move to the top of the same list");
+
+    const animations = await page.evaluate(() => {
+      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
+      return browserWindow.__folioProjectListMotion || [];
+    });
+    const liveMoves = animations.filter((animation) =>
+      animation.isConnected && animation.to === "translate3d(0, 0, 0)" && animation.from !== animation.to,
+    );
+    assert.ok(liveMoves.some((animation) => animation.projectId === projectId),
+      "the newly pinned row should animate while connected to the visible sidebar");
+    assert.ok(liveMoves.some((animation) => animation.projectId === companionProjectId),
+      "the displaced row should animate while connected to the visible sidebar");
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyProjectRowIdentity(baseUrl: string, projectId: string, projectName: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -2734,7 +2801,13 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       [projectName, '#ff00aa'],
     );
     const projectId = String(projectInsert.insertId);
+    const [companionProjectInsert] = await runtimePool.execute<ResultSetHeader>(
+      'INSERT INTO projects (name, color) VALUES (?, ?)',
+      ['Folio runtime smoke pin animation companion', '#4856df'],
+    );
+    const companionProjectId = String(companionProjectInsert.insertId);
     await verifyProjectRowIdentity(baseUrl, projectId, projectName);
+    await verifyProjectPinLayoutAnimation(baseUrl, projectId, companionProjectId);
     await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyGalleryFilterSubmission(baseUrl);
