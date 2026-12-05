@@ -1529,13 +1529,19 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     trigger: HTMLElement,
     imageId: string,
     requestId: number,
+    options: {
+      preserveResults?: boolean;
+      beforePositions?: Map<string, DOMRect> | null;
+      focusProjectId?: string | null;
+    } = {},
   ): Promise<void> {
     projectPickerAbortController?.abort();
     const controller = new AbortController();
     projectPickerAbortController = controller;
     picker.setAttribute("aria-busy", "true");
     const results = picker.querySelector<HTMLElement>("#inspector-project-picker-results");
-    if (results) results.innerHTML = '<p class="inspector-project-picker-loading" role="status">Loading projects…</p>';
+    if (results && options.preserveResults) results.classList.add("is-refreshing");
+    else if (results) results.innerHTML = '<p class="inspector-project-picker-loading" role="status">Loading projects…</p>';
 
     try {
       const response = await fetch("/projects/images/" + encodeURIComponent(imageId) + "/project-picker", {
@@ -1561,17 +1567,26 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
           picker.dataset.imageId !== imageId ||
           !picker.matches(":popover-open")) return;
 
-      const currentResults = picker.querySelector("#inspector-project-picker-results");
+      const currentResults = picker.querySelector<HTMLElement>("#inspector-project-picker-results");
       currentResults?.replaceWith(incomingResults);
+      incomingResults.classList.remove("is-refreshing");
       picker.removeAttribute("aria-busy");
       filterInspectorProjectPicker();
-      const search = picker.querySelector<HTMLInputElement>("[data-inspector-project-search]");
-      if (search && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
-        search.focus({ preventScroll: true });
+      animateProjectListPositions(incomingResults, options.beforePositions || null);
+      if (options.focusProjectId && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
+        const pinButton = Array.from(incomingResults.querySelectorAll<HTMLElement>("[data-project-picker-pin-toggle]"))
+          .find((item) => item.dataset.projectId === options.focusProjectId);
+        pinButton?.focus({ preventScroll: true });
+      } else {
+        const search = picker.querySelector<HTMLInputElement>("[data-inspector-project-search]");
+        if (search && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
+          search.focus({ preventScroll: true });
+        }
       }
     } catch (error) {
       if (controller.signal.aborted || requestId !== projectPickerRequestId) return;
       picker.removeAttribute("aria-busy");
+      picker.querySelector("#inspector-project-picker-results")?.classList.remove("is-refreshing");
       showInspectorProjectPickerMessage(
         picker,
         error instanceof Error ? error.message : "Projects could not be loaded. Please try again.",
