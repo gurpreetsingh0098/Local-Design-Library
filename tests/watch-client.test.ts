@@ -17,6 +17,7 @@ test("client source snapshots detect edits, additions and removals recursively",
 
     const initial = snapshotSourceTree(root);
     assert.deepEqual([...initial.keys()].sort(), ["app.ts", "components/view.tsx"]);
+    assert.equal(initial.size, 2);
     assert.equal(sourceSnapshotsEqual(initial, snapshotSourceTree(root)), true);
 
     writeFileSync(path.join(root, "app.ts"), "export const value = 2;\n", "utf8");
