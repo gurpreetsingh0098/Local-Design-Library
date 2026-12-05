@@ -1,20 +1,22 @@
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — the radio-selection implementation is committed on the topic branch; documentation and regression contract are being reconciled before PR verification. No remote operation is in flight.
-- **Task:** Adapt Animate UI's Base UI Radio Group selection and press feedback to Folio's native Nunjucks controls without changing the established form model or adding an animation runtime.
-- **Scope:** Gallery orientation radios and project-colour radio swatches. Implementation: `static/css/app.css`; stylesheet cache keys: `views/index.html` and `views/login.html`; regression coverage: `tests/radio-motion.test.ts`; design/product/contract/motion/surface docs are being synchronized.
-- **Branch:** `feat/radio-group-selection-motion-20261206`, created from `main` at `8e40aee6c92c663658a09552650eeda1e434601b`.
-- **Latest implementation commit:** `3f1353755bff0beca0dac60a0cc61b86105e2ec4` — implementation source, focused test contract, Product and Design documentation. The following docs/checkpoint reconciliation is a separate commit.
-- **Interaction contract:** Gallery orientation options use a 300ms 70%-to-full accent surface and a 220ms spring-like dot pop. Project-colour choices use an expanding halo behind (not over) the selected hue. Both controls use a 0.97 press scale on enabled user interaction.
-- **Accessibility/behavior boundary:** Native radio inputs, fieldset/legend and radiogroup semantics, existing names/values, server-rendered checked state, browser arrow-key selection, custom colour input, HTMX filter submission and current hit areas are preserved. Initial server-rendered choices remain settled; only subsequent user selection transitions. Reduced motion retains opacity feedback only and removes spatial scaling.
-- **Architecture boundary:** CSS-only. No Base UI, Animate UI, Motion, new dependency, JavaScript radio state, React conversion or generated frontend asset was added.
-- **Verification:** IMPLEMENTED — UNVERIFIED. GitHub Actions has not yet run against this implementation head. No local test/build/browser environment was available; local hooks are not run.
-- **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, desktop/mobile, light/dark, pointer, keyboard arrow-key, server/HTMX-rendered selected states, custom colour input and reduced-motion review remain unrun.
-- **Repository/default branch:** Folio — `gurpreetsing0098/Local-Design-Library`; latest verified `main` baseline remains `8e40aee6c92c663658a09552650eeda1e434601b`.
-- **Unrelated open work:** PR #277 remains DRAFT on `feat/a4-compose-development-2026-12`; it does not overlap this change.
-- **Ruleset:** Active `Protect main` ruleset ID `28401880`; required contexts are `Verify application` and `MariaDB server, indexing and SQLite import`, review-thread resolution is required, squash is allowed, zero mandatory approvals and no bypass actors.
+- **Agent execution:** COMPLETED — native radio selection motion shipped in PR #289 and merged into `main`. No assistant-authored writes or background operations are in flight.
+- **Task:** Adapt Animate UI Base UI Radio Group selection and press feedback to Folio's native Nunjucks controls without changing the established form model or adding an animation runtime.
+- **Implementation PR:** [PR #289](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/289) squash-merged as `f8dd105e36efe9c0c7427d0e1237ea2faaa66389`, from exact tested PR head `247341ced1afc66826415ed3a9537bc6dcd65cbd`.
+- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, `main` at `f8dd105e36efe9c0c7427d0e1237ea2faaa66389`.
+- **Interaction contract:** Gallery orientation options reveal a 300ms 70%-to-full accent surface and a 220ms spring-like dot pop. Project-colour options animate a halo behind (not over) the selected hue. Both groups use a 0.97 press scale on enabled user interaction; hover does not scale.
+- **Accessibility/behavior boundary:** Native radio inputs, fieldset/legend and radiogroup semantics, existing names/values, server-rendered checked state, browser arrow-key selection, custom colour input, HTMX filter submission and existing hit areas are preserved. Initial server-rendered choices remain settled; subsequent user selection transitions. Reduced motion removes spatial scaling and retains brief opacity feedback.
+- **Architecture boundary:** CSS-only. No Base UI, Animate UI, Motion, new dependency, JavaScript radio state, React conversion or generated frontend asset was added. The shared stylesheet cache key is `20261206-3`.
+- **Exact-head application CI:** [#47584355801](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355801) passed. Strict TypeScript, both production builds, asset-budget comparison and **294 passing tests, 0 failures, 1 skipped**.
+- **Exact-head runtime:** [#47584355902](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355902) passed both MariaDB/indexing/Chromium and Docker Compose deployment smoke jobs.
+- **Other exact-head gates:** full-history secret scan [#47584355812](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355812) and advisory TypeScript lint [#47584355835](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355835) passed.
+- **Ruleset and merge:** Active `Protect main` ruleset ID `28401880` required `Verify application` and `MariaDB server, indexing and SQLite import`, plus resolved review threads. PR #289 had zero reviews, comments or review threads; zero mandatory approvals were configured. It was marked ready and directly squash-merged with expected head pinned to the tested commit. No bypass or auto-merge was used.
+- **Changed files:** 11 files covering shared CSS, two stylesheet cache references, four focused regression tests, Product/Design, component contract, motion plan, roadmap, surface brief and this checkpoint.
+- **Generated assets:** Not applicable — only CSS, Nunjucks references, tests and documentation changed. The Vite/React bundle is unchanged.
+- **Manual acceptance still open:** Owner visual review at `http://127.0.0.1:5057`, project editor/gallery filter in light/dark, desktop/mobile, physical touch, keyboard/screen-reader, SSR/HTMX initial selection, custom-colour input and reduced-motion behavior have not been performed by the owner in this environment. Automated Chromium smoke does not replace this manual review.
+- **Unrelated open work:** PR #277 remains DRAFT for the A4 development overlay; its Windows Docker Desktop watcher acceptance is independent and unchanged.
 - **In-flight operation:** none.
-- **Next action:** finish documentation reconciliation, open one draft PR, inspect the complete diff and run all required checks against the exact PR head; leave it draft until gates are green.
+- **Next action:** update the local checkout with `git pull`, run `docker compose up -d --build`, then inspect project-colour and gallery-orientation selection motion at desktop/mobile sizes in both themes, including pointer, keyboard, touch and reduced-motion settings. Record manual results only after they are tested.
 
 - **Prior UI slice:**
 
