@@ -81,7 +81,7 @@ test('filter and toolbar controls share polished interactive states', () => {
   assert.match(css, /\.gallery-filter-check:has\(input:checked\)/);
   assert.match(css, /\.gallery-filter-check:focus-within/);
   assert.match(css, /\.density-button\[aria-pressed="true"\]/);
-  assert.match(css, /\.gallery-sort-form select:hover/);
+  assert.match(css, /\.gallery-sort-trigger:hover/);
 });
 
 
@@ -115,4 +115,29 @@ test('gallery cards retain reserved dimensions and first-image loading priority'
   assert.ok(imageCard.includes('width="{{ image.width }}" height="{{ image.height }}"'));
   assert.match(imageCard, /loading="eager" fetchpriority="high"/);
   assert.match(imageCard, /loading="lazy"[^>]*decoding="async"/);
+});
+
+
+test("Sort By keeps a native form value and exposes an accessible animated listbox", () => {
+  const gallery = read("views/gallery.html");
+  const client = read("client/app.ts");
+  const css = read("static/css/app.css");
+
+  assert.match(gallery, /<input type="hidden" id="gallery-sort" name="sort" value="{{ page\.sort }}" data-gallery-sort>/);
+  assert.match(gallery, /role="combobox"[^>]*data-gallery-sort-trigger/);
+  assert.match(gallery, /role="listbox"[^>]*data-gallery-sort-options/);
+  assert.equal((gallery.match(/data-gallery-sort-option\b/g) || []).length, 1,
+    "the option data attribute appears on each option and the template loop");
+  assert.match(gallery, /data-value="{{ option\.value }}"/);
+  for (const value of ["name", "name_desc", "changed", "size"]) {
+    assert.ok(gallery.includes('value:"' + value + '"'), "the sort option " + value + " is retained");
+  }
+
+  for (const key of ["ArrowDown", "ArrowUp", "Home", "End", "Escape", "aria-activedescendant"]) {
+    assert.ok(client.includes(key), "the custom combobox handles " + key);
+  }
+  assert.match(client, /input\.dispatchEvent\(new Event\("change", \{ bubbles: true \}\)\)/);
+  assert.match(css, /\.gallery-sort-options:popover-open/);
+  assert.match(css, /\.gallery-sort-option\[aria-selected="true"\]/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.gallery-sort-options/);
 });

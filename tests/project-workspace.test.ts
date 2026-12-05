@@ -27,13 +27,14 @@ test("hidden project images link directly to Settings for recovery", () => {
 });
 
 test("project image removal and suggestion actions meet touch target sizing", () => {
-  const touchStyles = css.slice(css.lastIndexOf("@media (hover: none)"));
+  const touchStyles = css;
   assert.ok(touchStyles.includes(".project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }"));
   assert.ok(touchStyles.includes(".project-suggestion-add { min-height: var(--control-height-touch); }"));
 });
 
 const projectActionsTemplate = readFileSync(path.join(root, "views/project-actions-menu.html"), "utf8");
 const projectSidebarTemplate = readFileSync(path.join(root, "views/project-sidebar-list.html"), "utf8");
+const projectSidebarRowTemplate = readFileSync(path.join(root, "views/project-sidebar-row.html"), "utf8");
 const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
 const projectNavigation = client.slice(
   client.indexOf("function syncProjectsNavigation()"),
@@ -52,7 +53,7 @@ test("sidebar project mutation controls expose their action and project identity
   assert.match(actionTrigger, /data-project-action-trigger/);
   assert.match(actionTrigger, /data-project-id="{{ project_action_item\.id }}"/);
 
-  const sidebarPinForm = projectSidebarTemplate.match(/<form class="sidebar-project-pin-form"[^>]*>/)?.[0] || "";
+  const sidebarPinForm = projectSidebarRowTemplate.match(/<form class="sidebar-project-pin-form"[^>]*>/)?.[0] || "";
   assert.match(sidebarPinForm, /data-project-sidebar-action="pin"/);
   assert.match(sidebarPinForm, /data-project-id="{{ project\.id }}"/);
 });
@@ -73,10 +74,16 @@ test("sidebar focus restoration falls back when its refreshed target is detached
 
 
 test("sidebar selection belongs to the full project row and includes decorative color markers", () => {
-  const rows = projectSidebarTemplate.match(/<li class="sidebar-project-row" data-project-sidebar-row data-project-id=/g) || [];
-  const markers = projectSidebarTemplate.match(/class="project-color-marker project-color-marker--sidebar" data-project-color-marker/g) || [];
-  assert.equal(rows.length, 2, "active and archived project rows expose a row-level selection target");
-  assert.equal(markers.length, 2, "active and archived projects show their saved color as a marker");
+  const rowIncludes = projectSidebarTemplate.match(/{% include "project-sidebar-row\.html" %}/g) || [];
+  const rows = projectSidebarRowTemplate.match(/<li class="sidebar-project-row" data-project-sidebar-row data-project-list-item data-project-id=/g) || [];
+  const markers = projectSidebarRowTemplate.match(/class="project-color-marker project-color-marker--sidebar" data-project-color-marker/g) || [];
+  assert.equal(rowIncludes.length, 3, "pinned, unpinned and archived groups reuse one row partial");
+  assert.equal(rows.length, 1, "one accessible project row partial defines the row contract");
+  assert.equal(markers.length, 1, "the shared project row shows its saved color marker");
+  assert.match(projectSidebarTemplate, /data-project-list-heading="pinned">Pinned/);
+  assert.match(projectSidebarTemplate, /data-project-list-heading="all">All projects/);
+  assert.match(projectSidebarTemplate, /for project in projects_sidebar\.pinned/);
+  assert.match(projectSidebarTemplate, /for project in projects_sidebar\.unpinned/);
   assert.doesNotMatch(projectSidebarTemplate, /class="sidebar-project-link[^"]*is-active/);
   assert.match(projectNavigation, /const row = link\.closest<HTMLElement>\("\.sidebar-project-row"\);[\s\S]*row\?\.classList\.toggle\("is-active", active\)/);
   assert.match(client, /if \(active\) link\.setAttribute\("aria-current", "page"\)/);

@@ -49,6 +49,7 @@ test('sidebar footer stacks library status and Settings without a card container
 test('sidebar retains project, category search, and settings navigation contracts', () => {
   const index = read('views/index.html');
   const projects = read('views/project-sidebar-list.html');
+  const projectRow = read('views/project-sidebar-row.html');
   const projectSection = index.indexOf('class="sidebar-projects"');
   const categorySection = index.indexOf('class="sidebar-categories"');
   const footer = index.indexOf('class="sidebar-bottom"');
@@ -59,7 +60,8 @@ test('sidebar retains project, category search, and settings navigation contract
   assert.match(index, /data-shadcn-widget="category-filter"/);
   assert.match(index, /href="\/settings"/);
   assert.match(projects, /sidebar-archived-projects/);
-  assert.match(projects, /data-project-pin-toggle/);
+  assert.match(projects, /include "project-sidebar-row.html"/);
+  assert.match(projectRow, /data-project-pin-toggle/);
 });
 
 test('sidebar footer keeps its stacked layout in the mobile drawer and touch controls remain visible', () => {

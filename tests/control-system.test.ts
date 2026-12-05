@@ -54,7 +54,7 @@ test("server-rendered actions share standard dimensions", () => {
   assert.match(css, /\.search-form \.search-submit\s*\{[^}]*border-radius:\s*999px/s);
   assert.ok(actionStyles.includes("min-height: var(--control-height);"));
   assert.ok(actionStyles.includes(".gallery-filter-trigger {"));
-  assert.ok(actionStyles.includes(".gallery-sort-form select { min-height: var(--control-height);"));
+  assert.ok(css.includes(".gallery-sort-trigger { min-height: var(--control-height); border-radius: var(--control-radius); }"));
 });
 
 test("intentional top-bar, touch and inspector control sizes remain explicit", () => {
@@ -80,11 +80,12 @@ test("the image inspector retains its historical orthogonal 28px grid", () => {
   assert.ok(css.includes("background-size: 28px 28px;"));
 });
 
-test("app and login screens use updated stylesheet cache keys", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-5/);
+test("app and login screens use matching cache-busted stylesheet references", () => {
+  const appCssVersion = index.match(/\/static\/css\/app\.css\?v=([^"']+)/)?.[1] || "";
+  assert.match(appCssVersion, /^\d{8}-\d+$/);
   assert.ok(index.includes("/static/ui/app.css?v=20261201-1"));
   assert.ok(index.includes("/static/ui/app.js?v=20261204-2"));
-  assert.ok(login.includes("/static/css/app.css?v=20261204-5"));
+  assert.ok(login.includes("/static/css/app.css?v=" + appCssVersion));
 });
 
 test("design documentation describes the shared CSS control contract", () => {

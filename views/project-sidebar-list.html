@@ -1,38 +1,26 @@
 {% if sidebar_oob %}<div id="project-sidebar-list" hx-swap-oob="outerHTML">{% else %}<div id="project-sidebar-list">{% endif %}
   <ul class="sidebar-project-list">
-    {% for project in projects_sidebar.active %}
-    <li class="sidebar-project-row" data-project-sidebar-row data-project-id="{{ project.id }}">
-      <a class="sidebar-project-link" data-project-sidebar-link data-project-id="{{ project.id }}" aria-label="{{ project.name }}" title="{{ project.name }}" href="/projects/{{ project.id }}" hx-get="/projects/{{ project.id }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/projects/{{ project.id }}">
-        <span class="material-symbols-outlined sidebar-project-icon" aria-hidden="true">folder</span>
-        <span class="project-color-marker project-color-marker--sidebar" data-project-color-marker data-project-id="{{ project.id }}" aria-hidden="true"></span>
-        <span class="sidebar-project-name" data-project-id="{{ project.id }}">{{ project.name }}</span>
-      </a>
-      {% if not project.is_archived %}<form class="sidebar-project-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
-        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="sidebar-project-pin{% if project.is_pinned %} is-pinned{% endif %}" type="submit" data-project-pin-toggle data-project-id="{{ project.id }}" aria-label="{% if project.is_pinned %}Unpin {{ project.name }}{% else %}Pin {{ project.name }} to the top{% endif %}" aria-describedby="project-pin-tip-{{ project.id }}"><span class="material-symbols-outlined" aria-hidden="true">{% if project.is_pinned %}push_pin{% else %}keep_off{% endif %}</span><span class="sidebar-project-tooltip" role="tooltip" id="project-pin-tip-{{ project.id }}">{% if project.is_pinned %}Unpin project{% else %}Pin to top{% endif %}</span></button>
-      </form>{% endif %}
-      {% set project_action_item = project %}
-      {% set project_action_scope = "sidebar" %}
-      {% include "project-actions-menu.html" %}
-    </li>
-    {% else %}
-    <li class="sidebar-project-empty">No projects yet</li>
+    {% if projects_sidebar.pinned.length %}
+    <li class="sidebar-project-list-heading" data-project-list-heading="pinned">Pinned</li>
+    {% for project in projects_sidebar.pinned %}
+      {% include "project-sidebar-row.html" %}
     {% endfor %}
+    {% endif %}
+    {% if projects_sidebar.unpinned.length %}
+    <li class="sidebar-project-list-heading" data-project-list-heading="all">All projects</li>
+    {% for project in projects_sidebar.unpinned %}
+      {% include "project-sidebar-row.html" %}
+    {% endfor %}
+    {% elif not projects_sidebar.pinned.length %}
+    <li class="sidebar-project-empty">No active projects</li>
+    {% endif %}
   </ul>
   {% if projects_sidebar.archived.length %}
   <details class="sidebar-archived-projects" data-auto-dismiss>
     <summary aria-label="Archived projects" title="Archived projects"><span class="material-symbols-outlined sidebar-archived-icon" aria-hidden="true">inventory_2</span><span class="sidebar-archived-label">Archived</span><span class="sidebar-archived-count">{{ projects_sidebar.archived.length }}</span><span class="material-symbols-outlined sidebar-archived-chevron" aria-hidden="true">chevron_right</span></summary>
     <ul class="sidebar-project-list sidebar-project-list--archived">
       {% for project in projects_sidebar.archived %}
-      <li class="sidebar-project-row" data-project-sidebar-row data-project-id="{{ project.id }}"> data-project-sidebar-link data-project-id="{{ project.id }}" aria-label="{{ project.name }}" title="{{ project.name }}" href="/projects/{{ project.id }}" hx-get="/projects/{{ project.id }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/projects/{{ project.id }}">
-          <span class="material-symbols-outlined sidebar-project-icon" aria-hidden="true">folder</span>
-        <span class="project-color-marker project-color-marker--sidebar" data-project-color-marker data-project-id="{{ project.id }}" aria-hidden="true"></span>
-        <span class="sidebar-project-name" data-project-id="{{ project.id }}">{{ project.name }}</span>
-          <span class="material-symbols-outlined sidebar-project-archived-mark" aria-label="Archived">inventory_2</span>
-        </a>
-        {% set project_action_item = project %}
-        {% set project_action_scope = "sidebar" %}
-        {% include "project-actions-menu.html" %}
-      </li>
+        {% include "project-sidebar-row.html" %}
       {% endfor %}
     </ul>
   </details>

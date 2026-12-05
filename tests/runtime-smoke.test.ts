@@ -598,7 +598,7 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await toolbar.waitFor({ state: 'visible' });
     await page.waitForSelector('.gallery-density');
     const galleryControlStyles = await page.evaluate(() =>
-      ['.gallery-category-chip', '.gallery-sort-form select', '.gallery-density',
+      ['.gallery-category-chip', '.gallery-sort-trigger', '.gallery-density',
         '.gallery-filter-trigger'].map((selector) => {
         const element = document.querySelector<HTMLElement>(selector);
         if (!element) return { selector, height: 0, radius: '' };
@@ -609,7 +609,7 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     assert.equal(galleryControlStyles.length, 4);
     const expectedControlHeights: Record<string, number> = {
       '.gallery-category-chip': 36,
-      '.gallery-sort-form select': 36,
+      '.gallery-sort-trigger': 36,
       '.gallery-density': 36,
       '.gallery-layout-control': 36,
       '.gallery-filter-trigger': 40,
@@ -1329,7 +1329,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await resetForm.locator('input[name="max_size_mb"]').inputValue(), '');
     assert.equal(await resetForm.locator('input[name="modified_from"]').inputValue(), '');
     assert.equal(await resetForm.locator('input[name="modified_to"]').inputValue(), '');
-    assert.equal(await page.locator('.gallery-sort-form select[name="sort"]').inputValue(), 'size');
+    assert.equal(await page.locator('input[data-gallery-sort][name="sort"]').inputValue(), 'size');
     assert.equal(await page.locator('.active-filters [aria-label="Remove search filter: runtime-smoke-image"]').count(), 1);
     assert.equal(await page.locator('.active-filters [aria-label="Remove category filter: Unsorted"]').count(), 1);
     assert.equal(

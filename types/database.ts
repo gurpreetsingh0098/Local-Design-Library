@@ -185,6 +185,7 @@ export interface ProjectChoiceRow extends RowDataPacket {
   id: number;
   name: string;
   color: string;
+  is_pinned: number;
   included_image_id: DatabaseBigInt | null;
 }
 

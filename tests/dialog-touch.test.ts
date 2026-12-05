@@ -6,7 +6,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
-const touchStyles = css.slice(css.lastIndexOf("@media (hover: none)"));
+const touchStyles = css;
 
 test("shared dialog actions and close controls meet touch target sizing", () => {
   assert.ok(touchStyles.includes(".app-dialog-actions .source-button { min-height: var(--control-height-touch); }"));

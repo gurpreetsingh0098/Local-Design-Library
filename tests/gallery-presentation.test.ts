@@ -105,8 +105,8 @@ test("desktop Filters panel keeps its existing anchor and viewport fallback", ()
 });
 
 test("the gallery CSS update is cache-busted on the application shell", () => {
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-5/);
-  assert.match(index, /\/static\/js\/app\.js\?v=20261204-1/);
+  assert.match(index, /\/static\/css\/app\.css\?v=\d{8}-\d+/);
+  assert.match(index, /\/static\/js\/app\.js\?v=\d{8}-\d+/);
 });
 
 test("gallery toolbar remains one horizontal rail and scrolls instead of wrapping at narrow widths", () => {

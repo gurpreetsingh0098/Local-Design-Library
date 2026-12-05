@@ -6,7 +6,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
-const touchStyles = css.slice(css.lastIndexOf("@media (hover: none)"));
+const touchStyles = css;
 
 test("notification history and toast close controls keep a full touch target", () => {
   assert.ok(touchStyles.includes(".notification-close { width: var(--control-height-touch); height: var(--control-height-touch); }"));

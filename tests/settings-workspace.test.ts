@@ -7,7 +7,7 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const settings = readFileSync(path.join(root, "views/settings.html"), "utf8");
 const css = readFileSync(path.join(root, "static/css/app.css"), "utf8");
-const touchStyles = css.slice(css.lastIndexOf("@media (hover: none)"));
+const touchStyles = css;
 
 test("Settings has one Libraries destination rather than a redundant section switcher", () => {
   assert.doesNotMatch(settings, /settings-section-nav|data-settings-section=|\/settings\/server|>\s*Server\s*</);

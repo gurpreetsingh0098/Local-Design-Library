@@ -107,6 +107,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   let savedProjectsExpanded: string | null = null;
   let pendingProjectPinId: string | null = null;
+  let pendingProjectSidebarPositions: Map<string, DOMRect> | null = null;
+  let pendingProjectPickerPositions: Map<string, DOMRect> | null = null;
+  let pendingProjectPickerPinId: string | null = null;
   let pendingProjectSidebarFocus: {
     action: "pin" | "color" | "archive" | "restore" | "remove";
     projectId: string;
@@ -123,6 +126,318 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   const projectColorStylesheet = document.getElementById("project-color-stylesheet");
   const notifications = initNotifications();
   const inspectorDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+  // One shared tooltip follows the active trigger. Where Popover + CSS Anchor
+  // Positioning are unavailable, leave title attributes intact as the native fallback.
+  const folioTooltip = document.getElementById("folio-shared-tooltip");
+  const folioTooltipContent = folioTooltip?.querySelector<HTMLElement>("[data-folio-tooltip-content]") || null;
+  const folioTooltipAnchorSupported = typeof CSS !== "undefined" &&
+    CSS.supports("position-area: block-start") &&
+    CSS.supports("anchor-name: --folio-tooltip-anchor") &&
+    "showPopover" in HTMLElement.prototype;
+  const folioTooltipHomeMarker = document.createComment("folio-tooltip-home");
+  folioTooltip?.after(folioTooltipHomeMarker);
+  let activeFolioTooltipTrigger: HTMLElement | null = null;
+  let folioTooltipCloseTimer: number | null = null;
+
+  function restoreFolioTooltipHome(): void {
+    if (folioTooltip && folioTooltipHomeMarker.parentNode) {
+      folioTooltipHomeMarker.parentNode.insertBefore(folioTooltip, folioTooltipHomeMarker);
+    }
+  }
+
+  function removeFolioTooltipDescription(trigger: HTMLElement): void {
+    if (!folioTooltip) return;
+    const ids = (trigger.getAttribute("aria-describedby") || "")
+      .split(/\s+/)
+      .filter((id) => id && id !== folioTooltip.id);
+    if (ids.length) trigger.setAttribute("aria-describedby", ids.join(" "));
+    else trigger.removeAttribute("aria-describedby");
+  }
+
+  function hideFolioTooltip(): void {
+    if (folioTooltipCloseTimer !== null) {
+      window.clearTimeout(folioTooltipCloseTimer);
+      folioTooltipCloseTimer = null;
+    }
+    if (activeFolioTooltipTrigger) removeFolioTooltipDescription(activeFolioTooltipTrigger);
+    activeFolioTooltipTrigger = null;
+    if (folioTooltip?.matches(":popover-open")) folioTooltip.hidePopover();
+    folioTooltip?.setAttribute("aria-hidden", "true");
+    restoreFolioTooltipHome();
+  }
+
+  function scheduleFolioTooltipClose(): void {
+    if (folioTooltipCloseTimer !== null) window.clearTimeout(folioTooltipCloseTimer);
+    folioTooltipCloseTimer = window.setTimeout(() => {
+      folioTooltipCloseTimer = null;
+      const trigger = activeFolioTooltipTrigger;
+      if (trigger?.matches(":hover") ||
+          (trigger && trigger === document.activeElement && trigger.matches(":focus-visible")) ||
+          folioTooltip?.matches(":hover")) return;
+      hideFolioTooltip();
+    }, 260);
+  }
+
+  function showFolioTooltip(trigger: HTMLElement): void {
+    if (!folioTooltip || !folioTooltipContent || !folioTooltipAnchorSupported) return;
+    const message = (trigger.dataset.folioTooltip || trigger.getAttribute("title") || "").trim();
+    if (!message) return;
+    if (trigger.hasAttribute("title")) {
+      trigger.dataset.folioTooltip = message;
+      trigger.removeAttribute("title");
+    }
+    if (activeFolioTooltipTrigger === trigger && folioTooltip.matches(":popover-open")) {
+      if (folioTooltipCloseTimer !== null) window.clearTimeout(folioTooltipCloseTimer);
+      folioTooltipCloseTimer = null;
+      return;
+    }
+    if (activeFolioTooltipTrigger) removeFolioTooltipDescription(activeFolioTooltipTrigger);
+    if (folioTooltip.matches(":popover-open")) folioTooltip.hidePopover();
+
+    const modal = trigger.closest<HTMLDialogElement>("dialog[open]");
+    if (modal) modal.append(folioTooltip);
+    else restoreFolioTooltipHome();
+
+    folioTooltipContent.textContent = message;
+    folioTooltip.setAttribute("aria-hidden", "false");
+    const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\s+/g, " ").trim();
+    if (message.replace(/\s+/g, " ").trim() !== accessibleName) {
+      const ids = (trigger.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      if (!ids.includes(folioTooltip.id)) ids.push(folioTooltip.id);
+      trigger.setAttribute("aria-describedby", ids.join(" "));
+    }
+    activeFolioTooltipTrigger = trigger;
+    if (folioTooltipCloseTimer !== null) window.clearTimeout(folioTooltipCloseTimer);
+    folioTooltipCloseTimer = null;
+    const anchoredTooltip = folioTooltip as HTMLElement & {
+      showPopover: (options?: { source?: HTMLElement }) => void;
+    };
+    anchoredTooltip.showPopover({ source: trigger });
+  }
+
+  function findTooltipTrigger(target: EventTarget | null): HTMLElement | null {
+    if (!(target instanceof Element)) return null;
+    return target.closest<HTMLElement>("button[title], a[title], [data-folio-tooltip]");
+  }
+
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const target = event.target;
+    if (target instanceof Node && folioTooltip?.contains(target)) {
+      if (folioTooltipCloseTimer !== null) window.clearTimeout(folioTooltipCloseTimer);
+      folioTooltipCloseTimer = null;
+      return;
+    }
+    const trigger = findTooltipTrigger(target);
+    if (trigger) showFolioTooltip(trigger);
+  });
+
+  document.addEventListener("pointerout", (event) => {
+    if (!activeFolioTooltipTrigger || !(event.target instanceof Node)) return;
+    const leavingTrigger = activeFolioTooltipTrigger.contains(event.target);
+    const leavingTooltip = !!folioTooltip?.contains(event.target);
+    if (!leavingTrigger && !leavingTooltip) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node &&
+        (activeFolioTooltipTrigger.contains(next) || !!folioTooltip?.contains(next))) return;
+    scheduleFolioTooltipClose();
+  });
+
+  document.addEventListener("focusin", (event) => {
+    const trigger = findTooltipTrigger(event.target);
+    if (trigger?.matches(":focus-visible")) showFolioTooltip(trigger);
+  });
+
+  document.addEventListener("focusout", (event) => {
+    if (activeFolioTooltipTrigger && event.target instanceof Node &&
+        activeFolioTooltipTrigger.contains(event.target)) scheduleFolioTooltipClose();
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!activeFolioTooltipTrigger || !(event.target instanceof Node)) return;
+    if (activeFolioTooltipTrigger.contains(event.target) || !!folioTooltip?.contains(event.target)) return;
+    hideFolioTooltip();
+  }, true);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && activeFolioTooltipTrigger) hideFolioTooltip();
+  }, true);
+  window.addEventListener("scroll", hideFolioTooltip, true);
+  window.addEventListener("resize", hideFolioTooltip);
+
+  // The server-rendered hidden input remains the form value and HTMX trigger.
+  // The visible combobox is a small, keyboard-complete listbox presentation.
+  let gallerySortActiveIndex = -1;
+  let gallerySortTypeahead = "";
+  let gallerySortTypeaheadTimer: number | null = null;
+
+  function gallerySortOptions(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>("[data-gallery-sort-option]"));
+  }
+
+  function setGallerySortActive(index: number): void {
+    const options = gallerySortOptions();
+    if (!options.length) return;
+    gallerySortActiveIndex = Math.max(0, Math.min(index, options.length - 1));
+    options.forEach((option, optionIndex) => {
+      option.dataset.active = String(optionIndex === gallerySortActiveIndex);
+    });
+    const trigger = document.querySelector<HTMLElement>("[data-gallery-sort-trigger]");
+    const active = options[gallerySortActiveIndex];
+    if (trigger && active?.id) trigger.setAttribute("aria-activedescendant", active.id);
+    active?.scrollIntoView({ block: "nearest" });
+  }
+
+  function syncGallerySortControl(): void {
+    const input = document.querySelector<HTMLInputElement>("[data-gallery-sort]");
+    const trigger = document.querySelector<HTMLElement>("[data-gallery-sort-trigger]");
+    const value = document.querySelector<HTMLElement>("[data-gallery-sort-value]");
+    if (!input || !trigger || !value) return;
+    const options = gallerySortOptions();
+    const selected = options.find((option) => option.dataset.value === input.value);
+    if (!selected) return;
+    const label = selected.querySelector<HTMLElement>("span")?.textContent?.trim() || selected.textContent.trim();
+    value.textContent = label;
+    options.forEach((option) => {
+      const isSelected = option === selected;
+      option.setAttribute("aria-selected", String(isSelected));
+    });
+  }
+
+  function openGallerySort(trigger: HTMLElement, preferredIndex?: number): void {
+    const popup = document.getElementById("gallery-sort-options");
+    if (!popup) return;
+    if (!popup.matches(":popover-open")) {
+      const anchoredPopup = popup as HTMLElement & {
+        showPopover: (options?: { source?: HTMLElement }) => void;
+      };
+      anchoredPopup.showPopover({ source: trigger });
+    }
+    trigger.setAttribute("aria-expanded", "true");
+    const input = document.querySelector<HTMLInputElement>("[data-gallery-sort]");
+    const options = gallerySortOptions();
+    const selectedIndex = options.findIndex((option) => option.dataset.value === input?.value);
+    setGallerySortActive(preferredIndex ?? Math.max(0, selectedIndex));
+  }
+
+  function closeGallerySort(restoreFocus = false): void {
+    const popup = document.getElementById("gallery-sort-options");
+    const trigger = document.querySelector<HTMLElement>("[data-gallery-sort-trigger]");
+    if (popup?.matches(":popover-open")) popup.hidePopover();
+    trigger?.setAttribute("aria-expanded", "false");
+    trigger?.removeAttribute("aria-activedescendant");
+    gallerySortActiveIndex = -1;
+    gallerySortOptions().forEach((option) => { option.dataset.active = "false"; });
+    if (restoreFocus) trigger?.focus({ preventScroll: true });
+  }
+
+  function animateGallerySortValue(): void {
+    const value = document.querySelector<HTMLElement>("[data-gallery-sort-value]");
+    if (!value || window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        typeof value.animate !== "function") return;
+    value.animate(
+      [
+        { opacity: 0.3, filter: "blur(3px)", transform: "translateY(6px)" },
+        { opacity: 1, filter: "blur(0)", transform: "translateY(0)" },
+      ],
+      { duration: 230, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+  }
+
+  function selectGallerySortOption(option: HTMLElement): void {
+    const value = option.dataset.value;
+    const input = document.querySelector<HTMLInputElement>("[data-gallery-sort]");
+    if (!value || !input) return;
+    const changed = input.value !== value;
+    input.value = value;
+    syncGallerySortControl();
+    animateGallerySortValue();
+    closeGallerySort();
+    if (changed) input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const trigger = target?.closest<HTMLElement>("[data-gallery-sort-trigger]");
+    if (trigger) {
+      const popup = document.getElementById("gallery-sort-options");
+      if (popup?.matches(":popover-open")) closeGallerySort();
+      else openGallerySort(trigger);
+      return;
+    }
+    const option = target?.closest<HTMLElement>("[data-gallery-sort-option]");
+    if (option) selectGallerySortOption(option);
+  });
+
+  document.addEventListener("pointerover", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const option = target?.closest<HTMLElement>("[data-gallery-sort-option]");
+    if (!option) return;
+    const index = gallerySortOptions().indexOf(option);
+    if (index >= 0) setGallerySortActive(index);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const trigger = event.target instanceof Element
+      ? event.target.closest<HTMLElement>("[data-gallery-sort-trigger]")
+      : null;
+    if (!trigger) return;
+    const popup = document.getElementById("gallery-sort-options");
+    const isOpen = !!popup?.matches(":popover-open");
+    const options = gallerySortOptions();
+    if (!options.length) return;
+
+    if (!isOpen && (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      openGallerySort(trigger, event.key === "ArrowUp" ? options.length - 1 : undefined);
+      return;
+    }
+    if (!isOpen) return;
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const current = gallerySortActiveIndex < 0 ? 0 : gallerySortActiveIndex;
+      setGallerySortActive((current + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setGallerySortActive(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setGallerySortActive(options.length - 1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (options[gallerySortActiveIndex]) selectGallerySortOption(options[gallerySortActiveIndex]);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeGallerySort(true);
+    } else if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      gallerySortTypeahead += event.key.toLocaleLowerCase();
+      if (gallerySortTypeaheadTimer !== null) window.clearTimeout(gallerySortTypeaheadTimer);
+      gallerySortTypeaheadTimer = window.setTimeout(() => {
+        gallerySortTypeahead = "";
+        gallerySortTypeaheadTimer = null;
+      }, 700);
+      const match = options.findIndex((option) =>
+        (option.querySelector("span")?.textContent || "").trim().toLocaleLowerCase().startsWith(gallerySortTypeahead),
+      );
+      if (match >= 0) {
+        event.preventDefault();
+        setGallerySortActive(match);
+      }
+    }
+  });
+
+  document.addEventListener("toggle", (event) => {
+    const popup = event.target;
+    if (!(popup instanceof HTMLElement) || !popup.hasAttribute("data-gallery-sort-options")) return;
+    const trigger = document.querySelector<HTMLElement>("[data-gallery-sort-trigger]");
+    const isOpen = popup.matches(":popover-open");
+    trigger?.setAttribute("aria-expanded", String(isOpen));
+    if (!isOpen) trigger?.removeAttribute("aria-activedescendant");
+  }, true);
+
+  syncGallerySortControl();
 
   function formatInspectorDates(root: Document | HTMLElement) {
     if (!root) return;
@@ -433,8 +748,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         });
       }
     }
-    const sortSelect = document.querySelector("[data-gallery-sort]");
-    if (sortSelect) sortSelect.value = sort;
+    const sortValue = document.querySelector<HTMLInputElement>("[data-gallery-sort]");
+    if (sortValue) sortValue.value = sort;
+    syncGallerySortControl();
     updateCategoryLinks();
   }
 
@@ -1083,10 +1399,80 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (density) document.documentElement.dataset.galleryDensity = density;
   }, true);
 
+  function captureProjectListPositions(root: Element | null): Map<string, DOMRect> {
+    const positions = new Map<string, DOMRect>();
+    if (!root) return positions;
+    root.querySelectorAll<HTMLElement>("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
+      const key = element.dataset.projectId
+        ? "project:" + element.dataset.projectId
+        : "heading:" + (element.dataset.projectListHeading || "");
+      if (key !== "heading:") positions.set(key, element.getBoundingClientRect());
+    });
+    return positions;
+  }
+
+  function animateProjectListPositions(root: Element | null, before: Map<string, DOMRect> | null): void {
+    if (!root || !before?.size || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    root.querySelectorAll<HTMLElement>("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
+      const key = element.dataset.projectId
+        ? "project:" + element.dataset.projectId
+        : "heading:" + (element.dataset.projectListHeading || "");
+      const previous = before.get(key);
+      if (!previous) return;
+      const next = element.getBoundingClientRect();
+      const x = previous.left - next.left;
+      const y = previous.top - next.top;
+      if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) return;
+      if (typeof element.animate !== "function") return;
+      element.animate(
+        [
+          { transform: "translate3d(" + x + "px, " + y + "px, 0)" },
+          { transform: "translate3d(0, 0, 0)" },
+        ],
+        { duration: 340, easing: "cubic-bezier(.18,.84,.22,1)" },
+      );
+    });
+  }
+
+  function finishProjectPinMutation(sidebarRoot: HTMLElement): void {
+    animateProjectListPositions(sidebarRoot, pendingProjectSidebarPositions);
+    pendingProjectSidebarPositions = null;
+    if (pendingProjectPinId) {
+      const button = Array.from(sidebarRoot.querySelectorAll<HTMLElement>("[data-project-pin-toggle]"))
+        .find((item) => item.dataset.projectId === pendingProjectPinId);
+      animateProjectPin(button);
+      pendingProjectPinId = null;
+    }
+
+    const focusProjectId = pendingProjectPickerPinId;
+    const pickerPositions = pendingProjectPickerPositions;
+    pendingProjectPickerPinId = null;
+    pendingProjectPickerPositions = null;
+    const picker = document.querySelector<HTMLElement>("[data-inspector-project-picker]");
+    if (picker?.matches(":popover-open") && activeProjectPickerTrigger && activeProjectPickerImageId) {
+      const requestId = ++projectPickerRequestId;
+      void loadInspectorProjectPicker(
+        picker,
+        activeProjectPickerTrigger,
+        activeProjectPickerImageId,
+        requestId,
+        { preserveResults: true, beforePositions: pickerPositions, focusProjectId, focusSearch: false },
+      );
+    }
+  }
+
   document.addEventListener("click", (event) => {
-    const button = event.target instanceof Element ? event.target.closest("[data-project-pin-toggle]") : null;
+    const button = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-project-pin-toggle]") : null;
     if (!button) return;
     pendingProjectPinId = button.dataset.projectId || null;
+    pendingProjectSidebarPositions = captureProjectListPositions(document.getElementById("project-sidebar-list"));
+    const picker = document.querySelector<HTMLElement>("[data-inspector-project-picker]");
+    pendingProjectPickerPositions = picker?.matches(":popover-open")
+      ? captureProjectListPositions(picker.querySelector("#inspector-project-picker-results"))
+      : null;
+    pendingProjectPickerPinId = button.matches("[data-project-picker-pin-toggle]")
+      ? (button.dataset.projectId || null)
+      : null;
     animateProjectPin(button);
   }, true);
 
@@ -1104,6 +1490,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       if (matches) visible++;
     });
 
+    results.querySelectorAll<HTMLElement>("[data-project-list-heading]").forEach((heading) => {
+      const group = heading.dataset.projectListHeading;
+      const hasVisibleRows = rows.some((row) => row.dataset.projectGroup === group && !row.hidden);
+      heading.hidden = !hasVisibleRows;
+    });
     const noResults = results.querySelector<HTMLElement>("[data-inspector-project-picker-no-results]");
     if (noResults) noResults.hidden = !rows.length || visible > 0;
   }
@@ -1138,13 +1529,20 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     trigger: HTMLElement,
     imageId: string,
     requestId: number,
+    options: {
+      preserveResults?: boolean;
+      beforePositions?: Map<string, DOMRect> | null;
+      focusProjectId?: string | null;
+      focusSearch?: boolean;
+    } = {},
   ): Promise<void> {
     projectPickerAbortController?.abort();
     const controller = new AbortController();
     projectPickerAbortController = controller;
     picker.setAttribute("aria-busy", "true");
     const results = picker.querySelector<HTMLElement>("#inspector-project-picker-results");
-    if (results) results.innerHTML = '<p class="inspector-project-picker-loading" role="status">Loading projects…</p>';
+    if (results && options.preserveResults) results.classList.add("is-refreshing");
+    else if (results) results.innerHTML = '<p class="inspector-project-picker-loading" role="status">Loading projects…</p>';
 
     try {
       const response = await fetch("/projects/images/" + encodeURIComponent(imageId) + "/project-picker", {
@@ -1170,17 +1568,30 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
           picker.dataset.imageId !== imageId ||
           !picker.matches(":popover-open")) return;
 
-      const currentResults = picker.querySelector("#inspector-project-picker-results");
+      const currentResults = picker.querySelector<HTMLElement>("#inspector-project-picker-results");
       currentResults?.replaceWith(incomingResults);
+      window.htmx?.process(incomingResults);
+      incomingResults.classList.remove("is-refreshing");
       picker.removeAttribute("aria-busy");
       filterInspectorProjectPicker();
-      const search = picker.querySelector<HTMLInputElement>("[data-inspector-project-search]");
-      if (search && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
-        search.focus({ preventScroll: true });
+      animateProjectListPositions(incomingResults, options.beforePositions || null);
+      if (options.focusProjectId && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
+        const pinButton = Array.from(incomingResults.querySelectorAll<HTMLElement>("[data-project-picker-pin-toggle]"))
+          .find((item) => item.dataset.projectId === options.focusProjectId);
+        if (pinButton) {
+          animateProjectPin(pinButton);
+          pinButton.focus({ preventScroll: true });
+        }
+      } else if (options.focusSearch !== false) {
+        const search = picker.querySelector<HTMLInputElement>("[data-inspector-project-search]");
+        if (search && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
+          search.focus({ preventScroll: true });
+        }
       }
     } catch (error) {
       if (controller.signal.aborted || requestId !== projectPickerRequestId) return;
       picker.removeAttribute("aria-busy");
+      picker.querySelector("#inspector-project-picker-results")?.classList.remove("is-refreshing");
       showInspectorProjectPickerMessage(
         picker,
         error instanceof Error ? error.message : "Projects could not be loaded. Please try again.",
@@ -1667,6 +2078,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
     if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
       pendingProjectPinId = null;
+      pendingProjectSidebarPositions = null;
+      pendingProjectPickerPositions = null;
+      pendingProjectPickerPinId = null;
       pinButton.classList.remove("is-toggling");
     }
     if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-project-editor-form")) return;
@@ -1742,6 +2156,10 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   document.body.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
+    if (activeFolioTooltipTrigger && target instanceof Element &&
+        (target === activeFolioTooltipTrigger || target.contains(activeFolioTooltipTrigger))) {
+      hideFolioTooltip();
+    }
     const form = event.detail.elt;
     if (target?.id === "settings-panel-content") {
       const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;
@@ -1785,7 +2203,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       target.querySelector(".inspector-details")?.scrollTo(0, 0);
     }
     if (target?.id === "content-region" || target?.id === "project-sidebar-list") syncProjectsNavigation();
-    if (target?.id === "project-sidebar-list") refreshProjectColorStylesheet();
+    if (target instanceof HTMLElement && target.id === "project-sidebar-list") {
+      refreshProjectColorStylesheet();
+      finishProjectPinMutation(target);
+      restoreProjectSidebarActionFocus(target);
+    }
     const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
     setupGalleryCategoryRails(sourceRoot);
     notifications.processSources(sourceRoot);
@@ -1845,13 +2267,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
   });
   document.body.addEventListener("htmx:oobAfterSwap", (event) => {
-    if (event.detail.target?.id === "project-sidebar-list") {
+    if (event.detail.target instanceof HTMLElement && event.detail.target.id === "project-sidebar-list") {
       syncProjectsNavigation();
-      if (pendingProjectPinId) {
-        const button = (Array.from(event.detail.target.querySelectorAll("[data-project-pin-toggle]") as NodeListOf<HTMLElement>)).find((item) => item.dataset.projectId === pendingProjectPinId);
-        animateProjectPin(button);
-        pendingProjectPinId = null;
-      }
+      finishProjectPinMutation(event.detail.target);
       const projectSidebar = document.getElementById("project-sidebar-list");
       if (projectSidebar) restoreProjectSidebarActionFocus(projectSidebar);
     }
