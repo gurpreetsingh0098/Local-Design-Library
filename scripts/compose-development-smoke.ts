@@ -153,7 +153,7 @@ async function main(): Promise<void> {
     ) as Record<string, any>;
     assert.deepEqual(
       Object.keys(baseConfig.services).sort(),
-      ["app", "db", "db-tools", "worker"],
+      ["app", "db", "worker"],
       "The production Compose file must not gain development-only services",
     );
     assert.equal(baseConfig.services.app.ports[0].host_ip, "127.0.0.1");
