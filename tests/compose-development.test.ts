@@ -36,7 +36,12 @@ test("development watchers build only into isolated static output", () => {
     scripts: Record<string, string>;
   };
   const development = read("compose.development.yaml");
+  const tsconfig = JSON.parse(read("tsconfig.client.json")) as {
+    watchOptions: { watchFile: string; watchDirectory: string };
+  };
 
+  assert.equal(tsconfig.watchOptions.watchFile, "dynamicPriorityPolling");
+  assert.equal(tsconfig.watchOptions.watchDirectory, "dynamicPriorityPolling");
   assert.equal(
     packageJson.scripts["dev:client"],
     "tsc -p tsconfig.client.json --watch --preserveWatchOutput",
