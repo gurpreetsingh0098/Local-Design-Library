@@ -3357,6 +3357,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .gallery-filter-section .gallery-orientation-option input[type="radio"]::after {
   content: "";
+  display: block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -3365,6 +3366,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .gallery-filter-section .gallery-orientation-option input[type="radio"]:checked::after {
   opacity: 1;
+}
+.gallery-filter-section .gallery-orientation-option input[type="radio"]:checked {
+  box-shadow: none;
 }
 .project-color-option {
   isolation: isolate;

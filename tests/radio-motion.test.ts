@@ -16,6 +16,7 @@ test("gallery orientation radios use the Animate UI selection surface and dot re
   assert.match(css, /\.gallery-orientation-option:has\(input:checked\)::before/);
   assert.match(css, /\.gallery-orientation-option input\[type="radio"\]::after/);
   assert.match(css, /\.gallery-orientation-option input\[type="radio"\]:checked::after/);
+  assert.match(css, /\.gallery-filter-section \.gallery-orientation-option input\[type="radio"\]:checked\s*\{\s*box-shadow:\s*none;/);
   assert.match(css, /cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)/);
 });
 
