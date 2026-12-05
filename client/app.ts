@@ -2384,10 +2384,17 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const incomingGrid = incomingResults.querySelector("#gallery-grid");
 
     if (!currentGrid && incomingGrid) {
-      currentResults.replaceWith(incomingResults.cloneNode(true));
-      const newGrid = currentResults.querySelector("#gallery-grid");
+      const nextResults = incomingResults.cloneNode(true) as HTMLElement;
+      currentResults.replaceWith(nextResults);
+      const newGrid = nextResults.querySelector<HTMLElement>("#gallery-grid");
       setupGalleryMasonry(newGrid);
-      window.htmx?.process(document.getElementById("gallery-results"));
+      window.htmx?.process(nextResults);
+      if (newGrid) {
+        document.body.dispatchEvent(new CustomEvent("htmx:afterSwap", {
+          bubbles: true,
+          detail: { target: newGrid },
+        }));
+      }
       return;
     }
     if (currentGrid && !incomingGrid) {

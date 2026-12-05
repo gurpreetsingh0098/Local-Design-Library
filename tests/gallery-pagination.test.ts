@@ -17,6 +17,7 @@ const pagination = readIfPresent("views/gallery-pagination.html");
 const paginationLinks = readIfPresent("views/gallery-pagination-links.html");
 const pageResponse = readIfPresent("views/gallery_page.html");
 const controller = readIfPresent("client/gallery-pagination.ts");
+const app = read("client/app.ts");
 const css = read("static/css/app.css");
 
 test("gallery replaces incremental loading with bounded numbered pages", () => {
@@ -53,6 +54,9 @@ test("pagination controller uses interruptible Web Animations and restores galle
   assert.match(controller, /htmx:responseError/);
   assert.match(controller, /prefers-reduced-motion: reduce/);
   assert.match(controller, /scrollIntoView/);
+  assert.match(controller, /if \(anchor\.dataset\.pageNumber\) setIndicatorPosition/);
+  assert.match(app, /const nextResults = incomingResults\.cloneNode\(true\) as HTMLElement/);
+  assert.match(app, /detail: \{ target: newGrid \}/);
   assert.doesNotMatch(controller, /\.style(?:\.|\s*\[)|style\.setProperty/);
   assert.match(shell, /gallery-pagination\.js\?v=20261206-1/);
 });

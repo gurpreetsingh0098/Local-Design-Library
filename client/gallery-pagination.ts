@@ -132,7 +132,9 @@ document.addEventListener("click", (event: MouseEvent) => {
 
   pendingPageNavigation = true;
   pendingPageLink = anchor;
-  setIndicatorPosition(root, pageTarget, true);
+  // Previous/Next destinations may be hidden in the compact mobile control.
+  // Let the refreshed current-page link drive the indicator after the swap.
+  if (anchor.dataset.pageNumber) setIndicatorPosition(root, pageTarget, true);
 });
 
 document.body.addEventListener("htmx:oobAfterSwap", (event: Event) => {
@@ -150,7 +152,11 @@ document.body.addEventListener("htmx:afterSwap", (event: Event) => {
     });
     return;
   }
-  if (detail?.target?.id !== "gallery-grid" || !pendingPageNavigation) return;
+  if (detail?.target?.id !== "gallery-grid") return;
+  if (!pendingPageNavigation) {
+    paginationRoots().forEach((root) => syncPagination(root));
+    return;
+  }
   const grid = document.getElementById("gallery-grid");
   if (grid) {
     grid.focus({ preventScroll: true });
