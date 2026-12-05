@@ -4,10 +4,10 @@
 
 ## Active task guard
 
-- **Agent execution:** RUNNING — A3 harness implementation is being corrected against the first dedicated workflow's startup behavior.
+- **Agent execution:** WAITING — EXTERNAL — the current A3 harness revision is committed; no assistant write operation is in flight.
 - **Scope:** `scripts/performance-benchmark.ts`, `.github/workflows/performance-benchmark.yml`, `docs/performance/2026-12-05-folio-a3-runtime-baseline.md`, architecture plan, master roadmap and this checkpoint. Measurement-only; no product behavior or real-library data touched.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/273), OPEN / DRAFT.
-- **Last verified implementation commit:** `390748f6027b9cf4b878bf11b0cae92343d0dec5` — accepts the production-mode localhost server banner. Reconcile the branch's exact head after the next checkpoint update.
+- **Last verified implementation commit:** `dd481a00dcc0fb9ba5914100224a70ebc92cc2a4` — browser authentication now uses the same-context request flow already used by Folio's runtime smoke suite, with explicit response diagnostics.
 - **Last confirmed activity:** 2026-12-05 — reviewed A3 contract and application harness; added isolated benchmark script, manual stress-tier workflow, baseline report, architecture-plan/master-roadmap status and opened PR #273.
 - **In-flight operation:** no tool mutation is currently in flight. A new dedicated 10k benchmark run is triggered by the startup-matcher correction; the earlier run on `9b8ab320e395a6b8d1979d14c787300396a83da3` is not acceptable as baseline evidence. Required PR checks will also restart on the current exact head.
 - **Next action:** reconcile the latest branch SHA, exact-head required CI and newest dedicated benchmark run. Read failed job logs/artifacts and correct the harness until a successful 10k artifact exists. Update the A3 report only from that artifact. Keep A3/PP1 incomplete until then; start A4 only after a reproducible baseline.
