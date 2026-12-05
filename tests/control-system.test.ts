@@ -112,4 +112,3 @@ test("native and React buttons share a restrained Animate UI-style press respons
   assert.match(reducedMotion, /\.gallery-color-swatch:active/);
   assert.ok(design.includes("Button press feedback uses a 0.97 scale over the 120ms fast-motion token"));
 });
-
