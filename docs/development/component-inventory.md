@@ -1,13 +1,13 @@
 # Folio component inventory and coverage map
 
-**Status:** Phase 0 inventory complete; Phase 1 Web Awesome POC verified (PR #261); Phase 2 target selected in ADR-002; Phase 3 API/tokens next
+**Status:** Phase 0 inventory complete; Phase 1 Web Awesome POC verified (PR #261); Phase 2 target selected in ADR-002; Phase 3 canonical API/token contract in progress
 **Snapshot:** 2026-12-05
 **Audited source:** `main` at `88bb1d1100e749ed5e145065fecace51f6274f14`
 **Owning plan:** [Animate UI motion and unified component-system plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md)
 
 ## Purpose and limits
 
-This is the source-backed Folio inventory used by the isolated Phase 1 compatibility proof and the Phase 2 target decision. It records the existing component mechanisms, surfaces, behavior ownership and migration-sensitive boundaries. The selected target is documented in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md); this inventory is not a visual acceptance report or permission to replace production markup.
+This is the source-backed Folio inventory used by the isolated Phase 1 compatibility proof and the Phase 2 target decision. It records the existing component mechanisms, surfaces, behavior ownership and migration-sensitive boundaries. The selected target is documented in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md); canonical semantics and renderer mapping live in the [component-system contract](component-system-contract.md). This inventory remains the source map, not a visual acceptance report or permission to replace production markup.
 
 The inventory is based on the committed Nunjucks templates, React TypeScript components, client controllers, CSS and relevant regression tests at the snapshot SHA above. No local app, browser, device or assistive technology was run for this inventory. The owner-only Phase 5 visual/touch/keyboard/screen-reader acceptance remains a separate gate.
 

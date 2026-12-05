@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-05
-**Repository baseline:** `main` at `e49e57e0c76a61d4fff167555fc7f828137ebf4b` (PR #262 merged the ADR-002 target decision and reconciled the Phase 1 evidence; PR #261 merged the isolated Web Awesome 3.15.0 compatibility POC)
+**Repository baseline:** `main` at `4a58eac88ea22843365476feff925378d5358472` (PR #263 reconciled the checkpoint after PR #262; tree remains 655 entries / 547 tracked blobs)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
@@ -131,9 +131,9 @@ The prior gallery-control and project-picker implementations remain the source o
 
 ### Unified component system and Animate UI motion refinement (2026-12-04)
 
-**Status: PHASE 0 INVENTORY MERGED — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKENS NEXT.**
+**Status: PHASE 0 INVENTORY MERGED — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT IN PROGRESS.**
 
-The [component-system and Animate UI motion plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md) has two linked tracks: consolidate the repeated native, Nunjucks, HTMX and React component patterns into one canonical component contract; then apply Animate UI's role-aware motion principles component by component.
+The [component-system and Animate UI motion plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md) has two linked tracks: consolidate repeated native, Nunjucks, HTMX and React patterns into one canonical component contract; then apply Animate UI's role-aware motion principles component by component. Phase 3 is recording the [canonical API, token mapping and native exceptions](../development/component-system-contract.md); runtime remains outside production dependencies.
 
 **Phase 0 — inventory:** [PR #259](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/259) merged the source-backed coverage map for 16 Nunjucks templates/HTMX fragments/macros, three React feature islands, two React primitives, eight central behavior modules and the visual/CSS contract. Its original application, MariaDB/runtime and secret-scan gates passed.
 
@@ -340,7 +340,7 @@ The Phase 2 shell plan (PR #94) and Phase 3 gallery plan (PR #95) are implementa
 ## 8. Ordered next work
 
 1. **OWNER ACCEPTANCE — highest-priority human gate:** complete the Phase 5 manual acceptance run sheet on the owner's Docker-hosted app. Review the temporary PR #251 screenshot artifact before it expires on 2026-12-11; test desktop/tablet/mobile, both themes, expanded/collapsed navigation, hover/focus, touch, keyboard/focus restoration, reduced motion and screen-reader announcements. Record actual evidence; keep unperformed groups Not run.
-2. **Define the canonical component API and Folio token mapping** in Phase 3 of [the component-system and motion plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md), following [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md). Web Awesome Core 3.15.0 is the selected target; keep it out of the root production dependencies until the tests-first real-app pilot, residual form/menu checks, screen-reader/device acceptance and measured performance review pass.
+2. **Complete Phase 3 canonical component API/token mapping** using the [component-system contract](../development/component-system-contract.md) and [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md). The contract is in progress; Web Awesome Core 3.15.0 remains out of root production dependencies until the tests-first real-app pilot, residual form/menu checks, notification-lifecycle proof, screen-reader/device acceptance and measured performance review pass.
 3. **Begin architecture Workstream A** from [the architecture audit plan](../superpowers/plans/2026-12-04-folio-architecture-audit-and-modernization-plan.md): align Docker, CI and developer tooling on Node 26 LTS; fix authenticated thumbnail cache semantics; then record actual large-catalog/browser performance baselines. Add the opt-in Docker development workflow only after its security and source-watch tests are specified.
 4. **Implement the persistence/security boundary** in the architecture plan: baseline the current MariaDB schema without data conversion; add versioned forward migrations and concurrency locking; then split migrator, app and worker database users and verify restricted grants. Back up and verify recovery before/after migration work.
 5. **Refactor architecture seams incrementally:** separate Express route groups, break the large browser coordinator into feature-owned controllers with init/cleanup, increase strict TypeScript coverage and split runtime smoke tests without changing behavior or losing coverage.

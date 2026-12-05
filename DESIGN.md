@@ -202,6 +202,10 @@ Use one notification system for scan progress, scan results, folder changes, pro
 - Gallery and project cards keep the image as the focus; captions remain compact and readable.
 - Use locally hosted Material Symbols for navigation, status, actions, projects, categories, and file types. Use CSS gradients for the multicolor custom project hue wheel. Mark decorative icons as hidden from assistive technology.
 
+### Component API and runtime mapping
+
+The visual values in this file and application CSS remain Folio's sole design-token authority. Shared component semantics, supported variants, renderer mappings and native-control exceptions are specified in the [Folio component-system contract](docs/development/component-system-contract.md). Use that contract alongside this design system when adapting shared controls; never create a second palette or move product behavior into visual components.
+
 ## Motion and accessibility
 
 Preserve visible focus, accessible names for icon-only controls, keyboard access, responsive layouts, theme persistence, source-folder operations, notification history, and inspector scroll restoration. Keep the current restrained card lift, image zoom, and inspector transition. Respect reduced-motion preferences. Use real buttons for actions and links for navigation. Give menus a stable anchor and viewport-aware flip behavior.
