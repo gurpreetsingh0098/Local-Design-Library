@@ -2433,7 +2433,7 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
       const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
       browserWindow.__folioProjectListMotion = [];
     });
-    const unpinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] [data-project-pin-toggle]');
+    const unpinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     await page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"]').hover();
     await unpinButton.click();
     await page.waitForFunction((id) =>
