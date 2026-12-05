@@ -125,7 +125,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
             folioTooltipCloseTimer = null;
             const trigger = activeFolioTooltipTrigger;
             if (trigger?.matches(":hover") ||
-                (trigger === document.activeElement && trigger.matches(":focus-visible")) ||
+                (trigger && trigger === document.activeElement && trigger.matches(":focus-visible")) ||
                 folioTooltip?.matches(":hover"))
                 return;
             hideFolioTooltip();
