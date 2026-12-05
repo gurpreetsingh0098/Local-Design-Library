@@ -16,6 +16,7 @@ test("the development stack is explicit and never auto-overrides production Comp
   assert.match(development, /target: development/);
   assert.match(development, /client-builder:/);
   assert.match(development, /ui-builder:/);
+  assert.match(development, /AUTH_REQUIRED: "true"/);
   assert.doesNotMatch(production, /client-builder|ui-builder|folio-development/);
   assert.equal(existsSync(path.join(root, "compose.override.yaml")), false);
 });
