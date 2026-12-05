@@ -108,6 +108,7 @@ services:
     command: ["npm", "run", "dev:ui"]
     environment:
       HOME: /tmp
+      FOLIO_UI_WATCH: "1"
     network_mode: none
     restart: unless-stopped
     init: true
