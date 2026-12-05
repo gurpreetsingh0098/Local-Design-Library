@@ -978,7 +978,7 @@ app.get('/thumbnails/:imageId', async (req, res, next) => {
     const existing = await fs.stat(thumbnail).catch(() => null);
     if (existing && existing.size > 0) {
       return res.type('image/webp')
-        .set('Cache-Control', 'public, max-age=31536000, immutable')
+        .set('Cache-Control', 'private, max-age=31536000, immutable')
         .sendFile(thumbnail);
     }
 
@@ -1005,7 +1005,7 @@ app.get('/thumbnails/:imageId', async (req, res, next) => {
         [imageId, row.modified_ns],
       );
       return res.type('image/webp')
-        .set('Cache-Control', 'public, max-age=31536000, immutable')
+        .set('Cache-Control', 'private, max-age=31536000, immutable')
         .sendFile(thumbnail);
     } catch (error) {
       await fs.rm(temporary, { force: true }).catch(() => {});

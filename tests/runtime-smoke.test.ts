@@ -2822,6 +2822,18 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     const stopped = await waitForExit(server.child, 15_000);
     assert.equal(stopped.code, 0, server.errors() + server.output());
 
+    const [thumbnailRows] = await runtimePool.execute<Array<RowDataPacket & {
+      source_id: string | number;
+      modified_ns: string;
+      size_bytes: string;
+    }>>(
+      'SELECT source_id, modified_ns, size_bytes FROM images WHERE id = ?',
+      [indexedImage.id],
+    );
+    assert.equal(thumbnailRows.length, 1);
+    const thumbnailSuffix = `${thumbnailRows[0].source_id}-${indexedImage.id}-${thumbnailRows[0].modified_ns}-${thumbnailRows[0].size_bytes}-preview-v2`;
+    await fs.rm(path.join(appData, 'thumbnails', thumbnailSuffix + '.webp'), { force: true });
+
     server = spawnCaptured(process.execPath, ['server.ts'], {
       cwd: projectRoot,
       env: childEnvironment(runtimeDatabase, {
@@ -2831,6 +2843,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
         APP_DATA_DIR: appData,
         OPEN_BROWSER: 'false',
         AUTH_REQUIRED: 'true',
+        AUTH_PASSWORD: 'folio-runtime-smoke-password',
       }),
     });
     const authenticatedPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
@@ -2844,9 +2857,50 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.equal(protectedHome.status, 302);
     assert.equal(protectedHome.headers.get('location'), '/login');
 
+    const thumbnailUrl = `${authenticatedBaseUrl}/thumbnails/${indexedImage.id}`;
+    const anonymousThumbnail = await fetch(thumbnailUrl, { redirect: 'manual' });
+    assert.equal(anonymousThumbnail.status, 302);
+    assert.equal(anonymousThumbnail.headers.get('location'), '/login');
+
+    const authBrowser = await chromium.launch({ headless: true });
+    try {
+      const authContext = await authBrowser.newContext();
+      const authPage = await authContext.newPage();
+      await authPage.goto(`${authenticatedBaseUrl}/login`, { waitUntil: 'domcontentloaded' });
+      const loginCsrf = await authPage.locator('input[name="_csrf"]').inputValue();
+      const loginResponse = await authContext.request.post(`${authenticatedBaseUrl}/login`, {
+        form: { _csrf: loginCsrf, password: 'folio-runtime-smoke-password' },
+      });
+      assert.equal(loginResponse.status(), 200, await loginResponse.text());
+
+      const expectedThumbnailCachePolicy = 'private, max-age=31536000, immutable';
+      const freshThumbnail = await authContext.request.get(thumbnailUrl);
+      assert.equal(freshThumbnail.status(), 200);
+      assert.match(freshThumbnail.headers()['content-type'] || '', /image\/webp/);
+      assert.equal(freshThumbnail.headers()['cache-control'], expectedThumbnailCachePolicy);
+      const thumbnailEtag = freshThumbnail.headers().etag;
+      assert.ok(thumbnailEtag, 'the thumbnail must retain its ETag validator');
+      const freshThumbnailBody = await freshThumbnail.body();
+      assert.ok(freshThumbnailBody.byteLength > 0);
+
+      const cachedThumbnail = await authContext.request.get(thumbnailUrl);
+      assert.equal(cachedThumbnail.status(), 200);
+      assert.equal(cachedThumbnail.headers()['cache-control'], expectedThumbnailCachePolicy);
+      assert.equal(cachedThumbnail.headers().etag, thumbnailEtag);
+      assert.equal((await cachedThumbnail.body()).byteLength, freshThumbnailBody.byteLength);
+
+      const conditionalThumbnail = await authContext.request.get(thumbnailUrl, {
+        headers: { 'If-None-Match': thumbnailEtag },
+      });
+      assert.equal(conditionalThumbnail.status(), 304);
+      assert.equal(conditionalThumbnail.headers()['cache-control'], expectedThumbnailCachePolicy);
+    } finally {
+      await authBrowser.close();
+    }
+
     server.child.kill('SIGTERM');
-    const authenticatedStopped = await waitForExit(server.child, 15_000);
-    assert.equal(authenticatedStopped.code, 0, server.errors() + server.output());
+    const authenticatedCacheStopped = await waitForExit(server.child, 15_000);
+    assert.equal(authenticatedCacheStopped.code, 0, server.errors() + server.output());
     server = null;
 
     const cancellationRoot = path.join(sourceRoot, 'shutdown-cancellation');
