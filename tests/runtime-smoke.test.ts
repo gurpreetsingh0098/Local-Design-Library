@@ -2807,8 +2807,8 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     );
     const companionProjectId = String(companionProjectInsert.insertId);
     await verifyProjectRowIdentity(baseUrl, projectId, projectName);
-    await verifyProjectPinLayoutAnimation(baseUrl, projectId, companionProjectId);
     await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
+    await verifyProjectPinLayoutAnimation(baseUrl, projectId, companionProjectId);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyGalleryFilterSubmission(baseUrl);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
