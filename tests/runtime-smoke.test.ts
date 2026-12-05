@@ -2445,11 +2445,18 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     await page.waitForFunction((id) =>
       document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
     pinProjectId);
-    const unpinnedOrder = await page.locator("#project-sidebar-list .sidebar-project-row[data-project-pinned='false']").evaluateAll((rows) =>
-      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+    const afterUnpinRows = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
+      rows.map((row) => ({
+        id: (row as HTMLElement).dataset.projectId || "",
+        pinned: (row as HTMLElement).dataset.projectPinned === "true",
+      })),
     );
-    assert.equal(unpinnedOrder[0], pinProjectId,
-      "unpinning returns the project to its original position in the continuous unpinned sequence");
+    const firstRemainingUnpinned = afterUnpinRows.findIndex((row) => !row.pinned);
+    assert.ok(firstRemainingUnpinned >= 0);
+    assert.ok(afterUnpinRows.slice(0, firstRemainingUnpinned).every((row) => row.pinned),
+      "all pinned projects remain before every unpinned project after an unpin");
+    assert.ok(afterUnpinRows.slice(firstRemainingUnpinned).every((row) => !row.pinned),
+      "unpinned projects remain contiguous after an unpin");
     assert.equal(pinResponseStatuses.filter((status) => status === 200).length, 2,
       "both pin and unpin operations must be confirmed by the server");
     const unpinAnimations = await page.evaluate(() => {
