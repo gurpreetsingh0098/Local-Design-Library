@@ -106,7 +106,7 @@ Use role-based motion from [DESIGN.md](../../DESIGN.md) and Part I of the [motio
 | Disclosure | 180–240ms | Coordinated height/opacity, one state authority |
 | Reorder settling | 160–220ms | Only affected visible siblings; direct manipulation remains immediate |
 
-Reduced motion removes non-essential movement, scale, layout travel and decorative loops. Short opacity/color feedback may remain only when it communicates state. Progress retains textual status and a static indicator, not a frozen spinner. Keep PR #249's project-color marker transition at exactly 0ms under reduced motion and preserve its no-first-paint-animation rule. No component animates server-rendered initial state.
+The `prefers-reduced-motion: reduce` media preference removes non-essential movement, scale, layout travel and decorative loops. Short opacity/color feedback may remain only when it communicates state. Progress retains textual status and a static indicator, not a frozen spinner. Keep PR #249's project-color marker transition at exactly 0ms under reduced motion and preserve its no-first-paint-animation rule. No component animates server-rendered initial state.
 
 Web Awesome's animation element is opt-in; never auto-play decorative animation on load. The caller gates entry/exit motion against the user's reduced-motion preference. Do not install Animate UI or another animation runtime to animate Web Components.
 
