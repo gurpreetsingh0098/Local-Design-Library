@@ -4,12 +4,14 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the documentation batch is committed; no assistant write operation is in flight.
-- **Scope:** continuity protocol, ChatGPT Project instructions and checkpoint.
-- **Branch / PR:** `docs/response-stream-recovery-2026-12` / [PR #272](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/272), OPEN / DRAFT.
-- **Last reconciled:** 2026-12-05. The guard and response-stream recovery rules are committed on the PR branch. Exact-head CI must be reconciled after this checkpoint update.
-- **External work:** GitHub Actions for PR #272; all prior-head checks passed, but those results do not verify the new head. No local commands or hooks were run.
-- **Next action:** inspect all four checks on the latest PR head; keep draft until every gate passes, then follow Folio's direct-merge review/ruleset process.
+- **Agent execution:** RUNNING — implement Folio tooltip, animated pinned-project lists/shared Add dropdown, and Base UI-style Sort By selection from the user's Animate UI references.
+- **Scope:** `views/index.html`, `views/gallery.html`, `views/project-sidebar-list.html`, `views/inspector-project-picker-results.html`, `client/app.ts`, `src/projects/projects.ts`, `types/database.ts`, `static/css/app.css`, focused tests, `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/views-index-html.md`, `.impeccable/surfaces/templates-index-html.md`, and this checkpoint`.
+- **Branch / PR:** `feat/folio-animated-projects-sort-tooltip-2026-12` from main `c10794051b0ca6c315df059ab7186b98f196c67f`; no PR opened yet.
+- **Latest implementation commit:** branch created; no feature code committed yet. This is a separate UI change and does not modify the existing A3 benchmark branch or PR #273.
+- **Last confirmed activity:** 2026-12-05 — read the continuity protocol, checkpoint, roadmap, product/design rules, preferred skill router/registry, Impeccable guidance and relevant Modern Web Guidance. Inspected live templates, client controller, project query/data contracts, tests and design tokens. The current implementation is Nunjucks/HTMX + TypeScript DOM controller; do not add Animate UI/React dependencies or migrate these surfaces into React.
+- **In-flight operation:** implementation and focused regression tests on the new feature branch. Required checks have not run; generated browser assets are owned by the repository asset-sync workflow.
+- **Next action:** implement one shared, accessible tooltip surface; animate pinned/unpinned group transitions in both the project sidebar and shared Add-to-project picker while keeping server order authoritative; replace only the Gallery Sort By presentation with an accessible custom selector backed by the existing native form value. Respect themes, viewport boundaries, touch target sizes, keyboard input and reduced motion. Then update design/product briefs, run focused review and obtain exact-head CI/runtime/Docker/secret-scan checks in a draft PR.
+
 
 ## Repository baseline
 
