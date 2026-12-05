@@ -2309,6 +2309,16 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const browserLifecycle: string[] = [];
+    page.on("close", () => browserLifecycle.push("page closed"));
+    page.on("crash", () => browserLifecycle.push("page crashed"));
+    page.on("pageerror", (error) => browserLifecycle.push("page error: " + error.message));
+    page.on("requestfailed", (request) => browserLifecycle.push(
+      "request failed: " + request.method() + " " + request.url() + " (" + (request.failure()?.errorText || "unknown") + ")",
+    ));
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) browserLifecycle.push("main frame navigated: " + frame.url());
+    });
     await page.addInitScript(() => {
       type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
       const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
@@ -2342,7 +2352,15 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
       response.request().method() === "POST",
     );
     await pinButton.click();
-    const response = await responsePromise;
+    let response: Response | null = null;
+    try {
+      response = await responsePromise;
+    } catch (error) {
+      throw new Error(
+        "Pin POST response was not observed. Browser lifecycle: " + browserLifecycle.join(" | ") +
+        ". Original error: " + (error instanceof Error ? error.message : String(error)),
+      );
+    }
     assert.equal(response.status(), 200, "the server must confirm pinning before the list moves");
 
     await page.waitForFunction((id) =>
