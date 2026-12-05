@@ -1402,22 +1402,16 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   function captureProjectListPositions(root: Element | null): Map<string, DOMRect> {
     const positions = new Map<string, DOMRect>();
     if (!root) return positions;
-    root.querySelectorAll<HTMLElement>("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
-      const key = element.dataset.projectId
-        ? "project:" + element.dataset.projectId
-        : "heading:" + (element.dataset.projectListHeading || "");
-      if (key !== "heading:") positions.set(key, element.getBoundingClientRect());
+    root.querySelectorAll<HTMLElement>("[data-project-list-item][data-project-id]").forEach((element) => {
+      positions.set("project:" + element.dataset.projectId, element.getBoundingClientRect());
     });
     return positions;
   }
 
   function animateProjectListPositions(root: Element | null, before: Map<string, DOMRect> | null): void {
     if (!root || !before?.size || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    root.querySelectorAll<HTMLElement>("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
-      const key = element.dataset.projectId
-        ? "project:" + element.dataset.projectId
-        : "heading:" + (element.dataset.projectListHeading || "");
-      const previous = before.get(key);
+    root.querySelectorAll<HTMLElement>("[data-project-list-item][data-project-id]").forEach((element) => {
+      const previous = before.get("project:" + element.dataset.projectId);
       if (!previous) return;
       const next = element.getBoundingClientRect();
       const x = previous.left - next.left;
@@ -1490,11 +1484,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       if (matches) visible++;
     });
 
-    results.querySelectorAll<HTMLElement>("[data-project-list-heading]").forEach((heading) => {
-      const group = heading.dataset.projectListHeading;
-      const hasVisibleRows = rows.some((row) => row.dataset.projectGroup === group && !row.hidden);
-      heading.hidden = !hasVisibleRows;
-    });
     const noResults = results.querySelector<HTMLElement>("[data-inspector-project-picker-no-results]");
     if (noResults) noResults.hidden = !rows.length || visible > 0;
   }
@@ -2203,10 +2192,14 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       target.querySelector(".inspector-details")?.scrollTo(0, 0);
     }
     if (target?.id === "content-region" || target?.id === "project-sidebar-list") syncProjectsNavigation();
-    if (target instanceof HTMLElement && target.id === "project-sidebar-list") {
-      refreshProjectColorStylesheet();
-      finishProjectPinMutation(target);
-      restoreProjectSidebarActionFocus(target);
+    if (target?.id === "project-sidebar-list") {
+      // outerHTML swaps detach the original target; animate the live rows now on screen.
+      const projectSidebar = document.getElementById("project-sidebar-list");
+      if (projectSidebar) {
+        refreshProjectColorStylesheet();
+        finishProjectPinMutation(projectSidebar);
+        restoreProjectSidebarActionFocus(projectSidebar);
+      }
     }
     const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
     setupGalleryCategoryRails(sourceRoot);
@@ -2269,9 +2262,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   document.body.addEventListener("htmx:oobAfterSwap", (event) => {
     if (event.detail.target instanceof HTMLElement && event.detail.target.id === "project-sidebar-list") {
       syncProjectsNavigation();
-      finishProjectPinMutation(event.detail.target);
       const projectSidebar = document.getElementById("project-sidebar-list");
-      if (projectSidebar) restoreProjectSidebarActionFocus(projectSidebar);
+      if (projectSidebar) {
+        finishProjectPinMutation(projectSidebar);
+        restoreProjectSidebarActionFocus(projectSidebar);
+      }
     }
     notifications.processSources(event.detail.target || document);
   });
