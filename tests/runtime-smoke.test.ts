@@ -2348,21 +2348,42 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
     const displacedProjectId = startingOrder[0];
 
     const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] [data-project-pin-toggle]');
-    const responsePromise = page.waitForResponse((response) =>
-      new URL(response.url()).pathname === "/projects/" + projectId + "/pin" &&
-      response.request().method() === "POST",
-    );
-    await pinButton.click();
-    let responseStatus: number;
+    const pinResponseStatuses: number[] = [];
+    page.on("response", (response) => {
+      const url = new URL(response.url());
+      if (url.pathname === "/projects/" + projectId + "/pin" && response.request().method() === "POST") {
+        pinResponseStatuses.push(response.status());
+      }
+    });
+    const pinButtonState = await pinButton.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        connected: element.isConnected,
+        disabled: (element as HTMLButtonElement).disabled,
+        display: style.display,
+        visibility: style.visibility,
+        width: rect.width,
+        height: rect.height,
+        formAction: (element as HTMLButtonElement).form?.action || null,
+      };
+    });
+    assert.ok(pinButtonState.connected && !pinButtonState.disabled && pinButtonState.width > 0 && pinButtonState.height > 0,
+      "the selected project pin control should be available: " + JSON.stringify(pinButtonState));
     try {
-      responseStatus = (await responsePromise).status();
+      await pinButton.click({ timeout: 5000 });
     } catch (error) {
       throw new Error(
-        "Pin POST response was not observed. Browser lifecycle: " + browserLifecycle.join(" | ") +
+        "Pin button click failed. Button: " + JSON.stringify(pinButtonState) +
+        ". Browser lifecycle: " + browserLifecycle.join(" | ") +
         ". Original error: " + (error instanceof Error ? error.message : String(error)),
       );
     }
-    assert.equal(responseStatus, 200, "the server must confirm pinning before the list moves");
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
+    projectId, { timeout: 5000 });
+    assert.ok(pinResponseStatuses.includes(200),
+      "the server must confirm pinning before the list moves; received statuses: " + pinResponseStatuses.join(", "));
 
     await page.waitForFunction((id) =>
       document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
