@@ -2349,13 +2349,19 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     assert.ok(startingRows.length >= 2, "the sidebar needs a target and at least one other active project");
     const startingUnpinned = startingRows.filter((row) => !row.pinned);
     assert.ok(startingUnpinned.length >= 2, "the sidebar needs two unpinned projects to verify FLIP displacement");
-    const target = startingUnpinned[0];
+    const target = startingUnpinned[1];
     const pinProjectId = target.id;
     assert.ok(pinProjectId, "the target project must be present in the active sidebar");
-    assert.equal(target.pinned, false, "the target project must begin in the Unpinned group");
-    const displacedProjectId = startingUnpinned[1].id;
-    assert.ok(await page.locator('#project-sidebar-list [data-project-list-heading="pinned"]').isVisible());
-    assert.ok(await page.locator('#project-sidebar-list [data-project-list-heading="unpinned"]').isVisible());
+    assert.equal(target.pinned, false, "the target project must begin unpinned");
+    const displacedProjectId = startingUnpinned[0].id;
+    const firstUnpinnedIndex = startingRows.findIndex((row) => !row.pinned);
+    assert.ok(firstUnpinnedIndex >= 0, "the continuous sidebar list needs at least one unpinned project");
+    assert.ok(startingRows.slice(0, firstUnpinnedIndex).every((row) => row.pinned),
+      "pinned projects appear first in the continuous sidebar list");
+    assert.ok(startingRows.slice(firstUnpinnedIndex).every((row) => !row.pinned),
+      "unpinned projects follow pinned projects in the same list");
+    assert.equal(await page.locator("#project-sidebar-list [data-project-list-heading]").count(), 0,
+      "the Projects list has no Pinned or Unpinned section labels");
     assert.equal(await page.locator("#sidebar-project-filter").count(), 0,
       "the Projects header should not expose an All/Pinned/Unpinned filter");
 
@@ -2413,7 +2419,7 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     assert.equal(finalPinnedOrder.at(-1), pinProjectId,
       "a newly pinned project should be appended after every existing pinned project");
     assert.ok(finalOrder.indexOf(displacedProjectId) > finalOrder.indexOf(pinProjectId),
-      "the displaced unpinned row should remain in the Unpinned group after the newly pinned row");
+      "the next unpinned row should follow the newly pinned row in the same list");
 
     const animations = await page.evaluate(() => {
       type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
@@ -2439,6 +2445,18 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     await page.waitForFunction((id) =>
       document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
     pinProjectId);
+    const afterUnpinRows = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
+      rows.map((row) => ({
+        id: (row as HTMLElement).dataset.projectId || "",
+        pinned: (row as HTMLElement).dataset.projectPinned === "true",
+      })),
+    );
+    const firstRemainingUnpinned = afterUnpinRows.findIndex((row) => !row.pinned);
+    assert.ok(firstRemainingUnpinned >= 0);
+    assert.ok(afterUnpinRows.slice(0, firstRemainingUnpinned).every((row) => row.pinned),
+      "all pinned projects remain before every unpinned project after an unpin");
+    assert.ok(afterUnpinRows.slice(firstRemainingUnpinned).every((row) => !row.pinned),
+      "unpinned projects remain contiguous after an unpin");
     assert.equal(pinResponseStatuses.filter((status) => status === 200).length, 2,
       "both pin and unpin operations must be confirmed by the server");
     const unpinAnimations = await page.evaluate(() => {
