@@ -273,16 +273,21 @@ async function main(): Promise<void> {
       .filter((file) => existsSync(path.join(root, file)));
     const hostStaticHashes = new Map(hostStaticFiles.map((file) => [file, sha256(path.join(root, file))]));
 
-    const clientProbe = path.join(root, "client", "__compose_development_watch_probe.ts");
-    const clientOutput = "/app/static/js/__compose_development_watch_probe.js";
+    const clientProbe = path.join(root, "client", "app.ts");
+    const clientOutput = "/app/static/js/app.js";
+    const clientSource = readFileSync(clientProbe, "utf8");
     replaceSource(
       path.relative(root, clientProbe),
-      'export const composeDevelopmentWatchProbe = "CLIENT_WATCH_FIRST";\n',
+      clientSource + "\n// FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_FIRST\n",
     );
-    await waitFor("client TypeScript watcher to emit its initial output", () =>
+    await waitFor("client TypeScript watcher to rebuild an existing source file", () =>
       docker([...composeBase, "exec", "-T", "client-builder", "cat", clientOutput]).includes("CLIENT_WATCH_FIRST"),
     );
-    writeFileSync(clientProbe, 'export const composeDevelopmentWatchProbe = "CLIENT_WATCH_SECOND";\n', "utf8");
+    writeFileSync(
+      clientProbe,
+      clientSource + "\n// FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_SECOND\n",
+      "utf8",
+    );
     await waitFor("client TypeScript watcher to emit an updated output", () =>
       docker([...composeBase, "exec", "-T", "client-builder", "cat", clientOutput]).includes("CLIENT_WATCH_SECOND"),
     );
