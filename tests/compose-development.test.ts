@@ -53,7 +53,7 @@ test("the app binds on the container interface only when explicitly configured",
   const development = read("compose.development.yaml");
 
   assert.match(server, /const host = process\.env\.HOST \?\? \(IS_PRODUCTION \? '0\.0\.0\.0' : '127\.0\.0\.1'\)/);
-  assert.match(development, /HOST: 0\.0\.0\.0/);
+  assert.match(development, /HOST:\\s*"?0\\.0\\.0\\.0"?/);
   assert.match(development, /node --watch|--watch-preserve-output/);
 });
 
@@ -73,17 +73,29 @@ test("the development overlay mounts selected source read-only and never mounts 
   assert.doesNotMatch(development, /\.env:/);
 });
 
-test("development Compose smoke workflow validates config, watchers, isolation, and cleanup", () => {
-  const workflow = read(".github/workflows/compose-development-smoke.yml");
+test("the existing Runtime smoke workflow executes the development Compose smoke on pull requests", () => {
+  const runtime = read(".github/workflows/runtime-smoke.yml");
   const smoke = read("scripts/compose-development-smoke.ts");
 
-  assert.match(workflow, /docker-development/);
-  assert.match(workflow, /compose-development-smoke/);
-  assert.match(workflow, /docker compose/);
-  assert.match(workflow, /if: always\(\)/);
-  assert.match(smoke, /docker compose/);
-  assert.match(smoke, /127\.0\.0\.1/);
+  assert.match(runtime, /development-compose:/);
+  assert.match(runtime, /Docker development Compose isolation and watcher smoke/);
+  assert.match(runtime, /node scripts\\/compose-development-smoke\\.ts/);
+  assert.match(runtime, /Remove development project and all project-scoped volumes/);
+  assert.match(runtime, /if: always\\(\\)/);
+  assert.match(smoke, /const composeBase = \\["compose"/);
+  assert.match(smoke, /function docker\\(args: string\\[\\]/);
+  assert.match(smoke, /127\\.0\\.0\\.1/);
   assert.match(smoke, /ReadOnlyRootfs/);
-  assert.match(smoke, /docker\.sock/);
+  assert.match(smoke, /docker\\.sock/);
   assert.match(smoke, /folio-development-static/);
+});
+
+test("the development smoke harness never deletes caller-supplied paths", () => {
+  const smoke = read("scripts/compose-development-smoke.ts");
+
+  assert.match(smoke, /rmSync\\(tempRoot/);
+  assert.doesNotMatch(
+    smoke,
+    /rmSync\\(process\\.env\\.FOLIO_DEV_COMPOSE_(?:LIBRARY|BACKUPS|ENV_FILE)/,
+  );
 });
