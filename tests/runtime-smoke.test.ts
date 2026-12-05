@@ -2305,7 +2305,7 @@ async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, ima
 
 
 
-async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: string, companionProjectId: string): Promise<void> {
+async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -2343,8 +2343,9 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
     const startingOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
     );
-    assert.deepEqual(startingOrder.slice(0, 2), [companionProjectId, projectId],
-      "the unpinned companion should start ahead of the target project");
+    assert.ok(startingOrder.length >= 2, "the sidebar needs at least two active projects to verify displacement");
+    assert.notEqual(startingOrder[0], projectId, "the target project must start below another active project");
+    const displacedProjectId = startingOrder[0];
 
     const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] [data-project-pin-toggle]');
     const responsePromise = page.waitForResponse((response) =>
@@ -2369,8 +2370,8 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
     const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
     );
-    assert.deepEqual(finalOrder.slice(0, 2), [projectId, companionProjectId],
-      "the pinned row should move to the top of the same list");
+    assert.deepEqual(finalOrder.slice(0, 2), [projectId, displacedProjectId],
+      "the pinned row should move above the row that previously preceded it");
 
     const animations = await page.evaluate(() => {
       type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
@@ -2382,7 +2383,7 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
     );
     assert.ok(liveMoves.some((animation) => animation.projectId === projectId),
       "the newly pinned row should animate while connected to the visible sidebar");
-    assert.ok(liveMoves.some((animation) => animation.projectId === companionProjectId),
+    assert.ok(liveMoves.some((animation) => animation.projectId === displacedProjectId),
       "the displaced row should animate while connected to the visible sidebar");
   } finally {
     await browser.close();
@@ -2819,14 +2820,10 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       [projectName, '#ff00aa'],
     );
     const projectId = String(projectInsert.insertId);
-    const [companionProjectInsert] = await runtimePool.execute<ResultSetHeader>(
-      'INSERT INTO projects (name, color) VALUES (?, ?)',
-      ['Folio runtime smoke pin animation companion', '#4856df'],
-    );
-    const companionProjectId = String(companionProjectInsert.insertId);
     await verifyProjectRowIdentity(baseUrl, projectId, projectName);
     await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
-    await verifyProjectPinLayoutAnimation(baseUrl, projectId, companionProjectId);
+    await runtimePool.execute('UPDATE projects SET is_pinned = 0 WHERE is_archived = 0');
+    await verifyProjectPinLayoutAnimation(baseUrl, projectId);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyGalleryFilterSubmission(baseUrl);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
