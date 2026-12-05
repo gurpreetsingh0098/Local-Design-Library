@@ -2,6 +2,15 @@
 
 > Durable recovery pointer. Reconcile this snapshot with live GitHub before resuming; the master roadmap remains the priority and dependency authority.
 
+## Active task guard
+
+- **Agent execution:** IN PROGRESS — implement the Single Active Task Guard.
+- **Scope:** continuity protocol, ChatGPT Project instructions and this checkpoint only.
+- **Branch / PR:** `docs/response-stream-recovery-2026-12` / [PR #272](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/272).
+- **Last reconciled:** 2026-12-05; PR #272 remains open / draft and all four checks passed on the previous head. This task extends that same PR.
+- **In-flight operation:** no unconfirmed remote operation at the time of this checkpoint; the current documentation batch is being implemented.
+- **Next action:** add the guard, update the Project instructions, then reconcile the new exact-head checks. Do not release the task as complete until the checkpoint and PR have been read back.
+
 ## Repository baseline
 
 - **Snapshot date:** 2026-12-05
