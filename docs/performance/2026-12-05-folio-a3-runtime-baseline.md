@@ -1,5 +1,5 @@
 # Folio A3 — Asset and runtime benchmark baseline
-**Status:** HARNESS IMPLEMENTED — FIRST BASELINE RUN PENDING
+**Status:** HARNESS IMPLEMENTED — FIRST BASELINE RUN PENDING (login-flow correction committed; fresh run pending)
 **Implementation branch:** `perf/a3-runtime-baseline-2026-12`
 **Benchmark workflow:** `.github/workflows/performance-benchmark.yml`
 **Owner data:** Not used
@@ -37,4 +37,4 @@ The actual run URL, artifact ID and observed baseline values will be added below
 - The worker RSS sample is best-effort Linux `/proc` data. Missing samples remain null; do not infer zero resource use.
 - Establish Folio-specific p50/p95 budgets only after this repeatable baseline has completed. Keep the 100k/500k workload separate from routine PR checks.
 ## First baseline result
-**Pending.** This document must be updated only from a completed workflow artifact. If a run fails, preserve the failure evidence and fix the harness; do not publish partial output as a baseline.
+**Pending.** Run `47488471835` on `dd481a00dcc0fb9ba5914100224a70ebc92cc2a4` inserted the 10,000-row synthetic catalogue and completed all 13 MariaDB query-plan/latency cases, then failed at the first Chromium login with HTTP 400 (`The page expired`). The page navigation and Playwright `APIRequestContext` login post did not preserve the same session cookie jar used to read the CSRF form token. The harness now submits login through the page's same-origin `fetch` with `credentials: 'same-origin'` on commit `4ab62796af79b64e8b9e351eebda7f0e069626b7`. This is a measurement-harness correction; the application auth/CSRF implementation is unchanged. Artifact `15919008550` is only a 160-byte failure-context artifact and contains no usable baseline. A new dedicated 10k run is pending. Update this section only after inspecting a complete successful artifact.
