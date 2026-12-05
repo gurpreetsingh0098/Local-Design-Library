@@ -111,3 +111,13 @@ test("the development smoke harness uses exclusive environment files and cleans 
     "Cleanup must run even when Compose creates containers and then fails to start",
   );
 });
+
+test("the development smoke harness safely restores new source probes and exercises CSRF login", () => {
+  const smoke = read("scripts/compose-development-smoke.ts");
+
+  assert.match(smoke, /existsSync\(absolutePath\) \? readFileSync/);
+  assert.match(smoke, /original === null\) rmSync\(file/);
+  assert.match(smoke, /getSetCookie\(\)/);
+  assert.match(smoke, /Development sign-in must render a session-bound CSRF token/);
+  assert.match(smoke, /CSRF-protected sign-in should redirect/);
+});
