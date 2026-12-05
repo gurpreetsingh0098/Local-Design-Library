@@ -16,8 +16,8 @@
 - **Unrelated open work:** PR #277 remains DRAFT for the A4 development overlay. Its Windows Docker Desktop watcher acceptance is independent and was not changed.
 - **Previous completed task:** Projects sidebar simplification shipped in PR #282 and was reconciled in PR #283. Its owner visual/touch/screen-reader acceptance remains outstanding and is not claimed complete here.
 - **Manual acceptance still open:** Owner visual review at `http://127.0.0.1:5057`, physical touch-device review, keyboard/screen-reader review, and light/dark/responsive screenshot review were not performed in this environment. CI does not substitute for those checks.
-- **In-flight operation:** none.
-- **Next action:** owner updates the local checkout with `git pull`, runs `docker compose up -d --build`, and completes the visual, physical touch, keyboard/focus, reduced-motion and screen-reader acceptance. Keep the results Not run until actually performed and recorded.
+- **In-flight operation:** implement and verify shared button press feedback on the feature branch; open a draft PR, run exact-head CI/runtime/secret-scan checks, review the full diff and active ruleset, then update checkpoint after merge.
+- **Next action:** finish the shared 0.97 / 120ms press contract; preserve non-motion state feedback and semantic behavior; add regression tests and record owner visual/touch/keyboard/reduced-motion checks as Not run until actually performed.
 
 - **Prior UI slice:**
 
