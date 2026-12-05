@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-05
-**Repository baseline:** `main` at 5ead2c6951db2f31d4c1d48c4697d784b549839b (PR #276 merged the A4 fast/full contributor-check and Biome pilot; current inventory: 668 tree entries / 560 tracked blobs)
+**Repository baseline:** `main` at `5ead2c6951db2f31d4c1d48c4697d784b549839b` (PR #276 merged the A4 fast/full contributor-check and Biome pilot; current inventory: 668 tree entries / 560 tracked blobs)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
