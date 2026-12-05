@@ -360,7 +360,7 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
     options: InspectorPickerOptions = {},
   ): Promise<string> {
     const [rows] = await pool.execute<ProjectChoiceRow[]>(
-      'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
+      'SELECT p.id, p.name, p.color, p.is_pinned, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
       'WHERE p.is_archived = 0 ORDER BY ' + PROJECT_DISPLAY_ORDER,
       [imageId],
@@ -369,10 +369,12 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
       id: Number(project.id),
       name: project.name,
       color: project.color,
+      is_pinned: Boolean(Number(project.is_pinned)),
       already_added: project.included_image_id !== null,
     }));
     return nunjucks.render('inspector-project-picker-results.html', {
-      project_choices: projectChoices,
+      project_choices_pinned: projectChoices.filter((project) => project.is_pinned),
+      project_choices_unpinned: projectChoices.filter((project) => !project.is_pinned),
       image_id: imageId,
       csrf_token: csrfToken(req),
       message: options.message || '',
