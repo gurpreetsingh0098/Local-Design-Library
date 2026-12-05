@@ -3262,3 +3262,5 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
   .gallery-sort-options:popover-open .gallery-sort-option { opacity: 1; }
 }
+
+@media (min-width: 761px) { :root[data-sidebar-collapsed="true"] .sidebar-project-list-heading { display: none; } }
