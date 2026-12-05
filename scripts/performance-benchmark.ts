@@ -134,7 +134,7 @@ async function runChild(
 async function waitForServer(handle: ChildHandle): Promise<number> {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
-    const match = (handle.output() + handle.errors()).match(/Local Design Library is listening at http:\/\/127\.0\.0\.1:(\d+)\//);
+    const match = (handle.output() + handle.errors()).match(/Local Design Library is listening at http:\/\/(?:127\.0\.0\.1|localhost):(\d+)\//);
     const port = Number(match?.[1]);
     if (port > 0) return port;
     if (handle.child.exitCode !== null || handle.child.signalCode !== null) {
