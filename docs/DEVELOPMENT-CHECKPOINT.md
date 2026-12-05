@@ -4,12 +4,12 @@
 
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — implement the Single Active Task Guard.
-- **Scope:** continuity protocol, ChatGPT Project instructions and this checkpoint only.
-- **Branch / PR:** `docs/response-stream-recovery-2026-12` / [PR #272](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/272).
-- **Last reconciled:** 2026-12-05; PR #272 remains open / draft and all four checks passed on the previous head. This task extends that same PR.
-- **In-flight operation:** no unconfirmed remote operation at the time of this checkpoint; the current documentation batch is being implemented.
-- **Next action:** add the guard, update the Project instructions, then reconcile the new exact-head checks. Do not release the task as complete until the checkpoint and PR have been read back.
+- **Agent execution:** WAITING — EXTERNAL — the documentation batch is committed; no assistant write operation is in flight.
+- **Scope:** continuity protocol, ChatGPT Project instructions and checkpoint.
+- **Branch / PR:** `docs/response-stream-recovery-2026-12` / [PR #272](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/272), OPEN / DRAFT.
+- **Last reconciled:** 2026-12-05. The guard and response-stream recovery rules are committed on the PR branch. Exact-head CI must be reconciled after this checkpoint update.
+- **External work:** GitHub Actions for PR #272; all prior-head checks passed, but those results do not verify the new head. No local commands or hooks were run.
+- **Next action:** inspect all four checks on the latest PR head; keep draft until every gate passes, then follow Folio's direct-merge review/ruleset process.
 
 ## Repository baseline
 
