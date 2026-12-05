@@ -98,7 +98,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (!folioTooltip)
             return;
         const ids = (trigger.getAttribute("aria-describedby") || "")
-            .split(/\\s+/)
+            .split(/\s+/)
             .filter((id) => id && id !== folioTooltip.id);
         if (ids.length)
             trigger.setAttribute("aria-describedby", ids.join(" "));
@@ -158,8 +158,8 @@ import { inspectorPreviewState } from './inspector-preview.js';
             restoreFolioTooltipHome();
         folioTooltipContent.textContent = message;
         folioTooltip.setAttribute("aria-hidden", "false");
-        const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\\s+/g, " ").trim();
-        if (message.replace(/\\s+/g, " ").trim() !== accessibleName) {
+        const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\s+/g, " ").trim();
+        if (message.replace(/\s+/g, " ").trim() !== accessibleName) {
             const ids = (trigger.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean);
             if (!ids.includes(folioTooltip.id))
                 ids.push(folioTooltip.id);
@@ -1399,7 +1399,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const picker = document.querySelector("[data-inspector-project-picker]");
         if (picker?.matches(":popover-open") && activeProjectPickerTrigger && activeProjectPickerImageId) {
             const requestId = ++projectPickerRequestId;
-            void loadInspectorProjectPicker(picker, activeProjectPickerTrigger, activeProjectPickerImageId, requestId, { preserveResults: true, beforePositions: pickerPositions, focusProjectId });
+            void loadInspectorProjectPicker(picker, activeProjectPickerTrigger, activeProjectPickerImageId, requestId, { preserveResults: true, beforePositions: pickerPositions, focusProjectId, focusSearch: false });
         }
     }
     document.addEventListener("click", (event) => {
@@ -1498,6 +1498,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
                 return;
             const currentResults = picker.querySelector("#inspector-project-picker-results");
             currentResults?.replaceWith(incomingResults);
+            window.htmx?.process(incomingResults);
             incomingResults.classList.remove("is-refreshing");
             picker.removeAttribute("aria-busy");
             filterInspectorProjectPicker();
@@ -1505,9 +1506,12 @@ import { inspectorPreviewState } from './inspector-preview.js';
             if (options.focusProjectId && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
                 const pinButton = Array.from(incomingResults.querySelectorAll("[data-project-picker-pin-toggle]"))
                     .find((item) => item.dataset.projectId === options.focusProjectId);
-                pinButton?.focus({ preventScroll: true });
+                if (pinButton) {
+                    animateProjectPin(pinButton);
+                    pinButton.focus({ preventScroll: true });
+                }
             }
-            else {
+            else if (options.focusSearch !== false) {
                 const search = picker.querySelector("[data-inspector-project-search]");
                 if (search && activeProjectPickerTrigger === trigger && picker.matches(":popover-open")) {
                     search.focus({ preventScroll: true });
@@ -2017,6 +2021,9 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
         if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
             pendingProjectPinId = null;
+            pendingProjectSidebarPositions = null;
+            pendingProjectPickerPositions = null;
+            pendingProjectPickerPinId = null;
             pinButton.classList.remove("is-toggling");
         }
         if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-project-editor-form"))
