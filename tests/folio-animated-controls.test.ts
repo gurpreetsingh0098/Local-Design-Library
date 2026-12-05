@@ -32,7 +32,7 @@ test("Projects uses one native filter dropdown for the continuous active list", 
   assert.ok(shell.includes('<option value="pinned">Pinned</option>'));
   assert.ok(shell.includes('<option value="unpinned">Unpinned</option>'));
   assert.doesNotMatch(projectList, /Pinned|All projects|data-project-list-heading/);
-  assert.ok(projectRow.includes('data-project-pinned="{% if project.is_pinned %}true'));
+  assert.ok(projectRow.includes('data-project-pinned="{% if project.is_pinned == 1 %}true'));
   assert.match(projectList, /data-project-filter-empty/);
   assert.match(client, /function syncProjectSidebarFilter/);
   assert.match(client, /document\.addEventListener\("change"/);
