@@ -107,6 +107,20 @@ Use precise states and do not collapse them into a generic “done”:
 - If the conversation ends unexpectedly before a checkpoint is written, the next agent must reconstruct from live GitHub state and the last durable checkpoint. Check commits, PR branches, changed files, issues and Actions. Treat unfinished operations as **UNKNOWN — RECONCILE** until verified.
 - Do not promise background work or automatic continuation after a chat ends. A new conversation must actively resume using this protocol.
 
+### Response-stream interruption and recovery
+
+A browser or transport warning such as “Connection interrupted. Waiting for the complete answer” describes delivery of the assistant's response; by itself, it does not establish whether the task finished, whether a tool call ran, or whether a GitHub mutation persisted.
+
+When this happens:
+
+1. **Do not blindly replay the prompt or the last action.** Let the client attempt to reconnect. If the response remains stuck, stop the stalled generation or refresh/reopen the conversation as appropriate.
+2. **Reconcile before retrying writes.** Treat every remote operation whose result was not received as **UNKNOWN — RECONCILE**. Read back the relevant branch head, commit history, file contents, PR/issue state, reviews and Actions runs. This includes file/branch creation or updates, comments, PR creation, auto-merge changes and merges.
+3. **Classify the outcome from GitHub evidence.** Mark the operation completed only when the expected state is visible; mark it failed only when GitHub confirms failure or the expected state is absent after a reliable read. Retry only after confirming that the intended change did not occur. Never create duplicate commits, branches, PRs or comments because a response was lost.
+4. **Resume from durable state.** Read the latest checkpoint and reconcile it against live GitHub before continuing. Use the conversation for intent, not as proof of execution. In a new chat, invoke the reusable continuity command rather than reconstructing a long task from memory.
+5. **Keep work interruption-tolerant.** Divide long tasks into small, independently verifiable units. Send concise progress updates at meaningful milestones, persist coherent changes and update the checkpoint before a likely context/session limit. Keep completion reports focused on exact verified outcomes and the next action.
+
+A missing response, timeout or disconnected stream is never equivalent to a failed operation. Verify first; then resume the highest-priority incomplete task.
+
 ## Completion report
 
 At the end of each substantial work unit, report:
