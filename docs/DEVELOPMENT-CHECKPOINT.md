@@ -2,7 +2,7 @@
 
 - **Agent execution:** WAITING — PR #279 is merged; no repository write is in flight.
 - **Task completed:** Remove the unnecessary Projects-header filter; restore visible Pinned and Unpinned sidebar groups; animate the project and displaced rows when moving between groups after server confirmation; append newly pinned projects to the end of Pinned.
-- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, `main` at `a30c2c44397d0af4b34e2a1e4222150984cf8ab4`.
+- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, `main`. PR #279's implementation squash commit is `a30c2c44397d0af4b34e2a1e4222150984cf8ab4`; documentation-only PR #280 subsequently merged as `96c82e3db1427df1722370bfd257cc0b8b62549b`. Both are on the default branch.
 - **PR:** [PR #279](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/279) merged by squash on 2026-12-06 IST (2026-12-05 UTC).
 - **Implementation branch/head:** `fix/folio-project-pinned-groups-append-motion-2026-12`, exact verified head `01b2e04b0bab5ba70a3519a2b1c90e079a2b9795`; squash merge commit `a30c2c44397d0af4b34e2a1e4222150984cf8ab4` is confirmed at `main`.
 - **Changed scope:** `src/projects/projects.ts`, `views/index.html`, `views/project-sidebar-list.html`, `views/project-sidebar-row.html`, `views/project-actions-menu.html`, `views/inspector-project-picker-results.html`, `client/app.ts`, `static/css/app.css`, generated `static/js/app.js`, relevant project/workspace/Chromium tests, `PRODUCT.md`, `DESIGN.md`, both Impeccable surface briefs, and prior checkpoint/roadmap documentation.
