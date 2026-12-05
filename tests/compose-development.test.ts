@@ -88,7 +88,7 @@ test("the existing Runtime smoke workflow executes the development Compose smoke
   assert.match(smoke, /function docker\(args: string\[\]/);
   assert.match(smoke, /127\.0\.0\.1/);
   assert.match(smoke, /ReadonlyRootfs/);
-  assert.match(smoke, /path.join\\(root, "client", "app\\.ts"\\)/);
+  assert.ok(smoke.includes('path.join(root, "client", "app.ts")'));
   assert.match(smoke, /FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_FIRST/);
   assert.match(smoke, /FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_SECOND/);
   assert.match(smoke, /docker\.sock/);
