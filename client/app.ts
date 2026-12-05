@@ -1399,10 +1399,80 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (density) document.documentElement.dataset.galleryDensity = density;
   }, true);
 
+  function captureProjectListPositions(root: Element | null): Map<string, DOMRect> {
+    const positions = new Map<string, DOMRect>();
+    if (!root) return positions;
+    root.querySelectorAll<HTMLElement>("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
+      const key = element.dataset.projectId
+        ? "project:" + element.dataset.projectId
+        : "heading:" + (element.dataset.projectListHeading || "");
+      if (key !== "heading:") positions.set(key, element.getBoundingClientRect());
+    });
+    return positions;
+  }
+
+  function animateProjectListPositions(root: Element | null, before: Map<string, DOMRect> | null): void {
+    if (!root || !before?.size || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    root.querySelectorAll<HTMLElement>("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
+      const key = element.dataset.projectId
+        ? "project:" + element.dataset.projectId
+        : "heading:" + (element.dataset.projectListHeading || "");
+      const previous = before.get(key);
+      if (!previous) return;
+      const next = element.getBoundingClientRect();
+      const x = previous.left - next.left;
+      const y = previous.top - next.top;
+      if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) return;
+      if (typeof element.animate !== "function") return;
+      element.animate(
+        [
+          { transform: "translate3d(" + x + "px, " + y + "px, 0)" },
+          { transform: "translate3d(0, 0, 0)" },
+        ],
+        { duration: 340, easing: "cubic-bezier(.18,.84,.22,1)" },
+      );
+    });
+  }
+
+  function finishProjectPinMutation(sidebarRoot: HTMLElement): void {
+    animateProjectListPositions(sidebarRoot, pendingProjectSidebarPositions);
+    pendingProjectSidebarPositions = null;
+    if (pendingProjectPinId) {
+      const button = Array.from(sidebarRoot.querySelectorAll<HTMLElement>("[data-project-pin-toggle]"))
+        .find((item) => item.dataset.projectId === pendingProjectPinId);
+      animateProjectPin(button);
+      pendingProjectPinId = null;
+    }
+
+    const focusProjectId = pendingProjectPickerPinId;
+    const pickerPositions = pendingProjectPickerPositions;
+    pendingProjectPickerPinId = null;
+    pendingProjectPickerPositions = null;
+    const picker = document.querySelector<HTMLElement>("[data-inspector-project-picker]");
+    if (picker?.matches(":popover-open") && activeProjectPickerTrigger && activeProjectPickerImageId) {
+      const requestId = ++projectPickerRequestId;
+      void loadInspectorProjectPicker(
+        picker,
+        activeProjectPickerTrigger,
+        activeProjectPickerImageId,
+        requestId,
+        { preserveResults: true, beforePositions: pickerPositions, focusProjectId },
+      );
+    }
+  }
+
   document.addEventListener("click", (event) => {
-    const button = event.target instanceof Element ? event.target.closest("[data-project-pin-toggle]") : null;
+    const button = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-project-pin-toggle]") : null;
     if (!button) return;
     pendingProjectPinId = button.dataset.projectId || null;
+    pendingProjectSidebarPositions = captureProjectListPositions(document.getElementById("project-sidebar-list"));
+    const picker = document.querySelector<HTMLElement>("[data-inspector-project-picker]");
+    pendingProjectPickerPositions = picker?.matches(":popover-open")
+      ? captureProjectListPositions(picker.querySelector("#inspector-project-picker-results"))
+      : null;
+    pendingProjectPickerPinId = button.matches("[data-project-picker-pin-toggle]")
+      ? (button.dataset.projectId || null)
+      : null;
     animateProjectPin(button);
   }, true);
 
@@ -1420,6 +1490,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       if (matches) visible++;
     });
 
+    results.querySelectorAll<HTMLElement>("[data-project-list-heading]").forEach((heading) => {
+      const group = heading.dataset.projectListHeading;
+      const hasVisibleRows = rows.some((row) => row.dataset.projectGroup === group && !row.hidden);
+      heading.hidden = !hasVisibleRows;
+    });
     const noResults = results.querySelector<HTMLElement>("[data-inspector-project-picker-no-results]");
     if (noResults) noResults.hidden = !rows.length || visible > 0;
   }
