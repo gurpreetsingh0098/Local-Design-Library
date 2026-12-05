@@ -2387,6 +2387,8 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
         pinResponseStatuses.push(response.status());
       }
     });
+    await page.locator('.sidebar-project-row[data-project-id="' + projectId + '"]').hover();
+    await pinButton.hover();
     const pinButtonState = await pinButton.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -2395,12 +2397,13 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
         disabled: (element as HTMLButtonElement).disabled,
         display: style.display,
         visibility: style.visibility,
+        pointerEvents: style.pointerEvents,
         width: rect.width,
         height: rect.height,
         formAction: (element as HTMLButtonElement).form?.action || null,
       };
     });
-    assert.ok(pinButtonState.connected && !pinButtonState.disabled && pinButtonState.width > 0 && pinButtonState.height > 0,
+    assert.ok(pinButtonState.connected && !pinButtonState.disabled && pinButtonState.pointerEvents === "auto" && pinButtonState.width > 0 && pinButtonState.height > 0,
       "the selected project pin control should be available: " + JSON.stringify(pinButtonState));
     try {
       await pinButton.click({ timeout: 5000 });
