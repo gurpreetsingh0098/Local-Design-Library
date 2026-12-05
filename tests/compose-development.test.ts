@@ -82,6 +82,7 @@ test("the existing Runtime smoke workflow executes the development Compose smoke
   assert.match(runtime, /node scripts\/compose-development-smoke\.ts/);
   assert.match(runtime, /Remove development project and all project-scoped volumes/);
   assert.match(runtime, /if: always\(\)/);
+  assert.doesNotMatch(runtime, /\$\{\{\s*runner\.temp/);
   assert.match(smoke, /const composeBase = \["compose"/);
   assert.match(smoke, /function docker\(args: string\[\]/);
   assert.match(smoke, /127\.0\.0\.1/);
