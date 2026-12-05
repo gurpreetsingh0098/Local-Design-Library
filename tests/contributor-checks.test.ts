@@ -36,7 +36,14 @@ test("Biome pilot is limited to first-party TypeScript and does not format templ
   const biome = JSON.parse(read("biome.json")) as {
     files?: { includes?: string[] };
     formatter?: { enabled?: boolean };
-    linter?: { enabled?: boolean };
+    linter?: {
+      enabled?: boolean;
+      rules?: {
+        recommended?: boolean;
+        correctness?: Record<string, string>;
+        suspicious?: Record<string, string>;
+      };
+    };
   };
   const includes = biome.files?.includes ?? [];
 
@@ -52,6 +59,11 @@ test("Biome pilot is limited to first-party TypeScript and does not format templ
   ]);
   assert.equal(biome.formatter?.enabled, false);
   assert.equal(biome.linter?.enabled, true);
+  assert.equal(biome.linter?.rules?.recommended, false);
+  assert.equal(biome.linter?.rules?.correctness?.noUnreachable, "error");
+  assert.equal(biome.linter?.rules?.correctness?.noUnusedImports, "error");
+  assert.equal(biome.linter?.rules?.suspicious?.noDebugger, "error");
+  assert.equal(biome.linter?.rules?.suspicious?.noDoubleEquals, "error");
   assert.equal(includes.some((pattern) => pattern.startsWith("views/")), false);
   assert.equal(includes.some((pattern) => pattern.startsWith("static/")), false);
 });

@@ -56,13 +56,14 @@ test("server entrypoints stay at the root while reusable Node modules live under
   }
 });
 
-test("the standard check command type-checks all application TypeScript projects before both production builds", () => {
+test("the full check command type-checks all application TypeScript projects before both production builds", () => {
   const manifest = readJson<{ scripts: Record<string, string> }>("package.json");
-  const check = manifest.scripts.check;
+  const check = manifest.scripts["check:full"];
 
-  assert.match(manifest.scripts.typecheck, /tsconfig\.server\.json/);
-  assert.match(manifest.scripts.typecheck, /tsconfig\.client\.json/);
-  assert.match(manifest.scripts.typecheck, /ui\/tsconfig\.json/);
+  assert.equal(manifest.scripts.check, "npm run check:full");
+  assert.match(manifest.scripts.typecheck, /tsconfig\\.server\\.json/);
+  assert.match(manifest.scripts.typecheck, /tsconfig\\.client\\.json/);
+  assert.match(manifest.scripts.typecheck, /ui\\/tsconfig\\.json/);
   assert.match(check, /npm run typecheck/);
   assert.match(check, /npm run build:client/);
   assert.match(check, /npm test/);
