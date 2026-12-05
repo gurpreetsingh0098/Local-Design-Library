@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildGalleryPaginationItems } from "../src/catalog/gallery-pagination.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file: string): string => readFileSync(path.join(root, file), "utf8");
@@ -25,11 +26,14 @@ test("gallery replaces incremental loading with bounded numbered pages", () => {
   assert.match(server, /offset = Math\.min\(Math\.floor\(offset \/ PAGE_SIZE\) \* PAGE_SIZE/);
 });
 
-test("pagination requests carry applied filters without exposing them in clean links", () => {
-  assert.match(server, /queryHref\("\/gallery", \{ \.\.\.cleanQuery, offset: pageOffset \|\| "" \}\)/);
-  assert.match(server, /queryHref\("\/gallery", \{ \.\.\.baseQuery, offset: pageOffset \|\| "", pagination: "1" \}\)/);
+test("page number is bookmarkable and filter values stay in HTMX requests only", () => {
+  assert.match(server, /queryHref\("\/gallery", \{ \.\.\.cleanQuery, page \}\)/);
+  assert.match(server, /queryHref\("\/gallery", \{ \.\.\.baseQuery, page, pagination: "1" \}\)/);
+  assert.match(server, /req\.query\.page !== undefined/);
+  assert.match(server, /galleryOffsetFromPage\(req\.query\.page\)/);
   assert.match(server, /req\.query\.pagination === "1"/);
   assert.match(server, /render\("gallery_page\.html"/);
+  assert.match(server, /detail_url: queryHref\('\/images\/' \+ row\.id, \{[\s\S]*?page: Math\.floor\(offset \/ PAGE_SIZE\) \+ 1/);
 });
 
 test("pagination fragment keeps the navigation shell stable while swapping links out of band", () => {
@@ -45,6 +49,7 @@ test("pagination controller uses interruptible Web Animations and restores galle
   assert.match(controller, /indicator\.animate\(/);
   assert.match(controller, /htmx:oobAfterSwap/);
   assert.match(controller, /htmx:afterSwap/);
+  assert.match(controller, /htmx:responseError/);
   assert.match(controller, /prefers-reduced-motion: reduce/);
   assert.match(controller, /scrollIntoView/);
   assert.doesNotMatch(controller, /\.style(?:\.|\s*\[)|style\.setProperty/);
@@ -57,4 +62,44 @@ test("pagination styling follows Folio tokens, keeps touch targets and suppresse
   assert.match(css, /\.gallery-pagination-link/);
   assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-pagination/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.gallery-pagination/);
+});
+
+test("page windows retain the first and last page with bounded neighbours", () => {
+  assert.deepEqual(buildGalleryPaginationItems(1, 8), [
+    { kind: "page", page: 1, current: true },
+    { kind: "page", page: 2, current: false },
+    { kind: "page", page: 3, current: false },
+    { kind: "page", page: 4, current: false },
+    { kind: "ellipsis", key: "ellipsis-5-7" },
+    { kind: "page", page: 8, current: false },
+  ]);
+  assert.deepEqual(buildGalleryPaginationItems(5, 8), [
+    { kind: "page", page: 1, current: false },
+    { kind: "ellipsis", key: "ellipsis-2-3" },
+    { kind: "page", page: 4, current: false },
+    { kind: "page", page: 5, current: true },
+    { kind: "page", page: 6, current: false },
+    { kind: "page", page: 7, current: false },
+    { kind: "page", page: 8, current: false },
+  ]);
+});
+
+test("small page counts show every page and do not create redundant pagination", () => {
+  assert.deepEqual(buildGalleryPaginationItems(2, 4), [
+    { kind: "page", page: 1, current: false },
+    { kind: "page", page: 2, current: true },
+    { kind: "page", page: 3, current: false },
+    { kind: "page", page: 4, current: false },
+  ]);
+  assert.deepEqual(buildGalleryPaginationItems(1, 1), []);
+  assert.deepEqual(buildGalleryPaginationItems(1, 0), []);
+});
+
+test("page-window helper clamps invalid page inputs to a valid page", () => {
+  assert.deepEqual(buildGalleryPaginationItems(99, 7).filter((item) => item.kind === "page" && item.current), [
+    { kind: "page", page: 7, current: true },
+  ]);
+  assert.deepEqual(buildGalleryPaginationItems(Number.NaN, 3).filter((item) => item.kind === "page" && item.current), [
+    { kind: "page", page: 1, current: true },
+  ]);
 });
