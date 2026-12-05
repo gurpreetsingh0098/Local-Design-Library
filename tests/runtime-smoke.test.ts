@@ -598,7 +598,7 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await toolbar.waitFor({ state: 'visible' });
     await page.waitForSelector('.gallery-density');
     const galleryControlStyles = await page.evaluate(() =>
-      ['.gallery-category-chip', '.gallery-sort-form select', '.gallery-density',
+      ['.gallery-category-chip', '.gallery-sort-trigger', '.gallery-density',
         '.gallery-filter-trigger'].map((selector) => {
         const element = document.querySelector<HTMLElement>(selector);
         if (!element) return { selector, height: 0, radius: '' };
@@ -609,7 +609,7 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     assert.equal(galleryControlStyles.length, 4);
     const expectedControlHeights: Record<string, number> = {
       '.gallery-category-chip': 36,
-      '.gallery-sort-form select': 36,
+      '.gallery-sort-trigger': 36,
       '.gallery-density': 36,
       '.gallery-layout-control': 36,
       '.gallery-filter-trigger': 40,

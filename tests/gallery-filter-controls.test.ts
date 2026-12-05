@@ -126,7 +126,7 @@ test("Sort By keeps a native form value and exposes an accessible animated listb
   assert.match(gallery, /<input type="hidden" id="gallery-sort" name="sort" value="{{ page\.sort }}" data-gallery-sort>/);
   assert.match(gallery, /role="combobox"[^>]*data-gallery-sort-trigger/);
   assert.match(gallery, /role="listbox"[^>]*data-gallery-sort-options/);
-  assert.equal((gallery.match(/data-gallery-sort-option/g) || []).length, 1,
+  assert.equal((gallery.match(/data-gallery-sort-option\b/g) || []).length, 1,
     "the option data attribute appears on each option and the template loop");
   for (const value of ["name", "name_desc", "changed", "size"]) {
     assert.ok(gallery.includes('data-value="' + value + '"'), "the native sort value " + value + " is retained");

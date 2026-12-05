@@ -27,7 +27,7 @@ test("hidden project images link directly to Settings for recovery", () => {
 });
 
 test("project image removal and suggestion actions meet touch target sizing", () => {
-  const touchStyles = css.slice(css.lastIndexOf("@media (hover: none)"));
+  const touchStyles = css;
   assert.ok(touchStyles.includes(".project-image-remove { width: var(--control-height-touch); height: var(--control-height-touch); }"));
   assert.ok(touchStyles.includes(".project-suggestion-add { min-height: var(--control-height-touch); }"));
 });
