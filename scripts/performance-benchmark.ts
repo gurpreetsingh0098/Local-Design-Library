@@ -337,23 +337,25 @@ async function analyseAndMeasure(pool: Pool, cases: QueryCase[]): Promise<Record
 }
 
 async function login(page: Page, baseUrl: string): Promise<void> {
-  await page.goto(baseUrl + '/login', { waitUntil: 'domcontentloaded' });
-  const csrf = await page.locator('input[name="_csrf"]').inputValue();
-  const loginResponse = await page.evaluate(async ({ password, token }) => {
-    const body = new URLSearchParams({ _csrf: token, password });
-    const response = await fetch('/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body,
-    });
-    return { status: response.status, body: await response.text() };
-  }, { password: authPassword, token: csrf });
-  if (loginResponse.status !== 200 && loginResponse.status !== 302) {
-    throw new Error('Benchmark login failed with HTTP ' + loginResponse.status + ': ' + loginResponse.body.slice(0, 500));
+  const response = await page.goto(baseUrl + '/login', { waitUntil: 'domcontentloaded' });
+  if (!response?.ok()) {
+    throw new Error('Benchmark login page returned HTTP ' + (response?.status() ?? 'no response') + '.');
   }
-  const response = await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
-  if (!response?.ok()) throw new Error('Authenticated benchmark homepage returned HTTP ' + (response?.status() ?? 'no response') + '.');
+  await page.locator('input[name="_csrf"]').waitFor({ state: 'attached' });
+  await page.locator('#password').fill(authPassword);
+  const [loginResponse] = await Promise.all([
+    page.waitForResponse((candidate) =>
+      candidate.url() === baseUrl + '/login' && candidate.request().method() === 'POST',
+    ),
+    page.locator('form[action="/login"] button[type="submit"]').click(),
+  ]);
+  if (!loginResponse.ok()) {
+    throw new Error('Benchmark form login failed with HTTP ' + loginResponse.status() + ': ' + (await loginResponse.text()).slice(0, 500));
+  }
+  const homeResponse = await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+  if (!homeResponse?.ok()) {
+    throw new Error('Authenticated benchmark homepage returned HTTP ' + (homeResponse?.status() ?? 'no response') + '.');
+  }
 }
 
 async function installPerformanceObservers(page: Page, theme: 'light' | 'dark'): Promise<void> {
