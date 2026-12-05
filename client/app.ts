@@ -672,7 +672,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const emptyMessage = list.querySelector<HTMLElement>("[data-project-filter-empty]");
     if (emptyMessage) {
       const shouldShow = filter !== "all" && rows.length > 0 &&
-        !rows.some((row) => filter === "all" || row.dataset.projectPinned === (filter === "pinned" ? "true" : "false"));
+        !rows.some((row) => row.dataset.projectPinned === (filter === "pinned" ? "true" : "false"));
       emptyMessage.hidden = !shouldShow;
       emptyMessage.textContent = filter === "pinned" ? "No pinned projects" : "No unpinned projects";
     }
@@ -2033,10 +2033,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   document.body.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
-    if (activeFolioTooltipTrigger && target instanceof Element &&
-        (target === activeFolioTooltipTrigger || target.contains(activeFolioTooltipTrigger))) {
-      hideFolioTooltip();
-    }
     const form = event.detail.elt;
     if (target?.id === "settings-panel-content") {
       const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;

@@ -134,7 +134,8 @@ test("density is an icon-led three-segment capsule with stable saved values", ()
   assert.match(density, /local-design-library-density/);
   assert.match(density, /value: "comfortable"/);
   assert.match(css, /\.gallery-density \.density-button[^\{]*\{[^}]*width:\s*30px;[^}]*height:\s*30px;[^}]*aspect-ratio:\s*1/s);
-  assert.match(css, /\.gallery-density \.density-button\[aria-pressed="true"\]/);  assert.ok(density.includes("data-selected-index={DENSITIES.findIndex((item) => item.value === density)}"));
+  assert.match(css, /\.gallery-density \.density-button\[aria-pressed="true"\]/);
+  assert.ok(density.includes("data-selected-index={DENSITIES.findIndex((item) => item.value === density)}"));
   assert.ok(density.includes('<span className="density-selection-indicator" aria-hidden="true" />'));
   assert.match(density, /title=\{/);
   assert.match(css, /\.density-selection-indicator\s*\{[^}]*transition:\s*inset-inline-start/s);
