@@ -39,7 +39,7 @@ test("radio controls preserve native form values, labels, and server-rendered in
 test("radio motion follows the button press and reduced-motion contracts without a runtime dependency", () => {
   const radioMotion = css.slice(css.indexOf("/* Native radio selection motion"));
   assert.match(radioMotion, /\.gallery-orientation-option:active:not\(:has\(input:disabled\)\)[\s\S]*?transform:\s*scale\(\.97\)/);
-  const reducedMotion = radioMotion.slice(radioMotion.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  const reducedMotion = radioMotion.slice(radioMotion.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reducedMotion, /\.gallery-orientation-option::before[\s\S]*?transform:\s*none/);
   assert.match(reducedMotion, /\.gallery-orientation-option input\[type="radio"\]::after[\s\S]*?transition:\s*opacity/);
   assert.match(reducedMotion, /\.project-color-option::before[\s\S]*?transform:\s*translate\(-50%,\s*-50%\)/);

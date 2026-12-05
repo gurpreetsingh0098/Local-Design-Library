@@ -3291,43 +3291,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .inspector-project-picker-pin.is-toggling .material-symbols-outlined { animation: none !important; }
 }
 
-/* Shared action press feedback — native buttons, React Button and HTMX actions. */
-@media (prefers-reduced-motion: no-preference) {
-  button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow) {
-    transform: scale(.97);
-  }
-  .gallery-category-scroll-arrow:active:not(:disabled) {
-    transform: translateY(-50%) scale(.97);
-  }
-  .gallery-filter-trigger:active {
-    transform: scale(.97);
-  }
-  .folio-button:active:not(:disabled) {
-    transform: scale(.97);
-  }
-  .inspector-zoom-button:active:not(:disabled), .inspector-zoom-fit:active:not(:disabled) {
-    transform: scale(.97);
-  }
-  .open-original:active:not(:disabled) {
-    transform: scale(.97);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow),
-  .folio-button:active:not(:disabled),
-  .inspector-zoom-button:active:not(:disabled),
-  .inspector-zoom-fit:active:not(:disabled),
-  .gallery-color-swatch:active,
-  .gallery-filter-trigger:active,
-  .open-original:active:not(:disabled) {
-    transform: none;
-  }
-  .gallery-category-scroll-arrow:active:not(:disabled) {
-    transform: translateY(-50%);
-  }
-}
-
 /* Native radio selection motion — adapted from Animate UI's Base UI Radio. */
 .gallery-orientation-option {
   position: relative;
@@ -3449,5 +3412,42 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-orientation-option:active:not(:has(input:disabled)),
   .project-color-option:active:not(:has(input[type="radio"]:disabled)) {
     transform: none;
+  }
+}
+
+/* Shared action press feedback — native buttons, React Button and HTMX actions. */
+@media (prefers-reduced-motion: no-preference) {
+  button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow) {
+    transform: scale(.97);
+  }
+  .gallery-category-scroll-arrow:active:not(:disabled) {
+    transform: translateY(-50%) scale(.97);
+  }
+  .gallery-filter-trigger:active {
+    transform: scale(.97);
+  }
+  .folio-button:active:not(:disabled) {
+    transform: scale(.97);
+  }
+  .inspector-zoom-button:active:not(:disabled), .inspector-zoom-fit:active:not(:disabled) {
+    transform: scale(.97);
+  }
+  .open-original:active:not(:disabled) {
+    transform: scale(.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow),
+  .folio-button:active:not(:disabled),
+  .inspector-zoom-button:active:not(:disabled),
+  .inspector-zoom-fit:active:not(:disabled),
+  .gallery-color-swatch:active,
+  .gallery-filter-trigger:active,
+  .open-original:active:not(:disabled) {
+    transform: none;
+  }
+  .gallery-category-scroll-arrow:active:not(:disabled) {
+    transform: translateY(-50%);
   }
 }
