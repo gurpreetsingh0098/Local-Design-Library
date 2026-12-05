@@ -1,6 +1,6 @@
 ## Active task guard
 
-- **Agent execution:** WAITING — the default 10k A3 baseline has completed and its artifact has been inspected; this reconciliation updates the report, plan, roadmap and checkpoint. No workflow or assistant write operation is left running by this checkpoint.
+- **Agent execution:** WAITING — the default 10k A3 baseline has completed and its artifact has been inspected; this reconciliation updates the report, plan, roadmap and checkpoint. No assistant write operation is in flight. GitHub CI/runtime/secret results must always be checked against the live PR head; this checkpoint does not imply that later commits are verified.
 - **Scope:** architecture Workstream A3 / PP1 measurement baseline. The benchmark is disposable and measurement-only; it uses a temporary MariaDB schema/app user, synthetic catalogue rows, temporary image roots and fixture images.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsing0098/Local-Design-Library/pull/273), currently OPEN / DRAFT. Verified implementation head: `512c5083b2b5489054828941ac42c82f8cbe08f1`.
 - **A3 result:** successful 10,000-row run [#47498777686](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47498777686); inspected artifact [#15924051870](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47498777686/artifacts/15924051870). All 13 SQL cases/query plans, six browser profiles, preview cases and the isolated 24/24 worker scan completed. No owner image library or production DB was used.

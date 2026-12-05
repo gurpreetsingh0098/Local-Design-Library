@@ -1,11 +1,11 @@
 # Folio A3 — Asset and runtime benchmark baseline
 
-**Status:** 10K BASELINE CAPTURED — VERIFIED (2026-12-05)  
-**Implementation branch:** `perf/a3-runtime-baseline-2026-12`  
-**Benchmark workflow:** `.github/workflows/performance-benchmark.yml`  
-**Successful run:** [Folio A3 performance benchmark #47498777686](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47498777686)  
-**Artifact:** [`folio-a3-performance-10000` — ID `15924051870`](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47498777686/artifacts/15924051870) (retained through 2027-01-04)  
-**Measured source head:** `512c5083b2b5489054828941ac42c82f8cbe08f1`  
+**Status:** 10K BASELINE CAPTURED — VERIFIED (2026-12-05)
+**Implementation branch:** `perf/a3-runtime-baseline-2026-12`
+**Benchmark workflow:** `.github/workflows/performance-benchmark.yml`
+**Successful run:** [Folio A3 performance benchmark #47498777686](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47498777686)
+**Artifact:** [`folio-a3-performance-10000` — ID `15924051870`](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47498777686/artifacts/15924051870) (retained through 2027-01-04)
+**Measured source head:** `512c5083b2b5489054828941ac42c82f8cbe08f1`
 **Owner data:** Not used
 
 ## Purpose and result
@@ -144,7 +144,7 @@ The largest per-file raw changes were `static/css/app.css` (+42,768 bytes; gzip 
 
 - [Successful A3 workflow #47498777686](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47498777686); artifact ID `15924051870`.
 - The artifact's authentication preflight passed (HTTP 302 to `/`, same-origin, and authenticated home HTTP 200). The preflight used an isolated loopback deployment and did not use owner data.
-- [Application CI #47498781987](https://github.com/gurpreetsing0089/Local-Design-Library/actions/runs/47498781987), [MariaDB/Chromium + Docker Compose runtime #47498781976](https://github.com/gurpreetsing0089/Local-Design-Library/actions/runs/47498781976) and [full-history secret scan #47498781955](https://github.com/gurpreetsing0089/Local-Design-Library/actions/runs/47498781955) all passed on implementation head `512c5083b2b5489054828941ac42c82f8cbe08f1`.
+- [Application CI #47498781987](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47498781987), [MariaDB/Chromium + Docker Compose runtime #47498781976](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47498781976) and [full-history secret scan #47498781955](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47498781955) all passed on implementation head `512c5083b2b5489054828941ac42c82f8cbe08f1`.
 - The artifact records a CI runner with no finite cgroup CPU/memory limits. Do not compare its timings directly with a local machine or a differently provisioned runner.
 - Resource Timing transfer sizes are same-origin browser estimates, not packet captures. INP is an event-duration proxy, not field INP. CLS is lab data with two observed interactions per profile. The worker measurement is a single 24-file fixture, not a sustained workload.
 - This run used synthetic catalogue and image fixtures only. No owner image library, production database, persistent worker queue or external telemetry was accessed.
