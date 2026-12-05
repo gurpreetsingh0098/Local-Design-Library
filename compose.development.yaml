@@ -12,6 +12,7 @@ services:
     command: ["node", "--watch", "--watch-preserve-output", "server.ts"]
     environment:
       NODE_ENV: development
+      AUTH_REQUIRED: "true"
       HOST: "0.0.0.0"
       HOME: /tmp
     volumes:
