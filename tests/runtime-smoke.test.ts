@@ -2353,16 +2353,16 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
       response.request().method() === "POST",
     );
     await pinButton.click();
-    let response: Response | null = null;
+    let responseStatus: number;
     try {
-      response = await responsePromise;
+      responseStatus = (await responsePromise).status();
     } catch (error) {
       throw new Error(
         "Pin POST response was not observed. Browser lifecycle: " + browserLifecycle.join(" | ") +
         ". Original error: " + (error instanceof Error ? error.message : String(error)),
       );
     }
-    assert.equal(response.status(), 200, "the server must confirm pinning before the list moves");
+    assert.equal(responseStatus, 200, "the server must confirm pinning before the list moves");
 
     await page.waitForFunction((id) =>
       document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
