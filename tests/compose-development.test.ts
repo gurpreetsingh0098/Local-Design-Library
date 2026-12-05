@@ -114,16 +114,28 @@ test("the development smoke harness never deletes caller-supplied paths", () => 
   );
 });
 
+test("the development smoke streams the image build separately from service startup", () => {
+  const smoke = read("scripts/compose-development-smoke.ts");
+
+  assert.match(smoke, /stdio: streamOutput \? "inherit" : "pipe"/);
+  assert.match(smoke, /result\.error\.message/);
+  assert.match(smoke, /result\.stdout/);
+  assert.match(smoke, /result\.stderr/);
+  assert.match(smoke, /compose\(\["build", "--progress", "plain", "app"\], 600_000, true\)/);
+  assert.match(smoke, /compose\(\["up", "--detach", "--no-build"\], 120_000, true\)/);
+  assert.match(smoke, /function reportComposeDiagnostic/);
+  assert.doesNotMatch(smoke, /compose\(\["exec", "-T", "client-builder"/);
+});
+
 test("the development smoke harness uses exclusive environment files and cleans partial starts", () => {
   const smoke = read("scripts/compose-development-smoke.ts");
 
   assert.match(smoke, /flag: "wx"/);
   assert.ok(
-    smoke.indexOf("projectStarted = true;") < smoke.indexOf('compose(["up", "--detach", "--build"]'),
-    "Cleanup must run even when Compose creates containers and then fails to start",
+    smoke.indexOf("projectStarted = true;") < smoke.indexOf('compose(["build", "--progress", "plain", "app"]'),
+    "Cleanup must run even when the image build fails before any container starts",
   );
 });
-
 test("the development smoke harness safely restores new source probes and exercises CSRF login", () => {
   const smoke = read("scripts/compose-development-smoke.ts");
 

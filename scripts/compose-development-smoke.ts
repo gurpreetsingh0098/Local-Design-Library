@@ -17,28 +17,53 @@ const composeBase = ["compose", "--project-name", projectName, "--env-file", env
 const modifiedFiles = new Map<string, string | null>();
 let projectStarted = false;
 
-function command(commandName: string, args: string[], timeout = 120_000): string {
+function command(
+  commandName: string,
+  args: string[],
+  timeout = 120_000,
+  streamOutput = false,
+): string {
   const result = spawnSync(commandName, args, {
     cwd: root,
     encoding: "utf8",
     timeout,
-    maxBuffer: 16 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: streamOutput ? "inherit" : "pipe",
+    env: { ...process.env, BUILDKIT_PROGRESS: "plain" },
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
+  const stdout = typeof result.stdout === "string" ? result.stdout : "";
+  const stderr = typeof result.stderr === "string" ? result.stderr : "";
+  const capturedOutput = [stdout, stderr].filter(Boolean).join("\n");
+
+  if (result.error) {
     throw new Error(
-      commandName + " " + args.join(" ") + " failed (exit " + result.status + ").\n" + (result.stderr || result.stdout),
+      commandName + " " + args.join(" ") + " could not complete: " + result.error.message +
+        (capturedOutput ? "\nCaptured output:\n" + capturedOutput : ""),
     );
   }
-  return result.stdout;
+  if (result.status !== 0) {
+    throw new Error(
+      commandName + " " + args.join(" ") + " failed (exit " + result.status + ").\n" + capturedOutput,
+    );
+  }
+  return stdout;
 }
 
-function docker(args: string[], timeout?: number): string {
-  return command("docker", args, timeout);
+function docker(args: string[], timeout?: number, streamOutput = false): string {
+  return command("docker", args, timeout, streamOutput);
 }
 
-function compose(args: string[], timeout?: number): string {
-  return docker([...composeBase, ...args], timeout);
+function compose(args: string[], timeout?: number, streamOutput = false): string {
+  return docker([...composeBase, ...args], timeout, streamOutput);
+}
+
+function reportComposeDiagnostic(label: string, args: string[]): void {
+  try {
+    const output = compose(args, 30_000);
+    console.error(label + "\n" + (output.trim() || "(no output)"));
+  } catch (error) {
+    console.error(label + " could not be collected:", error);
+  }
 }
 
 function inspectService(service: string): Record<string, any> {
@@ -192,7 +217,10 @@ async function main(): Promise<void> {
     }
 
     projectStarted = true;
-    compose(["up", "--detach", "--build"], 600_000);
+    console.info("Building the isolated folio:development image once for all development services...");
+    compose(["build", "--progress", "plain", "app"], 600_000, true);
+    console.info("Starting the isolated development Compose project from the completed image...");
+    compose(["up", "--detach", "--no-build"], 120_000, true);
 
     const healthUrl = "http://127.0.0.1:" + port + "/health";
     await waitForHttp(healthUrl, 200);
@@ -344,18 +372,15 @@ async function main(): Promise<void> {
     console.log("Development Compose smoke passed: base config, isolated project, container controls, source watchers, Nunjucks reload and synthetic-library immutability.");
   } catch (error) {
     if (projectStarted) {
-      try {
-        console.error("Development Compose service state before cleanup:\\n" + compose(["ps", "--all"]));
-        console.error(
-          "Client source visible inside builder before cleanup:\\n" +
-            compose(["exec", "-T", "client-builder", "sh", "-lc", "tail -n 6 /app/client/app.ts"]),
+      reportComposeDiagnostic(
+        "Development Compose service state before cleanup:",
+        ["ps", "--all"],
+      );
+      for (const service of ["db", "app", "worker", "client-builder", "ui-builder"]) {
+        reportComposeDiagnostic(
+          "Development Compose logs for " + service + " before cleanup:",
+          ["logs", "--no-color", "--tail", "120", service],
         );
-        console.error(
-          "Development Compose service logs before cleanup:\\n" +
-            compose(["logs", "--no-color", "--tail", "120", "app", "worker", "client-builder", "ui-builder"]),
-        );
-      } catch (diagnosticError) {
-        console.error("Could not collect development Compose diagnostics:", diagnosticError);
       }
     }
     throw error;
