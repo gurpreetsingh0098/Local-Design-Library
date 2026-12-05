@@ -2348,7 +2348,7 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
     const displacedProjectId = startingOrder[0];
 
     await page.locator(".sidebar-projects").hover();
-    const projectFilter = page.locator("[data-project-filter]");
+    const projectFilter = page.locator("#sidebar-project-filter");
     const activeSidebarRows = page.locator("#project-sidebar-list > .sidebar-project-list > .sidebar-project-row");
     const initialFilterState = await activeSidebarRows.evaluateAll((rows) =>
       rows.map((row) => ({
