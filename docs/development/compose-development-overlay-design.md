@@ -56,4 +56,4 @@ The overlay must remain opt-in until all of the following pass in Linux CI and a
 - No writable access to original images or access to production volumes.
 - No change to production Dockerfile stages, runtime dependencies, resource policy or deploy command in this A4 design slice.
 
-The implementation is still subject to the dedicated GitHub Actions development Compose smoke and owner-run Docker Desktop file-watcher validation before merge. No claim of local Windows/Docker Desktop watcher behavior is made from Linux CI alone.
+The development Compose smoke runs as a separate `development-compose` job in the existing Runtime smoke workflow, so it is exercised on the pull request before merge. It verifies the Linux container source-watch path and its own cleanup. The overlay remains opt-in until that job passes and the owner completes the Docker Desktop file-watcher validation; Linux CI does not establish Windows host bind-mount behavior.
