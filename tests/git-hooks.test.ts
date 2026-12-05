@@ -66,14 +66,8 @@ test("pre-push reports the missing dependency-install step before attempting val
   try {
     const result = runHook(repository, "pre-push");
     const output = (result.stdout ?? "") + (result.stderr ?? "");
-    const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
-
     assert.notEqual(result.status, 0);
-    if (major < 24 || (major === 24 && minor < 15)) {
-      assert.match(output, /Node\.js 24\.15 or newer is required/);
-    } else {
-      assert.match(output, /Run 'npm ci'/);
-    }
+    assert.match(output, /Run 'npm ci'/);
   } finally {
     rmSync(repository, { recursive: true, force: true });
   }

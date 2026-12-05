@@ -41,7 +41,12 @@ function runPreCommit(root: string): void {
 }
 
 function runPrePush(root: string): void {
-  console.log("[Folio pre-push] Checking the Node.js version pinned in .nvmrc...");
+  console.log("[Folio pre-push] Checking dependencies and the Node.js version pinned in .nvmrc...");
+  if (!existsSync(path.join(root, "node_modules"))) {
+    reportFailure("[Folio pre-push] Push blocked: dependencies are not installed. Run 'npm ci' from the repository root, then retry.");
+    return;
+  }
+
   let requiredVersion: string;
   try {
     requiredVersion = readFileSync(path.join(root, ".nvmrc"), "utf8").trim();
@@ -72,11 +77,6 @@ function runPrePush(root: string): void {
     reportFailure(
       `[Folio pre-push] Push blocked: Node.js ${requiredVersion} or newer within major ${requiredMajor} is required (found ${process.versions.node}). Install the version from .nvmrc and retry.`,
     );
-    return;
-  }
-
-  if (!existsSync(path.join(root, "node_modules"))) {
-    reportFailure("[Folio pre-push] Push blocked: dependencies are not installed. Run 'npm ci' from the repository root, then retry.");
     return;
   }
 
