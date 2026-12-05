@@ -136,13 +136,13 @@ document.addEventListener("click", (event: MouseEvent) => {
 });
 
 document.body.addEventListener("htmx:oobAfterSwap", (event: Event) => {
-  const detail = (event as CustomEvent<{ target?: Element }>).detail;
+  const detail = (event as unknown as CustomEvent<{ target?: Element }>).detail;
   if (detail?.target?.id !== "gallery-pagination-links") return;
   paginationRoots().forEach((root) => syncPagination(root, true));
 });
 
 document.body.addEventListener("htmx:afterSwap", (event: Event) => {
-  const detail = (event as CustomEvent<{ target?: Element }>).detail;
+  const detail = (event as unknown as CustomEvent<{ target?: Element }>).detail;
   if (detail?.target?.id === "content-region") {
     paginationRoots().forEach((root) => {
       root.dataset.galleryPaginationReady = "false";

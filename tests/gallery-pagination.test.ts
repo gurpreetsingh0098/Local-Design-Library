@@ -40,7 +40,7 @@ test("page number is bookmarkable and filter values stay in HTMX requests only",
 test("pagination fragment keeps the navigation shell stable while swapping links out of band", () => {
   assert.match(pagination, /<nav[^>]*id="gallery-pagination"[^>]*aria-label="Image result pages"/);
   assert.match(paginationLinks, /id="gallery-pagination-links"[^>]*hx-swap-oob="outerHTML"/);
-  assert.match(pagination, /aria-current="page"/);
+  assert.match(paginationLinks, /aria-current="page"/);
   assert.match(pagination, /role="status"[^>]*aria-live="polite"/);
   assert.match(pageResponse, /gallery_items\.html/);
   assert.match(pageResponse, /gallery-pagination\.html/);
