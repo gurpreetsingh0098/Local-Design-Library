@@ -2340,44 +2340,25 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
 
     await page.goto(baseUrl + "/projects/" + projectId, { waitUntil: "load" });
     await page.mouse.move(1200, 850);
-    const startingOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
-      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
-    );
-    assert.ok(startingOrder.length >= 2, "the sidebar needs at least two active projects to verify displacement");
-    assert.notEqual(startingOrder[0], projectId, "the target project must start below another active project");
-    const displacedProjectId = startingOrder[0];
-
-    await page.locator(".sidebar-projects").hover();
-    const projectFilter = page.locator("#sidebar-project-filter");
-    const activeSidebarRows = page.locator("#project-sidebar-list > .sidebar-project-list > .sidebar-project-row");
-    const initialFilterState = await activeSidebarRows.evaluateAll((rows) =>
+    const startingRows = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => ({
         id: (row as HTMLElement).dataset.projectId || "",
         pinned: (row as HTMLElement).dataset.projectPinned === "true",
       })),
     );
-    await projectFilter.selectOption("pinned");
-    const visiblePinnedIds = await activeSidebarRows.evaluateAll((rows) =>
-      rows.filter((row) => getComputedStyle(row).display !== "none")
-        .map((row) => (row as HTMLElement).dataset.projectId || ""),
-    );
-    assert.deepEqual(visiblePinnedIds, initialFilterState.filter((row) => row.pinned).map((row) => row.id));
-    if (!initialFilterState.some((row) => row.pinned)) {
-      assert.equal((await page.locator("[data-project-filter-empty]").textContent())?.trim(), "No pinned projects");
-    }
-    await projectFilter.selectOption("unpinned");
-    const visibleUnpinnedIds = await activeSidebarRows.evaluateAll((rows) =>
-      rows.filter((row) => getComputedStyle(row).display !== "none")
-        .map((row) => (row as HTMLElement).dataset.projectId || ""),
-    );
-    assert.deepEqual(visibleUnpinnedIds, initialFilterState.filter((row) => !row.pinned).map((row) => row.id));
-    await projectFilter.selectOption("all");
-    const restoredSidebarOrder = await activeSidebarRows.evaluateAll((rows) =>
-      rows.filter((row) => getComputedStyle(row).display !== "none")
-        .map((row) => (row as HTMLElement).dataset.projectId || ""),
-    );
-    assert.deepEqual(restoredSidebarOrder, startingOrder, "All restores the canonical pinned-first list");
-    await page.mouse.move(1200, 850);
+    assert.ok(startingRows.length >= 3, "the sidebar needs a target and at least two other active projects");
+    const target = startingRows.find((row) => row.id === projectId);
+    assert.ok(target, "the target project must be present in the active sidebar");
+    assert.equal(target.pinned, false, "the target project must begin in the Unpinned group");
+    const startingUnpinned = startingRows.filter((row) => !row.pinned);
+    const targetUnpinnedIndex = startingUnpinned.findIndex((row) => row.id === projectId);
+    assert.ok(targetUnpinnedIndex >= 0 && targetUnpinnedIndex < startingUnpinned.length - 1,
+      "an unpinned row after the target is needed to verify the FLIP displacement");
+    const displacedProjectId = startingUnpinned[targetUnpinnedIndex + 1].id;
+    assert.ok(await page.locator('#project-sidebar-list [data-project-list-heading="pinned"]').isVisible());
+    assert.ok(await page.locator('#project-sidebar-list [data-project-list-heading="unpinned"]').isVisible());
+    assert.equal(await page.locator("#sidebar-project-filter").count(), 0,
+      "the Projects header should not expose an All/Pinned/Unpinned filter");
 
     const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     const pinResponseStatuses: number[] = [];
@@ -2414,20 +2395,26 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
         ". Original error: " + (error instanceof Error ? error.message : String(error)),
       );
     }
-    await page.waitForFunction((id) =>
-      document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
-    projectId, { timeout: 5000 });
+    await page.waitForFunction((id) => {
+      const root = document.querySelector<HTMLElement>("#project-sidebar-list");
+      const rows = Array.from(root?.querySelectorAll<HTMLElement>(".sidebar-project-row") || []);
+      const pinnedRows = rows.filter((row) => row.dataset.projectPinned === "true");
+      const targetRow = rows.find((row) => row.dataset.projectId === id);
+      return targetRow?.dataset.projectPinned === "true" && pinnedRows.at(-1)?.dataset.projectId === id;
+    }, projectId, { timeout: 5000 });
     assert.ok(pinResponseStatuses.includes(200),
       "the server must confirm pinning before the list moves; received statuses: " + pinResponseStatuses.join(", "));
 
-    await page.waitForFunction((id) =>
-      document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
-    projectId);
     const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
     );
-    assert.deepEqual(finalOrder.slice(0, 2), [projectId, displacedProjectId],
-      "the pinned row should move above the row that previously preceded it");
+    const finalPinnedOrder = await page.locator("#project-sidebar-list .sidebar-project-row[data-project-pinned='true']").evaluateAll((rows) =>
+      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.equal(finalPinnedOrder.at(-1), projectId,
+      "a newly pinned project should be appended after every existing pinned project");
+    assert.ok(finalOrder.indexOf(displacedProjectId) > finalOrder.indexOf(projectId),
+      "the displaced unpinned row should remain in the Unpinned group after the newly pinned row");
 
     const animations = await page.evaluate(() => {
       type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
@@ -2441,6 +2428,32 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: strin
       "the newly pinned row should animate while connected to the visible sidebar");
     assert.ok(liveMoves.some((animation) => animation.projectId === displacedProjectId),
       "the displaced row should animate while connected to the visible sidebar");
+
+    await page.evaluate(() => {
+      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
+      browserWindow.__folioProjectListMotion = [];
+    });
+    const unpinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] [data-project-pin-toggle]');
+    await page.locator('.sidebar-project-row[data-project-id="' + projectId + '"]').hover();
+    await unpinButton.click();
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
+    projectId);
+    assert.equal(pinResponseStatuses.filter((status) => status === 200).length, 2,
+      "both pin and unpin operations must be confirmed by the server");
+    const unpinAnimations = await page.evaluate(() => {
+      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
+      return browserWindow.__folioProjectListMotion || [];
+    });
+    const liveUnpinMoves = unpinAnimations.filter((animation) =>
+      animation.isConnected && animation.to === "translate3d(0, 0, 0)" && animation.from !== animation.to,
+    );
+    assert.ok(liveUnpinMoves.some((animation) => animation.projectId === projectId),
+      "the unpinned row should animate into its new group position");
+    assert.ok(liveUnpinMoves.some((animation) => animation.projectId === displacedProjectId),
+      "the displaced unpinned row should animate as the row leaves the Pinned group");
   } finally {
     await browser.close();
   }
