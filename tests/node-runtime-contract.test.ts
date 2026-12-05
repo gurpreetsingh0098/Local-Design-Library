@@ -50,7 +50,7 @@ test("the repository has one pinned Node.js runtime across local, CI and Docker 
 
   const hook = read("scripts/git-hook.ts");
   assert.match(hook, /readFileSync\(path\.join\(root, "\.nvmrc"\), "utf8"\)/);
-  assert.match(hook, /const required = \/\^\(\\d\+\)\\\.\(\\d\+\)\\\.\(\\d\+\)\$\//);
+  assert.ok(hook.includes("const required = /^(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(requiredVersion);"));
   assert.match(read("README.md"), /\.nvmrc/);
   assert.match(read("AGENTS.md"), /\.nvmrc/);
   assert.match(read("docs/deployment/docker.md"), /Node\.js 26\.14\.0/);
