@@ -94,3 +94,22 @@ test("design documentation describes the shared CSS control contract", () => {
   assert.ok(design.includes("global search and top-bar icon actions remain 44px"));
   assert.ok(design.includes("desktop inspector zoom controls remain compact"));
 });
+
+test("native and React buttons share a restrained Animate UI-style press response", () => {
+  assert.match(css, /:where\(button:not\(:disabled\)\)\s*\{\s*transition: transform var\(--motion-fast\) cubic-bezier\(0\.23, 1, 0\.32, 1\);/s);
+  assert.match(css, /button:active:not\(:disabled\):not\(\.gallery-filter-backdrop\):not\(\.gallery-category-scroll-arrow\)\s*\{\s*transform: scale\(\.97\);/s);
+  assert.match(css, /\.gallery-category-scroll-arrow:active:not\(:disabled\)\s*\{\s*transform: translateY\(-50%\) scale\(\.97\);/s);
+  assert.match(css, /\.gallery-filter-trigger:active\s*\{\s*transform: scale\(\.97\);/s);
+  assert.match(css, /\.folio-button:active:not\(:disabled\)\s*\{\s*transform: scale\(\.97\);/s);
+  assert.match(css, /\.inspector-zoom-button:active:not\(:disabled\), \.inspector-zoom-fit:active:not\(:disabled\)\s*\{\s*transform: scale\(\.97\);/s);
+  assert.match(css, /\.open-original:active:not\(:disabled\)\s*\{\s*transform: scale\(\.97\);/s);
+
+  const reducedMotion = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reducedMotion, /button:active:not\(:disabled\)[\s\S]*?transform: none;/);
+  assert.match(reducedMotion, /\.folio-button:active:not\(:disabled\)/);
+  assert.match(reducedMotion, /\.inspector-zoom-button:active:not\(:disabled\)/);
+  assert.match(reducedMotion, /\.open-original:active:not\(:disabled\)/);
+  assert.match(reducedMotion, /\.gallery-color-swatch:active/);
+  assert.ok(design.includes("Button press feedback uses a 0.97 scale over the 120ms fast-motion token"));
+});
+
