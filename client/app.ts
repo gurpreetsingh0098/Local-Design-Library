@@ -173,7 +173,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       folioTooltipCloseTimer = null;
       const trigger = activeFolioTooltipTrigger;
       if (trigger?.matches(":hover") ||
-          (trigger === document.activeElement && trigger.matches(":focus-visible")) ||
+          (trigger && trigger === document.activeElement && trigger.matches(":focus-visible")) ||
           folioTooltip?.matches(":hover")) return;
       hideFolioTooltip();
     }, 260);
