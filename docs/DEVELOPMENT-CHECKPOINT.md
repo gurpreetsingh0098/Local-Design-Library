@@ -1,18 +1,20 @@
 ## Active task guard
 
-- **Agent execution:** RUNNING — implement the owner-requested gallery pagination replacement. The task is scoped to the image gallery and does not alter the separate development-overlay PR.
-- **User request:** Replace the “Load more images” control with numbered pagination and Animate UI-style active-page motion, based on the Animate UI Base UI pagination reference.
-- **Repository/default branch:** `gurpreetsingh0098/Local-Design-Library`; `main` at baseline `63d267eb82d189e72a4be971525a1acc15510d1d` (tree `66b35d0e6b7a069eaa3049dbe5c557ee3bd157f3`).
-- **Task branch:** `feat/animated-gallery-pagination-20261206`, created from the exact main baseline above.
-- **Architecture decision:** Keep the gallery server-rendered with Nunjucks/HTMX and semantic page links. Recreate the moving active-page surface with the native Web Animations API; do not add `@animate-ui/react`, Motion, or another production animation runtime. Preserve the 80-image page size, transient filter carry-over, clean browser URLs, masonry order, inspector navigation, and reduced-motion behavior.
-- **TDD seam:** the page-window helper and the rendered gallery pagination contract; verify boundary windows, current-page semantics, request-vs-address-bar filter handling, HTMX OOB updates, keyboard focus, and reduced motion.
-- **Changed scope:** expected source paths include `server.ts`, `src/catalog/gallery-pagination.ts`, `views/gallery.html`, a server page-response/pagination partial, `client/gallery-pagination.ts`, `static/css/app.css`, `views/index.html`, focused tests, `PRODUCT.md`, `DESIGN.md`, both gallery surface briefs, and the master roadmap. Generated `static/js/` output must come from the repository build/sync workflow.
-- **Unrelated open work:** PR #277 remains DRAFT for the A4 development overlay on `feat/a4-compose-development-2026-12`; its Windows Docker Desktop owner acceptance is independent and no changes are planned for it.
-- **Previous completed task:** Projects sidebar simplification shipped in PR #282 and was reconciled in PR #283. The owner’s manual visual/touch/screen-reader acceptance for that earlier task remains outstanding; this new gallery task does not claim it.
-- **Verification boundary:** GitHub tooling is available for source/PR/Actions operations, but no local Folio checkout, npm shell, or owner browser/device session is available here. Use exact-head GitHub Actions for automated verification and explicitly leave manual visual/touch/screen-reader acceptance unclaimed.
-- **Last confirmed activity:** the new task branch was created from `main` at `63d267e`; no implementation files have been changed.
-- **In-flight operation:** none.
-- **Next action:** add the focused pagination tests first, verify the intended failing state in GitHub Actions, then implement the smallest complete page-navigation flow and update product/design/roadmap records.
+- **Agent execution:** RUNNING — implementation and documentation are in progress in PR #285; no changes are being made to the separate A4 development-overlay PR.
+- **Task:** Replace “Load more images” with animated, numbered library-gallery pagination, using the supplied Animate UI pagination primitive as the visual reference.
+- **User URL clarification:** Keep the current page in the address bar as `?page=N` so pages can be bookmarked, refreshed and shared. Page links include page 1 explicitly. Filter parameters remain transient HTMX request state and are not added to clean page URLs.
+- **Repository/default branch:** Folio — `gurpreetsing0098/Local-Design-Library`, `main` at baseline `63d267eb82d189e72a4be971525a1acc15510d1d`.
+- **Task branch:** `feat/animated-gallery-pagination-20261206`, created from the main baseline above.
+- **Implementation PR:** [PR #285](https://github.com/gurpreetsing0098/Local-Design-Library/pull/285), draft; the implementation branch contains the server page model/routes, pagination templates/controller/styles, focused helper tests and documentation updates. The PR remains unmerged and has not yet passed exact-head checks.
+- **Architecture decision:** Keep the gallery server-rendered with Nunjucks/HTMX and semantic page links. Implement the sliding active-page indicator with the native Web Animations API; do not add Animate UI React, Motion or another production animation dependency. Preserve 80 images per page, transient applied filters, clean browser URLs except the explicit page number, masonry reading order, inspector navigation and reduced-motion behavior.
+- **TDD seams:** bounded page-window helper and rendered gallery navigation contract. Cover page-window edges, direct page URL resolution, clean URL vs filtered HTMX request separation, out-of-band navigation refresh, focus restoration and reduced motion.
+- **Changed scope:** `server.ts`, `src/catalog/gallery-pagination.ts`, `client/gallery-pagination.ts`, `client/app.ts`, `views/gallery.html`, pagination fragments, `views/index.html`, `static/css/app.css`, tests, README, PRODUCT/DESIGN, Impeccable gallery surface briefs, master roadmap and checkpoint. Generated `static/js/` output must be produced by the existing build/sync workflow, never hand-authored.
+- **Unrelated open work:** PR #277 remains DRAFT for the A4 development overlay; its Windows Docker Desktop watcher acceptance is independent.
+- **Previous completed task:** Projects sidebar simplification shipped in PR #282 and was reconciled in PR #283. Its owner visual/touch/screen-reader acceptance remains outstanding and is not claimed complete here.
+- **Verification boundary:** GitHub Actions are the automated verification source. This task has not yet passed its exact-head application/runtime checks. No local Folio browser or owner physical device session is available here; keep manual visual, touch and screen-reader acceptance explicitly Not run.
+- **Last confirmed activity:** implementation and initial static tests are committed on the task branch. Initial test-first CI failed on the expected missing-pagination assertion; the implementation and updated tests have since been committed, so fresh exact-head CI is required before any success claim.
+- **In-flight operation:** documentation reconciliation and required checks are pending.
+- **Next action:** verify the current PR diff, remove the obsolete incremental fragment, complete documentation reconciliation, inspect exact-head CI/runtime failures, correct them and record generated-asset sync where required.
 
 - **Prior UI slice:**
 
