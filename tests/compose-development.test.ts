@@ -144,5 +144,5 @@ test("the development smoke harness safely restores new source probes and exerci
   assert.match(smoke, /getSetCookie\(\)/);
   assert.match(smoke, /Development sign-in must render a session-bound CSRF token/);
   assert.match(smoke, /CSRF-protected sign-in should redirect/);
-  assert.match(smoke, /Development Compose service logs before cleanup/);
+  assert.match(smoke, /Development Compose logs for " \+ service \+ " before cleanup/);
 });
