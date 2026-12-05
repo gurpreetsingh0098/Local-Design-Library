@@ -99,3 +99,13 @@ test("the development smoke harness never deletes caller-supplied paths", () => 
     /rmSync\(process\.env\.FOLIO_DEV_COMPOSE_(?:LIBRARY|BACKUPS|ENV_FILE)/,
   );
 });
+
+test("the development smoke harness uses exclusive environment files and cleans partial starts", () => {
+  const smoke = read("scripts/compose-development-smoke.ts");
+
+  assert.match(smoke, /flag: "wx"/);
+  assert.ok(
+    smoke.indexOf("projectStarted = true;") < smoke.indexOf('compose(["up", "--detach", "--build"]'),
+    "Cleanup must run even when Compose creates containers and then fails to start",
+  );
+});
