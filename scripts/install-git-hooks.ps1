@@ -33,6 +33,6 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "Folio Git hooks are installed for this clone." -ForegroundColor Green
 Write-Host "Pre-commit: staged whitespace check."
-Write-Host "Pre-push: exact Node.js version from .nvmrc, then npm run check:update."
+Write-Host "Pre-push: exact Node.js version from .nvmrc, then npm run check:fast."
 Write-Host "These hooks also apply to GitHub Desktop when it uses this local checkout."
 Write-Host "To uninstall, run: git config --local --unset core.hooksPath"

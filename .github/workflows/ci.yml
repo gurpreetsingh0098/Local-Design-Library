@@ -42,7 +42,7 @@ jobs:
         run: git diff --check "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
 
       - name: Type-check, test and build all application assets
-        run: npm run check
+        run: npm run check:full
 
       - name: Compare shipped asset payload with the Folio baseline
         run: npm run perf:assets

@@ -27,9 +27,9 @@ The installer writes only the clone-local Git setting `core.hooksPath=.githooks`
 | Hook | Gate | Why it runs here |
 |---|---|---|
 | `pre-commit` | `git diff --cached --check` | Fast staged whitespace check; no dependency install or full test run on every commit |
-| `pre-push` | Exact Node.js version in root `.nvmrc` (26.14.0), installed dependencies, then `npm run check:update` | Strict type checking and the full Node regression suite before a local push |
+| `pre-push` | Exact Node.js version in root `.nvmrc` (26.14.0), installed dependencies, then `npm run check:fast` | Strict type checking and the full Node regression suite before a local push |
 
-The hook runner is implemented in TypeScript and emits explicit failure context. The pre-push hook does not build generated frontend output; the generated-assets workflow owns that task, while PR CI remains responsible for production builds and the performance budget.
+The hook runner is implemented in TypeScript and emits explicit failure context. `npm run check:fast` is the strict-typecheck plus full Node-test path used by pre-push; `npm run check:full` adds browser-client and React/Vite builds and is used by PR CI. The legacy names `check:update` and `check` remain aliases. The pre-push hook does not build generated frontend output; the generated-assets workflow owns that task, while PR CI remains responsible for production builds and the performance budget.
 
 To remove the hooks from a clone, run `git config --local --unset core.hooksPath` only if its current value is `.githooks`.
 
@@ -44,7 +44,7 @@ For ChatGPT Web-created branch commits, use the existing CI and Runtime smoke `w
 - `.editorconfig` establishes UTF-8, final newlines, trailing-whitespace trimming, two-space defaults, and language-specific indentation.
 - `.gitattributes` already normalizes repository text to LF and keeps `.bat`/`.cmd` files at CRLF.
 - Local pre-commit and PR CI both run Git's whitespace check.
-- No formatter dependency is introduced in this phase. The repository does not currently define a single formatter or formatting command; adding one would require a separate scope decision and a controlled baseline cleanup.
+- **Biome pilot:** the repository has a pinned Biome 2.6.10 CLI pilot for first-party TypeScript files selected in `biome.json`. The initial pilot enables lint rules but disables formatting and code assists; it does not rewrite the codebase. Nunjucks templates (`views/**/*.html`), CSS, generated `static/**`, dependencies and build output are excluded. The advisory workflow is path-filtered/manual and is not a required PR check. TypeScript's existing strict projects remain the authoritative type gate. No Prettier/ESLint or repo-wide formatting migration is introduced.
 
 ## Phase 2 — GitHub Actions audit
 
@@ -68,7 +68,16 @@ The current workflow responsibilities are intentionally separate:
 - Existing active workflow permissions remain least-privilege in practice: read-only for CI, runtime smoke and secret scanning; write access only for generated-asset synchronization.
 - Existing concurrency groups cancel superseded CI/runtime and generated-asset runs. Cancellations are not product defects and should not be counted as failed test runs.
 
-No workflow trigger, required-check, or branch-protection settings are weakened in this maintenance phase. No additional workflow was added because the existing `workflow_dispatch` triggers already provide a pre-PR branch verification path.
+No workflow trigger, required-check, or branch-protection settings are weakened in this maintenance phase. The Biome pilot is additive and advisory; it does not replace or gate the existing required workflows.
+
+### Named fast/full contributor commands
+
+- `npm run check:fast`: strict TypeScript projects plus the full Node regression suite. This is the local pre-push path.
+- `npm run check:full`: strict type checking, generated browser-client compilation, Node regression suite and React/Vite UI build. This is the full pull-request CI path.
+- `npm run check:update` remains an alias of `check:fast`; `npm run check` remains an alias of `check:full` for existing contributors and automation.
+- `npm run lint:pilot`: exact Biome 2.6.10 CLI, TypeScript-only allowlist, lint only. This pilot is advisory until its diagnostics and scope have been reviewed over more than one PR.
+
+The Compose development-overlay design is recorded in [compose-development-overlay-design.md](./compose-development-overlay-design.md). No overlay file is present or enabled; production `compose.yaml` remains the only default stack.
 
 ## Historical measurement caveat
 
