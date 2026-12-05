@@ -50,8 +50,8 @@ function runPrePush(root: string): void {
     return;
   }
 
-  const required = /^(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(requiredVersion);
-  const current = /^(\\d+)\\.(\\d+)\\.(\\d+)/.exec(process.versions.node);
+  const required = /^(\d+)\.(\d+)\.(\d+)$/.exec(requiredVersion);
+  const current = /^(\d+)\.(\d+)\.(\d+)/.exec(process.versions.node);
   if (!required || !current) {
     reportFailure("[Folio pre-push] Push blocked: .nvmrc or the running Node.js version is invalid.");
     return;

@@ -11,7 +11,7 @@ test("the repository has one pinned Node.js runtime across local, CI and Docker 
   const version = read(".nvmrc").trim();
   assert.match(version, /^\d+\.\d+\.\d+$/);
   const major = Number(version.split(".")[0]);
-  const supportedEngine = \`>=\${version} <\${major + 1}\`;
+  const supportedEngine = ">=" + version + " <" + (major + 1);
   const manifest = JSON.parse(read("package.json")) as {
     engines: { node: string };
     devDependencies: Record<string, string>;
@@ -34,8 +34,8 @@ test("the repository has one pinned Node.js runtime across local, CI and Docker 
   assert.equal(lock.packages["node_modules/undici-types"].version, "8.9.0");
 
   const dockerfile = read("Dockerfile");
-  assert.ok(dockerfile.includes(\`FROM node:\${version}-bookworm-slim AS build\`));
-  assert.ok(dockerfile.includes(\`FROM node:\${version}-bookworm-slim AS runtime\`));
+  assert.ok(dockerfile.includes("FROM node:" + version + "-bookworm-slim AS build"));
+  assert.ok(dockerfile.includes("FROM node:" + version + "-bookworm-slim AS runtime"));
 
   for (const workflow of [
     ".github/workflows/ci.yml",
@@ -44,12 +44,13 @@ test("the repository has one pinned Node.js runtime across local, CI and Docker 
     ".github/workflows/webawesome-poc.yml",
   ]) {
     const source = read(workflow);
-    assert.match(source, /node-version-file:\s*\.nvmrc/, \`\${workflow} must use the repository Node pin\`);
-    assert.doesNotMatch(source, /node-version:\s*24\b/, \`\${workflow} must not pin Node 24\`);
+    assert.match(source, /node-version-file:\s*\.nvmrc/, workflow + " must use the repository Node pin");
+    assert.doesNotMatch(source, /node-version:\s*24\b/, workflow + " must not pin Node 24");
   }
 
   const hook = read("scripts/git-hook.ts");
   assert.match(hook, /readFileSync\(path\.join\(root, "\.nvmrc"\), "utf8"\)/);
+  assert.match(hook, /const required = \/\^\(\\d\+\)\\\.\(\\d\+\)\\\.\(\\d\+\)\$\//);
   assert.match(read("README.md"), /\.nvmrc/);
   assert.match(read("AGENTS.md"), /\.nvmrc/);
   assert.match(read("docs/deployment/docker.md"), /Node\.js 26\.14\.0/);
