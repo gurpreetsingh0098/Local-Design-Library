@@ -302,10 +302,8 @@ async function main(): Promise<void> {
         console.error("Development Compose cleanup failed; the workflow's always-run cleanup will retry.", error);
       }
     }
+    // The caller owns any FOLIO_DEV_COMPOSE_* paths; only remove this harness's private temp root.
     rmSync(tempRoot, { recursive: true, force: true });
-    if (process.env.FOLIO_DEV_COMPOSE_LIBRARY) rmSync(process.env.FOLIO_DEV_COMPOSE_LIBRARY, { recursive: true, force: true });
-    if (process.env.FOLIO_DEV_COMPOSE_BACKUPS) rmSync(process.env.FOLIO_DEV_COMPOSE_BACKUPS, { recursive: true, force: true });
-    if (process.env.FOLIO_DEV_COMPOSE_ENV_FILE) rmSync(process.env.FOLIO_DEV_COMPOSE_ENV_FILE, { force: true });
   }
 }
 
