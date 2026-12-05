@@ -149,7 +149,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   function removeFolioTooltipDescription(trigger: HTMLElement): void {
     if (!folioTooltip) return;
     const ids = (trigger.getAttribute("aria-describedby") || "")
-      .split(/\\s+/)
+      .split(/\s+/)
       .filter((id) => id && id !== folioTooltip.id);
     if (ids.length) trigger.setAttribute("aria-describedby", ids.join(" "));
     else trigger.removeAttribute("aria-describedby");
@@ -201,7 +201,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
     folioTooltipContent.textContent = message;
     folioTooltip.setAttribute("aria-hidden", "false");
-    const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\\s+/g, " ").trim();
+    const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\s+/g, " ").trim();
     if (message.replace(/\\s+/g, " ").trim() !== accessibleName) {
       const ids = (trigger.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean);
       if (!ids.includes(folioTooltip.id)) ids.push(folioTooltip.id);
