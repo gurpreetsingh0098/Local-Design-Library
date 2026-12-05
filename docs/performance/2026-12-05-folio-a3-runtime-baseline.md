@@ -1,5 +1,5 @@
 # Folio A3 — Asset and runtime benchmark baseline
-**Status:** HARNESS IMPLEMENTED — AUTH-ONLY PREFLIGHT ADDED — FIRST COMPLETE BASELINE RUN PENDING
+**Status:** HARNESS IMPLEMENTED — WORKER-QUEUE ISOLATION FIX ADDED — FIRST COMPLETE BASELINE RUN PENDING
 **Implementation branch:** `perf/a3-runtime-baseline-2026-12`
 **Benchmark workflow:** `.github/workflows/performance-benchmark.yml`
 **Owner data:** Not used
@@ -49,3 +49,8 @@ The run on head `030498f08d13a898aeade19b24e9ebb340f89dea` passed the production
 
 
 Run #47497980212 on head `6623e21eb40949b4cc96f1e060fb8a62778c11fb` passed auth, the 10,000-row fixture and all 13 SQL cases. The filter disclosure opened, but the benchmark then tried to close it by clicking the summary again. At the mobile profile (`390x844`, dark), the expanded panel overlays the summary and its contents intercepted the pointer; Playwright timed out. The 571-byte artifact `15922689256` is partial. Folio provides a real `.gallery-filter-panel-close` button (`data-gallery-filter-close`) in the expanded panel, and the client controller handles that control by closing the owning details element and restoring focus to its summary. The benchmark now uses this actual close affordance and continues to verify the closed state. This corrects the test interaction to match the live UI rather than changing product behavior.
+
+
+Run [#47498261007](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47498261007) on head `d7833a8815ef248a18dfca4d3487ad54634859bc` passed the production-mode authentication preflight, inserted the 10,000-row synthetic catalogue, completed all 13 SQL query-plan/latency cases and ran all six Chromium viewport/theme profiles. It then timed out in the dedicated worker phase: the scan reached `complete`, but visual analysis did not reach 24/24 completed files within 150 seconds. The 571-byte artifact [#15923392928](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47498261007/artifacts/15923392928) is partial and is not a baseline.
+
+The failure is in benchmark fixture isolation. Folio's real visual-analysis batch selects candidates globally across every visible source and orders unanalysed rows by image ID. The 10,000 metadata-only rows in the already-measured catalogue source therefore preceded the 24 physical PNGs in the worker source; the worker spent its bounded window attempting synthetic paths that intentionally do not exist. The scanner itself completed and no production worker defect was established. The harness now hides the disposable catalogue source after gallery/preview measurements and before starting the worker fixture, so only the 24-file source remains visible to the global visual-analysis queue. The worker completion assertion is unchanged. The next push-triggered 10k run must succeed and its complete artifact must be inspected before PP1 is complete.

@@ -734,8 +734,18 @@ async function readWorkerCpuClockTicks(pid: number): Promise<number | null> {
   }
 }
 
-async function benchmarkWorker(): Promise<Record<string, unknown>> {
+async function benchmarkWorker(catalogueSourceId: number): Promise<Record<string, unknown>> {
   if (!appPool) throw new Error('MariaDB pool is not initialized.');
+  // Visual analysis selects candidates across every visible source, not only the active scan.
+  // Hide the already-measured metadata-only catalogue so it cannot starve the
+  // dedicated 24-file fixture with synthetic paths that do not exist on disk.
+  const [hiddenCatalogueSource] = await appPool.execute<ResultSetHeader>(
+    'UPDATE sources SET visible = 0 WHERE id = ? AND visible = 1',
+    [catalogueSourceId],
+  );
+  if (hiddenCatalogueSource.affectedRows !== 1) {
+    throw new Error('The synthetic catalogue source could not be isolated before worker benchmarking.');
+  }
   await fs.mkdir(workerRoot, { recursive: true });
   const fileCount = 24;
   for (let index = 0; index < fileCount; index += 1) {
@@ -797,6 +807,7 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
   const [finalRows] = await appPool.execute<ScanRow[]>('SELECT status, processed, discovered FROM scan_state WHERE source_id = ?', [sourceId]);
   return {
     fileCount,
+    catalogueSourceHiddenDuringWorker: true,
     scanStatus: finalRows[0]?.status,
     discovered: Number(finalRows[0]?.discovered || 0),
     processed: Number(finalRows[0]?.processed || 0),
@@ -807,7 +818,7 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
       ? Math.max(0, workerCpuEndTicks - workerCpuStartTicks)
       : null,
     queueAgeMs: Number(durationMs.toFixed(3)),
-    note: 'Disposable 24-file PNG scan and visual-analysis job. Peak RSS and user+system CPU clock-tick deltas are sampled from Linux /proc when available; ticks are not converted to percentages. No owner library or persistent worker queue is used.',
+    note: 'Disposable 24-file PNG scan and visual-analysis job. The metadata-only catalogue source is hidden during this phase because Folio visual analysis selects candidates across all visible sources. Peak RSS and user+system CPU clock-tick deltas are sampled from Linux /proc when available; ticks are not converted to percentages. No owner library or persistent worker queue is used.',
   };
 }
 
@@ -895,7 +906,7 @@ async function main(): Promise<void> {
   await thumbnailContext.close();
 
   log('Running a separate bounded indexing and visual-analysis worker fixture.');
-  const workerMeasurements = await benchmarkWorker();
+  const workerMeasurements = await benchmarkWorker(sourceId);
 
   const [serverVersionRows] = await appPool.query<Array<RowDataPacket & { version: string }>>('SELECT VERSION() AS version');
   const cgroupMemory = await readCgroupFile('memory.max');
