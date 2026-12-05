@@ -143,6 +143,13 @@ document.body.addEventListener("htmx:oobAfterSwap", (event: Event) => {
 
 document.body.addEventListener("htmx:afterSwap", (event: Event) => {
   const detail = (event as CustomEvent<{ target?: Element }>).detail;
+  if (detail?.target?.id === "content-region") {
+    paginationRoots().forEach((root) => {
+      root.dataset.galleryPaginationReady = "false";
+      syncPagination(root);
+    });
+    return;
+  }
   if (detail?.target?.id !== "gallery-grid" || !pendingPageNavigation) return;
   const grid = document.getElementById("gallery-grid");
   if (grid) {

@@ -14,13 +14,14 @@ const server = read("server.ts");
 const gallery = read("views/gallery.html");
 const shell = read("views/index.html");
 const pagination = readIfPresent("views/gallery-pagination.html");
+const paginationLinks = readIfPresent("views/gallery-pagination-links.html");
 const pageResponse = readIfPresent("views/gallery_page.html");
 const controller = readIfPresent("client/gallery-pagination.ts");
 const css = read("static/css/app.css");
 
 test("gallery replaces incremental loading with bounded numbered pages", () => {
   assert.doesNotMatch(gallery, /Load more images|id="load-more"|hx-swap="beforeend"/);
-  assert.match(gallery, /id="gallery-pagination-bar"/);
+  assert.match(pagination, /id="gallery-pagination-bar"/);
   assert.match(server, /const pageCount = Math\.ceil\(total \/ PAGE_SIZE\)/);
   assert.match(server, /buildGalleryPaginationItems\(currentPage, pageCount\)/);
   assert.match(server, /offset = Math\.min\(Math\.floor\(offset \/ PAGE_SIZE\) \* PAGE_SIZE/);
@@ -38,7 +39,7 @@ test("page number is bookmarkable and filter values stay in HTMX requests only",
 
 test("pagination fragment keeps the navigation shell stable while swapping links out of band", () => {
   assert.match(pagination, /<nav[^>]*id="gallery-pagination"[^>]*aria-label="Image result pages"/);
-  assert.match(pagination, /id="gallery-pagination-links"[^>]*hx-swap-oob="outerHTML"/);
+  assert.match(paginationLinks, /id="gallery-pagination-links"[^>]*hx-swap-oob="outerHTML"/);
   assert.match(pagination, /aria-current="page"/);
   assert.match(pagination, /role="status"[^>]*aria-live="polite"/);
   assert.match(pageResponse, /gallery_items\.html/);
