@@ -80,7 +80,13 @@ test("sidebar selection belongs to the full project row and includes decorative 
   assert.equal(rowIncludes.length, 3, "pinned, unpinned and archived groups reuse one row partial");
   assert.equal(rows.length, 1, "one accessible project row partial defines the row contract");
   assert.equal(markers.length, 1, "the shared project row shows its saved color marker");
-  assert.doesNotMatch(projectSidebarTemplate, /data-project-list-heading|sidebar-project-list-heading|Pinned|All projects/);
+  assert.match(projectSidebarTemplate, /data-project-list-heading="pinned"/);
+  assert.match(projectSidebarTemplate, /data-project-list-heading="unpinned"/);
+  assert.match(projectSidebarTemplate, />Pinned</);
+  assert.match(projectSidebarTemplate, />Unpinned</);
+  assert.doesNotMatch(projectSidebarTemplate, /data-project-filter|sidebar-project-filter|All projects/);
+  assert.doesNotMatch(client, /syncProjectSidebarFilter|data-project-filter/);
+  assert.match(css, /\.sidebar-project-list-heading\s*\{/);
   assert.ok(projectSidebarTemplate.includes("for project in projects_sidebar.pinned"));
   assert.ok(projectSidebarTemplate.includes("for project in projects_sidebar.unpinned"));
   assert.match(projectSidebarTemplate, /for project in projects_sidebar\.pinned/);

@@ -1,15 +1,25 @@
 {% if sidebar_oob %}<div id="project-sidebar-list" hx-swap-oob="outerHTML">{% else %}<div id="project-sidebar-list">{% endif %}
   <ul class="sidebar-project-list">
+    {% if projects_sidebar.pinned.length or projects_sidebar.unpinned.length %}
+    <li class="sidebar-project-list-heading" data-project-list-heading="pinned" role="heading" aria-level="3">Pinned</li>
+    {% if projects_sidebar.pinned.length %}
     {% for project in projects_sidebar.pinned %}
       {% include "project-sidebar-row.html" %}
     {% endfor %}
+    {% else %}
+    <li class="sidebar-project-empty">No pinned projects</li>
+    {% endif %}
+    <li class="sidebar-project-list-heading" data-project-list-heading="unpinned" role="heading" aria-level="3">Unpinned</li>
+    {% if projects_sidebar.unpinned.length %}
     {% for project in projects_sidebar.unpinned %}
       {% include "project-sidebar-row.html" %}
     {% endfor %}
-    {% if not projects_sidebar.pinned.length and not projects_sidebar.unpinned.length %}
+    {% else %}
+    <li class="sidebar-project-empty">No unpinned projects</li>
+    {% endif %}
+    {% else %}
     <li class="sidebar-project-empty">No active projects</li>
     {% endif %}
-    <li class="sidebar-project-empty sidebar-project-filter-empty" data-project-filter-empty hidden aria-live="polite"></li>
   </ul>
   {% if projects_sidebar.archived.length %}
   <details class="sidebar-archived-projects" data-auto-dismiss>

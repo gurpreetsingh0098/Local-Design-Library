@@ -9,7 +9,7 @@
   {% else %}
   <form class="sidebar-project-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <button class="sidebar-project-pin{% if project.is_pinned %} is-pinned{% endif %}" type="submit" data-project-pin-toggle data-project-id="{{ project.id }}" aria-label="{% if project.is_pinned %}Unpin {{ project.name }}{% else %}Pin {{ project.name }} to the top{% endif %}" title="{% if project.is_pinned %}Unpin project{% else %}Pin to top{% endif %}">
+    <button class="sidebar-project-pin{% if project.is_pinned %} is-pinned{% endif %}" type="submit" data-project-pin-toggle data-project-id="{{ project.id }}" aria-label="{% if project.is_pinned %}Unpin {{ project.name }}{% else %}Pin {{ project.name }} to the end of pinned projects{% endif %}" title="{% if project.is_pinned %}Unpin project{% else %}Pin to end of Pinned{% endif %}">
       <span class="material-symbols-outlined" aria-hidden="true">{% if project.is_pinned %}push_pin{% else %}keep_off{% endif %}</span>
     </button>
   </form>

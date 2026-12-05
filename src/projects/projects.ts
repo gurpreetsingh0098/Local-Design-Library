@@ -1,5 +1,5 @@
 import type { Application, NextFunction, Request, RequestHandler, Response } from 'express';
-import type { Pool, ResultSetHeader } from 'mysql2/promise';
+import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import type { ProjectSummary } from '../../types/domain.ts';
 import type {
   ImageRecordRow,
@@ -15,6 +15,13 @@ import type {
 
 type TemplateContext = Record<string, unknown>;
 type ProjectDetails = Pick<ProjectSummary, 'id' | 'name' | 'description' | 'color' | 'is_pinned' | 'is_archived'>;
+
+interface ProjectPinStateRow extends RowDataPacket {
+  id: number;
+  is_pinned: number;
+  is_archived: number;
+  sort_order: number;
+}
 
 interface ProjectPageOptions {
   pushUrl?: string;
@@ -638,15 +645,45 @@ function registerProjectRoutes(app: Application, deps: ProjectRouteDependencies)
   app.post('/projects/:projectId/pin', requireCsrf, async (req, res, next) => {
     const projectId = parseId(req.params.projectId);
     if (!projectId) return res.sendStatus(404);
+    const connection = await pool.getConnection();
     try {
-      const [result] = await pool.execute<ResultSetHeader>(
-        'UPDATE projects SET is_pinned = IF(is_pinned = 1, 0, 1) WHERE id = ? AND is_archived = 0',
-        [projectId],
+      await connection.beginTransaction();
+      // Serialize pin changes so concurrent requests cannot allocate the same
+      // final position in the active Pinned group.
+      const [projects] = await connection.query<ProjectPinStateRow[]>(
+        'SELECT id, is_pinned, is_archived, sort_order FROM projects ORDER BY id FOR UPDATE',
       );
-      if (!result.affectedRows) return res.sendStatus(404);
+      const project = projects.find((row) => Number(row.id) === projectId);
+      if (!project || Number(project.is_archived) === 1) {
+        await connection.rollback();
+        return res.sendStatus(404);
+      }
+
+      if (Number(project.is_pinned) === 1) {
+        await connection.execute<ResultSetHeader>(
+          'UPDATE projects SET is_pinned = 0 WHERE id = ? AND is_archived = 0',
+          [projectId],
+        );
+      } else {
+        const lastPinnedSortOrder = projects.reduce((maximum, row) => {
+          if (Number(row.is_archived) === 0 && Number(row.is_pinned) === 1) {
+            return Math.max(maximum, Number(row.sort_order));
+          }
+          return maximum;
+        }, -1);
+        await connection.execute<ResultSetHeader>(
+          'UPDATE projects SET is_pinned = 1, sort_order = ? WHERE id = ? AND is_archived = 0',
+          [lastPinnedSortOrder + 1, projectId],
+        );
+      }
+
+      await connection.commit();
       return renderSidebarMutation(req, res, next, { message: 'Project pin updated.' });
     } catch (error) {
+      await connection.rollback().catch(() => {});
       return next(error);
+    } finally {
+      connection.release();
     }
   });
 
