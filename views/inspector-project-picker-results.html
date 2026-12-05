@@ -4,9 +4,8 @@
   {% endif %}
   <ul class="inspector-project-picker-list">
     {% if project_choices_pinned.length %}
-    <li class="inspector-project-list-heading" data-project-list-heading="pinned">Pinned</li>
     {% for project in project_choices_pinned %}
-    <li class="inspector-project-picker-row" data-inspector-project-option data-project-list-item data-project-group="pinned" data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
+    <li class="inspector-project-picker-row" data-inspector-project-option data-project-list-item data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
       <span class="inspector-project-picker-color" data-project-id="{{ project.id }}" aria-hidden="true"></span>
       <span class="inspector-project-picker-name" data-project-id="{{ project.id }}" title="{{ project.name }}">{{ project.name }}</span>
       <form class="inspector-project-picker-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
@@ -36,9 +35,8 @@
     {% endfor %}
     {% endif %}
     {% if project_choices_unpinned.length %}
-    <li class="inspector-project-list-heading" data-project-list-heading="all">All projects</li>
     {% for project in project_choices_unpinned %}
-    <li class="inspector-project-picker-row" data-inspector-project-option data-project-list-item data-project-group="all" data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
+    <li class="inspector-project-picker-row" data-inspector-project-option data-project-list-item data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
       <span class="inspector-project-picker-color" data-project-id="{{ project.id }}" aria-hidden="true"></span>
       <span class="inspector-project-picker-name" data-project-id="{{ project.id }}" title="{{ project.name }}">{{ project.name }}</span>
       <form class="inspector-project-picker-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
@@ -66,7 +64,8 @@
       </button>
     </li>
     {% endfor %}
-    {% elif not project_choices_pinned.length %}
+    {% endif %}
+    {% if not project_choices_pinned.length and not project_choices_unpinned.length %}
     <li class="inspector-project-picker-empty">No projects yet. Create your first project below.</li>
     {% endif %}
   </ul>

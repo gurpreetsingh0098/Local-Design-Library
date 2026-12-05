@@ -2305,6 +2305,148 @@ async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: string, ima
 
 
 
+async function verifyProjectPinLayoutAnimation(baseUrl: string, projectId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const browserLifecycle: string[] = [];
+    page.on("close", () => browserLifecycle.push("page closed"));
+    page.on("crash", () => browserLifecycle.push("page crashed"));
+    page.on("pageerror", (error) => browserLifecycle.push("page error: " + error.message));
+    page.on("requestfailed", (request) => browserLifecycle.push(
+      "request failed: " + request.method() + " " + request.url() + " (" + (request.failure()?.errorText || "unknown") + ")",
+    ));
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) browserLifecycle.push("main frame navigated: " + frame.url());
+    });
+    await page.addInitScript(() => {
+      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
+      browserWindow.__folioProjectListMotion = [];
+      const nativeAnimate = Element.prototype.animate;
+      Element.prototype.animate = function (keyframes, options) {
+        if (this instanceof HTMLElement && this.matches("[data-project-list-item]")) {
+          const frames = Array.isArray(keyframes) ? keyframes as Keyframe[] : [];
+          browserWindow.__folioProjectListMotion?.push({
+            projectId: this.dataset.projectId || "",
+            isConnected: this.isConnected,
+            from: String(frames[0]?.transform || ""),
+            to: String(frames[frames.length - 1]?.transform || ""),
+          });
+        }
+        return nativeAnimate.call(this, keyframes, options);
+      };
+    });
+
+    await page.goto(baseUrl + "/projects/" + projectId, { waitUntil: "load" });
+    await page.mouse.move(1200, 850);
+    const startingOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
+      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.ok(startingOrder.length >= 2, "the sidebar needs at least two active projects to verify displacement");
+    assert.notEqual(startingOrder[0], projectId, "the target project must start below another active project");
+    const displacedProjectId = startingOrder[0];
+
+    await page.locator(".sidebar-projects").hover();
+    const projectFilter = page.locator("#sidebar-project-filter");
+    const activeSidebarRows = page.locator("#project-sidebar-list > .sidebar-project-list > .sidebar-project-row");
+    const initialFilterState = await activeSidebarRows.evaluateAll((rows) =>
+      rows.map((row) => ({
+        id: (row as HTMLElement).dataset.projectId || "",
+        pinned: (row as HTMLElement).dataset.projectPinned === "true",
+      })),
+    );
+    await projectFilter.selectOption("pinned");
+    const visiblePinnedIds = await activeSidebarRows.evaluateAll((rows) =>
+      rows.filter((row) => getComputedStyle(row).display !== "none")
+        .map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(visiblePinnedIds, initialFilterState.filter((row) => row.pinned).map((row) => row.id));
+    if (!initialFilterState.some((row) => row.pinned)) {
+      assert.equal((await page.locator("[data-project-filter-empty]").textContent())?.trim(), "No pinned projects");
+    }
+    await projectFilter.selectOption("unpinned");
+    const visibleUnpinnedIds = await activeSidebarRows.evaluateAll((rows) =>
+      rows.filter((row) => getComputedStyle(row).display !== "none")
+        .map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(visibleUnpinnedIds, initialFilterState.filter((row) => !row.pinned).map((row) => row.id));
+    await projectFilter.selectOption("all");
+    const restoredSidebarOrder = await activeSidebarRows.evaluateAll((rows) =>
+      rows.filter((row) => getComputedStyle(row).display !== "none")
+        .map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(restoredSidebarOrder, startingOrder, "All restores the canonical pinned-first list");
+    await page.mouse.move(1200, 850);
+
+    const pinButton = page.locator('.sidebar-project-row[data-project-id="' + projectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
+    const pinResponseStatuses: number[] = [];
+    page.on("response", (response) => {
+      const url = new URL(response.url());
+      if (url.pathname === "/projects/" + projectId + "/pin" && response.request().method() === "POST") {
+        pinResponseStatuses.push(response.status());
+      }
+    });
+    await page.locator('.sidebar-project-row[data-project-id="' + projectId + '"]').hover();
+    await pinButton.hover();
+    const pinButtonState = await pinButton.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        connected: element.isConnected,
+        disabled: (element as HTMLButtonElement).disabled,
+        display: style.display,
+        visibility: style.visibility,
+        pointerEvents: style.pointerEvents,
+        width: rect.width,
+        height: rect.height,
+        formAction: (element as HTMLButtonElement).form?.action || null,
+      };
+    });
+    assert.ok(pinButtonState.connected && !pinButtonState.disabled && pinButtonState.pointerEvents === "auto" && pinButtonState.width > 0 && pinButtonState.height > 0,
+      "the selected project pin control should be available: " + JSON.stringify(pinButtonState));
+    try {
+      await pinButton.click({ timeout: 5000 });
+    } catch (error) {
+      throw new Error(
+        "Pin button click failed. Button: " + JSON.stringify(pinButtonState) +
+        ". Browser lifecycle: " + browserLifecycle.join(" | ") +
+        ". Original error: " + (error instanceof Error ? error.message : String(error)),
+      );
+    }
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
+    projectId, { timeout: 5000 });
+    assert.ok(pinResponseStatuses.includes(200),
+      "the server must confirm pinning before the list moves; received statuses: " + pinResponseStatuses.join(", "));
+
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLElement>("#project-sidebar-list .sidebar-project-row")?.dataset.projectId === id,
+    projectId);
+    const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
+      rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
+    );
+    assert.deepEqual(finalOrder.slice(0, 2), [projectId, displacedProjectId],
+      "the pinned row should move above the row that previously preceded it");
+
+    const animations = await page.evaluate(() => {
+      type ProjectListMotion = { projectId: string; isConnected: boolean; from: string; to: string };
+      const browserWindow = window as Window & { __folioProjectListMotion?: ProjectListMotion[] };
+      return browserWindow.__folioProjectListMotion || [];
+    });
+    const liveMoves = animations.filter((animation) =>
+      animation.isConnected && animation.to === "translate3d(0, 0, 0)" && animation.from !== animation.to,
+    );
+    assert.ok(liveMoves.some((animation) => animation.projectId === projectId),
+      "the newly pinned row should animate while connected to the visible sidebar");
+    assert.ok(liveMoves.some((animation) => animation.projectId === displacedProjectId),
+      "the displaced row should animate while connected to the visible sidebar");
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyProjectRowIdentity(baseUrl: string, projectId: string, projectName: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -2736,6 +2878,8 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     const projectId = String(projectInsert.insertId);
     await verifyProjectRowIdentity(baseUrl, projectId, projectName);
     await verifyInspectorProjectPickerInteractions(baseUrl, indexedImage.id, projectName);
+    await runtimePool.execute('UPDATE projects SET is_pinned = 0 WHERE is_archived = 0');
+    await verifyProjectPinLayoutAnimation(baseUrl, projectId);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
     await verifyGalleryFilterSubmission(baseUrl);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);

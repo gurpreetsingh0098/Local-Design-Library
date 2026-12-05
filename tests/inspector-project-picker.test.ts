@@ -44,8 +44,12 @@ test('shared Add picker shows pinned projects first and exposes the existing pin
   assert.match(source, /project_choices_pinned: projectChoices\.filter\(\(project\) => project\.is_pinned\)/);
   assert.match(source, /project_choices_unpinned: projectChoices\.filter\(\(project\) => !project\.is_pinned\)/);
   assert.match(types, /export interface ProjectChoiceRow extends RowDataPacket \{[\s\S]*?is_pinned: number;/);
-  assert.match(results, /data-project-list-heading="pinned">Pinned/);
-  assert.match(results, /data-project-list-heading="all">All projects/);
+  assert.equal(results.includes("Pinned"), false);
+  assert.equal(results.includes("All projects"), false);
+  assert.equal(results.includes("data-project-list-heading"), false);
+  assert.equal(results.includes("data-project-group"), false);
+  assert.ok(results.includes("for project in project_choices_pinned"));
+  assert.ok(results.includes("for project in project_choices_unpinned"));
   assert.match(results, /hx-post="\/projects\/\{\{ project\.id \}\}\/pin"/);
   assert.equal((results.match(/data-inspector-project-picker-action/g) || []).length, 2);
 });
