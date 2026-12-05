@@ -30,8 +30,10 @@ interface ProjectPageOptions {
   removedProjectId?: number;
 }
 
-interface ProjectSidebarGroups<T extends { is_archived: boolean } = ProjectSummary> {
+interface ProjectSidebarGroups<T extends { is_archived: boolean; is_pinned: boolean } = ProjectSummary> {
   active: T[];
+  pinned: T[];
+  unpinned: T[];
   archived: T[];
 }
 
@@ -127,9 +129,12 @@ function imageSelectSql(): string {
     'i.size_bytes, i.modified_ns, i.width, i.height ';
 }
 
-function sidebarGroups<T extends { is_archived: boolean }>(projects: T[]): ProjectSidebarGroups<T> {
+function sidebarGroups<T extends { is_archived: boolean; is_pinned: boolean }>(projects: T[]): ProjectSidebarGroups<T> {
+  const active = projects.filter((project) => !project.is_archived);
   return {
-    active: projects.filter((project) => !project.is_archived),
+    active,
+    pinned: active.filter((project) => project.is_pinned),
+    unpinned: active.filter((project) => !project.is_pinned),
     archived: projects.filter((project) => project.is_archived),
   };
 }
