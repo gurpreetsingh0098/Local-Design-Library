@@ -45,6 +45,10 @@ For repository work, inspect the current branch and changes first. Read `AGENTS.
 
 Use the Node.js version pinned in the repository-root `.nvmrc` for local development. Respect original image folders as read-only. Preserve existing Node.js/Express/Nunjucks/HTMX/MariaDB architecture and React/Vite/Tailwind UI boundaries. Treat `static/ui/` as generated output; edit `ui/src/` and rebuild. Do not add Rust, Cargo or Python fallbacks. Keep project documentation synchronized when behavior or workflow changes.
 
+## Single active task check
+
+Before implementation or any mutating GitHub operation, inspect the current conversation's visible generation state, the checkpoint's Active task guard record, all relevant open PR branches, commits and exact-head Actions runs. Do not start a second implementation task in this repository while the register is `RUNNING` or `UNKNOWN — RECONCILE`. Reconcile first using read-only GitHub inspection. Treat PRs waiting for reviews and Actions waiting/running as external work, not proof that ChatGPT is still executing; do not modify the same branch or invalidate checks in progress. Claim the task in the checkpoint before writing, update it at milestones, and release it only as `WAITING — EXTERNAL`, `COMPLETED` or `STOPPED` with evidence. Never expire a lock by time alone. This register coordinates protocol-following sessions but cannot inspect another conversation's hidden ChatGPT generation state; when that status cannot be checked, keep it UNKNOWN and ask the user to inspect the original tab before another write task.
+
 ## Execution and verification
 
 For substantial changes, use the relevant Superpowers workflow: clarify requirements/design, plan coherent work, use TDD where practical, implement the smallest complete change, verify, and review. A single delivery phase may still contain multiple independently verifiable tasks and commits.
