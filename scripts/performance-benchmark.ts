@@ -695,6 +695,9 @@ async function main(): Promise<void> {
   server = await runChild(process.execPath, ['server.ts'], {
     ...process.env,
     NODE_ENV: 'production',
+    // The benchmark fixture is intentionally loopback-only and HTTP; do not
+    // advertise Secure cookies to a browser that cannot persist them here.
+    SESSION_COOKIE_SECURE: 'false',
     IMAGE_ROOT: imageRoot,
     APP_DATA_DIR: appDataRoot,
     PORT: '0',
