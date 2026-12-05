@@ -528,21 +528,12 @@ async function benchmarkBrowserProfile(
         topbarWidthPx: Number((topbarRect?.width || 0).toFixed(2)),
       };
     });
-    let searchInteractionMs: number | null = null;
-    if (searchSurface.visible) {
-      const startedAt = performance.now();
-      const search = page.locator('#global-search');
-      await search.fill('design-0000');
-      await search.press('Enter');
-      await page.waitForLoadState('domcontentloaded');
-      searchInteractionMs = Number((performance.now() - startedAt).toFixed(3));
-    }
-
     const filterSurface = await page.evaluate(() => {
       const element = document.querySelector<HTMLElement>('.gallery-filter-trigger');
-      if (!element) return { present: false, visible: false, widthPx: 0, heightPx: 0 };
+      if (!element) return { present: false, visible: false, widthPx: 0, heightPx: 0, initiallyOpen: false };
       const style = window.getComputedStyle(element);
       const rect = element.getBoundingClientRect();
+      const disclosure = element.closest('details');
       return {
         present: true,
         visible: style.display !== 'none' &&
@@ -552,15 +543,48 @@ async function benchmarkBrowserProfile(
           rect.height > 0,
         widthPx: Number(rect.width.toFixed(2)),
         heightPx: Number(rect.height.toFixed(2)),
+        initiallyOpen: disclosure instanceof HTMLDetailsElement && disclosure.open,
       };
     });
-    let filterInteraction = false;
+    let filterInteraction = { attempted: false, opened: false, closed: false };
     if (filterSurface.visible) {
+      filterInteraction.attempted = true;
       const filter = page.locator('.gallery-filter-trigger');
       await filter.click();
-      await page.locator('details.gallery-filter-disclosure--panel[open]').waitFor({ state: 'attached' });
-      await filter.click();
-      filterInteraction = true;
+      filterInteraction.opened = await page.waitForFunction(() => {
+        const disclosure = document.querySelector('.gallery-filter-trigger')?.closest('details');
+        return disclosure instanceof HTMLDetailsElement && disclosure.open;
+      }, null, { timeout: 1500 }).then(() => true).catch(() => false);
+      if (filterInteraction.opened) {
+        await filter.click();
+        filterInteraction.closed = await page.waitForFunction(() => {
+          const disclosure = document.querySelector('.gallery-filter-trigger')?.closest('details');
+          return disclosure instanceof HTMLDetailsElement && !disclosure.open;
+        }, null, { timeout: 1500 }).then(() => true).catch(() => false);
+      }
+    }
+
+    let searchInteraction = { attempted: false, completed: false, durationMs: null as number | null };
+    if (searchSurface.visible) {
+      searchInteraction.attempted = true;
+      const waitForSearchSettle = page.evaluate(() => new Promise<boolean>((resolve) => {
+        const finish = () => {
+          window.clearTimeout(timeout);
+          document.body.removeEventListener('htmx:afterSettle', finish);
+          resolve(true);
+        };
+        const timeout = window.setTimeout(() => {
+          document.body.removeEventListener('htmx:afterSettle', finish);
+          resolve(false);
+        }, 5000);
+        document.body.addEventListener('htmx:afterSettle', finish, { once: true });
+      }));
+      const startedAt = performance.now();
+      await page.locator('#global-search').fill('design-0000');
+      searchInteraction.completed = await waitForSearchSettle;
+      if (searchInteraction.completed) {
+        searchInteraction.durationMs = Number((performance.now() - startedAt).toFixed(3));
+      }
     }
 
     const routeSamples = await page.evaluate(async () => {
@@ -616,8 +640,8 @@ async function benchmarkBrowserProfile(
       theme,
       initialNavigation: initial,
       responsiveControls: {
-        search: { ...searchSurface, interactionMs: searchInteractionMs },
-        filters: { ...filterSurface, interactionCompleted: filterInteraction },
+        search: { ...searchSurface, interaction: searchInteraction },
+        filters: { ...filterSurface, interaction: filterInteraction },
       },
       galleryFetchP50Ms: Number(percentile(routeSamples, 0.5).toFixed(3)),
       galleryFetchP95Ms: Number(percentile(routeSamples, 0.95).toFixed(3)),

@@ -4,14 +4,14 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — responsive control instrumentation is committed; GitHub Actions is responsible for the next exact-head A3 benchmark and PR checks. No assistant write operation is in flight.
-- **Scope:** `scripts/performance-benchmark.ts`, A3 runtime report, architecture plan, master roadmap and this checkpoint. Measurement-only: isolated MariaDB schema/app user, temporary image root and generated fixtures; no owner library or production data.
+- **Agent execution:** WAITING — the filter/HTMX interaction-order fix is committed; GitHub Actions is responsible for the next exact-head A3 run and PR checks. No assistant write operation is in flight.
+- **Scope:** `scripts/performance-benchmark.ts`, A3 report, architecture plan, master roadmap and checkpoint. Measurement-only; isolated MariaDB schema/app user, temporary image root and synthetic fixtures only.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/273), OPEN / DRAFT, based on `main` `a0a29cbdce7da11c25bff419e0cb8e4a6f3fa80a`.
-- **Last verified head:** `8ca5b32dd315fe441983e325f97929edf80a7ee9`. Application CI #47497227118, full-history secret scan #47497227129, Docker Compose smoke and MariaDB/Chromium runtime in #47497227151 all passed.
-- **A3 auth and SQL status:** benchmark #47497220797 passed the production-mode loopback login preflight, inserted all 10,000 synthetic catalogue rows and completed all 13 SQL query-plan/latency cases.
-- **A3 current blocker:** browser matrix then timed out on `locator('#global-search').fill('design-0000')`: the input existed but Playwright reported no visible layout box. The run emitted partial artifact `15922448622` (571 bytes), not a baseline. The previous Node/Chromium percentile boundary issue is fixed; the auth redirect/cookie smoke passes.
-- **A3 remediation:** record global-search input, form and topbar geometry plus computed visibility/opacity at every viewport/theme; only exercise search when the input has a visible box. Record filter-trigger geometry and exercise only when visible. Preserve route fetches and the rest of the browser metrics at all profiles.
-- **Next action:** inspect the next complete A3 10k artifact for all SQL/query plans, responsive browser, cold/warm preview and worker metrics. Keep A3/PP1 incomplete and A4 blocked until that artifact is successful and reviewed. Keep 100k/500k manual-only; never use the owner's real image library.
+- **Last verified head:** `030498f08d13a898aeade19b24e9ebb340f89dea`. Application CI #47497669917, full-history secret scan #47497669847, MariaDB/Chromium runtime and Docker Compose #47497669866 all passed.
+- **A3 auth, SQL and browser status:** run #47497664019 passed the production-mode loopback auth preflight, inserted 10,000 synthetic rows and completed all 13 SQL cases. It reached `1440x900` light in the browser matrix.
+- **A3 current blocker:** the filter interaction timed out waiting for `details.gallery-filter-disclosure--panel[open]` after clicking the summary. Partial artifact `15922214929` (571 bytes) is not a baseline. Search/input visibility is now captured by profile and the prior redirect, cookie, and Node/Chromium percentile issues are fixed.
+- **A3 remediation:** execute the native filter disclosure before search; after search fill, wait for `htmx:afterSettle` with a bounded timeout. Record attempted/opened/closed and attempted/completed interaction outcomes in the profile payload; do not silently assume either interaction succeeded.
+- **Next action:** verify the next complete 10k artifact includes all SQL/query plans, all six responsive browser profiles, control geometry and interaction outcomes, cold/warm previews and worker metrics. Keep A3/PP1 incomplete and A4 blocked until the full artifact is successful and inspected.
 ## Repository baseline
 
 - **Snapshot date:** 2026-12-05 (reconciled for PR #274)
