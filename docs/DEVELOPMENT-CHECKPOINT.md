@@ -4,17 +4,17 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the loopback cookie-policy correction and native sign-in-form submission are committed; a fresh 10k benchmark and exact-head PR gates are running. No assistant write operation is in flight.
+- **Agent execution:** WAITING — EXTERNAL — native sign-in form still returns CSRF HTTP 400; safe cookie diagnostics are committed and a fresh 10k run is queued. No assistant write operation is in flight.
 - **Scope:** `scripts/performance-benchmark.ts`, `.github/workflows/performance-benchmark.yml`, `docs/performance/2026-12-05-folio-a3-runtime-baseline.md`, architecture plan, master roadmap and this checkpoint. Measurement-only; no product behavior or real-library data touched.
 - **Branch / PR:** `perf/a3-runtime-baseline-2026-12` / [PR #273](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/273), OPEN / DRAFT.
-- **Latest implementation commits:** `92719f836c38007357774102d260727c70a59d05` configures the temporary HTTP benchmark server with `SESSION_COOKIE_SECURE=false`; `1f2a5a6afde87d3c2fa604c669e3edfe2cce2e98` replaces programmatic token submission with native browser form submission. The 10k run #47489950364 still returned HTTP 400 after completing all 13 SQL cases, proving the Secure-cookie mismatch was not the only cause. The next run must verify the actual form flow; neither prior run is valid baseline evidence.
+- **Latest implementation commits:** `92719f836c38007357774102d260727c70a59d05` sets the disposable HTTP benchmark server's `SESSION_COOKIE_SECURE=false`; `1f2a5a6afde87d3c2fa604c669e3edfe2cce2e98` uses native sign-in form submission; `288ba1d250a0041a30d9d49d1573f7f918ad26c2` records only safe diagnostics (cookie names/attributes/value lengths and CSRF token length) when login fails. Run #47490059508 still failed HTTP 400 after all SQL cases. The current instrumentation is intended to separate cookie issuance, cookie return and CSRF validation without logging secrets or token values.
 - **Last confirmed activity:** 2026-12-05 — reviewed A3 contract and application harness; added isolated benchmark script, manual stress-tier workflow, baseline report, architecture-plan/master-roadmap status and opened PR #273.
-- **In-flight operation:** fresh A3 run and exact-head gates were triggered by commit `1f2a5a6afde87d3c2fa604c669e3edfe2cce2e98`; prior run #47489950364 on `92719f836c38007357774102d260727c70a59d05` failed at sign-in after 13 SQL cases. The current run IDs must be reconciled from GitHub Actions rather than inferred; previous PR check runs are stale because the head moved.
-- **Next action:** reconcile the exact head after the native-form change, inspect the newest dedicated A3 run and exact-head CI/runtime/secret-scan checks, and diagnose any remaining failure from logs. Update the A3 report only from a complete successful artifact. Keep A3/PP1 incomplete and A4 blocked until a reproducible 10k baseline exists.
+- **In-flight operation:** a diagnostic A3 run was triggered by commit `288ba1d250a0041a30d9d49d1573f7f918ad26c2`; reconcile its new run ID and exact-head CI/runtime/secret-scan IDs from GitHub Actions. The immediately preceding run #47490059508 failed at sign-in with HTTP 400 after all 13 SQL cases; it did not produce usable performance data.
+- **Next action:** inspect the new diagnostic run's HTTP 400 details. Use the safe cookie snapshot to determine whether `ldl_session` is issued on GET, returned on POST, and accepted by cookie-session. Fix only the proven layer, rerun the 10k benchmark and verify exact-head CI/runtime/secret scan. Update the A3 report only from a complete successful artifact. Keep A3/PP1 incomplete and A4 blocked.
 
 ## Repository baseline
 
-- **Snapshot date:** 2026-12-05 (refreshed after repeated A3 login failures and native form-submission correction)
+- **Snapshot date:** 2026-12-05 (refreshed after repeated A3 failures and safe cookie-diagnostic instrumentation)
 - **Default branch:** `main`
 - **Audited source tree:** 659 recursive Git tree entries (551 tracked files/blobs) at the preceding audited baseline; the latest main after PR #272 is `c10794051b0ca6c315df059ab7186b98f196c67f` (docs-only, same source inventory).
 - **Latest main baseline:** `c10794051b0ca6c315df059ab7186b98f196c67f` — [PR #272](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/272) merged on 2026-12-05, adding response-stream recovery and the Single Active Task Guard. The preceding source inventory was 659 tree entries / 551 blobs; #272 is docs-only.
