@@ -31,7 +31,7 @@ test('project colour rules ignore invalid IDs and non-preset colour values', () 
 
 test('application stylesheet URL changes when the preview background is restored', () => {
   const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
-  assert.match(index, /\/static\/css\/app\.css\?v=20261204-5/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261205-1/);
 });
 
 
