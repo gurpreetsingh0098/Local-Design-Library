@@ -61,9 +61,9 @@ test("the full check command type-checks all application TypeScript projects bef
   const check = manifest.scripts["check:full"];
 
   assert.equal(manifest.scripts.check, "npm run check:full");
-  assert.match(manifest.scripts.typecheck, /tsconfig\\.server\\.json/);
-  assert.match(manifest.scripts.typecheck, /tsconfig\\.client\\.json/);
-  assert.match(manifest.scripts.typecheck, /ui\\/tsconfig\\.json/);
+  assert.ok(manifest.scripts.typecheck.includes("tsconfig.server.json"));
+  assert.ok(manifest.scripts.typecheck.includes("tsconfig.client.json"));
+  assert.ok(manifest.scripts.typecheck.includes("ui/tsconfig.json"));
   assert.match(check, /npm run typecheck/);
   assert.match(check, /npm run build:client/);
   assert.match(check, /npm test/);
