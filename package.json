@@ -29,12 +29,12 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.1.0",
-    "mysql2": "^3.14.1",
+    "mysql2": "^3.26.0",
     "nunjucks": "^3.2.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.5",
-    "tailwind-merge": "^3.7.1"
+    "sharp": "^0.35.6",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
