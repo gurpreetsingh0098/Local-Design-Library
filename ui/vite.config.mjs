@@ -11,6 +11,12 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
+    watch: {
+      chokidar: {
+        usePolling: true,
+        interval: 500,
+      },
+    },
     outDir: resolve(uiRoot, "../static/ui"),
     emptyOutDir: true,
     cssCodeSplit: false,
