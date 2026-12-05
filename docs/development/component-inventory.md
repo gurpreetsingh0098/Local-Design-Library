@@ -1,6 +1,6 @@
 # Folio component inventory and coverage map
 
-**Status:** Phase 0 inventory complete; Phase 1 Web Awesome POC verified (PR #261); Phase 2 target selected in ADR-002; Phase 3 canonical API/token contract in progress
+**Status:** Phase 0 inventory complete; Phase 1 Web Awesome POC verified (PR #261); Phase 2 target selected in ADR-002; Phase 3 canonical API/token contract complete (PR #264)
 **Snapshot:** 2026-12-05
 **Audited source:** `main` at `88bb1d1100e749ed5e145065fecace51f6274f14`
 **Owning plan:** [Animate UI motion and unified component-system plan](../superpowers/plans/2026-12-04-folio-animate-ui-motion-audit.md)
@@ -117,4 +117,4 @@ The disposable Phase 1 fixture is merged under `poc/web-awesome/`; it does not a
 
 ## Exit decision
 
-Phase 0 inventory is complete at the original audited source SHA above. Phase 1 is **COMPLETE — VERIFIED** by PR #261 (22/22 browser checks; all repository gates passed). Phase 2 selects Web Awesome Core 3.15.0 as the single target runtime in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md); the shadcn/Base UI fallback POC was not warranted because no material Phase 1 criterion failed. **No production runtime is installed and no product migration has begun.** Phase 3 must define the Folio canonical API/tokens and cover the residual pilot checks before production adoption.
+Phase 0 inventory is complete at the original audited source SHA above. Phase 1 is **COMPLETE — VERIFIED** by PR #261 (22/22 browser checks; all repository gates passed). Phase 2 selects Web Awesome Core 3.15.0 as the single target runtime in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md); the shadcn/Base UI fallback POC was not warranted because no material Phase 1 criterion failed. Phase 3's Folio canonical API/token contract is **COMPLETE — VERIFIED** in [PR #264](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/264). **No production runtime is installed and no product migration has begun.** Phase 4's real-app pilot and owner acceptance remain the gates before production adoption.

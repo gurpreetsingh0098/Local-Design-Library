@@ -1,6 +1,6 @@
 # Folio — Animate UI motion audit and integration plan
 
-- **Status:** SOURCE AUDIT AND PHASE 0 INVENTORY COMPLETE — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT IN PROGRESS
+- **Status:** SOURCE AUDIT AND PHASE 0 INVENTORY COMPLETE — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT COMPLETE — PHASE 4 REAL-APP PILOT GATED
 - **Requested:** 2026-12-04
 - **Audited baseline:** `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`
 - **Workstream:** Cross-phase refinement of the existing Folio shell, Gallery, Projects, Inspector and Settings surfaces. This is not a new master redesign phase.
@@ -231,7 +231,7 @@ For every shipped slice:
 # Part II — One Folio component system: library research and consolidation plan
 
 **Requested:** 2026-12-04
-**Status:** RESEARCH COMPLETE — PHASE 1 COMPATIBILITY POC VERIFIED — PHASE 2 TARGET SELECTED (ADR-002) — PHASE 3 API DESIGN NEXT
+**Status:** RESEARCH COMPLETE — PHASE 1 COMPATIBILITY POC VERIFIED — PHASE 2 TARGET SELECTED (ADR-002) — PHASE 3 API CONTRACT COMPLETE — PHASE 4 REAL-APP PILOT GATED
 **Architecture goal:** standardize the entire UI on one component system, with one canonical API, visual language, accessibility contract and motion policy. Avoid a long-term mixture of unrelated component families.
 
 ## 11. Current Folio component architecture
@@ -336,7 +336,7 @@ The isolated, disposable fixture is in `poc/web-awesome/`; [PR #261](https://git
 
 The browser fixture verifies the same custom elements in server-rendered Nunjucks, a React 19 island and an HTMX-swapped fragment. It exercises custom-element properties/events, native form association and constraint validation, fixture-only CSRF POST, popover anchor/concurrency/dismissal, dropdown keyboard handling, dialog focus entry/return, tabs, toast/live-region and progress semantics, CSS parts, a 44px coarse-pointer action and single-iteration entry / user-triggered exit motion. Reduced motion suppresses both entry and exit. Screenshot-pixel assertions measure the painted input surface in both themes: `#FFFFFF` in light mode and `#0F1011` in dark mode; text, placeholder, label, button and input-boundary contrast assertions pass.
 
-The workflow artifact `folio-web-awesome-compatibility-poc` (artifact ID `15902635374`, temporary retention through 2026-12-18) contains the full-page light/dark captures, mobile action crop, test result and payload reports. The combined fixture is 780,196 bytes raw / 176,330 gzip / 162,975 Brotli; it contains React 19, all POC controls and test harness, so it is **not** an incremental production dependency estimate. Eleven stand-alone component builds are measured separately and are non-additive because shared dependencies are duplicated. Existing Folio React-island assets are included as a reference. A real-app cherry-pick and `npm run perf:assets` comparison remains a Phase 3 pilot gate.
+The workflow artifact `folio-web-awesome-compatibility-poc` (artifact ID `15902635374`, temporary retention through 2026-12-18) contains the full-page light/dark captures, mobile action crop, test result and payload reports. The combined fixture is 780,196 bytes raw / 176,330 gzip / 162,975 Brotli; it contains React 19, all POC controls and test harness, so it is **not** an incremental production dependency estimate. Eleven stand-alone component builds are measured separately and are non-additive because shared dependencies are duplicated. Existing Folio React-island assets are included as a reference. A real-app cherry-pick and `npm run perf:assets` comparison remains a Phase 4 pilot gate.
 
 **Residual limits are explicit:** this fixture does not prove the real nested project action/color menu and inspector reparenting end-to-end; native form reset and disabled-fieldset edge cases are not yet covered; the toast is not Folio's production notification/history authority; and no physical-device or real screen-reader audit was performed. The browser role/keyboard checks are not a substitute for assistive-technology acceptance. These remain pilot and owner acceptance items, not reasons to reopen the broad renderer comparison.
 
@@ -356,16 +356,16 @@ Select Web Awesome **Core** only. The current inventory identifies no required P
 **Exit: MET for target selection.** There is one target runtime for Phase 3 design; no parallel fallback runtime is to be installed.
 ### Phase 3 — Define Folio's canonical component API and visual contract
 
-**Status: IN PROGRESS — canonical API, token aliases, renderer boundaries and regression convention are recorded in the [Folio component-system contract](../../development/component-system-contract.md).**
+**Status: COMPLETE — canonical API, token aliases, renderer boundaries, motion/accessibility guidance and production-isolation regression guard merged in [PR #264](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/264).**
 
-- Define Folio-semantic Button, IconButton, Field, Input, Select, Menu, Popover, Dialog, Toast, Badge, Card/ImageCard, Tabs, Disclosure, Progress, Search, Drawer and image-action contracts.
-- Keep Button variant/size/type vocabulary stable across Nunjucks and React; preserve explicit submit/reset semantics and current React primitive values.
-- Map Web Awesome 3.15 token surface to Folio theme tokens. The isolated POC provides browser evidence; do not copy fixture literals into production.
-- Record native exceptions and Folio-owned compositions, especially native Select/Checkbox/Radio, density, ImageCard, Inspector, Search, Drawer and notification lifecycle.
-- Define typed API notation, focus/keyboard/form/error states, 36px standard controls, 44px coarse-pointer targets, reduced-motion behavior and role-based motion timing.
-- Add a regression guard that keeps production dependencies and custom-element markup isolated until the measured pilot is approved.
+- [x] Define Folio-semantic Button, IconButton, Field, Input, Select, Menu, Popover, Dialog, Toast, Badge, Card/ImageCard, Tabs, Disclosure, Progress, Search, Drawer and image-action contracts.
+- [x] Keep Button variant/size/type vocabulary stable across Nunjucks and React; preserve explicit submit/reset semantics and current React primitive values.
+- [x] Map Web Awesome 3.15 token surface to Folio theme tokens, with Folio remaining the sole design-token authority.
+- [x] Record native exceptions and Folio-owned compositions, including native Select/Checkbox/Radio, density, ImageCard, Inspector, Search, Drawer and notification lifecycle.
+- [x] Define typed API notation, focus/keyboard/form/error states, standard/touch geometry, reduced-motion behavior and role-based motion timing.
+- [x] Add the regression guard that keeps production dependencies and custom-element markup isolated until the measured pilot is approved.
 
-**Exit:** catalogue, API vocabulary, theme-token mapping, native exceptions, motion and usage convention are cross-linked from roadmap, design system and inventory. The isolated POC supplies light/dark/touch/reduced-motion compatibility evidence; real-app form/menu/notification/performance/accessibility gates remain Phase 4 pilot requirements.
+**Exit: MET — VERIFIED:** the catalogue, API vocabulary, theme-token mapping, native exceptions, motion and usage conventions are cross-linked from the roadmap, design system and inventory. PR #264 exact-head CI [#47453769116](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769116), MariaDB/Chromium + Docker Compose [#47453769123](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769123) and full-history secret scan [#47453769043](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769043) passed. The isolated POC supplies light/dark/touch/reduced-motion compatibility evidence; real-app form/menu/notification/performance/accessibility gates remain Phase 4 pilot requirements.
 
 ### Phase 4 — Migrate shared high-frequency primitives first
 
