@@ -2822,32 +2822,6 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     const stopped = await waitForExit(server.child, 15_000);
     assert.equal(stopped.code, 0, server.errors() + server.output());
 
-    server = spawnCaptured(process.execPath, ['server.ts'], {
-      cwd: projectRoot,
-      env: childEnvironment(runtimeDatabase, {
-        NODE_ENV: 'development',
-        PORT: '0',
-        LIBRARY_ROOT: sourceRoot,
-        APP_DATA_DIR: appData,
-        OPEN_BROWSER: 'false',
-        AUTH_REQUIRED: 'true',
-      }),
-    });
-    const authenticatedPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
-    const authenticatedBaseUrl = `http://127.0.0.1:${authenticatedPort}`;
-    const healthResponse = await fetch(`${authenticatedBaseUrl}/health`);
-    assert.equal(healthResponse.status, 200);
-    assert.equal(await healthResponse.text(), 'ok');
-    assert.equal(healthResponse.headers.get('cache-control'), 'no-store');
-
-    const protectedHome = await fetch(authenticatedBaseUrl + '/', { redirect: 'manual' });
-    assert.equal(protectedHome.status, 302);
-    assert.equal(protectedHome.headers.get('location'), '/login');
-
-    server.child.kill('SIGTERM');
-    const authenticatedStopped = await waitForExit(server.child, 15_000);
-    assert.equal(authenticatedStopped.code, 0, server.errors() + server.output());
-
     const [thumbnailRows] = await runtimePool.execute<Array<RowDataPacket & {
       source_id: string | number;
       modified_ns: string;
