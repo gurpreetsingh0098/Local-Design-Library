@@ -85,7 +85,7 @@ test("the existing Runtime smoke workflow executes the development Compose smoke
   assert.match(smoke, /const composeBase = \["compose"/);
   assert.match(smoke, /function docker\(args: string\[\]/);
   assert.match(smoke, /127\.0\.0\.1/);
-  assert.match(smoke, /ReadOnlyRootfs/);
+  assert.match(smoke, /ReadonlyRootfs/);
   assert.match(smoke, /docker\.sock/);
   assert.match(smoke, /folio-development-static/);
 });
