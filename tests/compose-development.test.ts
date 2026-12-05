@@ -36,16 +36,15 @@ test("development watchers build only into isolated static output", () => {
     scripts: Record<string, string>;
   };
   const development = read("compose.development.yaml");
-  const tsconfig = JSON.parse(read("tsconfig.client.json")) as {
-    watchOptions: { watchFile: string; watchDirectory: string };
-  };
+  const clientWatcher = read("scripts/watch-client.ts");
 
-  assert.equal(tsconfig.watchOptions.watchFile, "fixedPollingInterval");
-  assert.equal(tsconfig.watchOptions.watchDirectory, "fixedPollingInterval");
-  assert.equal(
-    packageJson.scripts["dev:client"],
-    "tsc -p tsconfig.client.json --watch --watchFile fixedPollingInterval --watchDirectory fixedPollingInterval --preserveWatchOutput",
-  );
+  assert.equal(packageJson.scripts["dev:client"], "node scripts/watch-client.ts");
+  assert.match(clientWatcher, /snapshotSourceTree/);
+  assert.match(clientWatcher, /sourceSnapshotsEqual/);
+  assert.match(clientWatcher, /setInterval\(/);
+  assert.match(clientWatcher, /spawn\(process\.execPath/);
+  assert.match(clientWatcher, /typescript", "bin", "tsc/);
+  assert.match(clientWatcher, /every " \+ intervalMs \+ "ms/);
   assert.equal(
     packageJson.scripts["dev:ui"],
     "vite build --config ui/vite.config.mjs --configLoader native --watch",
