@@ -1,7 +1,7 @@
 # Development Compose overlay — design and acceptance gate
 
-**Status:** DESIGN ONLY — NOT ENABLED  
-**Authority:** Architecture Workstream A4 / contributor workflow  
+**Status:** DESIGN ONLY — NOT ENABLED
+**Authority:** Architecture Workstream A4 / contributor workflow
 **Production baseline:** `compose.yaml` remains the only default stack.
 
 ## Decision
