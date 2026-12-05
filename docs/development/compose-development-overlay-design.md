@@ -1,6 +1,6 @@
 # Development Compose overlay — design and acceptance gate
 
-**Status:** DESIGN ONLY — NOT ENABLED
+**Status:** IMPLEMENTATION IN PR #277 — NOT MERGED
 **Authority:** Architecture Workstream A4 / contributor workflow
 **Production baseline:** `compose.yaml` remains the only default stack.
 
@@ -15,7 +15,7 @@ docker compose -f compose.yaml -f compose.development.yaml up --build
 
 Do not name it `compose.override.yaml`: Docker Compose auto-loads that conventional override beside the base file, which would silently change the default production/deployment command for every contributor. Do not change the base `compose.yaml` to depend on a development profile.
 
-This proposal does not add an overlay file, alter the production Dockerfile, expose services, or enable host file watching.
+The branch implementation adds only compose.development.yaml and a development Dockerfile stage. Production compose.yaml and the default runtime image remain unchanged; the overlay is opt-in and must be passed explicitly.
 
 ## Security and data boundaries
 
@@ -30,9 +30,9 @@ This proposal does not add an overlay file, alter the production Dockerfile, exp
 
 ## Source-watch design
 
-A future implementation should start from the existing Dockerfile build stages and define a clearly separated development target. It should support watched server/client/UI rebuilds without running an unrestricted host process or mutating original images. The watcher should rebuild only the relevant surface and surface compile errors in container logs. UI HMR may use a separate Vite process, but that process must remain bound to loopback and must not create an alternate public ingress path.
+The development target preserves devDependencies, runs as the non-root node user, and has separate app, worker, client-builder and ui-builder service commands. The app and worker use Node watch for imported TypeScript; the app's existing Nunjucks no-cache configuration refreshes templates on the next request. The client builder uses TypeScript watch; the UI builder uses Vite build watch. Both write into a project-scoped static volume shared read-only with the app. Their runtime networks are disabled. App/worker source is mounted through an explicit file/directory allowlist, not the checkout root. The .env file is read by Compose on the host and is not mounted into any container.
 
-Do not add a general-purpose file-sync service or mount the whole Docker host filesystem. Document which paths are read-only source and which generated/cache directories are writable before implementing the overlay.
+The source-watch smoke mutates only temporary sentinel files under client, ui/src, src and views and restores them in a finally block. It also verifies that generated files appear only in the named static volume and that no host static files change.
 
 ## Required smoke tests before enabling
 
@@ -56,4 +56,4 @@ The overlay must remain opt-in until all of the following pass in Linux CI and a
 - No writable access to original images or access to production volumes.
 - No change to production Dockerfile stages, runtime dependencies, resource policy or deploy command in this A4 design slice.
 
-The overlay is a future, independently reviewable implementation. Its smoke criteria must exist before the first runnable overlay is merged.
+The implementation is still subject to the dedicated GitHub Actions development Compose smoke and owner-run Docker Desktop file-watcher validation before merge. No claim of local Windows/Docker Desktop watcher behavior is made from Linux CI alone.
