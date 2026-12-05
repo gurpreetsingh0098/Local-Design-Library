@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { createConnection, createPool, type Pool, type RowDataPacket } from 'mysql2/promise';
+import { createConnection, createPool, type Pool, type ResultSetHeader, type RowDataPacket } from 'mysql2/promise';
 import sharp from 'sharp';
 import { chromium, type Browser, type Page } from 'playwright';
 
@@ -231,11 +231,11 @@ async function createSyntheticCatalogue(sourceId: number): Promise<{ firstImage:
     [sourceId],
   );
   if (!imageRows[0]) throw new Error('Synthetic catalogue insert produced no images.');
-  const [projectResult] = await appPool.execute(
+  const [projectResult] = await appPool.execute<ResultSetHeader>(
     'INSERT INTO projects (name, description, color, sort_order) VALUES (?, ?, ?, 0)',
     ['A3 synthetic benchmark project', 'Temporary performance fixture; automatically removed after the run.', '#4856df'],
   );
-  const projectId = Number((projectResult as { insertId: number }).insertId);
+  const projectId = projectResult.insertId;
   await appPool.query(
     'INSERT INTO project_images (project_id, image_id, sort_order) SELECT ?, id, ROW_NUMBER() OVER (ORDER BY id) - 1 FROM images WHERE source_id = ? ORDER BY id LIMIT 80',
     [projectId, sourceId],
@@ -385,6 +385,8 @@ async function benchmarkBrowserProfile(
   width: number,
   height: number,
   theme: 'light' | 'dark',
+  firstImageId: string,
+  projectId: number,
 ): Promise<Record<string, unknown>> {
   if (!browser) throw new Error('Chromium is not available.');
   const context = await browser.newContext({ viewport: { width, height } });
@@ -435,6 +437,28 @@ async function benchmarkBrowserProfile(
       }
       return durations;
     });
+    const relatedRoutes = await page.evaluate(async (paths: string[]) => {
+      const output: Record<string, { p50Ms: number; p95Ms: number; status: number }> = {};
+      for (const route of paths) {
+        const durations: number[] = [];
+        let status = 0;
+        for (let index = 0; index < 7; index += 1) {
+          const start = performance.now();
+          const response = await fetch(route, { cache: 'no-store' });
+          await response.text();
+          status = response.status;
+          if (!response.ok) throw new Error('Related route benchmark failed: ' + route + ' (' + status + ')');
+          durations.push(performance.now() - start);
+        }
+        output[route] = {
+          p50Ms: Number(percentile(durations, 0.5).toFixed(3)),
+          p95Ms: Number(percentile(durations, 0.95).toFixed(3)),
+          status,
+        };
+      }
+      return output;
+    }, ['/images/' + firstImageId, '/projects/' + projectId, '/projects/images/' + firstImageId + '/project-picker']);
+
     const final = await page.evaluate(() => {
       const target = window as Window & { __folioPerf?: { lcp: number; cls: number; events: Map<number, number> } };
       const durations = Array.from(target.__folioPerf?.events.values() || []);
@@ -453,6 +477,7 @@ async function benchmarkBrowserProfile(
       initialNavigation: initial,
       galleryFetchP50Ms: Number(percentile(routeSamples, 0.5).toFixed(3)),
       galleryFetchP95Ms: Number(percentile(routeSamples, 0.95).toFixed(3)),
+      inspectorProjectAndPickerRoutes: relatedRoutes,
       labWebVitals: {
         lcpMs: final.lcpMs,
         inpProxyMs: final.inpLabProxyMs,
@@ -535,11 +560,11 @@ async function benchmarkWorker(): Promise<Record<string, unknown>> {
     await createFixtureImage(path.join(workerRoot, 'worker-' + String(index + 1).padStart(3, '0') + '.png'), index + 20);
   }
   const pathHash = createHash('sha256').update(path.normalize(workerRoot)).digest('hex');
-  const [sourceResult] = await appPool.execute(
+  const [sourceResult] = await appPool.execute<ResultSetHeader>(
     'INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)',
     [workerRoot, pathHash],
   );
-  const sourceId = Number((sourceResult as { insertId: number }).insertId);
+  const sourceId = sourceResult.insertId;
   const scanId = randomUUID();
   await appPool.execute("INSERT INTO scan_state (source_id, scan_id, status) VALUES (?, ?, 'pending')", [sourceId, scanId]);
   const started = performance.now();
@@ -641,7 +666,7 @@ async function main(): Promise<void> {
   const browserMeasurements: Array<Record<string, unknown>> = [];
   for (const profile of [[1440, 900], [768, 1024], [390, 844]] as const) {
     for (const theme of ['light', 'dark'] as const) {
-      browserMeasurements.push(await benchmarkBrowserProfile(baseUrl, profile[0], profile[1], theme));
+      browserMeasurements.push(await benchmarkBrowserProfile(baseUrl, profile[0], profile[1], theme, fixture.firstImage.id, fixture.projectId));
     }
   }
 
