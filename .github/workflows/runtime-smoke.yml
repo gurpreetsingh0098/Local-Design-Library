@@ -252,9 +252,9 @@ jobs:
     timeout-minutes: 25
     env:
       FOLIO_DEV_COMPOSE_PROJECT_NAME: folio-development-ci-${{ github.run_id }}-${{ github.run_attempt }}
-      FOLIO_DEV_COMPOSE_ENV_FILE: ${{ runner.temp }}/folio-development-smoke.env
-      FOLIO_DEV_COMPOSE_LIBRARY: ${{ runner.temp }}/folio-development-smoke-library
-      FOLIO_DEV_COMPOSE_BACKUPS: ${{ runner.temp }}/folio-development-smoke-backups
+      FOLIO_DEV_COMPOSE_ENV_FILE: /tmp/folio-development-smoke-${{ github.run_id }}-${{ github.run_attempt }}.env
+      FOLIO_DEV_COMPOSE_LIBRARY: /tmp/folio-development-smoke-${{ github.run_id }}-${{ github.run_attempt }}-library
+      FOLIO_DEV_COMPOSE_BACKUPS: /tmp/folio-development-smoke-${{ github.run_id }}-${{ github.run_attempt }}-backups
       FOLIO_DEV_COMPOSE_PORT: "57557"
 
     steps:
