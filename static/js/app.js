@@ -1351,23 +1351,16 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const positions = new Map();
         if (!root)
             return positions;
-        root.querySelectorAll("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
-            const key = element.dataset.projectId
-                ? "project:" + element.dataset.projectId
-                : "heading:" + (element.dataset.projectListHeading || "");
-            if (key !== "heading:")
-                positions.set(key, element.getBoundingClientRect());
+        root.querySelectorAll("[data-project-list-item][data-project-id]").forEach((element) => {
+            positions.set("project:" + element.dataset.projectId, element.getBoundingClientRect());
         });
         return positions;
     }
     function animateProjectListPositions(root, before) {
         if (!root || !before?.size || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
             return;
-        root.querySelectorAll("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
-            const key = element.dataset.projectId
-                ? "project:" + element.dataset.projectId
-                : "heading:" + (element.dataset.projectListHeading || "");
-            const previous = before.get(key);
+        root.querySelectorAll("[data-project-list-item][data-project-id]").forEach((element) => {
+            const previous = before.get("project:" + element.dataset.projectId);
             if (!previous)
                 return;
             const next = element.getBoundingClientRect();
@@ -1430,11 +1423,6 @@ import { inspectorPreviewState } from './inspector-preview.js';
             row.hidden = !matches;
             if (matches)
                 visible++;
-        });
-        results.querySelectorAll("[data-project-list-heading]").forEach((heading) => {
-            const group = heading.dataset.projectListHeading;
-            const hasVisibleRows = rows.some((row) => row.dataset.projectGroup === group && !row.hidden);
-            heading.hidden = !hasVisibleRows;
         });
         const noResults = results.querySelector("[data-inspector-project-picker-no-results]");
         if (noResults)
@@ -2152,10 +2140,14 @@ import { inspectorPreviewState } from './inspector-preview.js';
         }
         if (target?.id === "content-region" || target?.id === "project-sidebar-list")
             syncProjectsNavigation();
-        if (target instanceof HTMLElement && target.id === "project-sidebar-list") {
-            refreshProjectColorStylesheet();
-            finishProjectPinMutation(target);
-            restoreProjectSidebarActionFocus(target);
+        if (target?.id === "project-sidebar-list") {
+            // outerHTML swaps detach the original target; measure the replacement rows now on screen.
+            const projectSidebar = document.getElementById("project-sidebar-list");
+            if (projectSidebar) {
+                refreshProjectColorStylesheet();
+                finishProjectPinMutation(projectSidebar);
+                restoreProjectSidebarActionFocus(projectSidebar);
+            }
         }
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
         setupGalleryCategoryRails(sourceRoot);
@@ -2222,10 +2214,11 @@ import { inspectorPreviewState } from './inspector-preview.js';
     document.body.addEventListener("htmx:oobAfterSwap", (event) => {
         if (event.detail.target instanceof HTMLElement && event.detail.target.id === "project-sidebar-list") {
             syncProjectsNavigation();
-            finishProjectPinMutation(event.detail.target);
             const projectSidebar = document.getElementById("project-sidebar-list");
-            if (projectSidebar)
+            if (projectSidebar) {
+                finishProjectPinMutation(projectSidebar);
                 restoreProjectSidebarActionFocus(projectSidebar);
+            }
         }
         notifications.processSources(event.detail.target || document);
     });
