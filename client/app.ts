@@ -202,7 +202,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     folioTooltipContent.textContent = message;
     folioTooltip.setAttribute("aria-hidden", "false");
     const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\s+/g, " ").trim();
-    if (message.replace(/\\s+/g, " ").trim() !== accessibleName) {
+    if (message.replace(/\s+/g, " ").trim() !== accessibleName) {
       const ids = (trigger.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean);
       if (!ids.includes(folioTooltip.id)) ids.push(folioTooltip.id);
       trigger.setAttribute("aria-describedby", ids.join(" "));
@@ -2078,6 +2078,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
     if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
       pendingProjectPinId = null;
+      pendingProjectSidebarPositions = null;
+      pendingProjectPickerPositions = null;
+      pendingProjectPickerPinId = null;
       pinButton.classList.remove("is-toggling");
     }
     if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-project-editor-form")) return;
