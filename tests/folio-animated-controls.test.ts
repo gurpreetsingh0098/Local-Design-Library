@@ -20,7 +20,7 @@ test("Folio uses native browser title hints without a custom tooltip overlay", (
   assert.match(density, /title=\{/);
 });
 
-test("Projects shows separate Pinned and Unpinned groups without a filter dropdown", () => {
+test("Projects keeps one unlabelled pinned-first list without a filter dropdown", () => {
   const shell = read("views/index.html");
   const projectList = read("views/project-sidebar-list.html");
   const projectRow = read("views/project-sidebar-row.html");
@@ -28,18 +28,19 @@ test("Projects shows separate Pinned and Unpinned groups without a filter dropdo
   const css = read("static/css/app.css");
 
   assert.doesNotMatch(shell, /data-project-filter|sidebar-project-filter|Filter projects/);
-  assert.match(projectList, /data-project-list-heading="pinned"[^>]*>Pinned</);
-  assert.match(projectList, /data-project-list-heading="unpinned"[^>]*>Unpinned</);
-  assert.ok(projectList.includes("for project in projects_sidebar.pinned"));
-  assert.ok(projectList.includes("for project in projects_sidebar.unpinned"));
+  assert.doesNotMatch(projectList, /data-project-list-heading|sidebar-project-list-heading|>Pinned<|>Unpinned</);
+  const pinnedLoop = projectList.indexOf("for project in projects_sidebar.pinned");
+  const unpinnedLoop = projectList.indexOf("for project in projects_sidebar.unpinned");
+  assert.ok(pinnedLoop >= 0 && unpinnedLoop > pinnedLoop,
+    "pinned and unpinned rows share one list, with pinned rows first");
   assert.ok(projectRow.includes('data-project-pinned="{% if project.is_pinned == 1 %}true'));
   assert.doesNotMatch(projectList, /data-project-filter-empty/);
   assert.doesNotMatch(client, /syncProjectSidebarFilter|data-project-filter/);
-  assert.match(css, /\.sidebar-project-list-heading\s*\{/);
+  assert.doesNotMatch(css, /\.sidebar-project-list-heading/);
   assert.match(projectList, /sidebar-archived-projects/);
 });
 
-test("pinning animates rows between labelled sidebar groups and appends at the end of Pinned", () => {
+test("pinning animates rows in one continuous list and appends at the end of pinned projects", () => {
   const projectList = read("views/project-sidebar-list.html");
   const projectRow = read("views/project-sidebar-row.html");
   const picker = read("views/inspector-project-picker-results.html");
@@ -47,11 +48,11 @@ test("pinning animates rows between labelled sidebar groups and appends at the e
   const client = read("client/app.ts");
   const css = read("static/css/app.css");
 
-  assert.match(projectList, /data-project-list-heading="pinned"[^>]*>Pinned</);
-  assert.match(projectList, /data-project-list-heading="unpinned"[^>]*>Unpinned</);
-  assert.doesNotMatch(projectList, /data-project-filter|sidebar-project-filter/);
-  assert.ok(projectList.includes("for project in projects_sidebar.pinned"));
-  assert.ok(projectList.includes("for project in projects_sidebar.unpinned"));
+  assert.doesNotMatch(projectList, /data-project-list-heading|sidebar-project-list-heading|data-project-filter|sidebar-project-filter/);
+  const pinnedLoop = projectList.indexOf("for project in projects_sidebar.pinned");
+  const unpinnedLoop = projectList.indexOf("for project in projects_sidebar.unpinned");
+  assert.ok(pinnedLoop >= 0 && unpinnedLoop > pinnedLoop,
+    "the continuous sidebar list renders pinned projects first");
   assert.ok(projectRow.includes('data-project-sidebar-action="pin"'));
   assert.match(projectRow, /Pin to end of Pinned/);
   assert.match(projectRow, /Pin \{\{ project\.name \}\} to the end of pinned projects/);
@@ -79,7 +80,7 @@ test("pinning animates rows between labelled sidebar groups and appends at the e
   assert.ok(client.includes("focusProjectId"));
   assert.doesNotMatch(client, /syncProjectSidebarFilter|data-project-filter/);
   assert.match(client, /duration: 420, easing: "cubic-bezier\(\.16,1,\.3,1\)"/);
-  assert.equal(css.includes(".sidebar-project-list-heading"), true);
+  assert.equal(css.includes(".sidebar-project-list-heading"), false);
   assert.equal(css.includes(".inspector-project-list-heading"), false);
   assert.ok(css.includes(".inspector-project-picker-pin"));
   assert.ok(css.includes(".sidebar-project-pin.is-toggling"));
