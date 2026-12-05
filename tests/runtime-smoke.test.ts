@@ -2902,7 +2902,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       const expectedThumbnailCachePolicy = 'private, max-age=31536000, immutable';
       const freshThumbnail = await authContext.request.get(thumbnailUrl);
       assert.equal(freshThumbnail.status(), 200);
-      assert.match(freshThumbnail.headers()['content-type'] || '', /image\\/webp/);
+      assert.match(freshThumbnail.headers()['content-type'] || '', /image\/webp/);
       assert.equal(freshThumbnail.headers()['cache-control'], expectedThumbnailCachePolicy);
       const thumbnailEtag = freshThumbnail.headers().etag;
       assert.ok(thumbnailEtag, 'the thumbnail must retain its ETag validator');
