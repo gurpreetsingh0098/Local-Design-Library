@@ -96,6 +96,9 @@ test("the existing Runtime smoke workflow executes the development Compose smoke
   assert.ok(smoke.includes('path.join(root, "client", "app.ts")'));
   assert.match(smoke, /FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_FIRST/);
   assert.match(smoke, /FOLIO_COMPOSE_CLIENT_WATCH_PROBE: CLIENT_WATCH_SECOND/);
+  assert.match(smoke, /clientSourceInBuilder/);
+  assert.match(smoke, /The client-builder bind mount must reflect host source edits/);
+  assert.match(smoke, /tail -n 6 \/app\/client\/app\.ts/);
   assert.match(smoke, /docker\.sock/);
   assert.match(smoke, /folio-development-static/);
 });
