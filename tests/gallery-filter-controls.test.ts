@@ -128,8 +128,9 @@ test("Sort By keeps a native form value and exposes an accessible animated listb
   assert.match(gallery, /role="listbox"[^>]*data-gallery-sort-options/);
   assert.equal((gallery.match(/data-gallery-sort-option\b/g) || []).length, 1,
     "the option data attribute appears on each option and the template loop");
+  assert.match(gallery, /data-value="{{ option\.value }}"/);
   for (const value of ["name", "name_desc", "changed", "size"]) {
-    assert.ok(gallery.includes('data-value="' + value + '"'), "the native sort value " + value + " is retained");
+    assert.ok(gallery.includes('value:"' + value + '"'), "the sort option " + value + " is retained");
   }
 
   for (const key of ["ArrowDown", "ArrowUp", "Home", "End", "Escape", "aria-activedescendant"]) {

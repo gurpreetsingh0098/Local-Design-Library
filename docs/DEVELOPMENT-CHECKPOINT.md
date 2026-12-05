@@ -4,13 +4,13 @@
 
 ## Active task guard
 
-- Agent execution: WAITING — PR #274 CI remediation is committed; exact-head application CI, MariaDB/Chromium runtime and full-history secret scan are the next external gates. No assistant write operation is in flight.
-- Scope: Align existing tests with the implemented Sort By combobox, verify touch target rules, follow the sidebar pin control into its shared row partial, make cache-key checks resilient to intentional version changes, and align the login stylesheet cache key with the application shell.
+- Agent execution: WAITING — second CI/runtime remediation is committed; all four exact-head gates must be rerun. No assistant write operation is in flight.
+- Scope: Correct stale sort-control assumptions in source and browser regression tests, align the inspector stylesheet reference with the shell, and keep the shared form state accessible through the hidden sort input.
 - Branch / PR: feat/folio-animated-projects-sort-tooltip-2026-12 / PR #274, OPEN / DRAFT, based on main c10794051b0ca6c315df059ab7186b98f196c67f.
-- Last reconciled: 2026-12-05. Previous exact-head 644e1daa46c44365f20089d5c3be5e37dbfc9169 failed application CI #47492833232 with 14 stale assertions and runtime smoke #47492833577 with one selector mismatch; full-history secret scan #47492833221 passed.
-- Diagnosis / remediation: The native sort select was replaced with .gallery-sort-trigger; old tests still queried the select and stale CSS/JS cache tokens. Touch rules remained present in CSS but tests selected only the last unrelated hover media block. The sidebar pin control is rendered by views/project-sidebar-row.html. The login page now uses the current app.css cache key.
-- Last verified implementation head: 644e1daa46c44365f20089d5c3be5e37dbfc9169 contains the UI implementation and generated asset sync. This remediation updates regression tests and the login stylesheet reference.
-- Next action: Reconcile application CI, MariaDB/Chromium runtime, Docker Compose and full-history secret scan on the remediation commit. Keep the draft until every required automated gate passes and review threads are clear. Do not modify the separate A3 benchmark work.
+- Last reconciled: 2026-12-05. Exact-head 1770eafd7e704490dca52c2bfb6d3409a3c65ebf: application CI #47495882675 failed two stale tests (Nunjucks loop values and an old inspector CSS cache token); MariaDB/Chromium runtime #47495882682 failed one browser selector waiting for the former native select; Docker Compose deployment smoke passed; full-history secret scan #47495882693 passed.
+- Diagnosis / remediation: Sort By is now a custom button/listbox with the submitted value held by input[data-gallery-sort]. Tests must assert the template loop's value declarations and inspect that hidden form value, not a removed select element. Cache-key assertions validate the date/sequence shape and ensure inspector/login references match the shell.
+- Last verified implementation head: 1770eafd7e704490dca52c2bfb6d3409a3c65ebf contains the first remediation, refreshed checkpoint and login cache key. This second patch updates the two remaining unit-test assumptions and the runtime selector.
+- Next action: Reconcile all exact-head application CI, MariaDB/Chromium runtime, Docker Compose and full-history secret-scan results. Keep the draft until every required gate passes and review threads are clear. Do not modify the separate A3 benchmark work.
 
 ## Repository baseline
 

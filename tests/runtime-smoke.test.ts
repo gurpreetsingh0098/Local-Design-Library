@@ -1329,7 +1329,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await resetForm.locator('input[name="max_size_mb"]').inputValue(), '');
     assert.equal(await resetForm.locator('input[name="modified_from"]').inputValue(), '');
     assert.equal(await resetForm.locator('input[name="modified_to"]').inputValue(), '');
-    assert.equal(await page.locator('.gallery-sort-form select[name="sort"]').inputValue(), 'size');
+    assert.equal(await page.locator('input[data-gallery-sort][name="sort"]').inputValue(), 'size');
     assert.equal(await page.locator('.active-filters [aria-label="Remove search filter: runtime-smoke-image"]').count(), 1);
     assert.equal(await page.locator('.active-filters [aria-label="Remove category filter: Unsorted"]').count(), 1);
     assert.equal(
