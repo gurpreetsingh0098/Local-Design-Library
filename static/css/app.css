@@ -3255,5 +3255,3 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-sort-options:popover-open .gallery-sort-option { opacity: 1; }
   .inspector-project-picker-pin.is-toggling .material-symbols-outlined { animation: none !important; }
 }
-
-
