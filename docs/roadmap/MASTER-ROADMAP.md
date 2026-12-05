@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-06
-**Repository baseline:** `main` at `a30c2c44397d0af4b34e2a1e4222150984cf8ab4` (PR #279 merged the Projects sidebar group, pin-to-end and movement-animation correction; current inventory unchanged apart from the PR's 19 changed files)
+**Verified implementation baseline:** PR #279's squash commit `a30c2c44397d0af4b34e2a1e4222150984cf8ab4` is on `main`; documentation-only PR #280 subsequently merged as `96c82e3db1427df1722370bfd257cc0b8b62549b` (both commits are ancestors of the default branch).
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
