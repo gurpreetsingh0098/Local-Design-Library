@@ -2191,7 +2191,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       target.querySelector(".inspector-details")?.scrollTo(0, 0);
     }
     if (target?.id === "content-region" || target?.id === "project-sidebar-list") syncProjectsNavigation();
-    if (target?.id === "project-sidebar-list") refreshProjectColorStylesheet();
+    if (target instanceof HTMLElement && target.id === "project-sidebar-list") {
+      refreshProjectColorStylesheet();
+      finishProjectPinMutation(target);
+      restoreProjectSidebarActionFocus(target);
+    }
     const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
     setupGalleryCategoryRails(sourceRoot);
     notifications.processSources(sourceRoot);
@@ -2251,13 +2255,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
   });
   document.body.addEventListener("htmx:oobAfterSwap", (event) => {
-    if (event.detail.target?.id === "project-sidebar-list") {
+    if (event.detail.target instanceof HTMLElement && event.detail.target.id === "project-sidebar-list") {
       syncProjectsNavigation();
-      if (pendingProjectPinId) {
-        const button = (Array.from(event.detail.target.querySelectorAll("[data-project-pin-toggle]") as NodeListOf<HTMLElement>)).find((item) => item.dataset.projectId === pendingProjectPinId);
-        animateProjectPin(button);
-        pendingProjectPinId = null;
-      }
+      finishProjectPinMutation(event.detail.target);
       const projectSidebar = document.getElementById("project-sidebar-list");
       if (projectSidebar) restoreProjectSidebarActionFocus(projectSidebar);
     }
