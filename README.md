@@ -48,6 +48,30 @@ See [Docker deployment](docs/deployment/docker.md) for setup, configuration, bac
 
 Stop the containers with `docker compose down`. This preserves the named data volumes; do not add `-v` unless you intentionally want to delete the database and app data.
 
+## Explicit Docker development stack
+
+The production Compose file remains the default. To start the opt-in source-watch stack, copy .env.example to .env.development, set its secrets and point FOLIO_LIBRARY_PATH at the image folder you want to browse. The image-library mount remains read-only.
+
+On PowerShell:
+
+```powershell
+Copy-Item .env.example .env.development
+# Edit .env.development and set FOLIO_PORT=5058 plus the required secrets.
+docker compose --project-name folio-development --env-file .env.development -f compose.yaml -f compose.development.yaml up --build
+```
+
+Open http://127.0.0.1:5058. This is a separate project: its database, app data and generated static assets use project-scoped Docker volumes and do not share production volumes. Only the app is published, on loopback; MariaDB, the worker and build watchers have no host ports. The source bind mounts are individually allowlisted and read-only; the checkout root, .env file, Docker socket and original image files are not mounted writable.
+
+The app restarts when imported TypeScript changes; Nunjucks runs with its development no-cache setting. Dedicated builders watch client TypeScript and the React/Vite UI and write generated output to the named static volume, not the host static directory. Dependency changes require rebuilding the image with the same command. The build services run without network access after image creation.
+
+Stop the stack with the same project and file arguments:
+
+```powershell
+docker compose --project-name folio-development --env-file .env.development -f compose.yaml -f compose.development.yaml down
+```
+
+Use down --volumes only when intentionally deleting the development database and generated output. Do not omit the project name or the two explicit files. The development overlay is not loaded by ordinary docker compose up.
+
 ## GitHub development workflow
 
 Use `main` as the stable branch. Make changes on a separate feature, fix, or refactor branch and open a pull request to `main`.

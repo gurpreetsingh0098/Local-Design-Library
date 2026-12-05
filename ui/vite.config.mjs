@@ -5,12 +5,23 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 const uiRoot = fileURLToPath(new URL(".", import.meta.url));
+const watchBuildOptions = process.env.FOLIO_UI_WATCH === "1"
+  ? {
+      watch: {
+        chokidar: {
+          usePolling: true,
+          interval: 500,
+        },
+      },
+    }
+  : {};
 
 export default defineConfig({
   root: uiRoot,
   plugins: [react(), tailwindcss()],
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
+    ...watchBuildOptions,
     outDir: resolve(uiRoot, "../static/ui"),
     emptyOutDir: true,
     cssCodeSplit: false,

@@ -20,7 +20,9 @@
     "typecheck:client-strict": "tsc --noEmit -p tsconfig.client-strict.json",
     "check:fast": "npm run typecheck && npm test",
     "check:full": "npm run typecheck && npm run build:client && npm test && npm run build:ui",
-    "lint:pilot": "npx --yes @biomejs/biome@2.6.10 lint ."
+    "lint:pilot": "npx --yes @biomejs/biome@2.6.10 lint .",
+    "dev:client": "node scripts/watch-client.ts",
+    "dev:ui": "vite build --config ui/vite.config.mjs --configLoader native --watch"
   },
   "engines": {
     "node": ">=26.14.0 <27"

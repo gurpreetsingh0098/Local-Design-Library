@@ -1063,7 +1063,7 @@ async function start() {
   await initializeDatabase();
   await requestInitialScans({ forceVisible: !IS_PRODUCTION });
   await fs.mkdir(path.join(DATA_DIR, 'thumbnails'), { recursive: true });
-  const host = IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1';
+  const host = process.env.HOST ?? (IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1');
   httpServer = app.listen(PORT, host, () => {
     const address = httpServer?.address();
     const port = address && typeof address !== 'string' ? address.port : PORT;

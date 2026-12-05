@@ -1,0 +1,143 @@
+services:
+  db:
+    volumes:
+      - folio-development-db-data:/var/lib/mysql
+
+  app:
+    image: folio:development
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    command: ["node", "--watch", "--watch-preserve-output", "server.ts"]
+    environment:
+      NODE_ENV: development
+      AUTH_REQUIRED: "true"
+      HOST: "0.0.0.0"
+      HOME: /tmp
+    volumes:
+      - type: bind
+        source: ./server.ts
+        target: /app/server.ts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./src
+        target: /app/src
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./views
+        target: /app/views
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./package.json
+        target: /app/package.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - folio-development-node-modules:/app/node_modules:ro
+      - folio-development-static:/app/static:ro
+      - folio-development-app-data:/app/data
+
+  worker:
+    image: folio:development
+    entrypoint: ["node", "--watch", "--watch-preserve-output", "scripts/index-worker.ts"]
+    environment:
+      NODE_ENV: development
+      HOME: /tmp
+    volumes:
+      - type: bind
+        source: ./scripts
+        target: /app/scripts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./src
+        target: /app/src
+        read_only: true
+        bind:
+          create_host_path: false
+      - folio-development-node-modules:/app/node_modules:ro
+
+  client-builder:
+    image: folio:development
+    command: ["npm", "run", "dev:client"]
+    environment:
+      HOME: /tmp
+    network_mode: none
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    volumes:
+      - type: bind
+        source: ./client
+        target: /app/client
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./tsconfig.client.json
+        target: /app/tsconfig.client.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./package.json
+        target: /app/package.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - folio-development-node-modules:/app/node_modules:ro
+      - folio-development-static:/app/static
+
+  ui-builder:
+    image: folio:development
+    command: ["npm", "run", "dev:ui"]
+    environment:
+      HOME: /tmp
+      FOLIO_UI_WATCH: "1"
+    network_mode: none
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    volumes:
+      - type: bind
+        source: ./ui
+        target: /app/ui
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./package.json
+        target: /app/package.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - folio-development-node-modules:/app/node_modules:ro
+      - folio-development-static:/app/static
+
+volumes:
+  folio-development-db-data:
+  folio-development-app-data:
+  folio-development-static:
+  folio-development-node-modules:
