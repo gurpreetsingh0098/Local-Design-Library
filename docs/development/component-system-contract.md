@@ -1,6 +1,6 @@
 # Folio component-system contract
 
-**Status:** Phase 3 canonical API and visual contract — implementation draft
+**Status:** Phase 3 canonical API/token contract — COMPLETE (PR #264); production adoption remains gated by the Phase 4 pilot
 **Selected runtime:** Web Awesome Core 3.15.0, recorded in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md)
 **Scope:** Shared visual primitives across Nunjucks/HTMX and React 19, without moving product behavior into the component layer.
 
@@ -137,4 +137,4 @@ The isolated POC is not the real-app pilot. Before any production dependency or 
 
 ## 8. Phase 3 completion criteria
 
-Phase 3 is complete only when the catalogue, normative API vocabulary, theme-token mapping, native exceptions, motion contract, usage convention and regression guard are cross-linked from the roadmap, DESIGN.md, component inventory and implementation plan. Phase 3 completion does not authorize production installation or close owner visual/accessibility acceptance.
+Phase 3 completion criteria are met: the catalogue, normative API vocabulary, theme-token mapping, native exceptions, motion contract, usage convention and regression guard are cross-linked from the roadmap, DESIGN.md, component inventory and implementation plan. PR #264 verified the documentation/test change with application CI [#47453769116](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769116), MariaDB/Chromium and Docker Compose [#47453769123](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769123), and full-history secret scan [#47453769043](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769043). Phase 3 completion does not authorize production installation, screen migration or close owner visual/accessibility acceptance.
