@@ -2193,7 +2193,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
     if (target?.id === "content-region" || target?.id === "project-sidebar-list") syncProjectsNavigation();
     if (target?.id === "project-sidebar-list") {
-      // outerHTML swaps detach the original target; animate the live rows now on screen.
+      // outerHTML swaps detach the original target; measure the replacement rows now on screen.
       const projectSidebar = document.getElementById("project-sidebar-list");
       if (projectSidebar) {
         refreshProjectColorStylesheet();
