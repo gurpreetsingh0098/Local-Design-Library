@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-05
-**Repository baseline:** `main` at `6cb81d4a1b539efe95acaa3801d6e47af7981af3` (baseline entering this documentation reconciliation; PR #261 merged the isolated Web Awesome 3.15.0 compatibility POC after PR #259)
+**Repository baseline:** `main` at `e49e57e0c76a61d4fff167555fc7f828137ebf4b` (PR #262 merged the ADR-002 target decision and reconciled the Phase 1 evidence; PR #261 merged the isolated Web Awesome 3.15.0 compatibility POC)
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
