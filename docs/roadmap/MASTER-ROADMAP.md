@@ -1,8 +1,8 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-06
-**Repository baseline:** `main` at `d827f4f6bd0ee9335f54d8e64c63f32b5100771b` (the base commit for this post-merge documentation reconciliation PR).
-**Verified implementation baseline:** PR #279's squash commit `a30c2c44397d0af4b34e2a1e4222150984cf8ab4`, documentation-only PR #280's commit `96c82e3db1427df1722370bfd257cc0b8b62549b`, documentation-only PR #281's commit `4010f8f3d04c8743f93c4ae19aa193761cb73d58`, and final sidebar correction PR #282's squash commit `d827f4f6bd0ee9335f54d8e64c63f32b5100771b` are on `main`.
+**Repository baseline:** `main` at `f9da4362c43c84fc2eed9f3d4ba084e1953f6908` (the base commit for the final active-task checkpoint correction PR).
+**Verified implementation baseline:** PR #279's squash commit `a30c2c44397d0af4b34e2a1e4222150984cf8ab4`, documentation-only PR #280's commit `96c82e3db1427df1722370bfd257cc0b8b62549b`, documentation-only PR #281's commit `4010f8f3d04c8743f93c4ae19aa193761cb73d58`, implementation PR #282's squash commit `d827f4f6bd0ee9335f54d8e64c63f32b5100771b`, and documentation PR #283's squash commit `f9da4362c43c84fc2eed9f3d4ba084e1953f6908` are on `main`.
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
 This is a register and coordination document. The detailed specifications and implementation plans linked below remain the source of task-level requirements. Do not create a second numbering system for the same product redesign.
