@@ -2349,11 +2349,11 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     assert.ok(startingRows.length >= 2, "the sidebar needs a target and at least one other active project");
     const startingUnpinned = startingRows.filter((row) => !row.pinned);
     assert.ok(startingUnpinned.length >= 2, "the sidebar needs two unpinned projects to verify FLIP displacement");
-    const target = startingUnpinned[0];
+    const target = startingUnpinned[1];
     const pinProjectId = target.id;
     assert.ok(pinProjectId, "the target project must be present in the active sidebar");
     assert.equal(target.pinned, false, "the target project must begin unpinned");
-    const displacedProjectId = startingUnpinned[1].id;
+    const displacedProjectId = startingUnpinned[0].id;
     const firstUnpinnedIndex = startingRows.findIndex((row) => !row.pinned);
     assert.ok(firstUnpinnedIndex >= 0, "the continuous sidebar list needs at least one unpinned project");
     assert.ok(startingRows.slice(0, firstUnpinnedIndex).every((row) => row.pinned),

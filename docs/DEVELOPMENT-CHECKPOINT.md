@@ -1,7 +1,7 @@
 ## Active task guard
 
 - **Agent execution:** RUNNING — unlabelled pinned-first Projects sidebar correction on PR #282.
-- **Task:** Keep the Projects sidebar as one continuous, unlabelled pinned-first list. The pin icon already communicates state, so do not add Pinned/Unpinned section labels or a header filter. Preserve server-confirmed FLIP movement and append newly pinned projects to the end of the pinned items.
+- **Task:** Keep the Projects sidebar as one continuous, unlabelled pinned-first list. The pin icon already communicates state, so do not add Pinned/Unpinned section labels or a header filter. Preserve server-confirmed FLIP movement and append newly pinned projects to the end of the pinned items. The browser test selects a non-first unpinned row so the change creates a real positional move.
 - **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, `main` at `4010f8f3d04c8743f93c4ae19aa193761cb73d58`.
 - **Branch / PR:** `fix/folio-unlabelled-pinned-first-list-2026-12`; [draft PR #282](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/282). Regression-first head `403ab84e5013e537c2f87c9cc354af1e5fe93380` exposed the unwanted headings; implementation commit `8331cc205baf3a21b50333756c064b4b60a1cf27` now removes them.
 - **Implementation branch/head:** `fix/folio-project-pinned-groups-append-motion-2026-12`, exact verified head `01b2e04b0bab5ba70a3519a2b1c90e079a2b9795`; squash merge commit `a30c2c44397d0af4b34e2a1e4222150984cf8ab4` is confirmed at `main`.
