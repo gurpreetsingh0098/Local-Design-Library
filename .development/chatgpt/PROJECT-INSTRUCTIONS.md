@@ -100,4 +100,6 @@ At the start of every new conversation or continuation, follow `docs/DEVELOPMENT
 
 The repository is the durable source of truth; conversation history is temporary. A context-limit warning, missing response or new-chat transition is not a completion signal. Verify every operation and update the checkpoint after each coherent verified work unit and before ending a substantial session.
 
+When a response stream is interrupted (for example, “Connection interrupted. Waiting for the complete answer”), treat the result of any in-flight GitHub write as **UNKNOWN — RECONCILE**. Read back branches, commits, files, PRs and Actions before retrying; never blindly replay a side-effecting action. Resume from the latest verified checkpoint in small work units and provide milestone updates.
+
 **Reusable user command:** “Use the Persistent Development Continuity Protocol: read the protocol and checkpoint, reconcile against live GitHub and the master roadmap, then continue autonomously.”
