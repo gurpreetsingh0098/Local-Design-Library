@@ -1,6 +1,6 @@
 # Docker deployment
 
-Docker Compose is the only supported way to run or deploy Folio. It supports Docker Desktop using Linux containers on Windows and Docker Engine with the Compose plugin on Linux. The app and its background indexing worker run on Node.js 26 in Linux containers. The app is published on host loopback only; this default deployment does not configure LAN access, a reverse proxy, or public HTTPS.
+Folio's supported Node.js baseline is pinned in the repository-root `.nvmrc`; the app and worker Docker stages use the matching exact Node image tag. Docker Compose is the only supported way to run or deploy Folio. It supports Docker Desktop using Linux containers on Windows and Docker Engine with the Compose plugin on Linux. The app and its background indexing worker run on Node.js 26.14.0 in Linux containers. The app is published on host loopback only; this default deployment does not configure LAN access, a reverse proxy, or public HTTPS.
 
 ## Architecture
 
@@ -9,7 +9,7 @@ Browser (this computer)
         |
 127.0.0.1:<FOLIO_PORT>
         |
-Folio app container (Node.js 26)
+Folio app container (Node.js 26.14.0)
         |
         +-------------------------+
         |                         |

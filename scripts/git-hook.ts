@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
@@ -41,18 +41,42 @@ function runPreCommit(root: string): void {
 }
 
 function runPrePush(root: string): void {
-  console.log("[Folio pre-push] Checking the supported Node.js runtime...");
-  const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
-
-  if (major < 24 || (major === 24 && minor < 15)) {
-    reportFailure(
-      `[Folio pre-push] Push blocked: Node.js 24.15 or newer is required (found ${process.versions.node}). Update Node.js and retry.`,
-    );
+  console.log("[Folio pre-push] Checking dependencies and the Node.js version pinned in .nvmrc...");
+  if (!existsSync(path.join(root, "node_modules"))) {
+    reportFailure("[Folio pre-push] Push blocked: dependencies are not installed. Run 'npm ci' from the repository root, then retry.");
     return;
   }
 
-  if (!existsSync(path.join(root, "node_modules"))) {
-    reportFailure("[Folio pre-push] Push blocked: dependencies are not installed. Run 'npm ci' from the repository root, then retry.");
+  let requiredVersion: string;
+  try {
+    requiredVersion = readFileSync(path.join(root, ".nvmrc"), "utf8").trim();
+  } catch {
+    reportFailure("[Folio pre-push] Push blocked: could not read the repository's .nvmrc file.");
+    return;
+  }
+
+  const required = /^(\d+)\.(\d+)\.(\d+)$/.exec(requiredVersion);
+  const current = /^(\d+)\.(\d+)\.(\d+)/.exec(process.versions.node);
+  if (!required || !current) {
+    reportFailure("[Folio pre-push] Push blocked: .nvmrc or the running Node.js version is invalid.");
+    return;
+  }
+
+  const requiredMajor = Number(required[1]);
+  const requiredMinor = Number(required[2]);
+  const requiredPatch = Number(required[3]);
+  const currentMajor = Number(current[1]);
+  const currentMinor = Number(current[2]);
+  const currentPatch = Number(current[3]);
+  const meetsPinnedBaseline =
+    currentMajor === requiredMajor &&
+    (currentMinor > requiredMinor ||
+      (currentMinor === requiredMinor && currentPatch >= requiredPatch));
+
+  if (!meetsPinnedBaseline) {
+    reportFailure(
+      `[Folio pre-push] Push blocked: Node.js ${requiredVersion} or newer within major ${requiredMajor} is required (found ${process.versions.node}). Install the version from .nvmrc and retry.`,
+    );
     return;
   }
 

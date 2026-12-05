@@ -39,11 +39,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Node.js 24
+      - name: Set up Node.js 26.14.0
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
+
+      - name: Verify Node.js matches the repository pin
+        run: test "$(node --version)" = "v$(cat .nvmrc)"
 
       - name: Install locked dependencies
         run: npm ci
@@ -97,6 +100,9 @@ jobs:
           cache-from: type=gha,scope=folio-docker-smoke
           cache-to: type=gha,mode=max,scope=folio-docker-smoke
           load: true
+
+      - name: Verify production image Node.js version
+        run: test "$(docker run --rm --entrypoint node folio:local --version)" = "v$(cat .nvmrc)"
 
       - name: Prepare isolated image-library fixture and Docker environment
         shell: bash

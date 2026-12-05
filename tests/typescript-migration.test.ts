@@ -18,7 +18,9 @@ test("Node runs the server and maintenance commands from TypeScript on the suppo
 
   assert.equal(manifest.type, "module");
   assert.equal(manifest.main, "server.ts");
-  assert.equal(manifest.engines?.node, ">=24.15");
+  const pinnedNodeVersion = read(".nvmrc").trim();
+  const pinnedNodeMajor = Number(pinnedNodeVersion.split(".")[0]);
+  assert.equal(manifest.engines?.node, `>=${pinnedNodeVersion} <${pinnedNodeMajor + 1}`);
   assert.equal(manifest.scripts.start, undefined, "Docker Compose owns the application lifecycle");
   assert.equal(manifest.scripts["index:batch"], undefined, "the dedicated Compose worker replaces host cron indexing");
 });

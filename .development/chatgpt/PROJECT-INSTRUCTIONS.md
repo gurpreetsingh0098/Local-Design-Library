@@ -43,7 +43,7 @@ For repository work, inspect the current branch and changes first. Read `AGENTS.
 - `DESIGN.md` for visual and interaction rules.
 - `README.md` for setup, build and deployment.
 
-Respect original image folders as read-only. Preserve existing Node.js/Express/Nunjucks/HTMX/MariaDB architecture and React/Vite/Tailwind UI boundaries. Treat `static/ui/` as generated output; edit `ui/src/` and rebuild. Do not add Rust, Cargo or Python fallbacks. Keep project documentation synchronized when behavior or workflow changes.
+Use the Node.js version pinned in the repository-root `.nvmrc` for local development. Respect original image folders as read-only. Preserve existing Node.js/Express/Nunjucks/HTMX/MariaDB architecture and React/Vite/Tailwind UI boundaries. Treat `static/ui/` as generated output; edit `ui/src/` and rebuild. Do not add Rust, Cargo or Python fallbacks. Keep project documentation synchronized when behavior or workflow changes.
 
 ## Execution and verification
 

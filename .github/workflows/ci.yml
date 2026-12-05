@@ -25,11 +25,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Node.js 24
+      - name: Set up Node.js 26.14.0
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
+
+      - name: Verify Node.js matches the repository pin
+        run: test "$(node --version)" = "v$(cat .nvmrc)"
 
       - name: Install locked dependencies
         run: npm ci
