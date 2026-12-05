@@ -237,13 +237,22 @@
           {% for input in page.filter_hidden_inputs %}
           <input type="hidden" name="{{ input.name }}" value="{{ input.value }}">
           {% endfor %}
-          <label for="gallery-sort"><span class="material-symbols-outlined" aria-hidden="true">sort</span><span class="sort-label-text">Sort</span></label>
-          <select id="gallery-sort" name="sort" data-gallery-sort data-slot="select-trigger">
-            <option value="name"{% if page.sort == "name" %} selected{% endif %}>Name A–Z</option>
-            <option value="name_desc"{% if page.sort == "name_desc" %} selected{% endif %}>Name Z–A</option>
-            <option value="changed"{% if page.sort == "changed" %} selected{% endif %}>Recently changed</option>
-            <option value="size"{% if page.sort == "size" %} selected{% endif %}>Largest files</option>
-          </select>
+          <label id="gallery-sort-label" for="gallery-sort-trigger"><span class="material-symbols-outlined" aria-hidden="true">sort</span><span class="sort-label-text">Sort</span></label>
+          <input type="hidden" id="gallery-sort" name="sort" value="{{ page.sort }}" data-gallery-sort>
+          <button id="gallery-sort-trigger" class="gallery-sort-trigger" type="button" role="combobox" aria-labelledby="gallery-sort-label gallery-sort-value" aria-haspopup="listbox" aria-controls="gallery-sort-options" aria-expanded="false" data-gallery-sort-trigger>
+            <span class="gallery-sort-value" id="gallery-sort-value" data-gallery-sort-value>
+              {% if page.sort == "name_desc" %}Name Z–A{% elif page.sort == "changed" %}Recently changed{% elif page.sort == "size" %}Largest files{% else %}Name A–Z{% endif %}
+            </span>
+            <span class="material-symbols-outlined gallery-sort-chevron" aria-hidden="true">keyboard_arrow_down</span>
+          </button>
+          <div class="gallery-sort-options" id="gallery-sort-options" popover="auto" role="listbox" aria-labelledby="gallery-sort-label" data-gallery-sort-options>
+            {% for option in [{value:"name", label:"Name A–Z"}, {value:"name_desc", label:"Name Z–A"}, {value:"changed", label:"Recently changed"}, {value:"size", label:"Largest files"}] %}
+            <div class="gallery-sort-option" id="gallery-sort-option-{{ option.value }}" role="option" aria-selected="{{ 'true' if page.sort == option.value else 'false' }}" data-gallery-sort-option data-value="{{ option.value }}" tabindex="-1">
+              <span>{{ option.label }}</span>
+              <span class="material-symbols-outlined gallery-sort-option-check" aria-hidden="true">check</span>
+            </div>
+            {% endfor %}
+          </div>
         </form>
         <div class="density-control-root" data-shadcn-widget="density-control"></div>
 
