@@ -46,6 +46,11 @@
               </button>
             </div>
             <div class="sidebar-projects-controls">
+              <select id="sidebar-project-filter" class="sidebar-project-filter" data-project-filter aria-label="Filter projects" title="Filter projects">
+                <option value="all" selected>All</option>
+                <option value="pinned">Pinned</option>
+                <option value="unpinned">Unpinned</option>
+              </select>
               <button class="sidebar-project-add" type="button" data-open-project-create aria-label="Create project" title="Create project">
                 <span class="material-symbols-outlined" aria-hidden="true">add</span>
               </button>
@@ -197,7 +202,6 @@
     </form>
   </dialog>
 
-  <div id="folio-shared-tooltip" class="folio-shared-tooltip" popover="manual" role="tooltip" aria-hidden="true"><span data-folio-tooltip-content></span></div>
   <div class="visually-hidden" id="notification-announcer" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

@@ -11166,24 +11166,28 @@ function Rt() {
 		try {
 			localStorage.setItem(Mt, e);
 		} catch {}
-	}, [e]), /* @__PURE__ */ (0, M.jsx)("div", {
+	}, [e]), /* @__PURE__ */ (0, M.jsxs)("div", {
 		className: "gallery-density",
 		role: "toolbar",
 		focusgroup: "toolbar wrap",
 		"aria-label": "Image density",
-		children: Nt.map(({ value: n, label: r, description: i }) => /* @__PURE__ */ (0, M.jsxs)(kt, {
+		"data-selected-index": Nt.findIndex((t) => t.value === e),
+		children: [/* @__PURE__ */ (0, M.jsx)("span", {
+			className: "density-selection-indicator",
+			"aria-hidden": "true"
+		}), Nt.map(({ value: n, label: r, description: i }) => /* @__PURE__ */ (0, M.jsxs)(kt, {
 			"aria-label": `${r}: ${i}`,
 			"aria-pressed": e === n,
 			className: "density-button",
 			onClick: () => t(n),
 			size: "sm",
-			title: `${r} density · ${i}`,
+			title: `${r}: ${i}`,
 			variant: "ghost",
 			children: [/* @__PURE__ */ (0, M.jsx)(Ft, { value: n }), /* @__PURE__ */ (0, M.jsx)("span", {
 				className: "density-label",
 				children: r
 			})]
-		}, n))
+		}, n))]
 	});
 }
 // ui/src/components/search-submit.tsx

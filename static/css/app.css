@@ -985,20 +985,35 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .sidebar-heading-icon { display: block; flex: 0 0 var(--sidebar-icon-size); font-size: var(--sidebar-icon-size); letter-spacing: normal; }
 .sidebar-projects-title { flex: 0 0 auto; margin: 0; }
 .sidebar-categories-title { margin-bottom: 9px; }
-.sidebar-projects-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 1px; }
+.sidebar-projects-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; }
 .sidebar-project-toggle, .sidebar-projects-controls { opacity: 0; pointer-events: none; transition: opacity 140ms ease-out; }
 .sidebar-projects:is(:hover, :focus-within) .sidebar-project-toggle, .sidebar-projects:is(:hover, :focus-within) .sidebar-projects-controls { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
   .sidebar-project-toggle, .sidebar-projects-controls { opacity: 1; pointer-events: auto; }
 }
+.sidebar-project-filter {
+  width: 94px;
+  min-width: 0;
+  height: var(--sidebar-action-size);
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sidebar-muted);
+  font: 500 11px/1 var(--font-ui);
+  cursor: pointer;
+}
+.sidebar-project-filter:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
+.sidebar-project-filter:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .sidebar-project-toggle, .sidebar-project-add { display: grid; width: var(--sidebar-action-size); height: var(--sidebar-action-size); flex: 0 0 auto; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--sidebar-muted); cursor: pointer; }
 .sidebar-project-toggle:hover, .sidebar-project-add:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
 .sidebar-project-toggle:focus-visible, .sidebar-project-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .sidebar-project-toggle .material-symbols-outlined, .sidebar-project-add .material-symbols-outlined { font-size: var(--sidebar-icon-size); }
 #project-sidebar-list[hidden] { display: none !important; }
+#project-sidebar-list[data-project-filter="pinned"] > .sidebar-project-list > .sidebar-project-row:not([data-project-pinned="true"]),
+#project-sidebar-list[data-project-filter="unpinned"] > .sidebar-project-list > .sidebar-project-row:not([data-project-pinned="false"]) { display: none; }
+.sidebar-project-filter-empty[hidden] { display: none; }
 .sidebar-project-list { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
-.sidebar-project-list-heading { padding: 8px 10px 3px 18px; color: var(--sidebar-muted); font-size: 9px; font-weight: 750; letter-spacing: .075em; line-height: 1.2; text-transform: uppercase; }
-.sidebar-project-list-heading[hidden] { display: none !important; }
 .sidebar-project-row { position: relative; display: flex; width: 100%; min-width: 0; align-items: center; gap: 2px; border-radius: 10px; transition: background-color 150ms ease-out; }
 .sidebar-project-row:hover, .sidebar-project-row:focus-within { background: var(--sidebar-hover); }
 .sidebar-project-row:hover .sidebar-project-link:not(.is-active), .sidebar-project-row:focus-within .sidebar-project-link:not(.is-active) { background: transparent; }
@@ -2895,6 +2910,10 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 .density-control-root { order: 1; flex: 0 0 auto; }
 .gallery-density {
+  position: relative;
+  isolation: isolate;
+  --density-option-size: 30px;
+  --density-indicator-offset: 3px;
   display: inline-flex;
   width: max-content;
   min-height: 36px;
@@ -2909,6 +2928,8 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .gallery-density .density-button,
 .gallery-density .density-button.folio-button--sm {
+  position: relative;
+  z-index: 1;
   display: inline-grid;
   width: 30px;
   min-width: 30px;
@@ -2927,7 +2948,45 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   box-sizing: border-box;
 }
 .gallery-density .density-button:hover:not([aria-pressed="true"]) { border-color: var(--line); background: var(--surface); color: var(--ink); }
-.gallery-density .density-button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.gallery-density .density-button[aria-pressed="true"] { border-color: transparent; background: transparent; color: var(--surface); }
+.density-selection-indicator {
+  position: absolute;
+  z-index: 0;
+  inset-block-start: 50%;
+  inset-inline-start: var(--density-indicator-offset);
+  width: var(--density-option-size);
+  height: var(--density-option-size);
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink);
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: inset-inline-start 220ms cubic-bezier(.2,.8,.2,1);
+}
+.gallery-density[data-selected-index="1"] .density-selection-indicator {
+  inset-inline-start: calc(var(--density-indicator-offset) + var(--density-option-size) + 2px);
+}
+.gallery-density[data-selected-index="2"] .density-selection-indicator {
+  inset-inline-start: calc(var(--density-indicator-offset) + var(--density-option-size) + 2px + var(--density-option-size) + 2px);
+}
+@media (hover: none), (pointer: coarse) {
+  .gallery-density {
+    --density-option-size: 44px;
+    --density-indicator-offset: 4px;
+    min-height: 52px;
+    height: 52px;
+    padding: 3px;
+  }
+  .gallery-density .density-button,
+  .gallery-density .density-button.folio-button--sm {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex-basis: 44px;
+  }
+}
 .density-button:focus-visible,
 .gallery-filter-trigger:focus-visible,
 .gallery-category-chip:focus-visible,
@@ -3043,55 +3102,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 
-/* Shared, position-aware action tooltip. Native title remains the fallback where
-   CSS Anchor Positioning is not available. */
-#folio-shared-tooltip {
-  max-width: min(260px, calc(100vw - 28px));
-  padding: 6px 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  background: var(--surface-raised, var(--surface));
-  color: var(--ink);
-  box-shadow: 0 8px 24px rgb(9 9 11 / 18%);
-  font: 600 11px/1.35 var(--font-ui);
-  text-align: center;
-  pointer-events: auto;
-  opacity: 0;
-  transform: translateY(3px);
-  transition: opacity 120ms ease-out, transform 140ms cubic-bezier(.2,.8,.2,1), display 140ms allow-discrete, overlay 140ms allow-discrete;
-}
-#folio-shared-tooltip:popover-open {
-  display: block;
-  opacity: 1;
-  transform: translateY(0);
-}
-@supports (position-area: block-start) {
-  #folio-shared-tooltip {
-    position: fixed;
-    inset: auto;
-    margin: 0 0 8px;
-    position-area: block-start;
-    position-try-fallbacks: flip-block, flip-inline;
-  }
-}
-@starting-style {
-  #folio-shared-tooltip:popover-open {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-}
-
-/* Pinned/All Projects group labels keep the list scannable without card chrome. */
-.inspector-project-list-heading {
-  padding: 8px 7px 3px;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: .075em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-.inspector-project-list-heading[hidden] { display: none !important; }
 .inspector-project-picker-results.is-refreshing { opacity: .72; transition: opacity 150ms ease-out; }
 .inspector-project-picker-pin-form { flex: 0 0 auto; margin: 0; }
 .inspector-project-picker-pin {
@@ -3244,7 +3254,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-sort-trigger { max-width: 148px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #folio-shared-tooltip,
+  .density-selection-indicator,
   .gallery-sort-trigger .gallery-sort-chevron,
   .gallery-sort-option,
   .gallery-sort-option-check,
@@ -3252,7 +3262,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     transition: none !important;
     animation: none !important;
   }
-  #folio-shared-tooltip:popover-open { transform: none; }
   .gallery-sort-options,
   .gallery-sort-options:popover-open,
   .gallery-sort-option,
@@ -3263,5 +3272,3 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-sort-options:popover-open .gallery-sort-option { opacity: 1; }
   .inspector-project-picker-pin.is-toggling .material-symbols-outlined { animation: none !important; }
 }
-
-@media (min-width: 761px) { :root[data-sidebar-collapsed="true"] .sidebar-project-list-heading { display: none; } }

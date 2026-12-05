@@ -77,156 +77,6 @@ import { inspectorPreviewState } from './inspector-preview.js';
     const projectColorStylesheet = document.getElementById("project-color-stylesheet");
     const notifications = initNotifications();
     const inspectorDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-    // One shared tooltip follows the active trigger. Where Popover + CSS Anchor
-    // Positioning are unavailable, leave title attributes intact as the native fallback.
-    const folioTooltip = document.getElementById("folio-shared-tooltip");
-    const folioTooltipContent = folioTooltip?.querySelector("[data-folio-tooltip-content]") || null;
-    const folioTooltipAnchorSupported = typeof CSS !== "undefined" &&
-        CSS.supports("position-area: block-start") &&
-        CSS.supports("anchor-name: --folio-tooltip-anchor") &&
-        "showPopover" in HTMLElement.prototype;
-    const folioTooltipHomeMarker = document.createComment("folio-tooltip-home");
-    folioTooltip?.after(folioTooltipHomeMarker);
-    let activeFolioTooltipTrigger = null;
-    let folioTooltipCloseTimer = null;
-    function restoreFolioTooltipHome() {
-        if (folioTooltip && folioTooltipHomeMarker.parentNode) {
-            folioTooltipHomeMarker.parentNode.insertBefore(folioTooltip, folioTooltipHomeMarker);
-        }
-    }
-    function removeFolioTooltipDescription(trigger) {
-        if (!folioTooltip)
-            return;
-        const ids = (trigger.getAttribute("aria-describedby") || "")
-            .split(/\s+/)
-            .filter((id) => id && id !== folioTooltip.id);
-        if (ids.length)
-            trigger.setAttribute("aria-describedby", ids.join(" "));
-        else
-            trigger.removeAttribute("aria-describedby");
-    }
-    function hideFolioTooltip() {
-        if (folioTooltipCloseTimer !== null) {
-            window.clearTimeout(folioTooltipCloseTimer);
-            folioTooltipCloseTimer = null;
-        }
-        if (activeFolioTooltipTrigger)
-            removeFolioTooltipDescription(activeFolioTooltipTrigger);
-        activeFolioTooltipTrigger = null;
-        if (folioTooltip?.matches(":popover-open"))
-            folioTooltip.hidePopover();
-        folioTooltip?.setAttribute("aria-hidden", "true");
-        restoreFolioTooltipHome();
-    }
-    function scheduleFolioTooltipClose() {
-        if (folioTooltipCloseTimer !== null)
-            window.clearTimeout(folioTooltipCloseTimer);
-        folioTooltipCloseTimer = window.setTimeout(() => {
-            folioTooltipCloseTimer = null;
-            const trigger = activeFolioTooltipTrigger;
-            if (trigger?.matches(":hover") ||
-                (trigger && trigger === document.activeElement && trigger.matches(":focus-visible")) ||
-                folioTooltip?.matches(":hover"))
-                return;
-            hideFolioTooltip();
-        }, 260);
-    }
-    function showFolioTooltip(trigger) {
-        if (!folioTooltip || !folioTooltipContent || !folioTooltipAnchorSupported)
-            return;
-        const message = (trigger.dataset.folioTooltip || trigger.getAttribute("title") || "").trim();
-        if (!message)
-            return;
-        if (trigger.hasAttribute("title")) {
-            trigger.dataset.folioTooltip = message;
-            trigger.removeAttribute("title");
-        }
-        if (activeFolioTooltipTrigger === trigger && folioTooltip.matches(":popover-open")) {
-            if (folioTooltipCloseTimer !== null)
-                window.clearTimeout(folioTooltipCloseTimer);
-            folioTooltipCloseTimer = null;
-            return;
-        }
-        if (activeFolioTooltipTrigger)
-            removeFolioTooltipDescription(activeFolioTooltipTrigger);
-        if (folioTooltip.matches(":popover-open"))
-            folioTooltip.hidePopover();
-        const modal = trigger.closest("dialog[open]");
-        if (modal)
-            modal.append(folioTooltip);
-        else
-            restoreFolioTooltipHome();
-        folioTooltipContent.textContent = message;
-        folioTooltip.setAttribute("aria-hidden", "false");
-        const accessibleName = (trigger.getAttribute("aria-label") || trigger.textContent || "").replace(/\s+/g, " ").trim();
-        if (message.replace(/\s+/g, " ").trim() !== accessibleName) {
-            const ids = (trigger.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
-            if (!ids.includes(folioTooltip.id))
-                ids.push(folioTooltip.id);
-            trigger.setAttribute("aria-describedby", ids.join(" "));
-        }
-        activeFolioTooltipTrigger = trigger;
-        if (folioTooltipCloseTimer !== null)
-            window.clearTimeout(folioTooltipCloseTimer);
-        folioTooltipCloseTimer = null;
-        const anchoredTooltip = folioTooltip;
-        anchoredTooltip.showPopover({ source: trigger });
-    }
-    function findTooltipTrigger(target) {
-        if (!(target instanceof Element))
-            return null;
-        return target.closest("button[title], a[title], [data-folio-tooltip]");
-    }
-    document.addEventListener("pointerover", (event) => {
-        if (event.pointerType === "touch")
-            return;
-        const target = event.target;
-        if (target instanceof Node && folioTooltip?.contains(target)) {
-            if (folioTooltipCloseTimer !== null)
-                window.clearTimeout(folioTooltipCloseTimer);
-            folioTooltipCloseTimer = null;
-            return;
-        }
-        const trigger = findTooltipTrigger(target);
-        if (trigger)
-            showFolioTooltip(trigger);
-    });
-    document.addEventListener("pointerout", (event) => {
-        if (!activeFolioTooltipTrigger || !(event.target instanceof Node))
-            return;
-        const leavingTrigger = activeFolioTooltipTrigger.contains(event.target);
-        const leavingTooltip = !!folioTooltip?.contains(event.target);
-        if (!leavingTrigger && !leavingTooltip)
-            return;
-        const next = event.relatedTarget;
-        if (next instanceof Node &&
-            (activeFolioTooltipTrigger.contains(next) || !!folioTooltip?.contains(next)))
-            return;
-        scheduleFolioTooltipClose();
-    });
-    document.addEventListener("focusin", (event) => {
-        const trigger = findTooltipTrigger(event.target);
-        if (trigger?.matches(":focus-visible"))
-            showFolioTooltip(trigger);
-    });
-    document.addEventListener("focusout", (event) => {
-        if (activeFolioTooltipTrigger && event.target instanceof Node &&
-            activeFolioTooltipTrigger.contains(event.target))
-            scheduleFolioTooltipClose();
-    });
-    document.addEventListener("pointerdown", (event) => {
-        if (!activeFolioTooltipTrigger || !(event.target instanceof Node))
-            return;
-        if (activeFolioTooltipTrigger.contains(event.target) || !!folioTooltip?.contains(event.target))
-            return;
-        hideFolioTooltip();
-    }, true);
-    document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && activeFolioTooltipTrigger)
-            hideFolioTooltip();
-    }, true);
-    window.addEventListener("scroll", hideFolioTooltip, true);
-    window.addEventListener("resize", hideFolioTooltip);
     // The server-rendered hidden input remains the form value and HTMX trigger.
     // The visible combobox is a small, keyboard-complete listbox presentation.
     let gallerySortActiveIndex = -1;
@@ -772,6 +622,22 @@ import { inspectorPreviewState } from './inspector-preview.js';
         });
         syncProjectsNavigation();
     }
+    function syncProjectSidebarFilter(list) {
+        if (!list)
+            return;
+        const control = document.querySelector("[data-project-filter]");
+        const requested = control?.value;
+        const filter = requested === "pinned" || requested === "unpinned" ? requested : "all";
+        list.dataset.projectFilter = filter;
+        const rows = Array.from(list.querySelectorAll(":scope > .sidebar-project-list > .sidebar-project-row"));
+        const emptyMessage = list.querySelector("[data-project-filter-empty]");
+        if (emptyMessage) {
+            const shouldShow = filter !== "all" && rows.length > 0 &&
+                !rows.some((row) => row.dataset.projectPinned === (filter === "pinned" ? "true" : "false"));
+            emptyMessage.hidden = !shouldShow;
+            emptyMessage.textContent = filter === "pinned" ? "No pinned projects" : "No unpinned projects";
+        }
+    }
     function syncProjectsNavigation() {
         const toggle = document.querySelector("[data-projects-toggle]");
         const list = document.getElementById("project-sidebar-list");
@@ -791,6 +657,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
             if (icon)
                 icon.textContent = expanded ? "expand_more" : "chevron_right";
         }
+        syncProjectSidebarFilter(list);
         const url = new URL(location.href);
         const match = location.pathname.match(/^\/projects\/(\d+)/);
         const activeId = match ? match[1] : (location.pathname.startsWith("/images/") ? url.searchParams.get("project_id") : null);
@@ -804,6 +671,12 @@ import { inspectorPreviewState } from './inspector-preview.js';
                 link.removeAttribute("aria-current");
         });
     }
+    document.addEventListener("change", (event) => {
+        const target = event.target;
+        if (target instanceof HTMLSelectElement && target.matches("[data-project-filter]")) {
+            syncProjectSidebarFilter(document.getElementById("project-sidebar-list"));
+        }
+    });
     function restoreSourceFormFeedback(root) {
         if (!root.querySelector("[data-source-form-error]"))
             return;
@@ -1351,23 +1224,16 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const positions = new Map();
         if (!root)
             return positions;
-        root.querySelectorAll("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
-            const key = element.dataset.projectId
-                ? "project:" + element.dataset.projectId
-                : "heading:" + (element.dataset.projectListHeading || "");
-            if (key !== "heading:")
-                positions.set(key, element.getBoundingClientRect());
+        root.querySelectorAll("[data-project-list-item][data-project-id]").forEach((element) => {
+            positions.set("project:" + element.dataset.projectId, element.getBoundingClientRect());
         });
         return positions;
     }
     function animateProjectListPositions(root, before) {
         if (!root || !before?.size || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
             return;
-        root.querySelectorAll("[data-project-list-item], [data-project-list-heading]").forEach((element) => {
-            const key = element.dataset.projectId
-                ? "project:" + element.dataset.projectId
-                : "heading:" + (element.dataset.projectListHeading || "");
-            const previous = before.get(key);
+        root.querySelectorAll("[data-project-list-item][data-project-id]").forEach((element) => {
+            const previous = before.get("project:" + element.dataset.projectId);
             if (!previous)
                 return;
             const next = element.getBoundingClientRect();
@@ -1430,11 +1296,6 @@ import { inspectorPreviewState } from './inspector-preview.js';
             row.hidden = !matches;
             if (matches)
                 visible++;
-        });
-        results.querySelectorAll("[data-project-list-heading]").forEach((heading) => {
-            const group = heading.dataset.projectListHeading;
-            const hasVisibleRows = rows.some((row) => row.dataset.projectGroup === group && !row.hidden);
-            heading.hidden = !hasVisibleRows;
         });
         const noResults = results.querySelector("[data-inspector-project-picker-no-results]");
         if (noResults)
@@ -2101,10 +1962,6 @@ import { inspectorPreviewState } from './inspector-preview.js';
     });
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const target = event.detail.target;
-        if (activeFolioTooltipTrigger && target instanceof Element &&
-            (target === activeFolioTooltipTrigger || target.contains(activeFolioTooltipTrigger))) {
-            hideFolioTooltip();
-        }
         const form = event.detail.elt;
         if (target?.id === "settings-panel-content") {
             const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;
@@ -2152,10 +2009,14 @@ import { inspectorPreviewState } from './inspector-preview.js';
         }
         if (target?.id === "content-region" || target?.id === "project-sidebar-list")
             syncProjectsNavigation();
-        if (target instanceof HTMLElement && target.id === "project-sidebar-list") {
-            refreshProjectColorStylesheet();
-            finishProjectPinMutation(target);
-            restoreProjectSidebarActionFocus(target);
+        if (target?.id === "project-sidebar-list") {
+            // outerHTML swaps detach the original target; measure the replacement rows now on screen.
+            const projectSidebar = document.getElementById("project-sidebar-list");
+            if (projectSidebar) {
+                refreshProjectColorStylesheet();
+                finishProjectPinMutation(projectSidebar);
+                restoreProjectSidebarActionFocus(projectSidebar);
+            }
         }
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
         setupGalleryCategoryRails(sourceRoot);
@@ -2222,10 +2083,11 @@ import { inspectorPreviewState } from './inspector-preview.js';
     document.body.addEventListener("htmx:oobAfterSwap", (event) => {
         if (event.detail.target instanceof HTMLElement && event.detail.target.id === "project-sidebar-list") {
             syncProjectsNavigation();
-            finishProjectPinMutation(event.detail.target);
             const projectSidebar = document.getElementById("project-sidebar-list");
-            if (projectSidebar)
+            if (projectSidebar) {
+                finishProjectPinMutation(projectSidebar);
                 restoreProjectSidebarActionFocus(projectSidebar);
+            }
         }
         notifications.processSources(event.detail.target || document);
     });
