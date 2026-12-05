@@ -101,13 +101,17 @@ These roles extend, rather than replace, the existing Folio tokens in `DESIGN.md
 
 | Role | Recommended range | Behavior |
 |---|---:|---|
-| Press / immediate control feedback | 100–120ms | Answers on the interaction frame; 0.97 scale is acceptable for compact controls only. |
+| Press / immediate control feedback | 120ms | Enabled native and React action buttons use a shared 0.97 activation scale; omit spatial movement under reduced motion. |
 | Small color/opacity state change | 120–150ms | Calm, direct, no delay or overshoot. |
 | Menus and anchored popovers | 150–180ms in; 120–140ms out | Small scale (roughly 0.94–0.98) and opacity; transform origin at trigger. |
 | Dialog surfaces | 180–220ms in; 120–160ms out | Subtle translate/scale and opacity; centered, no large perspective tilt on a large frequently opened inspector. |
 | Disclosure / short layout continuity | 180–240ms | Height/opacity in one coordinated movement; no stretched content. |
 | Reorder settle | 160–220ms | FLIP/transform only for affected visible neighbors, with the item order updated immediately. |
 | Image-to-inspector focal transition | 220–300ms, experimental | Shared-element only if source/target image, focus and modal lifecycles remain correct. |
+
+### Shared button press feedback — implemented slice
+
+The Copy Button reference's press phase is adopted across enabled native and shared React action buttons: a 0.97 scale over Folio's 120ms fast-motion token. This uses CSS and native `:active` state only; it adds no Motion/Animate UI runtime, click handler, or action delay. Disabled controls do not press, fullscreen filter backdrops are excluded, and the category-scroll control retains its vertical centering transform. Under reduced motion, the scale is removed while existing immediate colour and focus feedback remains. Folio has no copy action surface, so no clipboard confirmation/checkmark behavior is added by this slice.
 
 Use existing Folio easing as the default. The Animate UI recipes provide role-specific alternatives—`spring.pop`, `spring.dialog`, `spring.toast`, `spring.selection`, `spring.reflow`, `scale.menu`, `scale.popover`, `scale.toast`—but these are reference behavior values, not a reason to add a Motion package or copy every overshoot. The inspector and everyday menus should be calmer than Animate UI's most expressive defaults.
 

@@ -99,7 +99,7 @@ Use role-based motion from [DESIGN.md](../../DESIGN.md) and Part I of the [motio
 
 | Role | Timing contract | Behavior |
 |---|---:|---|
-| Press / immediate feedback | 100–120ms | Answers on interaction frame |
+| Press / immediate feedback | 120ms | Enabled native and React action buttons briefly scale to 0.97 on activation; the scale is omitted under reduced motion |
 | Color / opacity state | 120–150ms | Short feedback without travel |
 | Anchored menus/popovers | 150–180ms in; 120–140ms out | Small opacity/scale from invoking trigger |
 | Dialog surfaces | 180–220ms in; 120–160ms out | Restrained transition and matching backdrop |
