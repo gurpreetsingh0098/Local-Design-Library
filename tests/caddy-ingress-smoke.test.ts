@@ -18,6 +18,7 @@ test('Docker runtime workflow runs an isolated Caddy ingress smoke test', () => 
   for (const pattern of [
     /docker compose --profile ingress/,
     /FOLIO_PROXY_IP=10\.255\.240\.2/,
+    /FOLIO_APP_PROXY_IP=10\.255\.240\.3/,
     /TRUST_PROXY=10\.255\.240\.2/,
     /SESSION_COOKIE_SECURE=true/,
     /X-Forwarded-For/,
