@@ -1,4 +1,5 @@
 /// <reference path="./browser-globals.d.ts" />
+import { showPopoverFromAnchor } from "./popover-motion.js";
 export function notificationLevelFromData(value) {
     return value === "progress" || value === "success" || value === "warning" || value === "error"
         ? value
@@ -117,14 +118,18 @@ export function initNotifications() {
             }
         }
     }
-    function setNotificationPanel(open) {
+    function setNotificationPanel(open, source) {
         if (!notificationRegion)
             return;
         notificationRegion.dataset.open = String(open);
         if (hasPopover) {
             const current = notificationRegion.matches(":popover-open");
-            if (open && !current)
-                notificationRegion.showPopover();
+            if (open && !current) {
+                if (source)
+                    showPopoverFromAnchor(notificationRegion, source);
+                else
+                    notificationRegion.showPopover();
+            }
             else if (!open && current)
                 notificationRegion.hidePopover();
         }
@@ -464,10 +469,8 @@ export function initNotifications() {
             resumeNotificationToast(toast.dataset.notificationId || "");
     });
     notificationToggle?.addEventListener("click", (event) => {
-        if (hasPopover)
-            return;
         event.preventDefault();
-        setNotificationPanel(!notificationPanelIsOpen());
+        setNotificationPanel(!notificationPanelIsOpen(), notificationToggle);
     });
     document.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
