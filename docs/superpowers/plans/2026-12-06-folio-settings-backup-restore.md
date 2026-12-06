@@ -63,7 +63,9 @@ The contract exposes these operations:
 - updateSchedule(input: BackupScheduleInput): Promise<BackupSchedule>
 - createBackup(input: CreateBackupInput): Promise<BackupJob>
 - getJob(jobId: string): Promise<BackupJob | null>
+- getBackupDetails(backupId: string): Promise<BackupDetails | null>
 - stageUpload(input: StagedBackupUpload): Promise<StagedBackup>
+- getStagedUpload(uploadId: string): Promise<StagedBackup | null>
 - deleteBackup(backupId: string): Promise<void>
 - getDownload(backupId: string): Promise<BackupDownload>
 
