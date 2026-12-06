@@ -1433,6 +1433,13 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
     await assertPopoverOriginMatchesAnchor(mobilePage, ".gallery-filter-form--panel", ".gallery-filter-trigger");
+    await mobilePage.waitForFunction(() => {
+      const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+      if (!panel) return false;
+      const transform = getComputedStyle(panel).transform;
+      const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
+      return Math.abs(matrix.a - 1) < 0.01 && Math.abs(matrix.d - 1) < 0.01;
+    });
     const mobilePanel = await mobilePage.locator(".gallery-filter-form--panel").boundingBox();
     assert.deepEqual(
       { x: mobilePanel?.x, y: mobilePanel?.y, width: mobilePanel?.width, height: mobilePanel?.height },
