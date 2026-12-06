@@ -131,18 +131,7 @@ services:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     user: "10001:10001"
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        if [ "$TRUST_PROXY" != "$FOLIO_PROXY_IP" ]; then
-          echo "Caddy ingress requires TRUST_PROXY to exactly match FOLIO_PROXY_IP." >&2
-          exit 1
-        fi
-        if [ "$SESSION_COOKIE_SECURE" != "true" ]; then
-          echo "Caddy ingress requires SESSION_COOKIE_SECURE=true." >&2
-          exit 1
-        fi
-        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    entrypoint: ["/bin/sh", "/etc/caddy/entrypoint.sh"]
     environment:
       FOLIO_DOMAIN: "${FOLIO_DOMAIN:-localhost}"
       FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-10.255.240.2}"
