@@ -1,0 +1,9 @@
+{
+  admin off
+  skip_install_trust
+}
+
+{$FOLIO_DOMAIN:localhost} {
+  encode zstd gzip
+  reverse_proxy app:5057
+}

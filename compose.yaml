@@ -33,7 +33,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      SESSION_COOKIE_SECURE: "false"
+      SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"
       PORT: "5057"
       DB_HOST: db
       DB_PORT: "3306"
@@ -44,7 +44,10 @@ services:
       APP_DATA_DIR: /app/data
       AUTH_PASSWORD_FILE: /run/secrets/auth_password
       SESSION_SECRET_FILE: /run/secrets/session_secret
-      TRUST_PROXY: "false"
+      TRUST_PROXY: "${TRUST_PROXY:-false}"
+      FOLIO_PROXY_SUBNET: "${FOLIO_PROXY_SUBNET:-10.255.240.0/24}"
+      FOLIO_PROXY_GATEWAY: "${FOLIO_PROXY_GATEWAY:-10.255.240.1}"
+      FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-10.255.240.2}"
       SCAN_BATCH_SIZE: "${SCAN_BATCH_SIZE:-250}"
     secrets:
       - db_password
@@ -80,7 +83,8 @@ services:
       retries: 3
       start_period: 45s
     networks:
-      - folio
+      folio: {}
+      ingress: {}
 
   worker:
     image: folio:local
@@ -119,6 +123,59 @@ services:
     stop_grace_period: 60s
     networks:
       - folio
+
+  caddy:
+    profiles: ["ingress"]
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    user: "10001:10001"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ "$TRUST_PROXY" != "$FOLIO_PROXY_IP" ]; then
+          echo "Caddy ingress requires TRUST_PROXY to exactly match FOLIO_PROXY_IP." >&2
+          exit 1
+        fi
+        if [ "$SESSION_COOKIE_SECURE" != "true" ]; then
+          echo "Caddy ingress requires SESSION_COOKIE_SECURE=true." >&2
+          exit 1
+        fi
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    environment:
+      FOLIO_DOMAIN: "${FOLIO_DOMAIN:-localhost}"
+      FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-10.255.240.2}"
+      TRUST_PROXY: "${TRUST_PROXY:-false}"
+      SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"
+    ports:
+      - "${FOLIO_INGRESS_BIND:-127.0.0.1}:80:80"
+      - "${FOLIO_INGRESS_BIND:-127.0.0.1}:443:443"
+      - "${FOLIO_INGRESS_BIND:-127.0.0.1}:443:443/udp"
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./caddy
+        target: /etc/caddy
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy-data:/data
+      - caddy-config:/config
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    stop_grace_period: 15s
+    networks:
+      ingress:
+        ipv4_address: "${FOLIO_PROXY_IP:-10.255.240.2}"
 
   db-tools:
     profiles: ["maintenance"]
@@ -161,10 +218,18 @@ services:
 volumes:
   folio-db-data:
   folio-app-data:
+  caddy-data:
+  caddy-config:
 
 networks:
   folio:
     driver: bridge
+  ingress:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "${FOLIO_PROXY_SUBNET:-10.255.240.0/24}"
+          gateway: "${FOLIO_PROXY_GATEWAY:-10.255.240.1}"
 
 secrets:
   db_password:
