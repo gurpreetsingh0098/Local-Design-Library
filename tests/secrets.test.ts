@@ -103,7 +103,7 @@ test('rejects both secret source forms even when the direct value is empty', (t)
       DB_PASSWORD: '',
       DB_PASSWORD_FILE: file,
     }),
-    /both DB_PASSWORD and DB_PASSWORD_FILE/,
+    /Both DB_PASSWORD and DB_PASSWORD_FILE/,
   );
 });
 
