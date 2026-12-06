@@ -97,7 +97,6 @@ test('rejects malformed, non-canonical and too-small IPv4 subnets', () => {
 
 test('rejects invalid, missing, out-of-subnet and reserved gateway addresses', () => {
   for (const FOLIO_PROXY_GATEWAY of [
-    undefined,
     'not-an-ip',
     '10.255.241.1',
     '10.255.240.0',
@@ -107,9 +106,20 @@ test('rejects invalid, missing, out-of-subnet and reserved gateway addresses', (
     assert.throws(
       () => resolveProxySecuritySettings({ ...validIngress, FOLIO_PROXY_GATEWAY }),
       /FOLIO_PROXY_GATEWAY/,
-      String(FOLIO_PROXY_GATEWAY),
+      FOLIO_PROXY_GATEWAY,
     );
   }
+});
+
+test('rejects an omitted gateway when a custom subnet excludes the documented default', () => {
+  assert.throws(
+    () => resolveProxySecuritySettings({
+      ...validIngress,
+      FOLIO_PROXY_SUBNET: '10.255.241.0/24',
+      FOLIO_PROXY_GATEWAY: undefined,
+    }),
+    /FOLIO_PROXY_GATEWAY/,
+  );
 });
 
 test('rejects a malformed, out-of-subnet, network or broadcast Caddy address', () => {
