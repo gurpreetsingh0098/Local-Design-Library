@@ -275,12 +275,12 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(roadmap, /Repository baseline:\*\* `main` at `[0-9a-f]{40}`/);
   assert.match(roadmap, /Task 1 — file-backed credentials: MERGED — VERIFIED by Linux CI/);
   assert.match(roadmap, /Phase 3 Tasks 2–3.*MERGED — VERIFIED in PR #301/);
-  assert.match(roadmap, /Phase 3 Task 3.*operator procedures are documented/);
+  assert.match(roadmap, /Phase 3 Tasks 2–3.*operator procedures/);
   assert.match(roadmap, /Implement Docker readiness Phase 3 under accepted ADR-001/);
-  assert.match(readiness, /Phase 3 Task 1 \(file-backed credentials\) merged in/);
+  assert.match(readiness, /Phase 3 Tasks 1–3 are MERGED — VERIFIED: Task 1 file-backed credentials in/);
   assert.match(readiness, /Task 2 — isolated Caddy ingress.*MERGED — VERIFIED/);
   assert.match(readiness, /Task 3 — operator setup, rotation and recovery.*MERGED — VERIFIED/);
-  assert.match(readiness, /Keep public\/LAN ingress disabled until the remaining owner acceptance and Phase 3 merge\/production-readiness exit criteria are satisfied/);
+  assert.match(readiness, /Keep public\\/LAN ingress disabled until owner acceptance and remaining production-readiness conditions are satisfied/);
   assert.match(readiness, /operator exports only `root\.crt`/);
   assert.match(readiness, /Never export `root\.key`/);
   assert.match(adr, /^## Status\n\nAccepted/m);
