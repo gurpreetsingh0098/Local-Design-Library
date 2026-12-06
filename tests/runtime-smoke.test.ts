@@ -1851,6 +1851,14 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           await page.waitForFunction(() =>
             document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === true,
           );
+          await page.waitForFunction(() => {
+            const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+            if (!panel) return false;
+            const transform = getComputedStyle(panel).transform;
+            const matrix = new DOMMatrixReadOnly(transform === 'none' ? undefined : transform);
+            const revealFinished = panel.getAnimations().every((animation) => animation.playState === 'finished');
+            return revealFinished && Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+          });
           const shapeGroup = page.locator('.gallery-filter-form--panel fieldset.gallery-filter-section')
             .filter({ hasText: 'Shape and dimensions' });
           assert.equal(await shapeGroup.count(), 1,
