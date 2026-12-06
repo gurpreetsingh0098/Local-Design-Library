@@ -1438,7 +1438,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       if (!panel) return false;
       const transform = getComputedStyle(panel).transform;
       const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
-      return Math.abs(matrix.a - 1) < 0.01 && Math.abs(matrix.d - 1) < 0.01;
+      const revealFinished = panel.getAnimations().every((animation) => animation.playState === "finished");
+      return revealFinished && Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
     });
     const mobilePanel = await mobilePage.locator(".gallery-filter-form--panel").boundingBox();
     assert.deepEqual(
