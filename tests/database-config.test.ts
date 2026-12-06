@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDatabaseConnectionConfig } from '../src/database/database-config.ts';
@@ -22,24 +25,34 @@ test('rejects a root database account in production', () => {
   );
 });
 
-test('rejects a blank production database password', () => {
+test('rejects a blank production database password file', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'folio-db-secret-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, 'db_password');
+  writeFileSync(file, '   ');
+
   assert.throws(
     () => getDatabaseConnectionConfig({
       NODE_ENV: 'production',
       DB_USER: 'folio_app',
-      DB_PASSWORD: '   ',
+      DB_PASSWORD_FILE: file,
     }),
-    /Set DB_PASSWORD/,
+    /Set DB_PASSWORD_FILE/,
   );
 });
 
-test('accepts a dedicated production database account', () => {
+test('accepts a dedicated production database account with a file-backed password', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'folio-db-secret-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, 'db_password');
+  writeFileSync(file, 'a-long-private-password\n');
+
   const config = getDatabaseConnectionConfig({
     NODE_ENV: 'production',
     DB_HOST: 'db.example.internal',
     DB_NAME: 'folio',
     DB_USER: 'folio_app',
-    DB_PASSWORD: 'a-long-private-password',
+    DB_PASSWORD_FILE: file,
     DB_PORT: '3307',
   });
 
@@ -48,6 +61,17 @@ test('accepts a dedicated production database account', () => {
   assert.equal(config.user, 'folio_app');
   assert.equal(config.password, 'a-long-private-password');
   assert.equal(config.port, 3307);
+});
+
+test('rejects a direct database password in production', () => {
+  assert.throws(
+    () => getDatabaseConnectionConfig({
+      NODE_ENV: 'production',
+      DB_USER: 'folio_app',
+      DB_PASSWORD: 'plain-production-password',
+    }),
+    /DB_PASSWORD_FILE/,
+  );
 });
 
 test('rejects invalid database ports', () => {
