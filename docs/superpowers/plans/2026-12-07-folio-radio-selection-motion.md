@@ -50,8 +50,8 @@ The timing above is a shared target, not an invitation to add several stacked an
 
 2. **Project-colour radios — preset swatches**
    - Keep each real swatch hue fully visible at every frame. Never cover it with a solid accent fill or place a generic dot over the chosen colour.
-   - Use a separate, theme-aware selection ring/halo behind or just outside the swatch. It follows the same selection-in/out timing and interruption behavior as the standard indicator.
-   - The ring must not change the swatch's dimensions, move neighboring options, or obscure the native focus-visible outline.
+   - Use the shared circular swatch contract from [the circular colour-swatch plan](2026-12-07-folio-circular-color-swatch-system.md): a theme-aware outer selection ring with a surface gap and a small high-contrast check badge, while the user's colour remains visible. The ring/halo follows this plan's selection-in/out timing and interruption behavior; do not create a duplicate indicator.
+   - The ring/check treatment must not change the swatch's dimensions, move neighboring options, or obscure the native focus-visible outline.
 
 3. **Custom-colour mode**
    - Use the same halo/ring treatment around the existing custom hue-wheel surface when its radio mode is selected.
@@ -91,7 +91,7 @@ The variants are intentionally not pixel-identical: ordinary options use a selec
 
 ## 7. Acceptance criteria
 
-- Every native radio group uses the same selection timing, press response, interruption rules and reduced-motion policy.
+- Every native radio group uses the same selection timing, press response, interruption rules and reduced-motion policy. Project-colour radios share their static circular shape and ring/check affordance with the Gallery swatch plan; this plan owns the radio motion only.
 - Standard option radios reveal the accent surface and centered dot; project-colour radios reveal a separate halo while preserving the actual swatch hue; Custom uses the same halo around its wheel.
 - Initial selected states render settled on first paint and after HTMX fragment insertion or dialog opening.
 - Pointer selection and native keyboard arrow-key selection trigger equivalent animation.
