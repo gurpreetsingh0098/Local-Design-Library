@@ -10,7 +10,7 @@
 
 **External references:** [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/), [MariaDB Docker `_FILE` variables](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables), [Express behind proxies](https://expressjs.com/guide/behind-proxies/), [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https), [Caddy reverse-proxy headers](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy).
 
-**Spec:** [ADR-001 — Docker ingress and file-backed runtime secrets](../../decisions/ADR-001-docker-ingress-and-file-secrets.md) (Proposed architecture; implement only after the ADR is reviewed).
+**Spec:** [ADR-001 — Docker ingress and file-backed runtime secrets](../../decisions/ADR-001-docker-ingress-and-file-secrets.md) (Accepted 2026-12-06; implement only the approved scope and preserve the loopback-only default).
 
 ## Global Constraints
 
@@ -186,4 +186,4 @@ git commit -m "docs(docker): document ingress and secret rotation"
 
 ## Execution handoff
 
-This plan is saved alongside a **Proposed** ADR. Review the architecture and task boundaries before implementation. The recommended execution style is native, task-by-task with a fresh red/green check at each task; the three tasks share Compose and credential interfaces, and the runtime/security boundary is better reviewed as one coherent branch.
+This plan is now authorized by the owner-accepted ADR-001 (2026-12-06). Execute task-by-task with a fresh red/green check at each task; the three tasks share Compose and credential interfaces, and the runtime/security boundary is better reviewed as one coherent branch. Keep public ingress disabled until the complete production-readiness exit gate passes.

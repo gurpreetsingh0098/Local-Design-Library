@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Date
 
@@ -12,7 +12,7 @@ Proposed
 
 Folio's supported application runtime is Docker Compose. The current default deliberately publishes the app on host loopback, keeps MariaDB off the host network, and runs the app and worker in hardened Linux containers. It is a private local deployment, not a public HTTPS deployment.
 
-Owner-stated deployment direction (2026-12-03): Folio is intended to be deployed on a server and accessed over the public internet through a domain name. This identifies the future target use case for the ingress and credential boundary below; it does not select a host provider or domain, approve the exact design, or authorize public DNS/firewall/host-binding changes. ADR-001 remains Proposed until the owner reviews and explicitly accepts it.
+Owner-stated deployment direction (2026-12-03): Folio is intended to be deployed on a server and accessed over the public internet through a domain name. This identifies the future target use case for the ingress and credential boundary below; it does not select a host provider or domain, or authorize public DNS/firewall/host-binding changes. The owner explicitly accepted this ADR's architecture on 2026-12-06; acceptance is limited to the decision recorded here and does not authorize a public deployment.
 
 Phase 3 of the Docker-only production-readiness plan needs an intentional route for optional TLS/reverse-proxy ingress and a safer way to provide database and application credentials. The current Compose file passes `DB_PASSWORD`, `MARIADB_ROOT_PASSWORD`, `AUTH_PASSWORD` and `SESSION_SECRET` through container environment variables. At the original proposal baseline, the Express application had a production fallback that trusted one proxy hop when `TRUST_PROXY` was unset; Compose overrode that with `false`. The loopback-only runtime is now hardened in PR #194 to keep proxy trust disabled even when the variable is absent and to reject every non-false value until this ADR is accepted and its ingress profile is implemented. The future ingress implementation must replace this loopback-only guard with the exact validated Caddy peer address, not restore a hop-count fallback.
 
@@ -27,7 +27,7 @@ The data and trust boundaries are:
 
 ## Decision
 
-Propose the following architecture for implementation in Docker readiness Phase 3:
+The following architecture is accepted for implementation in Docker readiness Phase 3:
 
 1. **Preserve the existing default.** The app remains published only on `127.0.0.1`; MariaDB remains unpublished. The proxy is an opt-in Compose `ingress` profile, not part of ordinary startup. The app's direct host binding is never changed to a public interface by this phase.
 2. **Use Caddy as the supported ingress implementation.** The opt-in Caddy container terminates TLS and reverse-proxies to the app over a dedicated ingress network. Caddy's host ports 80 and 443 bind to loopback by default. Public exposure requires the operator to deliberately change the bind address to an externally reachable interface, provide a public DNS name, persist certificate storage, and allow/forward ports 80 and 443 through the host/router firewall.
@@ -101,4 +101,4 @@ Deferred. Supporting a generic proxy topology would require operator-specific ad
 
 ## Review and acceptance
 
-This ADR remains **Proposed** until the architecture is reviewed. Implementation must pass unit and integration tests for strict UTF-8/single-line secret-file loading, production rejection of direct secret environment values, maintenance-process environment scoping, IPv4/CIDR configuration validation, exact proxy-header trust, fail-closed proxy/cookie configuration pairing, ingress isolation, no published database port, Caddy TLS forwarding, backup/restore and the loopback-only default.
+**Accepted by the owner on 2026-12-06.** This explicit approval authorizes implementation of Docker readiness Phase 3 within the scope and security boundaries recorded above. It does not select a hosting provider or domain, authorize DNS or firewall changes, or change the default loopback-only host bindings. Implementation must pass unit and integration tests for strict UTF-8/single-line secret-file loading, production rejection of direct secret environment values, maintenance-process environment scoping, IPv4/CIDR configuration validation, exact proxy-header trust, fail-closed proxy/cookie configuration pairing, ingress isolation, no published database port, Caddy TLS forwarding, backup/restore and the loopback-only default. Public ingress remains disabled until all production-readiness gates are complete.
