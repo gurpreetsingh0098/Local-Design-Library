@@ -27,14 +27,33 @@ import { showPopoverFromAnchor } from './popover-motion.js';
     const activeSidebarToggle = () => document.querySelector(mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle");
     let sidebarButton = activeSidebarToggle();
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    // Native dropdown convention: add data-auto-dismiss to <details> menus so all
-    // of them close on an outside pointer press and restore focus on Escape.
+    let pendingNativePopoverToggle = null;
+    function nativePopoverWasOpenBeforeTriggerClick(trigger, popover, event) {
+        const pending = pendingNativePopoverToggle;
+        pendingNativePopoverToggle = null;
+        return event.detail > 0 && pending?.trigger === trigger
+            ? pending.wasOpen
+            : popover.matches(":popover-open");
+    }
+    // Native auto popovers light-dismiss on pointerdown, before the click event.
+    // Capture the pre-dismiss state so a second trigger click still toggles closed.
+    // Also close ordinary auto-dismiss details menus on outside pointer presses.
     document.addEventListener("pointerdown", (event) => {
-        const target = event.target;
-        if (!(target instanceof Node))
+        pendingNativePopoverToggle = null;
+        const target = event.target instanceof Element ? event.target : null;
+        const trigger = target?.closest("[data-project-action-trigger], [data-gallery-sort-trigger]");
+        if (trigger) {
+            const popoverId = trigger.getAttribute("aria-controls");
+            const popover = popoverId ? document.getElementById(popoverId) : null;
+            if (popover instanceof HTMLElement) {
+                pendingNativePopoverToggle = { trigger, wasOpen: popover.matches(":popover-open") };
+            }
+        }
+        const node = event.target;
+        if (!(node instanceof Node))
             return;
         document.querySelectorAll("details[data-auto-dismiss][open]").forEach((dropdown) => {
-            if (!dropdown.contains(target))
+            if (!dropdown.contains(node))
                 dropdown.open = false;
         });
     }, true);
@@ -58,10 +77,14 @@ import { showPopoverFromAnchor } from './popover-motion.js';
             const popoverId = actionTrigger.getAttribute("aria-controls");
             const popover = popoverId ? document.getElementById(popoverId) : null;
             if (popover instanceof HTMLElement) {
-                if (popover.matches(":popover-open"))
-                    popover.hidePopover();
-                else
+                const wasOpen = nativePopoverWasOpenBeforeTriggerClick(actionTrigger, popover, event);
+                if (wasOpen) {
+                    if (popover.matches(":popover-open"))
+                        popover.hidePopover();
+                }
+                else if (!popover.matches(":popover-open")) {
                     showPopoverFromAnchor(popover, actionTrigger);
+                }
                 actionTrigger.setAttribute("aria-expanded", String(popover.matches(":popover-open")));
             }
             return;
@@ -200,10 +223,12 @@ import { showPopoverFromAnchor } from './popover-motion.js';
         const trigger = target?.closest("[data-gallery-sort-trigger]");
         if (trigger) {
             const popup = document.getElementById("gallery-sort-options");
-            if (popup?.matches(":popover-open"))
-                closeGallerySort();
-            else
-                openGallerySort(trigger);
+            if (popup) {
+                if (nativePopoverWasOpenBeforeTriggerClick(trigger, popup, event))
+                    closeGallerySort();
+                else
+                    openGallerySort(trigger);
+            }
             return;
         }
         const option = target?.closest("[data-gallery-sort-option]");
