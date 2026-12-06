@@ -30,6 +30,7 @@ FOLIO_INGRESS_BIND=127.0.0.1
 FOLIO_PROXY_SUBNET=10.255.240.0/24
 FOLIO_PROXY_GATEWAY=10.255.240.1
 FOLIO_PROXY_IP=10.255.240.2
+FOLIO_APP_PROXY_IP=10.255.240.3
 TRUST_PROXY=10.255.240.2
 SESSION_COOKIE_SECURE=true
 ENV
@@ -80,12 +81,12 @@ test -n "$ingress_network"
 caddy_ingress_ip="$(docker inspect "$caddy_id" | jq -r --arg network "$ingress_network" '.[0].NetworkSettings.Networks[$network].IPAddress // empty')"
 app_ingress_ip="$(docker inspect "$app_id" | jq -r --arg network "$ingress_network" '.[0].NetworkSettings.Networks[$network].IPAddress // empty')"
 test "$caddy_ingress_ip" = "10.255.240.2"
-test -n "$app_ingress_ip"
+test "$app_ingress_ip" = "10.255.240.3"
 if [[ "$app_ingress_ip" == "$caddy_ingress_ip" ]]; then
   echo "The app and Caddy share the same ingress IP address." >&2
   exit 1
 fi
-echo "PASS: Docker reserves the static Caddy address and assigns a distinct app ingress address."
+echo "PASS: Docker assigns distinct static addresses to Caddy and the app."
 
 docker run --detach --rm \
   --name "$echo_name" \
