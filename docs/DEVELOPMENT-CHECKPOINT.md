@@ -4,7 +4,7 @@
 - **Task:** Adapt Animate UI Base UI Popover's anchored scale/fade entrance and reversible exit to Folio's existing native dropdown popovers.
 - **Scope:** `static/css/app.css`; cache-busted references `views/index.html` and `views/login.html`; focused regression coverage `tests/popover-motion.test.ts`; design/product/component contract/motion plan/roadmap/surface brief/checkpoint updated.
 - **Branch:** `feat/popover-menu-motion-20261206`, based on main `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
-- **Latest implementation commit:** `1c3d7b80777487ab6312045e4424fc7953acd669` — CSS and stylesheet cache version `20261206-4`. Tests-first commit: `4cb8137734f982b872d079e253a9c6e1114fb4ef`.
+- **Latest topic-branch commit:** `a65c21ac634943adf9abf8bdd8a2300007f330a2` — implementation CSS/cache-bust, regression test and product/design/component/motion/roadmap documentation. Stylesheet cache version: `20261206-4`. Tests-first commit: `4cb8137734f982b872d079e253a9c6e1114fb4ef`.
 - **Included surfaces:** Project action menu, project colour submenu, gallery Sort By listbox, shared Add-to-project picker and notification history panel.
 - **Explicit exclusions:** Notification toast stack, gallery Filters disclosure/panel, native dialogs and full image inspector surface.
 - **Interaction contract:** Shared 440ms 0.8-to-1 scale/fade with a restrained spring-like cubic curve, transform origin aligned with the anchored side, and reverse exit. Discrete `display`/`overlay` transitions retain native top-layer content through close where supported. Gallery option stagger remains independent.
@@ -15,7 +15,7 @@
 - **Unrelated open work:** PR #277 remains DRAFT on `feat/a4-compose-development-2026-12`; it is unchanged and non-overlapping.
 - **Ruleset:** Active `Protect main` ID `28401880`; required `Verify application` and `MariaDB server, indexing and SQLite import`, review-thread resolution; squash allowed; zero required approvals and no bypass actors.
 - **In-flight operation:** none.
-- **Next action:** open a draft PR, inspect the entire diff and resolve the latest-head CI, MariaDB/Chromium, Docker Compose and full-history secret-scan checks before marking ready or merging.
+- **Next action:** inspect the complete branch diff, open a draft PR, and resolve the latest-head application CI, MariaDB/Chromium, Docker Compose and full-history secret-scan checks before marking ready or merging.
 
 - **Prior UI slice:**
 
