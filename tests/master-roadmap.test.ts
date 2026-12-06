@@ -273,7 +273,7 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
 
   assert.match(roadmap, /Repository baseline:\*\* `main` at `[0-9a-f]{40}`/);
-  assert.match(roadmap, /ADR-001 accepted; implementation not started/);
+  assert.match(roadmap, /Task 1 merged; Windows acceptance pending/);
   assert.match(roadmap, /Implement Docker readiness Phase 3 under accepted ADR-001/);
   assert.match(readiness, /ADR-001 accepted by the owner on 2026-12-06/);
   assert.match(readiness, /runtime implementation remains blocked until Docker readiness Phase 3 is implemented and verified/);
