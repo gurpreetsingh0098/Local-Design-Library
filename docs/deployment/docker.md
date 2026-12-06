@@ -80,7 +80,7 @@ Then validate with `docker compose config --quiet` from the repository root. Nor
    ```
    Set `FOLIO_BACKUP_UID` and `FOLIO_BACKUP_GID` in `.env` to the host user's `id -u` and `id -g` so the opt-in maintenance service can read the root secret and write backups. If you use a different host account, set an equivalent explicit ACL rather than making the secret directory world-readable.
 
-   On Windows Docker Desktop, restrict the folder and four files using NTFS ACLs. Grant read access only to the Windows account and Docker Desktop file-sharing context that must supply the files; do not grant broad `Everyone` access. Compose's local file-backed secrets are bind mounts, so Windows ACL behavior must be validated by starting the actual app, worker and maintenance services. Do not assume Linux UID/GID values or container `stat` output prove Windows ACL enforcement. The Windows Docker Desktop ACL acceptance check remains a separate host-side verification.
+   On Windows Docker Desktop, restrict the folder and four files using NTFS ACLs. Grant read access only to the Windows account and Docker Desktop file-sharing context that must supply the files; do not grant broad `Everyone` access. Compose's local file-backed secrets are bind mounts, so Windows ACL behavior must be validated by starting the actual app, worker and maintenance services. Do not assume Linux UID/GID values or container `stat` output prove Windows ACL enforcement. The Windows Docker Desktop ACL acceptance check remains a separate host-side verification. After `docker compose up -d`, run `powershell -ExecutionPolicy Bypass -File .\\scripts\\verify-docker-secret-access.ps1` from the repository root. This checks required and forbidden secret mounts, read-only mount flags, and actual file readability from the app, worker, MariaDB and maintenance container identities. Run it on the Windows Docker Desktop host before treating its ACL behavior as accepted.
 5. Create the backup folder on the host before using backup commands. Windows PowerShell: `New-Item -ItemType Directory -Force .\backups | Out-Null`. Linux: `mkdir -p ./backups`.
 6. Validate the Compose file and start Folio:
 
@@ -203,7 +203,7 @@ Do not add `--delete` to these commands. Verify file counts, total sizes and rep
 
 5. Check the expected source folders, project/image counts, image previews and a sample of known files. Keep the original library and backup copy until this comparison is satisfactory.
 
-The app-data volume contains generated thumbnails and can be rebuilt; it is not a substitute for backing up original image files. For full server recovery, also protect `.env` and any later Phase 3 secret/Caddy state independently. Phase 4's [data durability and recovery plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) defines the broader encrypted clean-host recovery requirements.
+The app-data volume contains generated thumbnails and can be rebuilt; it is not a substitute for backing up original image files. For full server recovery, protect `.env` host configuration and the `secrets/` credential directory separately; encrypt the credential backup and restrict access. Caddy state will become a separate recovery item when Phase 3 ingress is implemented. Phase 4's [data durability and recovery plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) defines the broader encrypted clean-host recovery requirements.
 
 ## Routine operations
 
