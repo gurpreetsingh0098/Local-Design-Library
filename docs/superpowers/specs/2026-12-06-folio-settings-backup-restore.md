@@ -42,10 +42,10 @@ The section must remain useful when no backup exists, when the backup destinatio
 Provide an explicit enable/disable control and the following configuration:
 
 - Schedule mode: fixed interval.
-- Interval: owner-selected positive interval expressed in hours or days, with a bounded, validated range.
+- Interval: owner-selected whole-hour interval from 1 to 720 hours (1 hour through 30 days). Validate the integer range on the server; the value is a limit, not a default.
 - Timezone: store an IANA timezone identifier; store execution timestamps in UTC and display them in the selected/local timezone with the timezone identified.
 - Backup scope: database backup or the recovery-set scope supported by the completed Phase 4 implementation.
-- Retention: separately enabled policy with explicit maximum backup count, maximum age and/or maximum storage usage. No pruning occurs until the owner enables and configures it.
+- Retention: separately enabled policy with at least one explicit limit: maximum backup count (1–365), maximum age (1–3650 days) and/or maximum storage usage (positive whole bytes, bounded by the available host filesystem capacity). No pruning occurs until the owner enables and configures it.
 - Verification: mandatory integrity verification after each backup; this is not an optional preference.
 - Notifications: report start, completion and failure through the existing notification centre.
 
