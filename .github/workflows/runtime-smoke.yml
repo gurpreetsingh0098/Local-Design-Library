@@ -135,7 +135,7 @@ jobs:
           SCAN_BATCH_SIZE=25
           EOF
 
-      - name: Validate Compose configuration and start the production stack
+      - name: Validate default stack and opt-in Caddy ingress
         shell: bash
         run: |
           set -euo pipefail
@@ -275,3 +275,4 @@ jobs:
           test "$restored_marker" = "1"
 
           docker compose up -d app worker
+          bash .github/scripts/smoke-caddy-ingress.sh
