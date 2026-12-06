@@ -1,8 +1,0 @@
-{% macro image_card(image, request_url, push_url, eager=false) %}
-<a class="image-link" href="{{ push_url }}" hx-get="{{ request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="{{ push_url }}" aria-label="Inspect {{ image.file_name }} · {{ image.category }}">
-  <div class="image-frame"><img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}"{% if image.width > 0 and image.height > 0 %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if eager %} loading="eager" fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"><span class="image-category" data-slot="badge">{{ image.category }}</span></div>
-</a>
-<div class="gallery-card-actions" role="group" aria-label="Actions for {{ image.file_name }}">
-  {{ caller() }}
-</div>
-{% endmacro %}
