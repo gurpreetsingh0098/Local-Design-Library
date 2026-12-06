@@ -310,13 +310,10 @@
       }
     });
 
-    const disclosure = picker.closest<HTMLDetailsElement>("details");
-    if (disclosure && disclosure.dataset.colorFocusReady !== "true") {
-      disclosure.dataset.colorFocusReady = "true";
-      disclosure.addEventListener("toggle", () => {
-        if (disclosure.open) window.requestAnimationFrame(() => hexInput.focus({ preventScroll: true }));
-      });
-    }
+    // The gallery colour editor lives inside the outer Filters disclosure.
+    // Do not bind its input focus to that disclosure: opening Filters must not
+    // move focus or summon the mobile keyboard before the user chooses Colour.
+    // The HEX field remains in normal tab order and focuses only on explicit user action.
 
     renderSelectedColors();
     renderCustomSwatches();
