@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { calculatePopoverMotionOrigin } from "../client/popover-motion.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
@@ -12,6 +13,8 @@ const gallery = read("views/gallery.html");
 const projectMenu = read("views/project-actions-menu.html");
 const inspector = read("views/inspector.html");
 const design = read("DESIGN.md");
+const app = read("client/app.ts");
+const notifications = read("client/notifications.ts");
 const login = read("views/login.html");
 
 const motionStart = css.indexOf("/* Native Popover dropdown motion");
@@ -30,19 +33,59 @@ test("dropdown popovers share one spring-like entrance and reverse exit", () => 
   assert.match(motion, /overlay 440ms allow-discrete/);
 });
 
-test("popover origins follow their anchors and the mobile sort fallback", () => {
-  assert.match(motion, /\.project-actions-panel\s*\{[^}]*--popover-motion-origin:\s*top right;/s);
-  assert.match(motion, /\.project-color-panel\s*\{[^}]*--popover-motion-origin:\s*left bottom;/s);
-  assert.match(motion, /\.gallery-sort-options\s*\{[^}]*--popover-motion-origin:\s*top right;/s);
-  assert.match(motion, /\.inspector-project-picker\[popover\]\s*\{[^}]*--popover-motion-origin:\s*top right;/s);
-  assert.match(motion, /\.notification-panel\s*\{[^}]*--popover-motion-origin:\s*top right;/s);
-  assert.match(motion, /--popover-motion-origin:\s*bottom center;/);
+test("auto-popover trigger clicks retain the pre-light-dismiss open state", () => {
+  assert.match(app, /pendingNativePopoverToggle/);
+  assert.match(app, /nativePopoverWasOpenBeforeTriggerClick\(actionTrigger, popover, event\)/);
+  assert.match(app, /nativePopoverWasOpenBeforeTriggerClick\(trigger, popup, event\)/);
+  assert.match(notifications, /notificationToggleWasOpenOnPointerDown/);
+  assert.match(notifications, /event\.detail > 0 && notificationToggleWasOpenOnPointerDown !== null/);
+});
+
+test("popover origins follow their actual anchor point, including flipped placements", () => {
+  const below = calculatePopoverMotionOrigin(
+    { left: 170, top: 20, width: 40, height: 20 },
+    { left: 100, top: 45, width: 180, height: 120 },
+  );
+  assert.deepEqual(below, { x: 90, y: 0, fallback: "center top" });
+
+  const above = calculatePopoverMotionOrigin(
+    { left: 240, top: 150, width: 40, height: 24 },
+    { left: 180, top: 30, width: 180, height: 120 },
+  );
+  assert.deepEqual(above, { x: 80, y: 120, fallback: "center bottom" });
+
+  const submenu = calculatePopoverMotionOrigin(
+    { left: 180, top: 110, width: 80, height: 28 },
+    { left: 258, top: 70, width: 160, height: 120 },
+  );
+  assert.deepEqual(submenu, { x: 0, y: 54, fallback: "left center" });
+
+  const rightFlipped = calculatePopoverMotionOrigin(
+    { left: 260, top: 140, width: 40, height: 24 },
+    { left: 100, top: 90, width: 140, height: 120 },
+  );
+  assert.deepEqual(rightFlipped, { x: 140, y: 62, fallback: "right center" });
+});
+
+test("popover animation measures the untransformed anchored box before its first frame", () => {
+  assert.match(motion, /data-popover-origin-measuring/);
+  assert.match(motion, /transform:\s*none\s*!important/);
+  assert.match(motion, /transition:\s*none\s*!important/);
+  assert.match(motion, /data-popover-origin-initializing/);
+  assert.match(motion, /opacity:\s*0\s*!important/);
+  assert.match(motion, /transform:\s*scale\(\.8\)\s*!important/);
+  assert.match(motion, /data-popover-origin-x/);
+  assert.match(motion, /data-popover-origin-y/);
+  assert.match(motion, /data-popover-motion-origin="center bottom"/);
+  assert.match(motion, /@supports \(transform-origin: attr\(data-popover-origin-x px\) attr\(data-popover-origin-y px\)\)/);
+  assert.match(motion, /transform-origin: attr\(data-popover-origin-x px, 0px\) attr\(data-popover-origin-y px, 0px\)/);
 });
 
 test("reduced motion keeps an opacity fade and removes popover scaling", () => {
   const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /opacity 120ms ease-out/);
   assert.match(reduced, /transform:\s*none;/);
+  assert.match(reduced, /data-popover-origin-initializing[\s\S]*?transform:\s*none\s*!important/);
   assert.match(reduced, /@starting-style[\s\S]*?:popover-open[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*none;/);
 });
 

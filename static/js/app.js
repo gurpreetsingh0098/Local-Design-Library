@@ -3,6 +3,7 @@ import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameter
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
+import { showPopoverFromAnchor } from './popover-motion.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
     if (!initialShell)
@@ -26,14 +27,33 @@ import { inspectorPreviewState } from './inspector-preview.js';
     const activeSidebarToggle = () => document.querySelector(mobileQuery.matches ? ".sidebar-mobile-toggle" : ".sidebar-collapse-toggle");
     let sidebarButton = activeSidebarToggle();
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    // Native dropdown convention: add data-auto-dismiss to <details> menus so all
-    // of them close on an outside pointer press and restore focus on Escape.
+    let pendingNativePopoverToggle = null;
+    function nativePopoverWasOpenBeforeTriggerClick(trigger, popover, event) {
+        const pending = pendingNativePopoverToggle;
+        pendingNativePopoverToggle = null;
+        return event.detail > 0 && pending?.trigger === trigger
+            ? pending.wasOpen
+            : popover.matches(":popover-open");
+    }
+    // Native auto popovers light-dismiss on pointerdown, before the click event.
+    // Capture the pre-dismiss state so a second trigger click still toggles closed.
+    // Also close ordinary auto-dismiss details menus on outside pointer presses.
     document.addEventListener("pointerdown", (event) => {
-        const target = event.target;
-        if (!(target instanceof Node))
+        pendingNativePopoverToggle = null;
+        const target = event.target instanceof Element ? event.target : null;
+        const trigger = target?.closest("[data-project-action-trigger], [data-gallery-sort-trigger]");
+        if (trigger) {
+            const popoverId = trigger.getAttribute("aria-controls");
+            const popover = popoverId ? document.getElementById(popoverId) : null;
+            if (popover instanceof HTMLElement) {
+                pendingNativePopoverToggle = { trigger, wasOpen: popover.matches(":popover-open") };
+            }
+        }
+        const node = event.target;
+        if (!(node instanceof Node))
             return;
         document.querySelectorAll("details[data-auto-dismiss][open]").forEach((dropdown) => {
-            if (!dropdown.contains(target))
+            if (!dropdown.contains(node))
                 dropdown.open = false;
         });
     }, true);
@@ -51,10 +71,35 @@ import { inspectorPreviewState } from './inspector-preview.js';
         event.stopPropagation();
     }, true);
     document.addEventListener("click", (event) => {
-        const target = event.target;
-        if (!(target instanceof Element))
+        const target = event.target instanceof Element ? event.target : null;
+        const actionTrigger = target?.closest("[data-project-action-trigger]");
+        if (actionTrigger) {
+            const popoverId = actionTrigger.getAttribute("aria-controls");
+            const popover = popoverId ? document.getElementById(popoverId) : null;
+            if (popover instanceof HTMLElement) {
+                const wasOpen = nativePopoverWasOpenBeforeTriggerClick(actionTrigger, popover, event);
+                if (wasOpen) {
+                    if (popover.matches(":popover-open"))
+                        popover.hidePopover();
+                }
+                else if (!popover.matches(":popover-open")) {
+                    showPopoverFromAnchor(popover, actionTrigger);
+                }
+                actionTrigger.setAttribute("aria-expanded", String(popover.matches(":popover-open")));
+            }
             return;
-        const closeControl = target.closest("[data-gallery-filter-close]");
+        }
+        const colorTrigger = target?.closest(".project-change-color-trigger");
+        if (colorTrigger) {
+            const popoverId = colorTrigger.getAttribute("aria-controls");
+            const popover = popoverId ? document.getElementById(popoverId) : null;
+            if (popover instanceof HTMLElement && !popover.matches(":popover-open")) {
+                showPopoverFromAnchor(popover, colorTrigger);
+            }
+            colorTrigger.setAttribute("aria-expanded", String(Boolean(popover?.matches(":popover-open"))));
+            return;
+        }
+        const closeControl = target?.closest("[data-gallery-filter-close]");
         if (!closeControl)
             return;
         const disclosure = closeControl.closest("details.gallery-filter-disclosure--panel");
@@ -63,6 +108,15 @@ import { inspectorPreviewState } from './inspector-preview.js';
         disclosure.open = false;
         disclosure.querySelector(":scope > summary")?.focus();
     });
+    document.addEventListener("toggle", (event) => {
+        const popover = event.target;
+        if (!(popover instanceof HTMLElement) || !popover.hasAttribute("data-project-popover"))
+            return;
+        const trigger = popover.hasAttribute("data-project-color-popover")
+            ? popover.parentElement?.querySelector(".project-change-color-trigger")
+            : popover.parentElement?.querySelector("[data-project-action-trigger]");
+        trigger?.setAttribute("aria-expanded", String(popover.matches(":popover-open")));
+    }, true);
     let savedProjectsExpanded = null;
     let pendingProjectPinId = null;
     let pendingProjectSidebarPositions = null;
@@ -75,7 +129,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
     }
     catch (_) { }
     const projectColorStylesheet = document.getElementById("project-color-stylesheet");
-    const notifications = initNotifications();
+    const notifications = initNotifications(showPopoverFromAnchor);
     const inspectorDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
     // The server-rendered hidden input remains the form value and HTMX trigger.
     // The visible combobox is a small, keyboard-complete listbox presentation.
@@ -121,8 +175,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
         if (!popup)
             return;
         if (!popup.matches(":popover-open")) {
-            const anchoredPopup = popup;
-            anchoredPopup.showPopover({ source: trigger });
+            showPopoverFromAnchor(popup, trigger);
         }
         trigger.setAttribute("aria-expanded", "true");
         const input = document.querySelector("[data-gallery-sort]");
@@ -170,10 +223,12 @@ import { inspectorPreviewState } from './inspector-preview.js';
         const trigger = target?.closest("[data-gallery-sort-trigger]");
         if (trigger) {
             const popup = document.getElementById("gallery-sort-options");
-            if (popup?.matches(":popover-open"))
-                closeGallerySort();
-            else
-                openGallerySort(trigger);
+            if (popup) {
+                if (nativePopoverWasOpenBeforeTriggerClick(trigger, popup, event))
+                    closeGallerySort();
+                else
+                    openGallerySort(trigger);
+            }
             return;
         }
         const option = target?.closest("[data-gallery-sort-option]");
@@ -1411,8 +1466,7 @@ import { inspectorPreviewState } from './inspector-preview.js';
             if (requestId !== projectPickerRequestId || activeProjectPickerTrigger !== nextTrigger)
                 return;
             placeProjectPickerForTrigger(picker, nextTrigger);
-            const anchoredPicker = picker;
-            anchoredPicker.showPopover({ source: nextTrigger });
+            showPopoverFromAnchor(picker, nextTrigger);
             nextTrigger.setAttribute("aria-expanded", "true");
             if (options.focusSearch && search) {
                 window.requestAnimationFrame(() => {

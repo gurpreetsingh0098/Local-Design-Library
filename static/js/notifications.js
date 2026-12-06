@@ -25,7 +25,7 @@ export function syncNotificationProgressTargets(snapshot, targets) {
             label.textContent = snapshot.label;
     });
 }
-export function initNotifications() {
+export function initNotifications(openAnchoredPopover) {
     const notificationToggle = document.querySelector("[data-notification-toggle]");
     const notificationRegion = document.getElementById("notification-region");
     const notificationList = notificationRegion?.querySelector("[data-notification-list]");
@@ -117,14 +117,18 @@ export function initNotifications() {
             }
         }
     }
-    function setNotificationPanel(open) {
+    function setNotificationPanel(open, source) {
         if (!notificationRegion)
             return;
         notificationRegion.dataset.open = String(open);
         if (hasPopover) {
             const current = notificationRegion.matches(":popover-open");
-            if (open && !current)
-                notificationRegion.showPopover();
+            if (open && !current) {
+                if (source && openAnchoredPopover)
+                    openAnchoredPopover(notificationRegion, source);
+                else
+                    notificationRegion.showPopover();
+            }
             else if (!open && current)
                 notificationRegion.hidePopover();
         }
@@ -463,12 +467,20 @@ export function initNotifications() {
         if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))
             resumeNotificationToast(toast.dataset.notificationId || "");
     });
-    notificationToggle?.addEventListener("click", (event) => {
-        if (hasPopover)
-            return;
-        event.preventDefault();
-        setNotificationPanel(!notificationPanelIsOpen());
-    });
+    let notificationToggleWasOpenOnPointerDown = null;
+    if (notificationToggle) {
+        notificationToggle.addEventListener("pointerdown", () => {
+            notificationToggleWasOpenOnPointerDown = notificationPanelIsOpen();
+        }, true);
+        notificationToggle.addEventListener("click", (event) => {
+            event.preventDefault();
+            const wasOpen = event.detail > 0 && notificationToggleWasOpenOnPointerDown !== null
+                ? notificationToggleWasOpenOnPointerDown
+                : notificationPanelIsOpen();
+            notificationToggleWasOpenOnPointerDown = null;
+            setNotificationPanel(!wasOpen, notificationToggle);
+        });
+    }
     document.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const closeButton = target?.closest("[data-notification-close]");

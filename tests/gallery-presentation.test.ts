@@ -14,6 +14,7 @@ const imageCard = read("views/macros/image-card.html");
 const inspector = read("views/inspector.html");
 const projects = read("src/projects/projects.ts");
 const app = read("client/app.ts");
+const popoverMotion = read("client/popover-motion.ts");
 const density = read("ui/src/components/density-control.tsx");
 const searchSubmit = read("ui/src/components/search-submit.tsx");
 const galleryToolbar = read("views/gallery.html");
@@ -154,7 +155,8 @@ test("gallery and inspector share one lazily loaded, globally anchored project p
   assert.doesNotMatch(inspector, /data-inspector-project-picker data-image-id/);
   assert.match(projects, /\/projects\/images\/\:imageId\/project-picker/);
   assert.match(projects, /Cache-Control', 'no-store/);
-  assert.match(app, /showPopover\(\{ source: nextTrigger \}\)/);
+  assert.match(app, /showPopoverFromAnchor\(picker, nextTrigger\)/);
+  assert.match(popoverMotion, /anchoredPopover\.showPopover\(\{ source \}\)/);
   assert.match(app, /requestId !== projectPickerRequestId/);
   assert.match(app, /activeProjectPickerImageId !== imageId/);
   assert.match(css, /position-area: block-end span-inline-end/);
