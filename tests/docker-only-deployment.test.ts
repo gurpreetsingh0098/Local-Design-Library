@@ -121,7 +121,7 @@ test("only app and Caddy join the opt-in ingress network", () => {
   const compose = read("compose.yaml");
   const app = composeService(compose, "app");
   const caddy = composeService(compose, "caddy");
-  assert.match(app, /^    networks:\n      - folio\n      - ingress$/m);
+  assert.match(app, /^    networks:\n      folio: \{\}\n      ingress: \{\}$/m);
   assert.match(caddy, /^    networks:\n      ingress:\n        ipv4_address: "\$\{FOLIO_PROXY_IP:-10\.255\.240\.2\}"$/m);
   for (const service of ["db", "worker", "db-tools"]) {
     assert.match(composeService(compose, service), /^    networks:\n      - folio$/m, service);
@@ -150,12 +150,12 @@ test("Caddy is an opt-in hardened ingress with loopback-only host bindings", () 
   assert.match(caddy, /127\.0\.0\.1:\$\{FOLIO_INGRESS_BIND:-127\.0\.0\.1\}:80:80/);
   assert.match(caddy, /127\.0\.0\.1:\$\{FOLIO_INGRESS_BIND:-127\.0\.0\.1\}:443:443/);
   assert.doesNotMatch(caddy, /2019:2019|docker\.sock|\/library/);
-  assert.match(caddy, /TRUST_PROXY must equal/);
+  assert.match(caddy, /TRUST_PROXY to exactly match FOLIO_PROXY_IP/);
   assert.match(caddy, /SESSION_COOKIE_SECURE/);
 });
 
 test("Caddyfile skips trust-store mutation, disables its admin API and proxies only to Folio", () => {
-  const caddyfile = read("Caddyfile");
+  const caddyfile = read("caddy/Caddyfile");
   assert.match(caddyfile, /skip_install_trust/);
   assert.match(caddyfile, /admin off/);
   assert.match(caddyfile, /reverse_proxy app:5057/);
