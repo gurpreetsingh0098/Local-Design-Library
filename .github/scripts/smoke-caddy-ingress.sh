@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/../.." && pwd)"
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
 if [[ ! -f .env || ! -f caddy/Caddyfile ]]; then
@@ -12,7 +12,7 @@ fi
 backup_dir="$(mktemp -d)"
 cp .env "$backup_dir/env"
 cp caddy/Caddyfile "$backup_dir/Caddyfile"
-echo_name="folio-caddy-smoke-echo-\${GITHUB_RUN_ID:-$$}"
+echo_name="folio-caddy-smoke-echo-${GITHUB_RUN_ID:-$$}"
 
 cleanup() {
   set +e
