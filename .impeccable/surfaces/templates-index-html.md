@@ -58,3 +58,12 @@ BUTTON PRESS: Server-rendered Nunjucks/HTMX actions share the native button pres
 ## Filter panel motion
 
 Keep Filters as native `<details>` and preserve the full filter form, Reset/Apply actions, HTMX behavior, Escape/outside dismissal and the full-height mobile sheet. Measure the Filters summary centre against the final panel rectangle and reveal from that contact point with the shared 440ms scale/fade; reduced motion removes scale and retains a short opacity fade.
+
+## Image reveal and elevation
+
+Use a restrained, Magic UI Blur Fade-inspired reveal on gallery thumbnails only, after successful image decode and near-viewport eligibility: opacity to full, approximately 4px blur to none, and approximately 6px vertical offset to none over about 320ms. Stagger visual rows left-to-right with a short capped delay and reveal each stable image identity once. Do not replay existing images after search/filter/sort/density changes, resize, inspector close, or unrelated HTMX updates. New pagination/HTMX batches may reveal independently.
+
+Preserve visible images without JavaScript or when observer/decode support fails, native lazy loading, first-image priority, intrinsic dimensions, masonry stability, and the current accessible error fallback. Use one shared observer and limit blur work to near-viewport thumbnails. Reduced motion removes blur, movement and stagger. Do not apply the gallery reveal to the full-resolution inspector image or non-image controls.
+
+Keep elevation sparse and shared: flat resting cards with subtle borders; two soft neutral shadow layers (tight contact plus broad ambient) only for raised cards and floating surfaces; a restrained higher level for dialogs. Keep buttons and ordinary content flat. Dark appearance relies on tonal surfaces and subtle borders rather than strong black shadows or coloured glows. Use theme-aware named CSS elevation roles.
+
