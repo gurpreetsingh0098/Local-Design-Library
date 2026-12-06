@@ -139,3 +139,22 @@ test('rejects non-canonical CIDR prefix notation even when the subnet is otherwi
     /FOLIO_PROXY_SUBNET must be a valid IPv4 CIDR/,
   );
 });
+
+test('validates the configured IPv4 IPAM tuple even in loopback-only mode', () => {
+  assert.throws(
+    () => resolveProxySecuritySettings({
+      NODE_ENV: 'production',
+      TRUST_PROXY: 'false',
+      SESSION_COOKIE_SECURE: 'false',
+      FOLIO_PROXY_SUBNET: 'not-a-cidr',
+    }),
+    /FOLIO_PROXY_SUBNET/,
+  );
+});
+
+test('reports a malformed configured Caddy address before proxy mismatch validation', () => {
+  assert.throws(
+    () => resolveProxySecuritySettings({ ...validIngress, FOLIO_PROXY_IP: 'not-an-ip' }),
+    /FOLIO_PROXY_IP must be a valid IPv4 address/,
+  );
+});
