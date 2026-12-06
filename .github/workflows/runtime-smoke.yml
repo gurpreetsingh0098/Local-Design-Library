@@ -107,24 +107,26 @@ jobs:
       - name: Prepare isolated image-library fixture and Docker environment
         shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/folio-library" "$RUNNER_TEMP/folio-backups"
+          mkdir -p "$RUNNER_TEMP/folio-library" "$RUNNER_TEMP/folio-backups" "$RUNNER_TEMP/folio-secrets"
           cat > "$RUNNER_TEMP/folio-library/docker-worker-smoke.svg" <<'SVG'
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
             <rect width="32" height="24" fill="#e24b30"/>
           </svg>
           SVG
+          printf '%s' 'docker-ci-database-password' > "$RUNNER_TEMP/folio-secrets/db_password"
+          printf '%s' 'docker-ci-root-password' > "$RUNNER_TEMP/folio-secrets/db_root_password"
+          printf '%s' 'ci-library-password-123456' > "$RUNNER_TEMP/folio-secrets/auth_password"
+          printf '%s' 'docker-ci-session-secret-0123456789abcdef0123456789abcdef' > "$RUNNER_TEMP/folio-secrets/session_secret"
+          chmod 0444 "$RUNNER_TEMP/folio-secrets"/*
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
           FOLIO_BACKUP_UID=$(id -u)
           FOLIO_BACKUP_GID=$(id -g)
+          FOLIO_SECRETS_PATH=$RUNNER_TEMP/folio-secrets
           FOLIO_PORT=5057
           DB_NAME=folio_docker_ci
           DB_USER=folio_ci
-          DB_PASSWORD=docker-ci-database-password
-          MARIADB_ROOT_PASSWORD=docker-ci-root-password
-          AUTH_PASSWORD=ci-library-password-123456
-          SESSION_SECRET=docker-ci-session-secret-0123456789abcdef0123456789abcdef
           SCAN_BATCH_SIZE=25
           EOF
 
@@ -134,7 +136,7 @@ jobs:
           set -euo pipefail
           docker compose config --quiet
           docker compose up -d --no-build
-          cleanup() { docker compose down; }
+          cleanup() { docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true; docker compose down; }
           trap cleanup EXIT
 
           for attempt in $(seq 1 60); do
@@ -158,10 +160,22 @@ jobs:
           worker_library_writable="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/library"}}{{.RW}}{{end}}{{end}}' "$worker_id")"
           test "$worker_library_writable" = "false"
 
+          docker compose exec -T db bash -ec '
+            set -euo pipefail
+            umask 077
+            secret="$(cat /run/secrets/db_root_password)"
+            secret="${secret//\\/\\\\}"
+            secret="${secret//\"/\\\"}"
+            install -d -m 700 /tmp/folio-ci-db-client
+            printf "[client]\\nuser=root\\npassword=\\\"%s\\\"\\n" "$secret" > /tmp/folio-ci-db-client/client.cnf
+            chmod 600 /tmp/folio-ci-db-client/client.cnf
+            unset secret
+          '
+
           for attempt in $(seq 1 120); do
-            indexed_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM images WHERE file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
-            analysed_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_visual_analysis a JOIN images i ON i.id = a.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'' AND a.status = '\''complete'\'';"' | tr -d '\r')"
-            palette_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_palette_colors c JOIN images i ON i.id = c.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
+            indexed_count="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM images WHERE file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
+            analysed_count="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_visual_analysis a JOIN images i ON i.id = a.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'' AND a.status = '\''complete'\'';"' | tr -d '\r')"
+            palette_count="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_palette_colors c JOIN images i ON i.id = c.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
             if [ "$indexed_count" -ge 1 ] && [ "$analysed_count" -ge 1 ] && [ "$palette_count" -ge 1 ]; then
               echo "Docker worker indexed the fixture and generated palette colors."
               break
@@ -211,7 +225,7 @@ jobs:
           database_host_ports="$(docker inspect --format '{{range .NetworkSettings.Ports}}{{range .}}{{.HostPort}}{{end}}{{end}}' "$db_id")"
           test -z "$database_host_ports"
 
-          docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "CREATE TABLE docker_backup_fixture (id INT PRIMARY KEY, marker INT NOT NULL); INSERT INTO docker_backup_fixture (id, marker) VALUES (1, 1);"'
+          docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --user=root "$MARIADB_DATABASE" -e "CREATE TABLE docker_backup_fixture (id INT PRIMARY KEY, marker INT NOT NULL); INSERT INTO docker_backup_fixture (id, marker) VALUES (1, 1);"'
           docker compose stop worker app
           test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
           test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
@@ -223,12 +237,12 @@ jobs:
           test -s "$backup_file.meta"
           test "$(stat -c '%a' "$backup_file")" = "600"
 
-          docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
+          docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
           docker compose --profile maintenance run --rm db-tools restore "$(basename "$backup_file")" --replace-database
           test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
           test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
           test "$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' | wc -l)" -ge 2
-          restored_marker="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          restored_marker="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
           test "$restored_marker" = "1"
 
           corrupt_name="folio-db-corrupt.sql.gz"
@@ -241,7 +255,7 @@ jobs:
             exit 1
           fi
 
-          restored_marker="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          restored_marker="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
           test "$restored_marker" = "1"
 
           docker compose up -d app worker
