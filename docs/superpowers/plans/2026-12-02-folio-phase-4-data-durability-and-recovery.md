@@ -8,7 +8,7 @@
 
 Provide a tested, portable recovery process for the database, original image library, runtime secrets/configuration, and (after Phase 3) Caddy certificate and local-CA state. A recovery bundle must be verifiable before it is restored, sensitive archives must be encrypted and access-restricted, and the app/worker must not be allowed to mutate MariaDB while it is replaced.
 
-The phase must build on the existing logical MariaDB backup/restore command and preserve its checksum, metadata, pre-restore safety backup and recovery-on-failure behavior. It adds independent recovery assets rather than pretending that a database dump contains the complete application.
+The phase must build on the existing logical MariaDB backup/restore command and preserve its checksum, metadata, pre-restore safety backup and recovery-on-failure behavior. It adds independent recovery assets rather than pretending that a database dump contains the complete application. The owner-facing Settings workflow is specified in [Folio Settings Backup & Restore](../specs/2026-12-06-folio-settings-backup-restore.md) and decomposed in its [implementation plan](2026-12-06-folio-settings-backup-restore.md); these are child deliverables of this Phase 4 plan, not a separate recovery architecture.
 
 ## Dependency and safety gates
 
@@ -88,6 +88,17 @@ The helper must not mount the Docker socket, host network, host PID namespace, t
 - Keep the post-Phase-3 .env and relevant Compose/configuration revision with the recovery set, but keep credentials in their own secret archive. Do not copy the pre-Phase-3 secret-bearing .env into a shared recovery location without encryption and access restrictions.
 - Treat Caddy /data and secrets as separate security domains even if an operator stores their encrypted archives in the same off-host repository. They require separate restore access and audit trail.
 
+### Website management interface and operation flow
+
+The Settings interface is a child deliverable of Phase 4. Follow the [product/technical specification](../specs/2026-12-06-folio-settings-backup-restore.md) and [website implementation plan](2026-12-06-folio-settings-backup-restore.md). The interface must provide explicit schedule configuration, a recent backup-set list, Create backup now, details, portable-package download, staged upload/validation, confirmed deletion and a confirmed restore flow when the orchestration gate has been accepted.
+
+- Keep the Settings page single-column with Libraries and Backup & Restore as separate sections.
+- Keep schedule and job state outside MariaDB so database replacement cannot erase the schedule or the status of the restore job.
+- The app may submit only authenticated, CSRF-protected, typed maintenance requests. It must not receive the database root secret, encryption identity, writable access to final archives, a Docker socket or arbitrary host-command capability.
+- Uploads are staged privately and validated before they can become recovery points or restore candidates. Downloads are one portable package with manifest and integrity metadata; preserve the existing format-1 import/restore compatibility.
+- Use the shared notification centre for job progress/results and the shared confirmation dialog for restore/delete. A browser refresh must not cancel or duplicate a durable job.
+- The live Restore button is blocked until a separate accepted orchestration design proves that the app and worker remain stopped for the full database replacement without granting Docker daemon access to a container. Until then, only upload/staging/validation may be exposed; manual Compose restore remains the supported fallback.
+
 ## Restore sequence
 
 1. Prepare a clean Docker host with a compatible Docker Engine/Compose or Docker Desktop Linux-container runtime. Retrieve the encrypted recovery set, its manifest, the separately held decryption identity, non-secret configuration and host image-library backup.
@@ -129,7 +140,8 @@ The helper must not mount the Docker socket, host network, host PID namespace, t
 4. [ ] Add the opt-in scheduled db-backup service with explicit UTC schedule, single-flight execution, status reporting and safe retention disabled by default.
 5. [ ] Add service-scoped secret/config recovery and the Caddy /data and /config volume export/restore helper; no Docker socket or broad volume access.
 6. [ ] Add unit, MariaDB, volume, scheduler and Compose security tests, including tamper/wrong-key/failure injection.
-7. [ ] Update the Docker operator guide with backup schedule, retention, encryption key custody, off-host copy, restore order and failure recovery. Keep clean-host and actual-library acceptance as Not run until performed by the operator.
+7. [ ] Deliver the authenticated Settings Backup & Restore surface by following the linked child specification and plan. Include scheduling, recent history, manual backup, details, portable download, staged upload, validation, confirmed deletion and durable job status. Enable live website restore only after its no-Docker-socket orchestration decision is accepted and tested.
+8. [ ] Update the Docker operator guide with backup schedule, retention, encryption key custody, off-host copy, website job states, restore order and failure recovery. Keep clean-host and actual-library acceptance as Not run until performed by the operator.
 
 ## Explicit non-goals
 
@@ -139,6 +151,7 @@ The helper must not mount the Docker socket, host network, host PID namespace, t
 - No cloud-provider integration, managed backup subscription, hosted secrets manager or remote control plane.
 - No Docker socket mount, privileged container, host namespace, or container ability to orchestrate the Docker daemon.
 - No automatic backup pruning or assumed RPO/RTO/retention defaults.
+- No website-triggered live restore before the separately accepted orchestration design proves the app/worker stop boundary without Docker daemon access.
 - No public ingress activation, public domain configuration or claim of production readiness.
 - No deletion or mutation of original user data. One-time catalog migration tooling was retired after the owner-confirmed cutover (2026-12-04).
 

@@ -100,12 +100,16 @@ The owner-stated future target (2026-12-03) is to deploy Folio on a server and a
 
 **Planned**
 
-**Phase 4 implementation plan:** [Data durability and recovery](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md). The plan is prepared, but runtime implementation remains blocked until ADR-001 is Accepted and Docker readiness Phase 3 is implemented and verified.
+**Phase 4 implementation plan:** [Data durability and recovery](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md). The plan is prepared, but runtime implementation remains blocked until ADR-001 is Accepted and Docker readiness Phase 3 is implemented and verified. Its website-facing child deliverable is [Folio Settings Backup & Restore](../superpowers/specs/2026-12-06-folio-settings-backup-restore.md), implemented through the linked [website implementation plan](../superpowers/plans/2026-12-06-folio-settings-backup-restore.md).
 
 - Define backup cadence, archive retention, off-host storage and restore-point objectives.
 - Back up MariaDB, original image folders and private environment/secrets independently. Back up Caddy's persistent `/data` and `/config` volumes separately from the SQL archive; `/data` contains managed certificate private keys and the local CA root key, so encrypt the archive at rest and restrict access as tightly as the runtime secret files.
 - Add scheduled backup execution using a containerized maintenance service, without mounting the Docker socket or granting the backup job Docker daemon control.
 - Add restore verification and a recurring disposable restore drill. Keep the existing checksum, metadata, pre-restore safety backup and rollback behavior. Restore Caddy `/data` and `/config` before enabling ingress on a replacement host; verify the original local CA and managed certificates are present. Document the client re-trust procedure if the local CA root key cannot be recovered.
+- Add the authenticated Settings Backup & Restore surface for explicit automatic-backup scheduling, manual backup, recent recovery-point history, details, portable downloads, staged upload/validation, confirmed deletion and durable job progress.
+- Keep schedule/job state and backup manifests outside MariaDB. The web app must not receive the DB root secret, offline decryption identity, final archive write access or Docker socket. Use the shared notification and confirmation systems.
+- Keep automatic pruning disabled until the owner explicitly configures retention. Do not invent cadence, RPO/RTO or storage defaults.
+- Keep browser-triggered live restore gated on a separately accepted orchestration design that proves app/worker shutdown for the full database replacement without Docker daemon access from a container. Until then, the supported restore remains the documented operator Compose procedure.
 - Document version upgrades, schema migration and rollback boundaries.
 
 **Acceptance:** a documented clean-host recovery exercise restores the database, reconnects the read-only image library and restores Caddy certificate/CA state before ingress is enabled, without relying on the original host runtime. The sensitive Caddy storage backup is encrypted and access-restricted; loss of the local CA has an explicit client re-trust procedure.
