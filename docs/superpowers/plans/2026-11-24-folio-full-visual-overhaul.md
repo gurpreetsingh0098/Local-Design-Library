@@ -233,6 +233,8 @@ Do not mark Phase 5 complete or start Phase 6 until this gate has been reviewed 
 
 **Goal:** Remove inconsistencies and prove the new system is not slower or less accessible.
 
+**Approved supporting refinement (2026-12-07):** Include [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md) within this phase after the Phase 5 manual acceptance gate. It is a cross-phase refinement, not a new master phase, and remains NOT STARTED.
+
 ### Tasks
 
 1. Review layouts at representative desktop, tablet, and mobile sizes, including mobile landscape.
@@ -240,7 +242,7 @@ Do not mark Phase 5 complete or start Phase 6 until this gate has been reviewed 
 3. Verify focus order, focus restoration, modal focus management, accessible names, status announcements, and contrast.
 4. Consolidate obsolete CSS overrides and repeated selectors only after the new components are stable.
 5. Reassess critical-path CSS/JS, icon font subset, site-wide UI mounting, and route-specific loading using the Phase 1 baseline.
-6. Check first image priority, below-fold lazy loading, image dimensions, thumbnail caching, and layout stability.
+6. Check first image priority, below-fold lazy loading, image dimensions, thumbnail caching, and layout stability. Implement and verify the approved decoded-image Blur Fade for gallery thumbnails and the shared theme-aware layered elevation roles under the linked supporting plan; preserve no-JavaScript visibility, bounded row-wise stagger, one-time reveal identity, and reduced-motion behavior.
 7. Investigate inspector/thumbnail query cost and use EXPLAIN or comparable DB evidence before changing indexes or query structure.
 8. Remove genuinely obsolete code only when references, runtime paths, tests, and generated outputs have been checked.
 9. Update PRODUCT.md, DESIGN.md, README.md where appropriate, AGENTS.md only for durable rules, and both index surface briefs.
