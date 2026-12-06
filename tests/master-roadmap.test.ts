@@ -52,7 +52,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(docker, /## Original image-library backup and restore/);
   assert.match(docker, /Robocopy/);
   assert.match(docker, /rsync/);
-  assert.ok(roadmap.includes('| 3 | Production network and secret boundary | **Task 1 merged; Tasks 2–3 outstanding** |'));
+  assert.match(roadmap, /\| 3 \| Production network and secret boundary \| \*\*Tasks 1–3 implemented; Task 2 VERIFIED — NOT MERGED in PR #301/);
   assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
@@ -277,8 +277,8 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(roadmap, /Tasks 2–3 of the accepted/);
   assert.match(roadmap, /Implement Docker readiness Phase 3 under accepted ADR-001/);
   assert.match(readiness, /Phase 3 Task 1 \(file-backed credentials\) merged in/);
-  assert.match(readiness, /Tasks 2–3 \(ingress, proxy\/cookie validation and operator procedures\) remain/);
-  assert.match(readiness, /runtime implementation remains blocked until Docker readiness Phase 3 is implemented and verified/);
+  assert.match(readiness, /Task 2 — isolated Caddy ingress.*VERIFIED — NOT MERGED/);\n  assert.match(readiness, /Task 3 — operator setup, rotation and recovery.*documentation implemented/);
+  assert.match(readiness, /Keep public\/LAN ingress disabled until the remaining owner acceptance and Phase 3 merge\/production-readiness exit criteria are satisfied/);
   assert.match(readiness, /operator exports only `root\.crt`/);
   assert.match(readiness, /`root\.key` is never distributed/);
   assert.match(adr, /^## Status\n\nAccepted/m);
