@@ -52,7 +52,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(docker, /## Original image-library backup and restore/);
   assert.match(docker, /Robocopy/);
   assert.match(docker, /rsync/);
-  assert.ok(roadmap.includes('| 3 | Production network and secret boundary | **Design documented; implementation not started** |'));
+  assert.ok(roadmap.includes('| 3 | Production network and secret boundary | **ADR-001 accepted; implementation not started** |'));
   assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
@@ -273,12 +273,14 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
 
   assert.match(roadmap, /Repository baseline:\*\* `main` at `[0-9a-f]{40}`/);
-  assert.match(roadmap, /runtime work is blocked until ADR-001 is Accepted/);
-  assert.match(roadmap, /Review and explicitly accept ADR-001 before implementing Docker readiness Phase 3/);
-  assert.match(readiness, /ADR acceptance required before runtime changes/);
+  assert.match(roadmap, /ADR-001 accepted; implementation not started/);
+  assert.match(roadmap, /Implement Docker readiness Phase 3 under accepted ADR-001/);
+  assert.match(readiness, /ADR-001 accepted by the owner on 2026-12-06/);
+  assert.match(readiness, /runtime implementation remains blocked until Docker readiness Phase 3 is implemented and verified/);
   assert.match(readiness, /operator exports only `root\.crt`/);
   assert.match(readiness, /`root\.key` is never distributed/);
-  assert.match(adr, /^## Status\n\nProposed/m);
+  assert.match(adr, /^## Status\n\nAccepted/m);
+  assert.match(adr, /Accepted by the owner on 2026-12-06/);
 });
 
 
