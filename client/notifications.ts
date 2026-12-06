@@ -1,7 +1,5 @@
 /// <reference path="./browser-globals.d.ts" />
 
-import { showPopoverFromAnchor } from "./popover-motion.js";
-
 export type NotificationLevel = "progress" | "success" | "warning" | "error";
 
 interface NotificationToastRecord {
@@ -60,7 +58,7 @@ export function syncNotificationProgressTargets(
   });
 }
 
-export function initNotifications(): NotificationController {
+export function initNotifications(openAnchoredPopover?: (popover: HTMLElement, source: HTMLElement) => void): NotificationController {
   const notificationToggle = document.querySelector<HTMLElement>("[data-notification-toggle]");
   const notificationRegion = document.getElementById("notification-region");
   const notificationList = notificationRegion?.querySelector<HTMLElement>("[data-notification-list]");
@@ -154,7 +152,7 @@ export function initNotifications(): NotificationController {
     if (hasPopover) {
       const current = notificationRegion.matches(":popover-open");
       if (open && !current) {
-        if (source) showPopoverFromAnchor(notificationRegion, source);
+        if (source && openAnchoredPopover) openAnchoredPopover(notificationRegion, source);
         else notificationRegion.showPopover();
       } else if (!open && current) notificationRegion.hidePopover();
     }

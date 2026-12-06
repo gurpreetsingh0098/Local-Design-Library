@@ -156,7 +156,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   } catch (_) {}
 
   const projectColorStylesheet = document.getElementById("project-color-stylesheet");
-  const notifications = initNotifications();
+  const notifications = initNotifications(showPopoverFromAnchor);
   const inspectorDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
   // The server-rendered hidden input remains the form value and HTMX trigger.

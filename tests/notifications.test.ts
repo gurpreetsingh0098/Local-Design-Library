@@ -26,7 +26,7 @@ test("the app delegates notification lifecycle and user feedback to the notifica
   const module = readFileSync(path.join(root, "client/notifications.ts"), "utf8");
 
   assert.match(app, /import \{ initNotifications \} from ['"]\.\/notifications\.js['"]/);
-  assert.match(app, /const notifications = initNotifications\(\)/);
+  assert.match(app, /const notifications = initNotifications\(showPopoverFromAnchor\)/);
   assert.match(app, /notifications\.processSources\(/);
   assert.match(app, /notifications\.pauseForDialog\(\)/);
   assert.match(app, /notifications\.notify\(/);
