@@ -1736,6 +1736,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
     if (event.detail.target instanceof Element) initializeOpenGalleryFilterPanels(event.detail.target);
   document.body.addEventListener("htmx:afterSwap", (event) => {
+    if (event.detail.target instanceof Element) initializeOpenGalleryFilterPanels(event.detail.target);
     if (event.detail.target?.id === "inspector-content" &&
         activeProjectPickerTrigger && !activeProjectPickerTrigger.isConnected) {
       setInspectorProjectPickerOpen(false);
