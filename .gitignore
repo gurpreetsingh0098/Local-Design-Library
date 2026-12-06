@@ -57,3 +57,4 @@ Desktop.ini
 
 # Local database backup archives
 /backups/
+/secrets-runtime/

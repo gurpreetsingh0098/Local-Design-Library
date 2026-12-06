@@ -6,11 +6,27 @@ function Invoke-Docker {
     [Parameter(Mandatory = $true)][string[]]$Arguments,
     [Parameter(Mandatory = $true)][string]$Label
   )
-  $output = & docker @Arguments 2>&1
-  if ($LASTEXITCODE -ne 0) {
-    throw "$Label failed: $($output -join [Environment]::NewLine)"
+
+  $previousPreference = $ErrorActionPreference
+
+  try {
+    # Docker writes normal progress messages to stderr.
+    # Capture them without treating them as terminating errors.
+    $ErrorActionPreference = 'Continue'
+    $output = & docker @Arguments 2>&1
+    $exitCode = $LASTEXITCODE
   }
-  return ($output -join [Environment]::NewLine)
+  finally {
+    $ErrorActionPreference = $previousPreference
+  }
+
+  $outputText = ($output | ForEach-Object { "$_" }) -join [Environment]::NewLine
+
+  if ($exitCode -ne 0) {
+    throw "$Label failed (exit code $exitCode): $outputText"
+  }
+
+  return $outputText
 }
 
 function Get-ContainerId {
@@ -51,10 +67,10 @@ function Assert-NodeSecretAccess {
     [Parameter(Mandatory = $true)][string[]]$Required,
     [string[]]$Forbidden = @()
   )
-  $requiredJson = ConvertTo-Json -InputObject @($Required) -Compress
-  $forbiddenJson = ConvertTo-Json -InputObject @($Forbidden) -Compress
-  $check = "const fs = require('node:fs'); for (const name of $requiredJson) fs.accessSync('/run/secrets/' + name, fs.constants.R_OK); for (const name of $forbiddenJson) if (fs.existsSync('/run/secrets/' + name)) throw new Error('Unexpected secret mount: ' + name);"
-  Invoke-Docker -Arguments @('compose', 'exec', '-T', $Service, 'node', '-e', $check) -Label "Check $Service secret file access" | Out-Null
+  $requiredBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($Required) -Compress)))
+  $forbiddenBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($Forbidden) -Compress)))
+  $check = "import fs from 'node:fs'; const required = JSON.parse(Buffer.from('$requiredBase64','base64').toString('utf8')); const forbidden = JSON.parse(Buffer.from('$forbiddenBase64','base64').toString('utf8')); for (const name of required) fs.accessSync('/run/secrets/' + name, fs.constants.R_OK); for (const name of forbidden) if (fs.existsSync('/run/secrets/' + name)) throw new Error('Unexpected secret mount: ' + name);"
+  Invoke-Docker -Arguments @('compose', 'exec', '-T', $Service, 'node', '--input-type=module', '-e', $check) -Label "Check $Service secret file access" | Out-Null
   Write-Host "PASS: $Service can read only its assigned secret files as its configured user"
 }
 

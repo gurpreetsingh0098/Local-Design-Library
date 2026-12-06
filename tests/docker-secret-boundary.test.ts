@@ -84,7 +84,9 @@ test('Compose secret sources use the local secrets directory without embedding c
 
 test('secret files stay out of source control and the Docker build context', () => {
   assert.match(read('.gitignore'), /^\/secrets\/$/m);
+  assert.match(read('.gitignore'), /^\/secrets-runtime\/$/m);
   assert.match(read('.dockerignore'), /^\/secrets\/$/m);
+  assert.match(read('.dockerignore'), /^\/secrets-runtime\/$/m);
 });
 
 test('maintenance uses a temporary private MariaDB option file, not MYSQL_PWD', () => {
