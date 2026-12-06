@@ -3522,7 +3522,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .inspector-project-picker[popover],
   .notification-panel
 )[data-popover-origin-x] {
-    transform-origin: attr(data-popover-origin-x px, 50%) attr(data-popover-origin-y px, 50%);
+    transform-origin: attr(data-popover-origin-x px, 0px) attr(data-popover-origin-y px, 0px);
   }
 }
 

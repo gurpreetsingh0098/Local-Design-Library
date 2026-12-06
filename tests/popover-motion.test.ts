@@ -45,16 +45,16 @@ test("popover origins follow their actual anchor point, including flipped placem
   assert.deepEqual(above, { x: 80, y: 120, fallback: "center bottom" });
 
   const submenu = calculatePopoverMotionOrigin(
-    { left: 180, top: 90, width: 80, height: 28 },
+    { left: 180, top: 110, width: 80, height: 28 },
     { left: 258, top: 70, width: 160, height: 120 },
   );
-  assert.deepEqual(submenu, { x: 0, y: 34, fallback: "left center" });
+  assert.deepEqual(submenu, { x: 0, y: 54, fallback: "left center" });
 
   const rightFlipped = calculatePopoverMotionOrigin(
-    { left: 260, top: 110, width: 40, height: 24 },
+    { left: 260, top: 140, width: 40, height: 24 },
     { left: 100, top: 90, width: 140, height: 120 },
   );
-  assert.deepEqual(rightFlipped, { x: 140, y: 32, fallback: "right center" });
+  assert.deepEqual(rightFlipped, { x: 140, y: 62, fallback: "right center" });
 });
 
 test("popover animation measures the untransformed anchored box before its first frame", () => {
