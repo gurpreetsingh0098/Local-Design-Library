@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('Docker runtime workflow runs an isolated Caddy ingress smoke test', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/runtime-smoke.yml'), 'utf8');
+  const scriptPath = path.join(root, 'scripts/smoke-caddy-ingress.sh');
+
+  assert.match(workflow, /scripts\/smoke-caddy-ingress\.sh/,
+    'the Runtime workflow must execute the ingress smoke script');
+  assert.ok(existsSync(scriptPath), 'the isolated Caddy ingress smoke script must exist');
+
+  const script = readFileSync(scriptPath, 'utf8');
+  for (const pattern of [
+    /docker compose --profile ingress/,
+    /FOLIO_PROXY_IP=10\.255\.240\.2/,
+    /TRUST_PROXY=10\.255\.240\.2/,
+    /SESSION_COOKIE_SECURE=true/,
+    /X-Forwarded-For/,
+    /X-Forwarded-Host/,
+    /X-Forwarded-Proto/,
+    /ldl_session=.*secure/i,
+    /root\.crt/,
+    /root\.key/,
+    /ReadonlyRootfs/,
+    /NET_BIND_SERVICE/,
+    /NetworkSettings\.Networks/,
+  ]) {
+    assert.match(script, pattern);
+  }
+});
