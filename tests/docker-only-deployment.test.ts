@@ -112,6 +112,7 @@ test("the default app configuration is loopback-only and does not trust forwarde
   assert.match(app, /SESSION_COOKIE_SECURE: "\$\{SESSION_COOKIE_SECURE:-false\}"/);
   assert.match(app, /TRUST_PROXY: "\$\{TRUST_PROXY:-false\}"/);
   assert.match(app, /FOLIO_PROXY_IP: "\$\{FOLIO_PROXY_IP:-10\.255\.240\.2\}"/);
+  assert.match(app, /FOLIO_APP_PROXY_IP: "\$\{FOLIO_APP_PROXY_IP:-10\.255\.240\.3\}"/);
   assert.match(app, /FOLIO_PROXY_SUBNET: "\$\{FOLIO_PROXY_SUBNET:-10\.255\.240\.0\/24\}"/);
   assert.match(app, /FOLIO_PROXY_GATEWAY: "\$\{FOLIO_PROXY_GATEWAY:-10\.255\.240\.1\}"/);
   assert.match(app, /127\.0\.0\.1:\$\{FOLIO_PORT:-5057\}:5057/);
@@ -121,7 +122,7 @@ test("only app and Caddy join the opt-in ingress network", () => {
   const compose = read("compose.yaml");
   const app = composeService(compose, "app");
   const caddy = composeService(compose, "caddy");
-  assert.match(app, /^    networks:\n      folio: \{\}\n      ingress: \{\}$/m);
+  assert.match(app, /^    networks:\n      folio: \{\}\n      ingress:\n        ipv4_address: "\$\{FOLIO_APP_PROXY_IP:-10\.255\.240\.3\}"$/m);
   assert.match(caddy, /^    networks:\n      ingress:\n        ipv4_address: "\$\{FOLIO_PROXY_IP:-10\.255\.240\.2\}"$/m);
   for (const service of ["db", "worker", "db-tools"]) {
     assert.match(composeService(compose, service), /^    networks:\n      - folio$/m, service);
@@ -131,7 +132,8 @@ test("only app and Caddy join the opt-in ingress network", () => {
 
 test("ingress IPAM declares the strict configurable IPv4 subnet and gateway", () => {
   const compose = read("compose.yaml");
-  assert.match(compose, /ingress:\n    driver: bridge\n    ipam:\n      config:\n        - subnet: "\$\{FOLIO_PROXY_SUBNET:-10\.255\.240\.0\/24\}"\n          gateway: "\$\{FOLIO_PROXY_GATEWAY:-10\.255\.240\.1\}"\n          aux_addresses:\n            caddy: "\$\{FOLIO_PROXY_IP:-10\.255\.240\.2\}"/);
+  assert.match(compose, /ingress:\n    driver: bridge\n    ipam:\n      config:\n        - subnet: "\$\{FOLIO_PROXY_SUBNET:-10\.255\.240\.0\/24\}"\n          gateway: "\$\{FOLIO_PROXY_GATEWAY:-10\.255\.240\.1\}"/);
+  assert.doesNotMatch(compose, /aux_addresses:/);
   assert.doesNotMatch(compose, /internal: true/);
 });
 
