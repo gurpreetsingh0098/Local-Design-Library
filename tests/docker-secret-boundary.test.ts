@@ -100,7 +100,7 @@ test('maintenance uses a temporary private MariaDB option file, not MYSQL_PWD', 
   assert.match(script, /rm -rf -- "\$CLIENT_SECRET_DIR"/);
   assert.doesNotMatch(runtimeSmoke, /MYSQL_PWD/);
   assert.match(runtimeSmoke, /--defaults-file=\/tmp\/folio-ci-db-client\/client\.cnf/);
-  assert.match(runtimeSmoke, /chmod 750 \\\"\$RUNNER_TEMP\/folio-secrets\\\"/);
+  assert.match(runtimeSmoke, /chmod 750 "\$RUNNER_TEMP\/folio-secrets"/);
   assert.match(runtimeSmoke, /chmod 640/);
-  assert.match(runtimeSmoke, /chmod 600 \\\"\$RUNNER_TEMP\/folio-secrets\/db_root_password\\\"/);
+  assert.match(runtimeSmoke, /chmod 600 "\$RUNNER_TEMP\/folio-secrets\/db_root_password"/);
 });
