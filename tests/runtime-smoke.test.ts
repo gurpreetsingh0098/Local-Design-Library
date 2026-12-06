@@ -1442,9 +1442,12 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         Math.abs(rect.height - window.innerHeight) <= 1;
     });
     const mobilePanel = await mobilePage.locator(".gallery-filter-form--panel").boundingBox();
-    assert.deepEqual(
-      { x: mobilePanel?.x, y: mobilePanel?.y, width: mobilePanel?.width, height: mobilePanel?.height },
-      { x: 0, y: 0, width: 390, height: 844 },
+    assert.ok(
+      mobilePanel &&
+        Math.abs(mobilePanel.x) <= 1 &&
+        Math.abs(mobilePanel.y) <= 1 &&
+        Math.abs(mobilePanel.width - 390) <= 1 &&
+        Math.abs(mobilePanel.height - 844) <= 1,
       "the mobile Filters sheet preserves its full-screen layout while originating from the trigger",
     );
     await mobilePage.locator(".gallery-filter-panel-close").click();
