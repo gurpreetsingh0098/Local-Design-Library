@@ -1,22 +1,21 @@
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — implementing the Animate UI Base UI Popover-style entry/exit motion for Folio's native dropdown popovers. No separate write is in flight.
-- **Task:** Add one CSS-only, trigger-origin scale/fade transition with a visible exit for anchored dropdown-style popovers. Match the reference's 0.8-to-1 spring-like response and reverse close, while reducing to opacity-only under reduced motion.
-- **Scope:** `static/css/app.css`; cache-busted references in `views/index.html` and `views/login.html`; regression tests in `tests/popover-motion.test.ts`; contracts in `DESIGN.md`, `PRODUCT.md`, `docs/development/component-system-contract.md`, the Animate UI motion plan, master roadmap, and `.impeccable/surfaces/views-index-html.md`.
-- **Included surfaces:** `.project-actions-panel`, `.project-color-panel`, `.gallery-sort-options`, `.inspector-project-picker[popover]`, and `.notification-panel`.
-- **Explicit exclusions:** `.notification-toast-stack` (its own notification lifecycle), gallery filter disclosure/panel, native dialogs and the image inspector surface. No changes to focus, dismissal, positioning, menu actions, HTMX, notification timing/history or project picker reparenting.
-- **Branch:** `feat/popover-menu-motion-20261206`, created from `main` at `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
-- **Existing concurrent work:** PR #277 feat(compose): add opt-in development overlay (DRAFT) on `feat/a4-compose-development-2026-12`; none overlap this UI slice.
-- **Interaction contract:** 440ms scale/fade from 0.8 to 1 with restrained spring-like overshoot; the same spring closes back to 0.8 and remains in the top layer through exit where discrete `display`/`overlay` transitions are supported. Origin follows each popover's normal anchor side; gallery-sort's unsupported-anchor bottom-sheet fallback uses bottom-center origin. Reopening during exit reverses from the current transition value.
-- **Accessibility/behavior:** Keep native Popover API, keyboard opening, Escape/outside dismissal, trigger/focus relationships, menu contents, dynamic HTMX updates and modal-inspector containment unchanged. Reduced motion uses opacity-only fade with no scale.
-- **Architecture boundary:** CSS only; no Animate UI, Base UI, Motion, JS close timers or new dependencies.
-- **Verification:** NOT STARTED. Add tests first; use pull-request CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan. Local commands/Impeccable launcher cannot be run in this GitHub-connected session.
-- **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, desktop/mobile, light/dark, rapid re-open, keyboard, Escape, outside click, nested project colour menu, inspector picker and reduced-motion review remain unrun.
-- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, main baseline `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
-- **Ruleset:** Active `Protect main` ID `28401880`; required contexts `Verify application` and `MariaDB server, indexing and SQLite import`; review-thread resolution required; squash allowed; zero mandatory approvals and no bypass actors.
-- **Last verified commit:** `09ac4c9d2956b25a55af72e417e3a0eebf783d32` (main baseline only).
+- **Agent execution:** IN PROGRESS — native dropdown popover motion is implemented on the topic branch; documentation and exact-head verification are being completed. No operation is running outside this task.
+- **Task:** Adapt Animate UI Base UI Popover's anchored scale/fade entrance and reversible exit to Folio's existing native dropdown popovers.
+- **Scope:** `static/css/app.css`; cache-busted references `views/index.html` and `views/login.html`; focused regression coverage `tests/popover-motion.test.ts`; design/product/component contract/motion plan/roadmap/surface brief/checkpoint updated.
+- **Branch:** `feat/popover-menu-motion-20261206`, based on main `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
+- **Latest implementation commit:** `1c3d7b80777487ab6312045e4424fc7953acd669` — CSS and stylesheet cache version `20261206-4`. Tests-first commit: `4cb8137734f982b872d079e253a9c6e1114fb4ef`.
+- **Included surfaces:** Project action menu, project colour submenu, gallery Sort By listbox, shared Add-to-project picker and notification history panel.
+- **Explicit exclusions:** Notification toast stack, gallery Filters disclosure/panel, native dialogs and full image inspector surface.
+- **Interaction contract:** Shared 440ms 0.8-to-1 scale/fade with a restrained spring-like cubic curve, transform origin aligned with the anchored side, and reverse exit. Discrete `display`/`overlay` transitions retain native top-layer content through close where supported. Gallery option stagger remains independent.
+- **Accessibility/behavior:** Native Popover API, CSS anchor positioning/fallback, keyboard opening and Sort By listbox navigation, Escape/outside dismissal, trigger ARIA state, focus restoration, nested project color menu, HTMX actions, notification history and inspector picker reparenting are unchanged. Reduced motion keeps opacity-only 120ms fade and removes scale.
+- **Architecture boundary:** CSS only; no Animate UI, Base UI, Motion, JS timers/state or dependency additions. No generated frontend bundle changes. Shared stylesheet cache key is `20261206-4`.
+- **Verification:** IMPLEMENTED — UNVERIFIED. Required application/runtime/secret checks have not yet run for the final PR head. Local tests/builds and local hooks were not run in this GitHub-only environment.
+- **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, both themes, desktop/mobile, rapid re-open, keyboard, Escape/outside click, nested project colour menu, inspector picker reparenting and reduced motion remain unrun.
+- **Unrelated open work:** PR #277 remains DRAFT on `feat/a4-compose-development-2026-12`; it is unchanged and non-overlapping.
+- **Ruleset:** Active `Protect main` ID `28401880`; required `Verify application` and `MariaDB server, indexing and SQLite import`, review-thread resolution; squash allowed; zero required approvals and no bypass actors.
 - **In-flight operation:** none.
-- **Next action:** add a focused CSS/markup regression contract, then implement the shared enter/exit motion and reconcile design documentation; open a draft PR and verify exact-head CI/runtime/security before merge.
+- **Next action:** open a draft PR, inspect the entire diff and resolve the latest-head CI, MariaDB/Chromium, Docker Compose and full-history secret-scan checks before marking ready or merging.
 
 - **Prior UI slice:**
 

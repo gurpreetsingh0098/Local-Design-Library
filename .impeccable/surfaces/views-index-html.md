@@ -56,3 +56,8 @@ BUTTON PRESS: Enabled native buttons and shared React Button controls use one re
 ## Native radio selection
 
 Keep project-colour and gallery-orientation choices as native radio inputs. Gallery orientation selection reveals a restrained accent surface from 70% to full size and a centered spring-like dot pop; project-colour selection animates a halo behind the colour swatch so the saved hue is never obscured. Use the shared 0.97 press response without hover scaling. Initial server-rendered checked values appear settled, and keyboard arrow-key changes receive the same selection transition as pointer interaction. Under reduced motion, retain brief opacity feedback only. Preserve the existing project custom-color input, filter form values, fieldset/legend, radiogroup and HTMX behavior.
+
+
+## Native dropdown popover motion
+
+Keep the existing native Popover API for project More options, the nested Change color menu, gallery Sort By, the shared Add-to-project picker and the notification history panel. These anchored dropdown surfaces share a 440ms scale/fade entrance from 0.8 to full size, with a restrained spring-like settle and a transform origin facing the trigger; the close transition reverses from the current state. Preserve native anchor positioning/fallbacks, top-layer exit where discrete transitions are supported, project picker reparenting inside the inspector dialog, focus/dismissal and menu/listbox behavior. Keep the gallery-sort option stagger as its own smaller sequence. The toast stack, Filters disclosure, dialogs and image inspector are separate motion roles, not dropdown menus. Under reduced motion, keep a short opacity fade and remove scale.
