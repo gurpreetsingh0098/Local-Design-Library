@@ -7,8 +7,8 @@ import express from 'express';
 import nunjucks from 'nunjucks';
 import cookieSession from 'cookie-session';
 import type { NextFunction, Request, Response } from 'express';
-import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash, sessionCookieSecure } from './src/security/session.ts';
-import { resolveLoopbackProxyTrust } from './src/security/trusted-proxy.ts';
+import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash } from './src/security/session.ts';
+import { resolveProxySecuritySettings } from './src/security/trusted-proxy.ts';
 import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -68,7 +68,7 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_PASSWORD_SECRET = readSecret('AUTH_PASSWORD');
 const SESSION_SECRET_VALUE = readSecret('SESSION_SECRET');
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
-const TRUST_PROXY = resolveLoopbackProxyTrust(process.env.TRUST_PROXY);
+const PROXY_SECURITY_SETTINGS = resolveProxySecuritySettings(process.env);
 const IMAGE_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
 let localIndexer: Promise<void> | null = null;
 let httpServer: Server | null = null;
@@ -85,7 +85,7 @@ if (IS_PRODUCTION && (!SESSION_SECRET_VALUE || SESSION_SECRET_VALUE.length < 32)
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', TRUST_PROXY);
+app.set('trust proxy', PROXY_SECURITY_SETTINGS.trustProxy);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -109,7 +109,7 @@ app.use(cookieSession({
   maxAge: 12 * 60 * 60 * 1000,
   httpOnly: true,
   sameSite: 'lax',
-  secure: sessionCookieSecure(process.env.NODE_ENV, process.env.SESSION_COOKIE_SECURE),
+  secure: PROXY_SECURITY_SETTINGS.sessionCookieSecure,
 }));
 app.use('/static', express.static(path.join(BASE_DIR, 'static'), { maxAge: IS_PRODUCTION ? '7d' : 0, etag: true }));
 

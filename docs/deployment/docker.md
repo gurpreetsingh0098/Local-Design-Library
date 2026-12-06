@@ -41,7 +41,7 @@ Maintenance-only MariaDB client container
 
 Folio uses the standard root `.env` file for non-secret Docker Compose settings. Copy the tracked `.env.example` template to `.env`. Compose automatically reads it from the repository root; it holds host paths, ports and non-secret application settings only.
 
-Credentials are stored as four separate host files under `FOLIO_SECRETS_PATH` (default `./secrets`): `db_password`, `db_root_password`, `auth_password` and `session_secret`. Compose mounts each file only into the services that need it at `/run/secrets/`. The app and worker never receive the MariaDB root secret. These local Compose secrets are read-only bind mounts, not encrypted storage; protect the host directory with restrictive permissions/ACLs and back it up separately using an encrypted, access-controlled destination.
+Credentials are stored as four separate host files under `FOLIO_SECRETS_PATH` (default `./secrets`): `db_password`, `db_root_password`, `auth_password` and `session_secret`. Compose mounts each file only into the services that need it at `/run/secrets/`. The app and worker never receive the MariaDB root secret. These local Compose secrets are read-only bind mounts, not encrypted storage; protect the host directory with restrictive permissions/ACLs and back it up separately using an encrypted, access-controlled destination. Each file is a plain UTF-8, single-line value with no file extension. The loader tolerates one final LF or CRLF but rejects empty files, embedded line breaks, malformed UTF-8 and multiple trailing lines. A Compose file secret is a read-only host-file bind mount, not an encrypted vault; host and Docker administrators remain trusted.
 
 The `.env` file is ignored by Git and excluded from the Docker build context. The `secrets/` directory is also ignored and excluded. The tracked `.env.example` contains no credential values. Never commit the host secret files or include them in shared/public backups.
 
@@ -91,7 +91,7 @@ Use the values already in your current `.env`; do not generate a new database or
    ```
    Set `FOLIO_BACKUP_UID` and `FOLIO_BACKUP_GID` in `.env` to the host user's `id -u` and `id -g` so the opt-in maintenance service can read the root secret and write backups. If you use a different host account, set an equivalent explicit ACL rather than making the secret directory world-readable.
 
-   On Windows Docker Desktop, restrict the folder and four files using NTFS ACLs. Grant read access only to the Windows account and Docker Desktop file-sharing context that must supply the files; do not grant broad `Everyone` access. Compose's local file-backed secrets are bind mounts, so Windows ACL behavior must be validated by starting the actual app, worker and maintenance services. Do not assume Linux UID/GID values or container `stat` output prove Windows ACL enforcement. The Windows Docker Desktop ACL acceptance check remains a separate host-side verification. After `docker compose up -d`, run `powershell -ExecutionPolicy Bypass -File .\\scripts\\verify-docker-secret-access.ps1` from the repository root. This checks required and forbidden secret mounts, read-only mount flags, and actual file readability from the app, worker, MariaDB and maintenance container identities. Run it on the Windows Docker Desktop host before treating its ACL behavior as accepted.
+   On Windows Docker Desktop, restrict the folder and four files using NTFS ACLs. Grant read access only to the Windows account and Docker Desktop file-sharing context that must supply the files; do not grant broad `Everyone` access. Compose's local file-backed secrets are bind mounts. The owner-run Windows Docker Desktop verifier passed its service-scope checks on 2026-12-06: it confirmed required and forbidden mounts, read-only mount flags, and actual file readability from the app, worker, MariaDB and maintenance container identities. **That script does not inspect NTFS ACL entries** and is not proof that the Windows ACL grants themselves are correct. Review the folder and each file's Security tab or `Get-Acl` output separately; do not assume Linux UID/GID values or container `stat` output prove Windows ACL enforcement.
 5. Create the backup folder on the host before using backup commands. Windows PowerShell: `New-Item -ItemType Directory -Force .\backups | Out-Null`. Linux: `mkdir -p ./backups`.
 6. Validate the Compose file and start Folio:
 
@@ -103,6 +103,37 @@ Use the values already in your current `.env`; do not generate a new database or
 7. Open `http://127.0.0.1:5057` (or the configured `FOLIO_PORT`) and sign in with `AUTH_PASSWORD`.
 
 The first app startup initializes the MariaDB schema and, if the database is empty, registers `/library` as the initial image source. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
+
+## Secret rotation
+
+Keep a protected recovery copy of the current four files before changing any credential. Never paste secret values into command arguments, environment variables, chat, issue comments or CI logs.
+
+### MariaDB application account password
+
+Changing `secrets/db_password` by itself does **not** change the password already stored in an initialized MariaDB data volume. Coordinate the database and file updates as one operation:
+
+1. Back up the database and preserve the current `db_password` and `db_root_password` files in an encrypted, access-restricted recovery location.
+2. Stop the app and worker with `docker compose stop app worker` so they cannot reconnect while the database credential is changing.
+3. Use a restricted MariaDB administrative session to update the existing Folio database account with `ALTER USER`. Supply the new value from protected input or a short-lived permission-restricted option file; never put it in the client command line, shell history, `MYSQL_PWD`, or logs. The Compose `*_FILE` initialization variables do not perform this update.
+4. Replace `secrets/db_password` with the same new value, keeping the single-line format and existing host ACLs. Recreate the dependents with `docker compose up -d --force-recreate app worker`, then verify that the app is healthy and the worker reconnects.
+5. Keep the previous database password and file pair protected until the new stack is verified. If authentication fails, stop the dependents, restore the previous SQL account password and matching secret file as a pair, then recreate `app` and `worker`. Do not delete or reinitialize the database volume as a rollback method.
+
+The MariaDB root password is separate. Changing `db_root_password` does not rotate the root account in an initialized volume; update that account explicitly through a restricted administrative session before replacing its file and recreating the services that use it.
+
+### Sign-in password
+
+Replace `secrets/auth_password` with the new sign-in password and recreate the app:
+
+```sh
+docker compose up -d --force-recreate app
+```
+
+Verify a fresh sign-in before retiring the protected previous file. This changes the password for new sign-ins; it does not, by itself, rotate the session-signing key.
+
+### Session-signing secret
+
+Replace `secrets/session_secret` with a newly generated high-entropy value and recreate the app with the same command. Rotating this secret invalidates all existing signed sessions, so users must sign in again. Keep the previous value in the encrypted recovery copy until the new app is healthy and sign-in has been checked. To roll back, restore the previous session file and recreate the app again.
+
 
 ## Database backup and restore
 
@@ -214,7 +245,7 @@ Do not add `--delete` to these commands. Verify file counts, total sizes and rep
 
 5. Check the expected source folders, project/image counts, image previews and a sample of known files. Keep the original library and backup copy until this comparison is satisfactory.
 
-The app-data volume contains generated thumbnails and can be rebuilt; it is not a substitute for backing up original image files. For full server recovery, protect `.env` host configuration and the `secrets/` credential directory separately; encrypt the credential backup and restrict access. Caddy state will become a separate recovery item when Phase 3 ingress is implemented. Phase 4's [data durability and recovery plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) defines the broader encrypted clean-host recovery requirements.
+The app-data volume contains generated thumbnails and can be rebuilt; it is not a substitute for backing up original image files. For full server recovery, protect `.env` host configuration and the `secrets/` credential directory separately; encrypt the credential backup and restrict access. When the opt-in ingress profile is used, back up Caddy's `/data` and `/config` named volumes separately from SQL. `/data` contains managed certificate private keys and the local CA root key, so its backup must be encrypted and access-restricted. Restore both Caddy volumes before starting ingress on a replacement host; if the local CA key cannot be recovered, remove the old client trust and repeat the documented root-certificate installation. Phase 4's [data durability and recovery plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) defines the broader encrypted clean-host recovery requirements.
 
 ## Routine operations
 
@@ -250,15 +281,81 @@ Do not use `docker compose down -v` for routine stops or upgrades. The `-v` opti
 - The host backup folder stores logical SQL archives and their checksum/metadata sidecars. Keep it outside the repository or in an ignored `backups` folder.
 - Any additional image source must be mounted into the container at a path beneath `/library`. When adding a folder through Settings, enter its container path (for example, `/library/Brand References`), not its Windows or Linux host path. This initial Compose file mounts one host root; mount a common parent directory if you have several source folders.
 
+## Optional Caddy ingress and TLS
+
+The normal deployment remains private and loopback-only. A plain `docker compose up -d` does not start Caddy: the app continues to bind to `127.0.0.1`, MariaDB has no published host port, and the web app and worker are not directly exposed to other devices. Caddy is opt-in:
+
+```sh
+docker compose --profile ingress config --quiet
+docker compose --profile ingress up -d
+```
+
+Before enabling the profile, perform a route preflight on the Docker host. Check the proposed subnet against host routes, VPN routes and existing Docker networks. The sample values below are not guaranteed to be conflict-free; if any overlap exists, choose a replacement subnet/gateway/Caddy/app tuple together.
+
+```dotenv
+FOLIO_DOMAIN=localhost
+FOLIO_INGRESS_BIND=127.0.0.1
+FOLIO_PROXY_SUBNET=10.255.240.0/24
+FOLIO_PROXY_GATEWAY=10.255.240.1
+FOLIO_PROXY_IP=10.255.240.2
+FOLIO_APP_PROXY_IP=10.255.240.3
+TRUST_PROXY=10.255.240.2
+SESSION_COOKIE_SECURE=true
+```
+
+The supported subnet is canonical IPv4 CIDR with at least a `/29` prefix. The gateway, Caddy address and app address must be distinct usable host addresses inside the subnet; none may be the network or broadcast address. Compose assigns both service addresses statically. `FOLIO_PROXY_SUBNET` is only for Docker IPAM: Express does not trust the subnet. It trusts only the exact Caddy peer `FOLIO_PROXY_IP`. `TRUST_PROXY` must exactly match that address, and `SESSION_COOKIE_SECURE=true` must be enabled with it. The default `false/false` pair remains the direct loopback HTTP configuration. Invalid, missing or colliding address values and mismatched proxy/cookie settings fail closed.
+
+By default, Caddy's host ports 80 and 443 bind to `127.0.0.1`; keep `FOLIO_INGRESS_BIND=127.0.0.1` for local HTTPS. The Caddy container is non-root, has a read-only root filesystem, drops capabilities other than the bind capability it needs, disables its admin API, and persists its certificate and configuration state in `/data` and `/config`. Its Caddyfile uses `skip_install_trust`, so it does not install a local root certificate inside the container or on the host.
+
+### Trusting a local/internal Caddy certificate
+
+For `FOLIO_DOMAIN=localhost` or an internal-only hostname, Caddy issues a certificate from its local CA. Browsers and clients do not automatically trust that CA. Export **only** the public root certificate:
+
+```sh
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./folio-caddy-root.crt
+```
+
+Verify the SHA-256 fingerprint before installing it. On Windows:
+
+```powershell
+certutil -hashfile .\folio-caddy-root.crt SHA256
+```
+
+On Linux:
+
+```sh
+sha256sum ./folio-caddy-root.crt
+```
+
+Install the verified certificate in the required client trust stores. On Windows, use an elevated terminal:
+
+```powershell
+certutil -addstore -f ROOT .\folio-caddy-root.crt
+```
+
+On Linux:
+
+```sh
+sudo install -m 0644 ./folio-caddy-root.crt /usr/local/share/ca-certificates/folio-caddy-root.crt
+sudo update-ca-certificates
+```
+
+Some browsers maintain a separate trust store; add the certificate there when required. Remove an old root before installing a replacement if the local CA is rotated. **Never copy, export or distribute** `/data/caddy/pki/authorities/local/root.key`; it remains private in the Caddy data volume. Public ACME certificates do not require local-root installation.
+
+### Future public-domain prerequisites — not enabled by this runbook
+
+Public ACME issuance requires a real domain with correct public DNS, inbound reachability for ports 80/443 to the Docker host, router/firewall rules permitting those connections, and outbound DNS/HTTPS access from Caddy to the ACME service. The operator would also have to deliberately change `FOLIO_INGRESS_BIND` to an externally reachable interface. These prerequisites are not proven by the localhost Caddy smoke test. No real domain, public bind address, DNS change or firewall change is configured by this repository work. Keep public/LAN exposure disabled until the remaining Docker readiness phases and production-readiness gates are complete.
+
+
 ## Security and access boundaries
 
 - By default, the app is bound to `127.0.0.1` on the host. Other devices cannot connect through the published port.
 - The database is not published to the host network.
 - Production authentication is enabled; the health endpoint exposes only a plain `ok` response and no database or configuration details.
-- Session cookies remain `HttpOnly` and `SameSite=Lax`. The Compose app explicitly sets `SESSION_COOKIE_SECURE=false` because this deployment is HTTP-only and bound to host loopback; production deployments default to secure cookies unless they explicitly override this setting. Do not expose this local HTTP service outside the host.
+- Session cookies remain `HttpOnly` and `SameSite=Lax`. Direct loopback HTTP uses the safe `SESSION_COOKIE_SECURE=false` default. The opt-in Caddy TLS profile requires `SESSION_COOKIE_SECURE=true` paired with the exact configured Caddy address in `TRUST_PROXY`; a partial or mismatched pair fails closed. Do not expose direct HTTP outside the host.
 - The app and indexing worker run non-root, drop Linux capabilities, enable `no-new-privileges`, and use read-only root filesystems. Both mount `/library` read-only; the worker has no published port.
 - The maintenance profile is opt-in and runs the official MariaDB client image with a read-only script mount, a non-root host-mapped user, and write access only to the configured backup folder. It receives only the file-backed MariaDB root credential when explicitly invoked; the script creates and removes a private temporary client option file in tmpfs.
-- `TRUST_PROXY=false` is mandatory because this default deployment connects directly to the local host without a reverse proxy. The app rejects any non-false value while the opt-in ingress profile is not yet implemented and verified; forwarded headers are never trusted by the loopback-only deployment.
+- `TRUST_PROXY=false` is the mandatory default for direct loopback HTTP. With the opt-in Caddy profile only, Express trusts the exact static Caddy peer configured by `FOLIO_PROXY_IP`; it does not trust a subnet, private address range or hop count. Caddy replaces the client-supplied forwarded headers. A request from a backend-only peer cannot make the app treat its HTTP connection as HTTPS by spoofing `X-Forwarded-Proto`.
 - Keep `.env` private because it contains host paths and deployment settings. Keep `secrets/` more tightly restricted: it contains credentials and must never be committed or included in shared/public backups.
 
 This Compose configuration is intentionally local-only. Do not expose the port to your LAN or the internet by changing the host binding until a separate network-access and HTTPS design has been reviewed.
