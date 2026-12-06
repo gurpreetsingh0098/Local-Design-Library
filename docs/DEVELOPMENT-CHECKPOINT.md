@@ -4,7 +4,7 @@
 - **Task:** Adapt Animate UI Base UI Popover's anchored scale/fade entrance and reversible exit to Folio's existing native dropdown popovers.
 - **Scope:** `static/css/app.css`; cache-busted references `views/index.html` and `views/login.html`; focused regression coverage `tests/popover-motion.test.ts`; design/product/component contract/motion plan/roadmap/surface brief/checkpoint updated.
 - **Branch:** `feat/popover-menu-motion-20261206`, based on main `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
-- **Latest topic-branch commit:** `a65c21ac634943adf9abf8bdd8a2300007f330a2` — implementation CSS/cache-bust, regression test and product/design/component/motion/roadmap documentation. Stylesheet cache version: `20261206-4`. Tests-first commit: `4cb8137734f982b872d079e253a9c6e1114fb4ef`.
+- **Latest topic-branch commit:** `4f31ec31cd7bafcf465d2ce4038e7c8074644148` — implementation CSS/cache-bust, corrected focused regression tests, product/design/component/motion/roadmap documentation and this checkpoint. Stylesheet cache version: `20261206-4`. Tests-first commit: `4cb8137734f982b872d079e253a9c6e1114fb4ef`.
 - **Included surfaces:** Project action menu, project colour submenu, gallery Sort By listbox, shared Add-to-project picker and notification history panel.
 - **Explicit exclusions:** Notification toast stack, gallery Filters disclosure/panel, native dialogs and full image inspector surface.
 - **Interaction contract:** Shared 440ms 0.8-to-1 scale/fade with a restrained spring-like cubic curve, transform origin aligned with the anchored side, and reverse exit. Discrete `display`/`overlay` transitions retain native top-layer content through close where supported. Gallery option stagger remains independent.
