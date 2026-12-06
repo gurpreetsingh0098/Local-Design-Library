@@ -47,17 +47,22 @@ test("completed catalog migrations leave no legacy export, import or path-remap 
   assert.match(read(".gitignore"), /!\.env\.example/);
 });
 
-test("Docker Compose uses the standard root .env file by default", () => {
+test("Docker Compose uses .env for non-secret settings and separate secret files", () => {
   const compose = read("compose.yaml");
   const dockerIgnore = read(".dockerignore");
   const gitIgnore = read(".gitignore");
   assert.doesNotMatch(compose, /docker\.env|--env-file/);
-  assert.match(compose, /Set DB_PASSWORD in \.env/);
+  assert.match(compose, /FOLIO_SECRETS_PATH/);
+  assert.match(compose, /DB_PASSWORD_FILE: \/run\/secrets\/db_password/);
+  assert.doesNotMatch(compose, /Set DB_PASSWORD in \.env/);
+  assert.doesNotMatch(compose, /MARIADB_ROOT_PASSWORD: "\$\{/);
   assert.doesNotMatch(compose, /^  catalog-tools:/m);
   assert.match(gitIgnore, /^\.env$/m);
   assert.match(gitIgnore, /^!\.env\.example$/m);
+  assert.match(gitIgnore, /^\/secrets\/$/m);
   assert.match(dockerIgnore, /^\.env$/m);
   assert.match(dockerIgnore, /^\.env\.\*$/m);
+  assert.match(dockerIgnore, /^\/secrets\/$/m);
 });
 
 test("Docker image reuses one lockfile install for production dependencies", () => {

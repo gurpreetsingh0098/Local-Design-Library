@@ -8,6 +8,7 @@
 !.env.example
 # Legacy private file name retained in ignore rules to prevent accidental commits.
 /docker.env*
+/secrets/
 
 # ==========================================
 # Node.js dependencies

@@ -13,6 +13,7 @@ tests
 docs
 .env
 .env.*
+/secrets/
 docker.env*
 *.log
 npm-debug.log*
