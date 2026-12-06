@@ -1,22 +1,22 @@
 ## Active task guard
 
-- **Agent execution:** COMPLETED — native radio selection motion shipped in PR #289 and merged into `main`. No assistant-authored writes or background operations are in flight.
-- **Task:** Adapt Animate UI Base UI Radio Group selection and press feedback to Folio's native Nunjucks controls without changing the established form model or adding an animation runtime.
-- **Implementation PR:** [PR #289](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/289) squash-merged as `f8dd105e36efe9c0c7427d0e1237ea2faaa66389`, from exact tested PR head `247341ced1afc66826415ed3a9537bc6dcd65cbd`.
-- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, `main` at `f8dd105e36efe9c0c7427d0e1237ea2faaa66389`.
-- **Interaction contract:** Gallery orientation options reveal a 300ms 70%-to-full accent surface and a 220ms spring-like dot pop. Project-colour options animate a halo behind (not over) the selected hue. Both groups use a 0.97 press scale on enabled user interaction; hover does not scale.
-- **Accessibility/behavior boundary:** Native radio inputs, fieldset/legend and radiogroup semantics, existing names/values, server-rendered checked state, browser arrow-key selection, custom colour input, HTMX filter submission and existing hit areas are preserved. Initial server-rendered choices remain settled; subsequent user selection transitions. Reduced motion removes spatial scaling and retains brief opacity feedback.
-- **Architecture boundary:** CSS-only. No Base UI, Animate UI, Motion, new dependency, JavaScript radio state, React conversion or generated frontend asset was added. The shared stylesheet cache key is `20261206-3`.
-- **Exact-head application CI:** [#47584355801](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355801) passed. Strict TypeScript, both production builds, asset-budget comparison and **294 passing tests, 0 failures, 1 skipped**.
-- **Exact-head runtime:** [#47584355902](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355902) passed both MariaDB/indexing/Chromium and Docker Compose deployment smoke jobs.
-- **Other exact-head gates:** full-history secret scan [#47584355812](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355812) and advisory TypeScript lint [#47584355835](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47584355835) passed.
-- **Ruleset and merge:** Active `Protect main` ruleset ID `28401880` required `Verify application` and `MariaDB server, indexing and SQLite import`, plus resolved review threads. PR #289 had zero reviews, comments or review threads; zero mandatory approvals were configured. It was marked ready and directly squash-merged with expected head pinned to the tested commit. No bypass or auto-merge was used.
-- **Changed files:** 11 files covering shared CSS, two stylesheet cache references, four focused regression tests, Product/Design, component contract, motion plan, roadmap, surface brief and this checkpoint.
-- **Generated assets:** Not applicable — only CSS, Nunjucks references, tests and documentation changed. The Vite/React bundle is unchanged.
-- **Manual acceptance still open:** Owner visual review at `http://127.0.0.1:5057`, project editor/gallery filter in light/dark, desktop/mobile, physical touch, keyboard/screen-reader, SSR/HTMX initial selection, custom-colour input and reduced-motion behavior have not been performed by the owner in this environment. Automated Chromium smoke does not replace this manual review.
-- **Unrelated open work:** PR #277 remains DRAFT for the A4 development overlay; its Windows Docker Desktop watcher acceptance is independent and unchanged.
+- **Agent execution:** IN PROGRESS — implementing the Animate UI Base UI Popover-style entry/exit motion for Folio's native dropdown popovers. No separate write is in flight.
+- **Task:** Add one CSS-only, trigger-origin scale/fade transition with a visible exit for anchored dropdown-style popovers. Match the reference's 0.8-to-1 spring-like response and reverse close, while reducing to opacity-only under reduced motion.
+- **Scope:** `static/css/app.css`; cache-busted references in `views/index.html` and `views/login.html`; regression tests in `tests/popover-motion.test.ts`; contracts in `DESIGN.md`, `PRODUCT.md`, `docs/development/component-system-contract.md`, the Animate UI motion plan, master roadmap, and `.impeccable/surfaces/views-index-html.md`.
+- **Included surfaces:** `.project-actions-panel`, `.project-color-panel`, `.gallery-sort-options`, `.inspector-project-picker[popover]`, and `.notification-panel`.
+- **Explicit exclusions:** `.notification-toast-stack` (its own notification lifecycle), gallery filter disclosure/panel, native dialogs and the image inspector surface. No changes to focus, dismissal, positioning, menu actions, HTMX, notification timing/history or project picker reparenting.
+- **Branch:** `feat/popover-menu-motion-20261206`, created from `main` at `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
+- **Existing concurrent work:** PR #277 feat(compose): add opt-in development overlay (DRAFT) on `feat/a4-compose-development-2026-12`; none overlap this UI slice.
+- **Interaction contract:** 440ms scale/fade from 0.8 to 1 with restrained spring-like overshoot; the same spring closes back to 0.8 and remains in the top layer through exit where discrete `display`/`overlay` transitions are supported. Origin follows each popover's normal anchor side; gallery-sort's unsupported-anchor bottom-sheet fallback uses bottom-center origin. Reopening during exit reverses from the current transition value.
+- **Accessibility/behavior:** Keep native Popover API, keyboard opening, Escape/outside dismissal, trigger/focus relationships, menu contents, dynamic HTMX updates and modal-inspector containment unchanged. Reduced motion uses opacity-only fade with no scale.
+- **Architecture boundary:** CSS only; no Animate UI, Base UI, Motion, JS close timers or new dependencies.
+- **Verification:** NOT STARTED. Add tests first; use pull-request CI, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan. Local commands/Impeccable launcher cannot be run in this GitHub-connected session.
+- **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, desktop/mobile, light/dark, rapid re-open, keyboard, Escape, outside click, nested project colour menu, inspector picker and reduced-motion review remain unrun.
+- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, main baseline `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
+- **Ruleset:** Active `Protect main` ID `28401880`; required contexts `Verify application` and `MariaDB server, indexing and SQLite import`; review-thread resolution required; squash allowed; zero mandatory approvals and no bypass actors.
+- **Last verified commit:** `09ac4c9d2956b25a55af72e417e3a0eebf783d32` (main baseline only).
 - **In-flight operation:** none.
-- **Next action:** update the local checkout with `git pull`, run `docker compose up -d --build`, then inspect project-colour and gallery-orientation selection motion at desktop/mobile sizes in both themes, including pointer, keyboard, touch and reduced-motion settings. Record manual results only after they are tested.
+- **Next action:** add a focused CSS/markup regression contract, then implement the shared enter/exit motion and reconcile design documentation; open a draft PR and verify exact-head CI/runtime/security before merge.
 
 - **Prior UI slice:**
 
