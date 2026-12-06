@@ -32,6 +32,8 @@ test('Docker runtime workflow runs an isolated Caddy ingress smoke test', () => 
     /NetworkSettings\.Networks/,
     /app_ingress_ip/,
     /caddy_ingress_ip/,
+    /docker exec "\$echo_name" node --input-type=module/,
+    /All isolated Caddy ingress runtime checks passed/,
     /docker compose --profile ingress down/,
   ]) {
     assert.match(script, pattern);
