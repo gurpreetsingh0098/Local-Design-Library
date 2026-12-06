@@ -233,12 +233,12 @@ Do not mark Phase 5 complete or start Phase 6 until this gate has been reviewed 
 
 **Goal:** Remove inconsistencies and prove the new system is not slower or less accessible.
 
-**Approved supporting refinements (2026-12-07):** Include [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md), [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md), and [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md) within this phase after the Phase 5 manual acceptance gate. They are cross-phase refinements, not new master phases, and all remain NOT STARTED until the gate passes.
+**Approved supporting refinements (2026-12-07):** Include [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md), [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md), [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md), [native checkbox-selection motion](2026-12-07-folio-checkbox-selection-motion.md), and [category-chip carousel alignment and edge treatment](2026-12-07-folio-category-carousel-refinement.md) within this phase after the Phase 5 manual acceptance gate. They are cross-phase refinements, not new master phases, and all remain NOT STARTED until the gate passes.
 
 ### Tasks
 
 1. Review layouts at representative desktop, tablet, and mobile sizes, including mobile landscape.
-2. Review light and dark themes, high browser zoom, keyboard-only use, touch access, and reduced-motion preference.
+2. Review light and dark themes, high browser zoom, keyboard-only use, touch access, and reduced-motion preference. Execute the approved [category-chip carousel refinement](2026-12-07-folio-category-carousel-refinement.md): align arrow and icon geometry to the visible chip row, apply bounded theme-aware edge blur with a gradient fallback, and preserve native navigation and overflow behavior.
 3. Verify focus order, focus restoration, modal focus management, accessible names, status announcements, and contrast.
 4. Consolidate obsolete CSS overrides and repeated selectors only after the new components are stable.
 5. Reassess critical-path CSS/JS, icon font subset, site-wide UI mounting, and route-specific loading using the Phase 1 baseline.
