@@ -117,7 +117,12 @@ jobs:
           printf '%s' 'docker-ci-root-password' > "$RUNNER_TEMP/folio-secrets/db_root_password"
           printf '%s' 'ci-library-password-123456' > "$RUNNER_TEMP/folio-secrets/auth_password"
           printf '%s' 'docker-ci-session-secret-0123456789abcdef0123456789abcdef' > "$RUNNER_TEMP/folio-secrets/session_secret"
-          chmod 0444 "$RUNNER_TEMP/folio-secrets"/*
+          node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
+          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets"
+          chmod 750 "$RUNNER_TEMP/folio-secrets"
+          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
+          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
+          chmod 600 "$RUNNER_TEMP/folio-secrets/db_root_password"
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
