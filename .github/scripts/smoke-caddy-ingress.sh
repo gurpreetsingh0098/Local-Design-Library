@@ -164,7 +164,8 @@ if grep -Eiq '^set-cookie:[[:space:]]*ldl_session=[^;]+;.*;[[:space:]]*secure([;
 fi
 echo "PASS: direct app access cannot spoof trusted HTTPS using X-Forwarded-Proto."
 
-unknown_host_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --insecure --resolve attacker.example:443:127.0.0.1 https://attacker.example/health)"
+# An unknown TLS hostname may be rejected during the handshake (curl exit 35); that is still a valid non-proxy result.
+unknown_host_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --insecure --resolve attacker.example:443:127.0.0.1 https://attacker.example/health || true)"
 if [[ "$unknown_host_status" == "200" ]]; then
   echo "Caddy proxied a Host name that is not configured." >&2
   exit 1
