@@ -83,7 +83,7 @@ async function assertPopoverOriginMatchesAnchor(
       storedY: Number(popover.getAttribute("data-popover-origin-y")),
       measuring: popover.hasAttribute("data-popover-origin-measuring"),
     };
-  }
+  }, triggerSelector);
   assert.ok(result, popoverSelector + ' has a live anchor trigger');
   assert.equal(result.measuring, false, popoverSelector + ' releases its temporary measurement state');
   assert.ok(Number.isFinite(result.storedX) && Number.isFinite(result.storedY),
