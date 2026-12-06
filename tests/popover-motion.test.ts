@@ -125,6 +125,7 @@ test("the native Filters disclosure shares measured-origin dropdown motion", () 
   assert.match(app, /initializeGalleryFilterPanelMotion\(target\)/);
   assert.match(app, /initializePopoverMotionOriginFromAnchor\(panel, trigger\)/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-measuring\][\s\S]*?transform:\s*none\s*!important/);
+  assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-initializing\][\s\S]*?transform:\s*scale\(\.8\)\s*!important/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-motion-origin="center top"\]/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-x\][\s\S]*?transform-origin:\s*attr\(data-popover-origin-x px/);
   assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel[\s\S]*?transform:\s*scale\(1\)/);
