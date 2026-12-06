@@ -248,6 +248,9 @@ Requirements:
 
 ## Motion and interaction
 
+- **Image-ready reveal:** gallery thumbnails may use a restrained Blur Fade after successful image decode and near-viewport eligibility: opacity 0→1, approximately 4px blur→0, and approximately 6px vertical offset→0 over about 320ms. Keep any row-wise stagger short and capped; reveal each stable image identity once and never replay existing cards after ordinary gallery state changes. Preserve visible no-JavaScript/observer-failure fallback, first-image priority, lazy loading, reserved dimensions, and masonry stability. Do not apply this effect to controls or the full-resolution inspector image.
+- **Layered elevation:** use named, shared, theme-aware elevation roles. Where elevation is needed, compose a subtle contact shadow with a softer ambient shadow; keep resting gallery cards and ordinary controls flat/quiet. Use restrained raised-card, floating-surface, and dialog levels. Dark mode relies primarily on tonal surface contrast and subtle borders, not heavy shadows or coloured glows.
+- **Reduced motion:** remove Blur Fade blur, spatial offset, and stagger; show decoded images immediately or use a brief opacity cue. No content may depend on animation to become visible.
 - Motion should communicate cause and effect, never decorate. Use short transitions, generally 140–220ms for hover/pressed/selection and up to 240ms for larger panel/inspector transitions.
 - Use opacity and transform sparingly and prefer compositor-friendly properties. Avoid animating layout dimensions or large image surfaces unnecessarily.
 - Keep hover, focus-visible, pressed, selected, disabled, loading, and validation states consistent.
