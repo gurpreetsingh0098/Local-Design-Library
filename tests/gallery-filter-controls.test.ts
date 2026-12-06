@@ -92,7 +92,9 @@ test('gallery filters share one grouped panel and one persistent Apply/Reset foo
   assert.equal(disclosures.length, 1, 'all filter groups belong to one disclosure');
 
   assert.match(form, /gallery-filter-disclosure--panel/);
-  assert.match(form, /aria-label="Open library filters"/);
+  assert.ok(form.includes('<summary class="gallery-filter-trigger">'));
+  assert.ok(form.includes('<span>Filters</span>'));
+  assert.doesNotMatch(form, /<summary class="gallery-filter-trigger"[^>]*aria-label=/);
   assert.match(form, /class="gallery-filter-form gallery-filter-form--panel"/);
   for (const legend of [
     'Shape and dimensions',
@@ -140,4 +142,30 @@ test("Sort By keeps a native form value and exposes an accessible animated listb
   assert.match(css, /\.gallery-sort-options:popover-open/);
   assert.match(css, /\.gallery-sort-option\[aria-selected="true"\]/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.gallery-sort-options/);
+});
+
+
+test('opening Filters does not automatically focus the colour HEX editor', () => {
+  const client = read('client/gallery-controls.ts');
+  const gallery = read('views/gallery.html');
+
+  assert.equal(client.includes('disclosure.addEventListener("toggle"'), false,
+    'the outer Filters disclosure does not own Colour editor focus');
+  assert.equal(client.includes('hexInput.focus({ preventScroll: true })'), false,
+    'the HEX field focuses only through explicit user interaction');
+  assert.equal(gallery.includes('<summary class="gallery-filter-trigger" aria-label="Open library filters">'), false,
+    'the native summary uses its visible Filters label and disclosure state');
+});
+
+test('filter form typography and touch targets follow the shared control contract', () => {
+  const css = read('static/css/app.css');
+
+  assert.ok(css.includes('.gallery-filter-section > label, .gallery-filter-pair > label { display: grid; min-width: 0; gap: 6px; color: var(--ink-soft); font-size: 12px;'),
+    'filter field labels remain comfortably readable');
+  assert.ok(css.includes('.gallery-filter-section select, .gallery-filter-section input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 40px;'),
+    'filter controls provide a 40px desktop baseline');
+  assert.ok(css.includes('@media (max-width: 760px), (pointer: coarse) {'),
+    'mobile and coarse-pointer controls receive touch sizing');
+  assert.ok(css.includes('  .gallery-filter-trigger,\n  .gallery-filter-section .gallery-filter-check,'),
+    'the Filters trigger and choice rows share the touch-size rule');
 });
