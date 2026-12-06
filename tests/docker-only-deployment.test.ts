@@ -131,7 +131,7 @@ test("only app and Caddy join the opt-in ingress network", () => {
 
 test("ingress IPAM declares the strict configurable IPv4 subnet and gateway", () => {
   const compose = read("compose.yaml");
-  assert.match(compose, /ingress:\n    driver: bridge\n    ipam:\n      config:\n        - subnet: "\$\{FOLIO_PROXY_SUBNET:-10\.255\.240\.0\/24\}"\n          gateway: "\$\{FOLIO_PROXY_GATEWAY:-10\.255\.240\.1\}"/);
+  assert.match(compose, /ingress:\n    driver: bridge\n    ipam:\n      config:\n        - subnet: "\$\{FOLIO_PROXY_SUBNET:-10\.255\.240\.0\/24\}"\n          gateway: "\$\{FOLIO_PROXY_GATEWAY:-10\.255\.240\.1\}"\n          aux_addresses:\n            caddy: "\$\{FOLIO_PROXY_IP:-10\.255\.240\.2\}"/);
   assert.doesNotMatch(compose, /internal: true/);
 });
 
