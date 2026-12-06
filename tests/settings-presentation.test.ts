@@ -40,8 +40,9 @@ test("Settings uses a content-first single-column layout without server or brows
   assert.match(css, /\.source-row-actions \.source-button/);
 });
 
-test("Settings design and stylesheet cache keys match the Docker-only surface", () => {
-  assert.match(design, /single Libraries page/);
+test("Settings design records the Libraries and Backup & Restore surfaces", () => {
+  assert.match(design, /focused Settings content column with separate Libraries and Backup & Restore sections/);
+  assert.match(design, /live Restore action remains unavailable until the no-Docker-socket restore-orchestration gate is accepted and verified/);
   assert.doesNotMatch(design, /two-destination switcher|Server presents Status|Start\.bat enables it|Windows tray companion/i);
   const appCssVersion = index.match(/\/static\/css\/app\.css\?v=([^"']+)/)?.[1] || "";
   assert.match(appCssVersion, /^\d{8}-\d+$/);
