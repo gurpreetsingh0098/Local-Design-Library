@@ -100,6 +100,21 @@ The durable task plan is [Gallery toolbar and sidebar-control refresh](../superp
 
 **Gate:** do not start this work before the Phase 5 manual acceptance run sheet is completed and reviewed. It is part of Phase 6, not a reason to advance Phase 6 early.
 
+### Cross-phase refinement: consistent native radio-selection motion
+
+**Status: READY FOR REVIEW — NOT STARTED (2026-12-07).** This is a non-numbered cross-phase refinement, scheduled within Phase 6 after Phase 5 manual acceptance. The [supporting plan](../superpowers/plans/2026-12-07-folio-radio-selection-motion.md) adapts the [Animate UI Base UI Radio Group](https://animate-ui.com/docs/primitives/base-ui/radio-group) interaction language while retaining native HTML radios and Folio's CSS-only/server-first architecture.
+
+A source reconciliation found a mismatch between the existing design documentation and current `main` at `61815df25ec84953339e6926e08cb739506e17f0`: `DESIGN.md` and the 2026-12-04 motion plan describe a 300ms selected-surface reveal, a spring-like dot pop and a project-colour halo, but the current `.gallery-orientation-option` radio selectors only have a 140ms parent border/background/text transition and the checked input fill/indicator changes immediately; project-colour radios have a static checked/focus outline. Do not report the documented motion as implemented until source, tests and rendered behavior agree.
+
+- **Shared grammar:** selected surface expands from 70% to full size/fades in over about 300ms; the centered dot uses a restrained ~220ms spring-like scale/opacity pop; enabled radio options press to 0.97 over Folio's 120ms fast-motion token; no hover scale.
+- **Visual variants:** ordinary choices (currently Gallery orientation) use the selected accent-wash layer and centered dot. Project-colour choices preserve each real hue and use a separate outer selection halo; Custom uses the same halo around the hue wheel without intercepting the native color input.
+- **State rules:** native checked values remain authoritative. Pointer and native arrow-key changes animate identically; selected SSR/HTMX initial states appear at rest; rapid reselection retargets the current transition instead of queuing stale animations. Focus, disabled, touch and form semantics remain native.
+- **Accessibility/performance:** keep focus rings outside the animated layer, maintain 44px coarse-pointer targets, preserve label/fieldset/legend semantics, and remove scale/overshoot under reduced motion while retaining a short opacity cue. Animate only opacity/transform; never move labels, rows or group layout.
+- **Architecture:** CSS-only (or the existing WAAPI path only if Chromium evidence requires it). Do not add `@animate-ui/react`, Motion, Base UI, Radix, React Aria or a custom radio component for this effect.
+- **Acceptance:** test Gallery orientation and project-color selection with pointer and arrow keys, initial SSR/HTMX states, rapid changes, validation restoration, Custom color input, disabled/focus states, light/dark themes, reduced motion and mobile touch targets. Record physical-device/screen-reader acceptance separately from CI.
+
+**Gate:** keep this work NOT STARTED until the Phase 5 manual acceptance run sheet is complete and reviewed. It is part of Phase 6, not a new master phase.
+
 ### Cross-phase refinement: gallery controls and anchored project picker
 
 **Status: MERGED — VERIFIED in [PR #232](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/232) as squash commit `f5d342774fc4a51e5859d3f65bba4975d8335a12`.** This is a cross-phase refinement, not a new numbered master redesign phase. The merged PR head was `c57c2e7eddf88e983a0d0f83fc52543f4b3c6791`; implementation/test code last changed in `35a499f`.
