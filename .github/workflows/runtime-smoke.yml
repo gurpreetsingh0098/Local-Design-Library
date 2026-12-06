@@ -160,6 +160,17 @@ jobs:
           worker_library_writable="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/library"}}{{.RW}}{{end}}{{end}}' "$worker_id")"
           test "$worker_library_writable" = "false"
 
+          app_secret_container="$(docker compose ps -q app)"
+          worker_secret_container="$(docker compose ps -q worker)"
+          db_secret_container="$(docker compose ps -q db)"
+          app_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
+          app_auth_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/auth_password"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
+          app_session_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/session_secret"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
+          worker_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$worker_secret_container")"
+          db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_root_password"}}{{.RW}}{{end}}{{end}}' "$db_secret_container")"
+          test "$app_db_secret_rw" = "false" && test "$app_auth_secret_rw" = "false" && test "$app_session_secret_rw" = "false"
+          test "$worker_db_secret_rw" = "false" && test "$db_secret_rw" = "false"
+
           docker compose exec -T db bash -ec '
             set -euo pipefail
             umask 077

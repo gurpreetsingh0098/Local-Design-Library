@@ -46,11 +46,12 @@ test('the web app receives database, sign-in and session files but never the roo
 });
 
 test('production auth and session secrets use the shared file-backed loader', () => {
-  assert.match(server, /readSecret\\('AUTH_PASSWORD'\\)/);
-  assert.match(server, /readSecret\\('SESSION_SECRET'\\)/);
-  assert.doesNotMatch(server, /process\\.env\\.(?:AUTH_PASSWORD|SESSION_SECRET)/);
-  assert.match(server, /AUTH_PASSWORD_FILE/);
-  assert.match(server, /SESSION_SECRET_FILE/);
+  assert.ok(server.includes("readSecret('AUTH_PASSWORD')"));
+  assert.ok(server.includes("readSecret('SESSION_SECRET')"));
+  assert.equal(server.includes('process.env.AUTH_PASSWORD'), false);
+  assert.equal(server.includes('process.env.SESSION_SECRET'), false);
+  assert.ok(server.includes('AUTH_PASSWORD_FILE'));
+  assert.ok(server.includes('SESSION_SECRET_FILE'));
 });
 
 test('the indexing worker receives only the application database credential', () => {
