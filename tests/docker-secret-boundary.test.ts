@@ -152,4 +152,3 @@ test('maintenance uses a temporary private MariaDB option file, not MYSQL_PWD', 
   assert.match(script, /MYSQL_ARGS=\(\s*--defaults-file="\$CLIENT_OPTION_FILE"/);
   assert.match(script, /rm -rf -- "\$CLIENT_SECRET_DIR"/);
 });
-
