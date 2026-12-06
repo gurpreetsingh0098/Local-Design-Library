@@ -3434,6 +3434,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .gallery-sort-options { --popover-motion-origin: top right; }
 .inspector-project-picker[popover] { --popover-motion-origin: top right; }
 .notification-panel { --popover-motion-origin: top right; }
+@supports not (position-area: block-end) {
+  .gallery-sort-options { --popover-motion-origin: bottom center; }
+}
 
 @supports selector(:popover-open) {
   :where(
