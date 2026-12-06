@@ -65,7 +65,7 @@ test("popover animation measures the untransformed anchored box before its first
   assert.match(motion, /data-popover-origin-y/);
   assert.match(motion, /data-popover-motion-origin="center bottom"/);
   assert.match(motion, /@supports \(transform-origin: attr\(data-popover-origin-x px\) attr\(data-popover-origin-y px\)\)/);
-  assert.match(motion, /transform-origin: attr\(data-popover-origin-x px, 50%\) attr\(data-popover-origin-y px, 50%\)/);
+  assert.match(motion, /transform-origin: attr\(data-popover-origin-x px, 0px\) attr\(data-popover-origin-y px, 0px\)/);
 });
 
 test("reduced motion keeps an opacity fade and removes popover scaling", () => {
