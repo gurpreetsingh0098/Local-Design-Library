@@ -72,7 +72,7 @@ The product is **Local Design Library**. **Folio** is the visual brand used by i
 ## Interaction details
 
 - Use one shared, viewport-aware tooltip for concise action descriptions. It appears on pointer hover or keyboard focus, remains reachable while the pointer moves onto it, dismisses on Escape or when the interaction ends, and falls back to the browser's native title tooltip where anchored popovers are unavailable. Avoid duplicate descriptions for icon buttons whose accessible names already say the same thing.
-- Keep Sort By as a compact pill showing the selected value. Its listbox supports arrow keys, Home/End, Enter/Space, Escape and type-to-select while retaining a form value so the existing GET/HTMX sorting route and filter context continue to work. Dropdown-style popovers open from their trigger with a restrained anchored scale/fade spring and reverse on close; reduced motion uses a short fade without scaling.
+- Keep Sort By as a compact pill showing the selected value. Its listbox supports arrow keys, Home/End, Enter/Space, Escape and type-to-select while retaining a form value so the existing GET/HTMX sorting route and filter context continue to work. Dropdown-style popovers measure the trigger-to-panel contact point after native anchor positioning, including flipped placements, and scale from that exact origin; closing reverses the motion. Reduced motion keeps a short opacity fade and removes scale.
 
 ## Product constraints
 

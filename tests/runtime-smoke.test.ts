@@ -10,6 +10,7 @@ import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { chromium } from 'playwright';
+import type { Page } from 'playwright';
 import { test } from 'node:test';
 
 interface SmokeImageRow extends RowDataPacket {
@@ -36,6 +37,37 @@ const runWithMariaDb = process.env.FOLIO_RUNTIME_SMOKE === '1';
 
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function assertPopoverOriginMatchesAnchor(
+  page: Page,
+  popoverSelector: string,
+  triggerSelector: string,
+): Promise<void> {
+  const result = await page.locator(popoverSelector).evaluate((popover, selector) => {
+    const trigger = document.querySelector<HTMLElement>(selector);
+    if (!trigger) return null;
+    const anchor = trigger.getBoundingClientRect();
+    const panel = popover.getBoundingClientRect();
+    const origin = getComputedStyle(popover).transformOrigin.split(/\\s+/).slice(0, 2).map(Number.parseFloat);
+    return {
+      expectedX: Math.min(Math.max(anchor.left + anchor.width / 2 - panel.left, 0), panel.width),
+      expectedY: Math.min(Math.max(anchor.top + anchor.height / 2 - panel.top, 0), panel.height),
+      actualX: origin[0],
+      actualY: origin[1],
+      storedX: Number(popover.getAttribute('data-popover-origin-x')),
+      storedY: Number(popover.getAttribute('data-popover-origin-y')),
+      measuring: popover.hasAttribute('data-popover-origin-measuring'),
+    };
+  }, triggerSelector);
+  assert.ok(result, popoverSelector + ' has a live anchor trigger');
+  assert.equal(result.measuring, false, popoverSelector + ' releases its temporary measurement state');
+  assert.ok(Number.isFinite(result.storedX) && Number.isFinite(result.storedY),
+    popoverSelector + ' stores numeric anchor coordinates');
+  assert.ok(Math.abs(result.expectedX - result.actualX) <= 1,
+    popoverSelector + ' transform origin follows the trigger horizontally: ' + JSON.stringify(result));
+  assert.ok(Math.abs(result.expectedY - result.actualY) <= 1,
+    popoverSelector + ' transform origin follows the trigger vertically: ' + JSON.stringify(result));
 }
 
 function databaseName(prefix: string): string {
@@ -795,6 +827,17 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     });
     await assertSelectedCategoryAppearance();
 
+    const sortTrigger = page.locator('[data-gallery-sort-trigger]');
+    await sortTrigger.click();
+    await page.waitForFunction(() =>
+      document.querySelector('#gallery-sort-options')?.matches(':popover-open') === true,
+    );
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector('#gallery-sort-options')!).transform === 'matrix(1, 0, 0, 1, 0, 0)',
+    );
+    await assertPopoverOriginMatchesAnchor(page, '#gallery-sort-options', '[data-gallery-sort-trigger]');
+    await page.keyboard.press('Escape');
+
     const notifications = toolbar.getByRole('button', { name: 'Notifications' });
     assert.equal(await notifications.getAttribute('aria-controls'), 'notification-region');
     assert.equal(await notifications.getAttribute('aria-expanded'), 'false');
@@ -803,6 +846,10 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       document.querySelector('#notification-region')?.matches(':popover-open') === true &&
       document.querySelector('[data-notification-toggle]')?.getAttribute('aria-expanded') === 'true',
     );
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector('#notification-region')!).transform === 'matrix(1, 0, 0, 1, 0, 0)',
+    );
+    await assertPopoverOriginMatchesAnchor(page, '#notification-region', '[data-notification-toggle]');
     await notifications.click();
     await page.waitForFunction(() =>
       document.querySelector('#notification-region')?.matches(':popover-open') === false &&
