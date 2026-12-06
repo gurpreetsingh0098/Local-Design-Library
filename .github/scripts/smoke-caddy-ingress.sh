@@ -196,7 +196,7 @@ printf '%s' "$caddy_inspect" | jq -e '
   $container.Config.User == "10001:10001" and
   $container.HostConfig.ReadonlyRootfs == true and
   (($container.HostConfig.CapDrop // []) | index("ALL") != null) and
-  (($container.HostConfig.CapAdd // []) == ["NET_BIND_SERVICE"]) and
+  (($container.HostConfig.CapAdd // []) == ["CAP_NET_BIND_SERVICE"]) and
   (($container.HostConfig.SecurityOpt // []) | index("no-new-privileges:true") != null) and
   (($container.HostConfig.Tmpfs["/tmp"] // "") | contains("noexec"))
 ' >/dev/null
