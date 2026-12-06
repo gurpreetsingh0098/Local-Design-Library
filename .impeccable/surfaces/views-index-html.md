@@ -66,3 +66,12 @@ Keep the existing native Popover API for project More options, the nested Change
 ## Dropdown motion correction
 
 Projects More must open reliably through the current app bundle and animate from its own trigger contact point. The Filters panel remains native `<details>` with the existing filter form, HTMX submission, Escape/outside dismissal and mobile sheet behavior; it shares the same 440ms measured-trigger scale/fade reveal. On mobile, measure the trigger against the full-height sheet. Reduced motion removes scale and keeps only the short opacity fade.
+
+## Image reveal and elevation
+
+The image is the gallery's focal point. Apply a subtle, Magic UI Blur Fade-inspired reveal only to image thumbnails in Gallery, category results, Project Collection, suggestions, and shared search-result cards. Reveal after successful image decode and near-viewport eligibility using opacity, approximately 4px blur, and approximately 6px vertical offset resolving over about 320ms. Stagger left-to-right within visual rows with a short, bounded delay; reveal each stable image identity once. Existing cards do not replay after filter/sort/density changes, resizing, inspector close, or unrelated HTMX updates. New pagination/HTMX batches may reveal independently.
+
+Keep thumbnails visible without JavaScript or when IntersectionObserver/decode fails. Preserve lazy loading, first-visible-image priority, reserved dimensions, masonry stability, and existing accessible image-error fallbacks. Use one shared observer; do not spend blur work on large offscreen sets. Reduced motion removes blur, movement, and stagger, leaving immediate visibility or a brief opacity cue. The full-resolution inspector image does not use this gallery reveal.
+
+Use sparse, semantic elevation: resting cards remain quiet with a subtle border; genuinely raised cards and floating menus/popovers/pickers use two low-opacity neutral layers (tight contact plus soft ambient). Dialogs may use the next restrained elevation level. Ordinary buttons and flat content stay mostly shadow-free. In dark appearance use tonal surfaces and subtle borders first; avoid heavy black shadows and coloured glows. Keep all elevations in shared theme-aware CSS roles, not arbitrary per-component declarations.
+
