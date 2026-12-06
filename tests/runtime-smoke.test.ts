@@ -49,7 +49,7 @@ async function assertPopoverOriginMatchesAnchor(
     if (!trigger) return null;
     const anchor = trigger.getBoundingClientRect();
     const panel = popover.getBoundingClientRect();
-    const origin = getComputedStyle(popover).transformOrigin.split(/\\s+/).slice(0, 2).map(Number.parseFloat);
+    const origin = getComputedStyle(popover).transformOrigin.split(/\s+/).slice(0, 2).map(Number.parseFloat);
     return {
       expectedX: Math.min(Math.max(anchor.left + anchor.width / 2 - panel.left, 0), panel.width),
       expectedY: Math.min(Math.max(anchor.top + anchor.height / 2 - panel.top, 0), panel.height),
