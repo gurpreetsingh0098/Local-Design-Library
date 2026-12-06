@@ -274,7 +274,7 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
 
   assert.match(roadmap, /Repository baseline:\*\* `main` at `[0-9a-f]{40}`/);
   assert.match(roadmap, /Task 1 — file-backed credentials: MERGED — VERIFIED by Linux CI/);
-  assert.match(roadmap, /Tasks 2–3 of the accepted/);
+  assert.match(roadmap, /Phase 3 Task 2.*VERIFIED — NOT MERGED in PR #301/);\n  assert.match(roadmap, /Phase 3 Task 3.*operator procedures are documented/);
   assert.match(roadmap, /Implement Docker readiness Phase 3 under accepted ADR-001/);
   assert.match(readiness, /Phase 3 Task 1 \(file-backed credentials\) merged in/);
   assert.match(readiness, /Task 2 — isolated Caddy ingress.*VERIFIED — NOT MERGED/);\n  assert.match(readiness, /Task 3 — operator setup, rotation and recovery.*documentation implemented/);
