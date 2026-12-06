@@ -282,7 +282,7 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(readiness, /Task 3 — operator setup, rotation and recovery.*documentation implemented/);
   assert.match(readiness, /Keep public\/LAN ingress disabled until the remaining owner acceptance and Phase 3 merge\/production-readiness exit criteria are satisfied/);
   assert.match(readiness, /operator exports only `root\.crt`/);
-  assert.match(readiness, /`root\.key` is never distributed/);
+  assert.match(readiness, /Never export `root\.key`/);
   assert.match(adr, /^## Status\n\nAccepted/m);
   assert.match(adr, /Accepted by the owner on 2026-12-06/);
 });
