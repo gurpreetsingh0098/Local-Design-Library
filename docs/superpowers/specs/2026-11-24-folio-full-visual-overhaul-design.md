@@ -190,6 +190,7 @@ Requirements:
   - Never place filter settings in the URL or save them in browser storage. A full reload clears them.
   - Colour matching keeps up to five custom HEX colours, Any/All matching, and the existing OKLab tolerance behavior.
 - Keep the current filter categories and validation rules. Visual grouping can improve, but do not drop a filter option or silently change the meaning of a control.
+- Use one circular swatch language across project-editor colours and Gallery colour filters: keep each user's hue visible, and show selection directly on the circle with an outer accent ring and a high-contrast check badge. Keep project choices as single-select native radios; keep Gallery colours as up-to-five `aria-pressed` toggle buttons. Remove the duplicate selected-colour swatch strip from Filters and retain a count-only summary; activating a selected swatch deselects it in place.
 - Keep Roomy, Balanced, and Compact density choices and their existing browser persistence. Apply the saved density before first paint to both library and project galleries.
 - Retain the masonry layout. Tune column count, image gaps, card treatment, captions, and responsive breakpoints only after reviewing real library images at all supported densities.
 - Image cards should prioritize the image. Keep useful captions and category context compact; do not permanently overlay text on image areas where it reduces legibility. Avoid heavy card borders and strong shadows.
@@ -218,6 +219,7 @@ Requirements:
 - Keep drag-from-anywhere behavior and the single nearest left/right insertion indicator. Do not add a drag handle or move-up/down buttons.
 - Keep category-based suggestions and make Add actions easy to identify. Successful membership changes update the membership icon/accessible label; errors remain visible through the established notification/form pattern.
 - Preserve create, edit, rename, description, custom hue-wheel colour, pin, archive, restore, and remove behavior. Removing a project or project image affects project links only.
+- In the project editor, preset, None and Custom choices use circular samples with the shared ring/check selection cue and readable labels. Keep the native radio group, actual swatch hue, custom colour input and submitted values unchanged.
 
 ### Settings
 
@@ -248,6 +250,10 @@ Requirements:
 
 ## Motion and interaction
 
+- **Native radio selection:** use one CSS-only motion grammar across native radio groups. Standard options reveal a dedicated selected accent-wash layer from 70% to full over about 300ms and pop a centered dot in with a restrained ~220ms spring-like scale/opacity cue. Project-colour options preserve their actual hue and reveal a separate outer selection halo. Enabled options use Folio's 0.97/120ms press response without hover scale. Server-rendered/HTMX initial selections appear at rest; pointer and arrow-key changes animate the same way. Reduced motion removes scale/overshoot while retaining a short opacity cue. Keep native form semantics and checked state authoritative.
+- **Image-ready reveal:** gallery thumbnails may use a restrained Blur Fade after successful image decode and near-viewport eligibility: opacity 0→1, approximately 4px blur→0, and approximately 6px vertical offset→0 over about 320ms. Keep any row-wise stagger short and capped; reveal each stable image identity once and never replay existing cards after ordinary gallery state changes. Preserve visible no-JavaScript/observer-failure fallback, first-image priority, lazy loading, reserved dimensions, and masonry stability. Do not apply this effect to controls or the full-resolution inspector image.
+- **Layered elevation:** use named, shared, theme-aware elevation roles. Where elevation is needed, compose a subtle contact shadow with a softer ambient shadow; keep resting gallery cards and ordinary controls flat/quiet. Use restrained raised-card, floating-surface, and dialog levels. Dark mode relies primarily on tonal surface contrast and subtle borders, not heavy shadows or coloured glows.
+- **Reduced motion:** remove Blur Fade blur, spatial offset, and stagger; show decoded images immediately or use a brief opacity cue. No content may depend on animation to become visible.
 - Motion should communicate cause and effect, never decorate. Use short transitions, generally 140–220ms for hover/pressed/selection and up to 240ms for larger panel/inspector transitions.
 - Use opacity and transform sparingly and prefer compositor-friendly properties. Avoid animating layout dimensions or large image surfaces unnecessarily.
 - Keep hover, focus-visible, pressed, selected, disabled, loading, and validation states consistent.
@@ -263,6 +269,7 @@ Requirements:
 - Trap focus only inside truly modal interactions and return it to the invoking control.
 - Announce scan progress and dynamic result counts without flooding live regions.
 - Respect reduced motion and high browser zoom. Do not rely on colour or hover alone to convey state.
+- Colour swatches communicate selection with shape-independent cues (outer ring plus check badge), keep keyboard focus visually distinct, and retain at least 44px coarse-pointer hit targets in both the project editor and Gallery Filters.
 
 ## Performance principles and budgets
 
