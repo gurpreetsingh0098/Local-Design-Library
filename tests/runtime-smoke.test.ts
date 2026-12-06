@@ -1189,8 +1189,27 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
 
     await page.locator('.gallery-filter-trigger').click();
     await page.waitForFunction(() =>
-      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true,
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
+      Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
+    await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
+    const desktopFilterMotion = await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
+      const style = getComputedStyle(panel);
+      return { transitionProperty: style.transitionProperty, transitionDuration: style.transitionDuration };
+    });
+    assert.match(desktopFilterMotion.transitionProperty, /transform/);
+    assert.ok(desktopFilterMotion.transitionDuration.split(",").some((duration) => Number.parseFloat(duration) >= 0.44),
+      "desktop Filters uses the shared 440ms scale/fade reveal");
+    await page.locator(".gallery-filter-panel-close").click();
+    await page.waitForFunction(() => document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === false);
+    assert.equal(await page.locator(".gallery-filter-trigger").evaluate((trigger) => trigger === document.activeElement), true,
+      "closing Filters restores focus to its summary trigger");
+    await page.locator(".gallery-filter-trigger").click();
+    await page.waitForFunction(() =>
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
+      Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
+    );
+    await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
 
     await form.locator('input[name="orientation"][value="landscape"]').check();
     await form.locator('input[name="ratio_min"]').fill('1.2');
@@ -1384,6 +1403,24 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       false,
       'Reset returns the gallery to its collapsed Filters state',
     );
+
+    const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await mobilePage.goto(`${baseUrl}/?q=runtime-smoke-image&category=Unsorted&sort=size`, { waitUntil: "domcontentloaded" });
+    await mobilePage.locator(".gallery-filter-trigger").click();
+    await mobilePage.waitForFunction(() =>
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
+      Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
+    );
+    await assertPopoverOriginMatchesAnchor(mobilePage, ".gallery-filter-form--panel", ".gallery-filter-trigger");
+    const mobilePanel = await mobilePage.locator(".gallery-filter-form--panel").boundingBox();
+    assert.deepEqual(
+      { x: mobilePanel?.x, y: mobilePanel?.y, width: mobilePanel?.width, height: mobilePanel?.height },
+      { x: 0, y: 0, width: 390, height: 844 },
+      "the mobile Filters sheet preserves its full-screen layout while originating from the trigger",
+    );
+    await mobilePage.locator(".gallery-filter-backdrop").click({ position: { x: 3, y: 3 } });
+    await mobilePage.waitForFunction(() => document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === false);
+    await mobilePage.close();
   } finally {
     await browser.close();
   }
@@ -2411,6 +2448,25 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
       "the Projects list has no Pinned or Unpinned section labels");
     assert.equal(await page.locator("#sidebar-project-filter").count(), 0,
       "the Projects header should not expose an All/Pinned/Unpinned filter");
+
+    const menuRow = page.locator("#project-sidebar-list .sidebar-project-row").first();
+    const menuTrigger = menuRow.locator("[data-project-action-trigger]");
+    await menuRow.hover();
+    const menuId = await menuTrigger.getAttribute("aria-controls");
+    assert.ok(menuId, "the Projects More trigger identifies its controlled popover");
+    await menuTrigger.click();
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(":popover-open") === true, menuId);
+    assert.equal(await menuTrigger.getAttribute("aria-expanded"), "true",
+      "Projects More reports its open state after the click");
+    await assertPopoverOriginMatchesAnchor(
+      page,
+      "#" + menuId,
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + (await menuTrigger.getAttribute("data-project-id")) + '"] [data-project-action-trigger]',
+    );
+    await menuTrigger.click();
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(":popover-open") !== true, menuId);
+    assert.equal(await menuTrigger.getAttribute("aria-expanded"), "false",
+      "a second Projects More click closes its native auto popover");
 
     const pinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     const pinResponseStatuses: number[] = [];
