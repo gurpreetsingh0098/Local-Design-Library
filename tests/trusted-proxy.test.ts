@@ -9,6 +9,7 @@ const validIngress = {
   FOLIO_PROXY_SUBNET: '10.255.240.0/24',
   FOLIO_PROXY_GATEWAY: '10.255.240.1',
   FOLIO_PROXY_IP: '10.255.240.2',
+  FOLIO_APP_PROXY_IP: '10.255.240.3',
 };
 
 test('defaults to loopback HTTP with no trusted proxy and a non-secure cookie outside production', () => {
@@ -167,4 +168,29 @@ test('reports a malformed configured Caddy address before proxy mismatch validat
     () => resolveProxySecuritySettings({ ...validIngress, FOLIO_PROXY_IP: 'not-an-ip' }),
     /FOLIO_PROXY_IP must be a valid IPv4 address/,
   );
+});
+
+test('rejects malformed, out-of-subnet, network and broadcast app ingress addresses', () => {
+  for (const FOLIO_APP_PROXY_IP of [
+    'not-an-ip',
+    '10.255.241.3',
+    '10.255.240.0',
+    '10.255.240.255',
+  ]) {
+    assert.throws(
+      () => resolveProxySecuritySettings({ ...validIngress, FOLIO_APP_PROXY_IP }),
+      /FOLIO_APP_PROXY_IP/,
+      FOLIO_APP_PROXY_IP,
+    );
+  }
+});
+
+test('rejects app ingress addresses that collide with the gateway or Caddy', () => {
+  for (const FOLIO_APP_PROXY_IP of ['10.255.240.1', '10.255.240.2']) {
+    assert.throws(
+      () => resolveProxySecuritySettings({ ...validIngress, FOLIO_APP_PROXY_IP }),
+      /FOLIO_PROXY_GATEWAY, FOLIO_PROXY_IP and FOLIO_APP_PROXY_IP must be different addresses/,
+      FOLIO_APP_PROXY_IP,
+    );
+  }
 });
