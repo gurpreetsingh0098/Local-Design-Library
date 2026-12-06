@@ -35,6 +35,10 @@ test('Docker runtime workflow runs an isolated Caddy ingress smoke test', () => 
     /caddy_ingress_ip/,
     /docker exec "\$echo_name" node --input-type=module/,
     /All isolated Caddy ingress runtime checks passed/,
+    /folio_network=/,
+    /docker run --rm --network "\$folio_network" --entrypoint node/,
+    /X-Forwarded-Proto/,
+    /backend-only peer/,
     /unknown_host_status=.*\\|\\| true/,
     /docker compose --profile ingress down/,
   ]) {
