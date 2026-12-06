@@ -1,5 +1,4 @@
 /// <reference path="./browser-globals.d.ts" />
-import { showPopoverFromAnchor } from "./popover-motion.js";
 export function notificationLevelFromData(value) {
     return value === "progress" || value === "success" || value === "warning" || value === "error"
         ? value
@@ -26,7 +25,7 @@ export function syncNotificationProgressTargets(snapshot, targets) {
             label.textContent = snapshot.label;
     });
 }
-export function initNotifications() {
+export function initNotifications(openAnchoredPopover) {
     const notificationToggle = document.querySelector("[data-notification-toggle]");
     const notificationRegion = document.getElementById("notification-region");
     const notificationList = notificationRegion?.querySelector("[data-notification-list]");
@@ -125,8 +124,8 @@ export function initNotifications() {
         if (hasPopover) {
             const current = notificationRegion.matches(":popover-open");
             if (open && !current) {
-                if (source)
-                    showPopoverFromAnchor(notificationRegion, source);
+                if (source && openAnchoredPopover)
+                    openAnchoredPopover(notificationRegion, source);
                 else
                     notificationRegion.showPopover();
             }
