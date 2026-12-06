@@ -94,6 +94,29 @@ async function assertPopoverOriginMatchesAnchor(
     popoverSelector + ' transform origin follows the trigger vertically: ' + JSON.stringify(result));
 }
 
+async function armGalleryFilterTransformEnd(page: Page): Promise<void> {
+  await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
+    const element = panel as HTMLElement;
+    element.dataset.filterTransformFinished = "false";
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.target !== element || event.propertyName !== "transform") return;
+      element.dataset.filterTransformFinished = "true";
+      element.removeEventListener("transitionend", onTransitionEnd);
+    };
+    element.addEventListener("transitionend", onTransitionEnd);
+  });
+}
+
+async function waitForGalleryFilterTransformEnd(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+    if (!panel || panel.dataset.filterTransformFinished !== "true") return false;
+    const transform = getComputedStyle(panel).transform;
+    const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
+    return Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+  });
+}
+
 function databaseName(prefix: string): string {
   return `folio_${prefix}_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
 }
@@ -1208,11 +1231,13 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await form.locator('input[name="category"]').inputValue(), 'Unsorted');
     assert.equal(await form.locator('input[name="sort"]').inputValue(), 'size');
 
+    await armGalleryFilterTransformEnd(page);
     await page.locator('.gallery-filter-trigger').click();
     await page.waitForFunction(() =>
       document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
+    await waitForGalleryFilterTransformEnd(page);
     await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
     const desktopFilterMotion = await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
       const style = getComputedStyle(panel);
@@ -1225,11 +1250,13 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await page.waitForFunction(() => document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === false);
     assert.equal(await page.locator(".gallery-filter-trigger").evaluate((trigger) => trigger === document.activeElement), true,
       "closing Filters restores focus to its summary trigger");
+    await armGalleryFilterTransformEnd(page);
     await page.locator(".gallery-filter-trigger").click();
     await page.waitForFunction(() =>
       document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
+    await waitForGalleryFilterTransformEnd(page);
     await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
 
     await form.locator('input[name="orientation"][value="landscape"]').check();
@@ -1353,10 +1380,12 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await restored.locator('select[name="color_match"]').inputValue(), 'all');
     assert.equal(await restored.locator('input[name="color_tolerance"]').inputValue(), '9.5');
 
+    await armGalleryFilterTransformEnd(page);
     await page.locator('.gallery-filter-trigger').click();
     await page.waitForFunction(() =>
       document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true,
     );
+    await waitForGalleryFilterTransformEnd(page);
     const reset = page.locator('a.gallery-filter-reset');
     assert.equal(await reset.count(), 1, 'the applied filter panel exposes one Reset action');
 
@@ -1427,11 +1456,13 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
 
     const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await mobilePage.goto(`${baseUrl}/?q=runtime-smoke-image&category=Unsorted&sort=size`, { waitUntil: "domcontentloaded" });
+    await armGalleryFilterTransformEnd(mobilePage);
     await mobilePage.locator(".gallery-filter-trigger").click();
     await mobilePage.waitForFunction(() =>
       document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
+    await waitForGalleryFilterTransformEnd(mobilePage);
     await assertPopoverOriginMatchesAnchor(mobilePage, ".gallery-filter-form--panel", ".gallery-filter-trigger");
     await mobilePage.waitForFunction(() => {
       const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
@@ -1741,10 +1772,12 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           assert.notEqual(closedPanelStyle.position, 'fixed',
             `${context}: closed Filters panel must not escape the collapsed disclosure as a fixed overlay (${closedPanelStyle.position})`);
 
-          await page.locator('.gallery-filter-trigger').click();
+          await armGalleryFilterTransformEnd(page);
+    await page.locator('.gallery-filter-trigger').click();
           await page.waitForFunction(() =>
             document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
           );
+          await waitForGalleryFilterTransformEnd(page);
           await page.waitForFunction(() => {
             const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
             if (!panel) return false;
@@ -1850,10 +1883,12 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             stack.replaceChildren();
           });
 
-          await page.locator('.gallery-filter-trigger').click();
+          await armGalleryFilterTransformEnd(page);
+    await page.locator('.gallery-filter-trigger').click();
           await page.waitForFunction(() =>
             document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === true,
           );
+          await waitForGalleryFilterTransformEnd(page);
           if (profile.width <= 760) {
             await page.waitForFunction(() => {
               const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
