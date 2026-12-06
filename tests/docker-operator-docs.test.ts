@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const deployment = readFileSync(path.join(root, 'docs/deployment/docker.md'), 'utf8');
+
+test('Docker operator guide explains the four file-backed secrets and their host permission limits', () => {
+  for (const name of ['db_password', 'db_root_password', 'auth_password', 'session_secret']) {
+    assert.ok(deployment.includes(name), 'document the ' + name + ' file');
+  }
+  assert.match(deployment, /FOLIO_SECRETS_PATH/);
+  assert.match(deployment, /not encrypted/i);
+  assert.match(deployment, /NTFS ACL/i);
+  assert.match(deployment, /Docker Desktop/i);
+  assert.match(deployment, /does not.*NTFS ACL|not.*audit.*NTFS ACL|does not.*audit.*NTFS/i);
+});
+
+test('Docker operator guide documents safe database, sign-in and session-secret rotation', () => {
+  assert.match(deployment, /## Secret rotation/);
+  assert.match(deployment, /ALTER USER|update the MariaDB account/i);
+  assert.match(deployment, /db_password/);
+  assert.match(deployment, /session_secret/);
+  assert.match(deployment, /invalidat(e|es).*session/i);
+  assert.match(deployment, /rollback/i);
+});
+
+test('Docker operator guide documents the opt-in Caddy ingress and exact static IPv4 tuple', () => {
+  assert.match(deployment, /## Optional Caddy ingress and TLS/);
+  assert.match(deployment, /docker compose --profile ingress up -d/);
+  assert.match(deployment, /FOLIO_PROXY_SUBNET=10\.255\.240\.0\/24/);
+  assert.match(deployment, /FOLIO_PROXY_GATEWAY=10\.255\.240\.1/);
+  assert.match(deployment, /FOLIO_PROXY_IP=10\.255\.240\.2/);
+  assert.match(deployment, /FOLIO_APP_PROXY_IP=10\.255\.240\.3/);
+  assert.match(deployment, /TRUST_PROXY=10\.255\.240\.2/);
+  assert.match(deployment, /SESSION_COOKIE_SECURE=true/);
+  assert.match(deployment, /loopback-only|127\.0\.0\.1/);
+  assert.match(deployment, /\/29/);
+});
+
+test('Docker operator guide documents local CA trust without distributing the private key', () => {
+  assert.match(deployment, /root\.crt/);
+  assert.match(deployment, /certutil -hashfile/);
+  assert.match(deployment, /sha256sum/);
+  assert.match(deployment, /certutil -addstore/);
+  assert.match(deployment, /skip_install_trust/);
+  assert.match(deployment, /Never (?:copy|export|distribute).*root\.key/i);
+});
+
+test('Docker operator guide documents Caddy state recovery and public ACME prerequisites', () => {
+  assert.match(deployment, /\/data/);
+  assert.match(deployment, /\/config/);
+  assert.match(deployment, /encrypted/i);
+  assert.match(deployment, /public DNS/);
+  assert.match(deployment, /firewall/);
+  assert.match(deployment, /ACME/);
+  assert.match(deployment, /Phase 4/);
+});
