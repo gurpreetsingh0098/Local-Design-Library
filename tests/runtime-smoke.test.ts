@@ -1238,6 +1238,14 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
     await waitForGalleryFilterTransformEnd(page);
+    await page.evaluate(() => new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    ));
+    assert.equal(
+      await page.locator(".gallery-filter-trigger").evaluate((trigger) => trigger === document.activeElement),
+      true,
+      "opening Filters keeps focus on its trigger instead of jumping into the Colour HEX editor",
+    );
     await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
     const desktopFilterMotion = await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
       const style = getComputedStyle(panel);
@@ -1454,7 +1462,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       'Reset returns the gallery to its collapsed Filters state',
     );
 
-    const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await mobilePage.goto(`${baseUrl}/?q=runtime-smoke-image&category=Unsorted&sort=size`, { waitUntil: "domcontentloaded" });
     await armGalleryFilterTransformEnd(mobilePage);
     await mobilePage.locator(".gallery-filter-trigger").click();
@@ -1463,6 +1471,18 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
     await waitForGalleryFilterTransformEnd(mobilePage);
+    await mobilePage.evaluate(() => new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    ));
+    assert.equal(
+      await mobilePage.locator(".gallery-filter-trigger").evaluate((trigger) => trigger === document.activeElement),
+      true,
+      "opening the mobile Filters sheet does not autofocus the HEX editor or summon the keyboard",
+    );
+    const mobileTriggerHeight = await mobilePage.locator(".gallery-filter-trigger").evaluate((trigger) =>
+      trigger.getBoundingClientRect().height,
+    );
+    assert.ok(mobileTriggerHeight >= 44, "the mobile Filters trigger meets the 44px touch target");
     await assertPopoverOriginMatchesAnchor(mobilePage, ".gallery-filter-form--panel", ".gallery-filter-trigger");
     await mobilePage.waitForFunction(() => {
       const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
