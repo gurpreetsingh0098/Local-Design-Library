@@ -77,3 +77,52 @@ test('rejects unsupported values for SESSION_COOKIE_SECURE', () => {
     /SESSION_COOKIE_SECURE must be true or false/,
   );
 });
+
+test('rejects malformed, non-canonical and too-small IPv4 subnets', () => {
+  for (const FOLIO_PROXY_SUBNET of [
+    'not-a-cidr',
+    '10.255.240.1/24',
+    '10.255.240.0/08',
+    '10.255.240.0/31',
+    '10.255.240.0/32',
+    '2001:db8::/64',
+  ]) {
+    assert.throws(
+      () => resolveProxySecuritySettings({ ...validIngress, FOLIO_PROXY_SUBNET }),
+      /FOLIO_PROXY_SUBNET/,
+      FOLIO_PROXY_SUBNET,
+    );
+  }
+});
+
+test('rejects invalid, missing, out-of-subnet and reserved gateway addresses', () => {
+  for (const FOLIO_PROXY_GATEWAY of [
+    undefined,
+    'not-an-ip',
+    '10.255.241.1',
+    '10.255.240.0',
+    '10.255.240.255',
+    '10.255.240.2',
+  ]) {
+    assert.throws(
+      () => resolveProxySecuritySettings({ ...validIngress, FOLIO_PROXY_GATEWAY }),
+      /FOLIO_PROXY_GATEWAY/,
+      String(FOLIO_PROXY_GATEWAY),
+    );
+  }
+});
+
+test('rejects a malformed, out-of-subnet, network or broadcast Caddy address', () => {
+  for (const FOLIO_PROXY_IP of [
+    'invalid-ip',
+    '10.255.241.2',
+    '10.255.240.0',
+    '10.255.240.255',
+  ]) {
+    assert.throws(
+      () => resolveProxySecuritySettings({ ...validIngress, TRUST_PROXY: FOLIO_PROXY_IP, FOLIO_PROXY_IP }),
+      /FOLIO_PROXY_IP/,
+      FOLIO_PROXY_IP,
+    );
+  }
+});
