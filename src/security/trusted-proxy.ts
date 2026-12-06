@@ -15,8 +15,8 @@ function parseIPv4(value: string | undefined, name: string): number {
 }
 
 function validateProxyNetwork(env: NodeJS.ProcessEnv, proxyIp: string): void {
-  const subnet = env.FOLIO_PROXY_SUBNET;
-  const match = subnet?.match(/^(.+)\/(\d{1,2})$/);
+  const subnet = (env.FOLIO_PROXY_SUBNET ?? DEFAULT_PROXY_SUBNET).trim();
+  const match = subnet.match(/^(.+)\/(0|[1-9]\d?)$/);
   if (!match) throw new Error('FOLIO_PROXY_SUBNET must be a valid IPv4 CIDR.');
 
   const prefix = Number(match[2]);
@@ -31,7 +31,7 @@ function validateProxyNetwork(env: NodeJS.ProcessEnv, proxyIp: string): void {
     throw new Error('FOLIO_PROXY_SUBNET must use the canonical network address.');
   }
   const broadcast = (network | (~mask >>> 0)) >>> 0;
-  const gateway = parseIPv4(env.FOLIO_PROXY_GATEWAY, 'FOLIO_PROXY_GATEWAY');
+  const gateway = parseIPv4(env.FOLIO_PROXY_GATEWAY ?? DEFAULT_PROXY_GATEWAY, 'FOLIO_PROXY_GATEWAY');
   const caddy = parseIPv4(proxyIp, 'FOLIO_PROXY_IP');
 
   for (const [name, address] of [['FOLIO_PROXY_GATEWAY', gateway], ['FOLIO_PROXY_IP', caddy]] as const) {
@@ -45,6 +45,10 @@ function validateProxyNetwork(env: NodeJS.ProcessEnv, proxyIp: string): void {
   }
 }
 
+const DEFAULT_PROXY_SUBNET = '10.255.240.0/24';
+const DEFAULT_PROXY_GATEWAY = '10.255.240.1';
+const DEFAULT_PROXY_IP = '10.255.240.2';
+
 export function resolveProxySecuritySettings(env: NodeJS.ProcessEnv = process.env): ProxySecuritySettings {
   const trustSetting = env.TRUST_PROXY?.trim();
   const trustValue = trustSetting?.toLowerCase();
@@ -55,6 +59,13 @@ export function resolveProxySecuritySettings(env: NodeJS.ProcessEnv = process.en
   }
 
   const sessionCookieSecure = cookieSetting ? cookieSetting === 'true' : env.NODE_ENV === 'production';
+  const proxyIp = env.FOLIO_PROXY_IP === undefined ? DEFAULT_PROXY_IP : env.FOLIO_PROXY_IP.trim();
+
+  // Compose creates the ingress IPAM network even when Caddy is disabled. Validate
+  // its complete static-address tuple on every app startup, not only in TLS mode.
+  parseIPv4(proxyIp, 'FOLIO_PROXY_IP');
+  validateProxyNetwork(env, proxyIp);
+
   if (!trustSetting || trustValue === 'false') {
     if (sessionCookieSecure) {
       throw new Error('SESSION_COOKIE_SECURE=true requires TRUST_PROXY to equal FOLIO_PROXY_IP.');
@@ -62,18 +73,17 @@ export function resolveProxySecuritySettings(env: NodeJS.ProcessEnv = process.en
     return { trustProxy: false, sessionCookieSecure: false };
   }
 
-  if (!env.FOLIO_PROXY_IP || isIP(trustSetting) !== 4) {
+  if (isIP(trustSetting) !== 4) {
     throw new Error('TRUST_PROXY must be false or the exact configured FOLIO_PROXY_IP.');
   }
-  if (trustSetting !== env.FOLIO_PROXY_IP.trim()) {
+  if (trustSetting !== proxyIp) {
     throw new Error('TRUST_PROXY must equal FOLIO_PROXY_IP exactly.');
   }
   if (!sessionCookieSecure) {
     throw new Error('TRUST_PROXY requires SESSION_COOKIE_SECURE=true.');
   }
 
-  validateProxyNetwork(env, env.FOLIO_PROXY_IP.trim());
-  return { trustProxy: env.FOLIO_PROXY_IP.trim(), sessionCookieSecure: true };
+  return { trustProxy: proxyIp, sessionCookieSecure: true };
 }
 
 // Retain the pre-ingress guard for callers that still use the old loopback-only contract.
