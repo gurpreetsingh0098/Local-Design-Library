@@ -164,6 +164,16 @@ if grep -Eiq '^set-cookie:[[:space:]]*ldl_session=[^;]+;.*;[[:space:]]*secure([;
 fi
 echo "PASS: direct app access cannot spoof trusted HTTPS using X-Forwarded-Proto."
 
+folio_network="$(docker inspect "$app_id" | jq -r '.[0].NetworkSettings.Networks | keys[] | select(endswith("_folio"))')"
+test -n "$folio_network"
+docker run --rm \
+  --network "$folio_network" \
+  --user node \
+  --entrypoint node \
+  folio:local \
+  --input-type=module \
+  -e 'const response = await fetch("http://app:5057/login", { headers: { "X-Forwarded-Proto": "https" } }); const cookie = response.headers.get("set-cookie") ?? ""; if (!cookie.includes("ldl_session=")) { console.error("The backend peer did not receive the expected session cookie."); process.exit(1); } if (/;\\s*secure(?:;|$)/i.test(cookie)) { console.error("A backend-only peer spoofed the Secure session-cookie decision."); process.exit(1); } console.log("PASS: backend-only peer cannot spoof trusted HTTPS using X-Forwarded-Proto.");'
+
 # An unknown TLS hostname may be rejected during the handshake (curl exit 35); that is still a valid non-proxy result.
 unknown_host_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --insecure --resolve attacker.example:443:127.0.0.1 https://attacker.example/health || true)"
 if [[ "$unknown_host_status" == "200" ]]; then
