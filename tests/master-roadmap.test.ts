@@ -52,7 +52,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(docker, /## Original image-library backup and restore/);
   assert.match(docker, /Robocopy/);
   assert.match(docker, /rsync/);
-  assert.ok(roadmap.includes('| 3 | Production network and secret boundary | **ADR-001 accepted; implementation not started** |'));
+  assert.ok(roadmap.includes('| 3 | Production network and secret boundary | **Task 1 merged; Windows acceptance pending** |'));
   assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);

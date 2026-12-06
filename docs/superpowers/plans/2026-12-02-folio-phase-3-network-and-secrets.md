@@ -47,9 +47,13 @@
 
 ### Task 1: File-backed credentials for the app, worker and maintenance path
 
+**Execution status (2026-12-06):** Implementation merged in [PR #299](https://github.com/gurpreetsing0098/Local-Design-Library/pull/299), merge commit `98682ebc`; Linux application CI, MariaDB/Chromium runtime and Docker Compose backup/restore smoke passed, including a root password containing a quote and backslash. Windows Docker Desktop ACL acceptance remains an owner action; do not mark Task 1 accepted until the verifier succeeds on that host.
+
 **Files:**
 - Create: `src/config/secrets.ts`
 - Create: `tests/secrets.test.ts`
+- Create: `scripts/verify-docker-secret-access.ps1`
+- Create: `tests/docker-secret-boundary.test.ts`
 - Modify: `src/database/database-config.ts`
 - Modify: `server.ts`
 - Modify: `scripts/docker-db-maintenance.sh`
@@ -66,27 +70,27 @@
 - The app and worker receive `DB_PASSWORD_FILE=/run/secrets/db_password`; the app receives `AUTH_PASSWORD_FILE` and `SESSION_SECRET_FILE`; db-tools receives `MARIADB_ROOT_PASSWORD_FILE`.
 - MariaDB receives its native `MARIADB_PASSWORD_FILE` and `MARIADB_ROOT_PASSWORD_FILE` initialization variables.
 
-- [ ] **Step 1: Write secret-loader tests.** Cover direct environment fallback outside production; production rejection of direct environment values and requirement for `*_FILE`; file reading; one trailing LF or CRLF; rejection of embedded or multiple line breaks; strict UTF-8 rejection; conflict when both forms are present (including an empty direct value); missing, empty and unreadable files. Assert error text never contains secret content.
-- [ ] **Step 2: Run the focused tests and verify RED.**
+- [x] **Step 1: Write secret-loader tests.** Cover direct environment fallback outside production; production rejection of direct environment values and requirement for `*_FILE`; file reading; one trailing LF or CRLF; rejection of embedded or multiple line breaks; strict UTF-8 rejection; conflict when both forms are present (including an empty direct value); missing, empty and unreadable files. Assert error text never contains secret content.
+- [x] **Step 2: Run the focused tests and verify RED.**
 
 Run: `node --test tests/secrets.test.ts`
 Expected: FAIL because the loader module and behavior do not exist yet.
 
-- [ ] **Step 3: Implement the minimal secret loader.** Use Node's standard filesystem API; do not add a dependency. Keep the function limited to resolving one named secret and return only its value.
-- [ ] **Step 4: Run the focused tests and verify GREEN.**
+- [x] **Step 3: Implement the minimal secret loader.** Use Node's standard filesystem API; do not add a dependency. Keep the function limited to resolving one named secret and return only its value.
+- [x] **Step 4: Run the focused tests and verify GREEN.**
 
 Run: `node --test tests/secrets.test.ts`
 Expected: PASS for every loader case.
 
-- [ ] **Step 5: Wire the loader into application credentials.** Update the DB config, auth password and cookie signing key reads to use it. Preserve direct environment compatibility only outside production. Production app and worker startup must fail closed unless required credentials come from `*_FILE` paths; do not silently fall back to plaintext secret environment variables.
-- [ ] **Step 6: Wire Compose and the maintenance script.** Declare separate file-backed Compose secrets for DB password, MariaDB root password, sign-in password and session key; grant only the required secrets to each service. The maintenance script requires `MARIADB_ROOT_PASSWORD_FILE`, reads its single-line value without logging it, and writes a short-lived MariaDB client option file inside the existing size-bounded `/tmp` tmpfs. Create a private temporary directory and option file with mode `0700`/`0600`, use the documented option-file escaping for quotes and backslashes, pass `--defaults-file=<path>` as the first argument to `mariadb` and `mariadb-dump`, and remove the directory on exit. Do not use `MYSQL_PWD`, put the password in command-line arguments or leave a persistent credential file. Remove secret values from `.env.example`; ignore `secrets/` in Git and Docker build context.
-- [ ] **Step 7: Extend regression tests.** Assert that production app/worker reject direct secret environment values and use only required `*_FILE` paths; app/worker do not receive the MariaDB root secret; db-tools does not receive app sign-in/session secrets; secret paths are read-only mounts; and no Compose service has literal secret values in its environment. Add a shell-script regression check that the password is not passed as an argument or `MYSQL_PWD` environment variable, that `--defaults-file` is the first MariaDB client argument, and that the temporary option file uses restrictive permissions and cleanup. On Linux Docker Engine, verify granted-secret readability and unmounted-secret absence under the actual non-root UIDs/GIDs. Add a separate Docker Desktop for Windows acceptance check for the same service-scoped mounts and host ACL setup; do not assume Linux UIDs/GIDs map to Windows accounts or treat container `stat` output as proof of Windows ACL enforcement. Do not rely on Compose `uid/gid/mode` overrides for file-source permissions.
-- [ ] **Step 8: Run the focused integration tests.**
+- [x] **Step 5: Wire the loader into application credentials.** Update the DB config, auth password and cookie signing key reads to use it. Preserve direct environment compatibility only outside production. Production app and worker startup must fail closed unless required credentials come from `*_FILE` paths; do not silently fall back to plaintext secret environment variables.
+- [x] **Step 6: Wire Compose and the maintenance script.** Declare separate file-backed Compose secrets for DB password, MariaDB root password, sign-in password and session key; grant only the required secrets to each service. The maintenance script requires `MARIADB_ROOT_PASSWORD_FILE`, reads its single-line value without logging it, and writes a short-lived MariaDB client option file inside the existing size-bounded `/tmp` tmpfs. Create a private temporary directory and option file with mode `0700`/`0600`, use the documented option-file escaping for quotes and backslashes, pass `--defaults-file=<path>` as the first argument to `mariadb` and `mariadb-dump`, and remove the directory on exit. Do not use `MYSQL_PWD`, put the password in command-line arguments or leave a persistent credential file. Remove secret values from `.env.example`; ignore `secrets/` in Git and Docker build context.
+- [ ] **Step 7: Complete Windows Docker Desktop secret-boundary acceptance.** Linux Engine tests passed in PR #299. The PR includes service-scope/read-only mount assertions, a Linux permission fixture (`0750` directory, `0640` app secrets, `0600` root secret), and [a Windows Docker Desktop verifier](../../../scripts/verify-docker-secret-access.ps1). **OWNER ACTION PENDING:** on the Windows host, migrate existing `.env` credentials into the four files without changing the existing DB/root values, start the default stack, then run `powershell -ExecutionPolicy Bypass -File .\scripts\verify-docker-secret-access.ps1`. Verify that app, worker, MariaDB and maintenance can read only their assigned files and all secret mounts are read-only. Do not infer Windows NTFS ACL enforcement from Linux UID/GID or container `stat` output.
+- [x] **Step 8: Run the focused and deployment integration tests.**
 
 Run: `node --test tests/secrets.test.ts tests/database-config.test.ts tests/session.test.ts tests/docker-only-deployment.test.ts`
 Expected: PASS.
 
-- [ ] **Step 9: Commit Task 1.**
+- [x] **Step 9: Commit Task 1 in PR #299.** The implementation is merged into `main` by squash commit `98682ebc`; Step 7 Windows host acceptance is still pending.
 
 ```bash
 git add src/config/secrets.ts tests/secrets.test.ts src/database/database-config.ts server.ts scripts/docker-db-maintenance.sh compose.yaml .env.example .gitignore .dockerignore tests/database-config.test.ts tests/session.test.ts tests/docker-only-deployment.test.ts
@@ -101,7 +105,8 @@ git commit -m "feat(security): load Compose credentials from secret files"
 - Modify: `server.ts`
 - Modify: `.env.example` (document safe false defaults and the exact paired ingress overrides)
 - Modify: `tests/docker-only-deployment.test.ts`
-- Modify: `tests/runtime-smoke.test.ts`
+- Modify: `.github/workflows/ci.yml` and `.github/workflows/runtime-smoke.yml`
+- Modify: `docs/deployment/docker.md` and `README.md`- Modify: `tests/runtime-smoke.test.ts`
 - Modify: `.github/workflows/runtime-smoke.yml`
 - Test: `tests/session.test.ts`
 
