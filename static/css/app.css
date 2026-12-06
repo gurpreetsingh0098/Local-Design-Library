@@ -3446,7 +3446,14 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .inspector-project-picker[popover],
   .notification-panel
 )[data-popover-origin-measuring] {
+  opacity: 0 !important;
   transform: none !important;
+  transition: none !important;
+}
+
+[data-popover-origin-initializing] {
+  opacity: 0 !important;
+  transform: scale(.8) !important;
   transition: none !important;
 }
 

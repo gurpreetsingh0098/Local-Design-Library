@@ -61,6 +61,9 @@ test("popover animation measures the untransformed anchored box before its first
   assert.match(motion, /data-popover-origin-measuring/);
   assert.match(motion, /transform:\s*none\s*!important/);
   assert.match(motion, /transition:\s*none\s*!important/);
+  assert.match(motion, /data-popover-origin-initializing/);
+  assert.match(motion, /opacity:\s*0\s*!important/);
+  assert.match(motion, /transform:\s*scale\(\.8\)\s*!important/);
   assert.match(motion, /data-popover-origin-x/);
   assert.match(motion, /data-popover-origin-y/);
   assert.match(motion, /data-popover-motion-origin="center bottom"/);

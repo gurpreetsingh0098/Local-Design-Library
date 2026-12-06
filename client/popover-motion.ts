@@ -76,5 +76,8 @@ export function showPopoverFromAnchor(popover: HTMLElement, source: HTMLElement)
   popover.setAttribute("data-popover-origin-x", String(origin.x));
   popover.setAttribute("data-popover-origin-y", String(origin.y));
   popover.setAttribute("data-popover-motion-origin", origin.fallback);
+  popover.setAttribute("data-popover-origin-initializing", "");
   popover.removeAttribute("data-popover-origin-measuring");
+  popover.getBoundingClientRect();
+  popover.removeAttribute("data-popover-origin-initializing");
 }
