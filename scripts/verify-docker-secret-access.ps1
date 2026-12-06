@@ -6,11 +6,27 @@ function Invoke-Docker {
     [Parameter(Mandatory = $true)][string[]]$Arguments,
     [Parameter(Mandatory = $true)][string]$Label
   )
-  $output = & docker @Arguments 2>&1
-  if ($LASTEXITCODE -ne 0) {
-    throw "$Label failed: $($output -join [Environment]::NewLine)"
+
+  $previousPreference = $ErrorActionPreference
+
+  try {
+    # Docker writes normal progress messages to stderr.
+    # Capture them without treating them as terminating errors.
+    $ErrorActionPreference = 'Continue'
+    $output = & docker @Arguments 2>&1
+    $exitCode = $LASTEXITCODE
   }
-  return ($output -join [Environment]::NewLine)
+  finally {
+    $ErrorActionPreference = $previousPreference
+  }
+
+  $outputText = ($output | ForEach-Object { "$_" }) -join [Environment]::NewLine
+
+  if ($exitCode -ne 0) {
+    throw "$Label failed (exit code $exitCode): $outputText"
+  }
+
+  return $outputText
 }
 
 function Get-ContainerId {
