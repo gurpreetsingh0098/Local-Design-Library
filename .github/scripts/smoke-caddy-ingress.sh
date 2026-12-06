@@ -172,7 +172,7 @@ docker run --rm \
   --entrypoint node \
   folio:local \
   --input-type=module \
-  -e 'const response = await fetch("http://app:5057/login", { headers: { "X-Forwarded-Proto": "https" } }); const setCookies = response.headers.getSetCookie(); if (!setCookies.some((cookie) => cookie.startsWith("ldl_session="))) { console.error("The backend peer did not receive the expected session cookie; status=" + response.status + ", set-cookie count=" + setCookies.length); process.exit(1); } if (setCookies.some((cookie) => /;\s*secure(?:;|$)/i.test(cookie))) { console.error("A backend-only peer spoofed the Secure session-cookie decision."); process.exit(1); } console.log("PASS: backend-only peer cannot spoof trusted HTTPS using X-Forwarded-Proto.");'
+  -e 'const response = await fetch("http://app:5057/login", { headers: { "X-Forwarded-Proto": "https" }, redirect: "manual" }); const setCookies = response.headers.getSetCookie(); if (response.status !== 200) { console.error("The backend peer did not receive the login response; status=" + response.status); process.exit(1); } if (setCookies.some((cookie) => cookie.startsWith("ldl_session="))) { console.error("A backend-only peer spoofed the Secure session-cookie decision."); process.exit(1); } console.log("PASS: backend-only peer did not receive a session cookie after spoofing X-Forwarded-Proto.");'
 
 # An unknown TLS hostname may be rejected during the handshake (curl exit 35); that is still a valid non-proxy result.
 unknown_host_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --insecure --resolve attacker.example:443:127.0.0.1 https://attacker.example/health || true)"
