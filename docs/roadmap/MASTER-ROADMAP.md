@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
 **Last audited:** 2026-12-07
-**Repository baseline:** main at ff9b16c913befbcd983ba4a5c4564b200e785bd2 (PR #309 reconciled the development checkpoint after PR #308). **Latest implementation baseline:** 15041925131c8507d0eefe2057ebc71c1900ce9c (PR #308 Gallery Filters focus and usability fix).
+**Repository baseline:** `main` at `ff9b16c913befbcd983ba4a5c4564b200e785bd2` (PR #309 reconciled the development checkpoint after PR #308). **Latest implementation baseline:** `15041925131c8507d0eefe2057ebc71c1900ce9c` (PR #308 Gallery Filters focus and usability fix).
 **Verified implementation baseline:** PR #279 a30c2c44397d0af4b34e2a1e4222150984cf8ab4; PR #280 96c82e3db1427df1722370bfd257cc0b8b62549b; PR #281 4010f8f3d04c8743f93c4ae19aa193761cb73d58; PR #282 d827f4f6bd0ee9335f54d8e64c63f32b5100771b; PR #283 f9da4362c43c84fc2eed9f3d4ba084e1953f6908; PR #285 6bee64eb16c87f5f6b93bd5e8020b6010956d818; PR #295 8dd98314d317167bd870c0d3e573338fc6bebf03; PR #297 0df172df774b67385454ef3eb20d9c7ac313c7df; PR #301 67627cddfe467dd2a13e70ecae3613a5a479f7e7; PR #302 fc5f6532e19064ae4bfc0d2fc381ec7e02cd4b8; PR #303 ea131d5ae88837aa550b85c435ac8a9214623478; PR #304 2daa3b171f49886cb300a70b9f93d2e5fb1a44fa; PR #305 61815df25ec84953339e6926e08cb739506e17f0; PR #306 079ee330fa5caa6f26b74b3647e1616c9243bd74; implementation PR #308 15041925131c8507d0eefe2057ebc71c1900ce9c; documentation PR #309 ff9b16c913befbcd983ba4a5c4564b200e785bd2 are on main.
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
