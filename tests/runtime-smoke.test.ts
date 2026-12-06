@@ -1436,10 +1436,10 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await mobilePage.waitForFunction(() => {
       const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
       if (!panel) return false;
-      const transform = getComputedStyle(panel).transform;
-      const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
-      const revealFinished = panel.getAnimations().every((animation) => animation.playState === "finished");
-      return revealFinished && Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+      const rect = panel.getBoundingClientRect();
+      return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
+        Math.abs(rect.width - window.innerWidth) <= 1 &&
+        Math.abs(rect.height - window.innerHeight) <= 1;
     });
     const mobilePanel = await mobilePage.locator(".gallery-filter-form--panel").boundingBox();
     assert.deepEqual(
@@ -1745,10 +1745,10 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           await page.waitForFunction(() => {
             const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
             if (!panel) return false;
-            const transform = getComputedStyle(panel).transform;
-            const matrix = new DOMMatrixReadOnly(transform === 'none' ? undefined : transform);
-            const revealFinished = panel.getAnimations().every((animation) => animation.playState === 'finished');
-            return revealFinished && Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+            const rect = panel.getBoundingClientRect();
+            return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
+              Math.abs(rect.width - window.innerWidth) <= 1 &&
+              Math.abs(rect.height - window.innerHeight) <= 1;
           });
           const [panelBounds, backdropBounds, expandedDocumentWidth] = await Promise.all([
             page.locator('.gallery-filter-form--panel').boundingBox(),
@@ -1854,10 +1854,10 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           await page.waitForFunction(() => {
             const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
             if (!panel) return false;
-            const transform = getComputedStyle(panel).transform;
-            const matrix = new DOMMatrixReadOnly(transform === 'none' ? undefined : transform);
-            const revealFinished = panel.getAnimations().every((animation) => animation.playState === 'finished');
-            return revealFinished && Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+            const rect = panel.getBoundingClientRect();
+            return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
+              Math.abs(rect.width - window.innerWidth) <= 1 &&
+              Math.abs(rect.height - window.innerHeight) <= 1;
           });
           const shapeGroup = page.locator('.gallery-filter-form--panel fieldset.gallery-filter-section')
             .filter({ hasText: 'Shape and dimensions' });
