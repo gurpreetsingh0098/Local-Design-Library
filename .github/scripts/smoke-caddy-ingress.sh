@@ -179,6 +179,18 @@ docker compose exec -T caddy sh -ec '
 echo "PASS: the local CA root certificate and private key remain in Caddy persistent storage."
 
 caddy_inspect="$(docker inspect "$caddy_id")"
+echo "Caddy runtime inspection summary:"
+printf '%s' "$caddy_inspect" | jq '.[0] | {
+  user: .Config.User,
+  readonlyRootfs: .HostConfig.ReadonlyRootfs,
+  capDrop: .HostConfig.CapDrop,
+  capAdd: .HostConfig.CapAdd,
+  securityOpt: .HostConfig.SecurityOpt,
+  tmpfs: .HostConfig.Tmpfs,
+  mounts: [.Mounts[] | {Destination, Type, RW}],
+  portBindings: .HostConfig.PortBindings,
+  networks: (.NetworkSettings.Networks | map_values({IPAddress: .IPAddress, Gateway: .Gateway}))
+}'
 printf '%s' "$caddy_inspect" | jq -e '
   .[0] as $container |
   $container.Config.User == "10001:10001" and
