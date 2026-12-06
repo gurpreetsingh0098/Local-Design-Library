@@ -1,0 +1,217 @@
+# Folio Settings Backup & Restore Implementation Plan
+
+> **For agentic workers:** Use the project's Superpowers planning and verification workflow. Execute tasks in order, use checkbox syntax for tracking, and do not bypass the Phase 4 dependency or restore-orchestration gates.
+
+**Goal:** Deliver an authenticated Backup & Restore management surface in Folio Settings for backup scheduling, recent recovery points, downloads, staged uploads and safely confirmed restoration.
+
+**Architecture:** Keep the browser-facing Express/Nunjucks/HTMX application as a presentation and request layer. Route all backup operations through a narrow, authenticated management port to the dedicated maintenance/scheduler service; keep backup files, manifests, schedules and job state outside MariaDB. Live restore remains gated until a separate approved orchestration design can stop both app and worker without Docker daemon access from a container.
+
+**Tech Stack:** Node.js 26.14.0, TypeScript, Express, Nunjucks, HTMX, MariaDB, Docker Compose and existing shared notification/dialog patterns.
+
+**Spec:** [Folio Settings Backup & Restore Design Specification](../specs/2026-12-06-folio-settings-backup-restore.md)
+
+## Global Constraints
+
+- Do not begin runtime implementation until ADR-001 is accepted and Docker readiness Phase 3 is merged with its required security/runtime checks passing.
+- Complete or explicitly depend on the core Phase 4 archive, encryption, maintenance image, scheduler and recovery-manifest tasks before exposing website management operations.
+- Keep original image folders read-only at /library; the app and maintenance services never copy, move, rename, overwrite or delete original images.
+- The app must not receive the MariaDB root credential, offline decryption identity, Docker socket, host namespaces, arbitrary host command execution or writable access to the final backup directory.
+- Only the dedicated maintenance service may write final archives/manifests and execute database restore operations.
+- Preserve format-1 restore compatibility and implement the parent Phase 4 format-2 encrypted archive/manifest contract.
+- Keep backup index, scheduler configuration and job state outside the database being restored.
+- Keep the normal Compose deployment unchanged unless a reviewed Phase 4 change explicitly adds the opt-in maintenance/scheduler components.
+- Use Express, TypeScript, Nunjucks and HTMX patterns already in Folio. Do not introduce a React rewrite or a new production UI framework for this page.
+- Keep authored styling in CSS source files. Do not edit generated static/js/ or static/ui/ outputs by hand.
+- All browser mutation routes require existing authentication and CSRF protection. File upload handling must be streaming and bounded.
+- Follow the repository PR, required CI, runtime smoke, secret-scan and direct-merge rules. A draft PR stays draft until its exact head passes all required gates.
+
+## Review Focus
+
+- Malicious uploaded archives containing traversal paths, absolute paths, links, device nodes, duplicate entries or unreasonable expansion must be rejected before extraction or database access.
+- Corrupt/missing sidecars, tampered checksums, wrong encryption identity, unsupported formats or incompatible database/schema versions must fail preflight without changing live data.
+- Concurrent manual/scheduled backup, upload verification, deletion and restore requests must be serialized by one durable maintenance-operation lock.
+- Retention must never prune the only known-good recovery point or any package currently being downloaded/restored.
+- Process/container restart or browser disconnection during restore must not duplicate a restore, lose job state or resume database writers before recovery validation completes.
+
+---
+
+## Dependency gate — no implementation before prerequisites
+
+- [ ] Verify ADR-001 is explicitly Accepted.
+- [ ] Verify Docker readiness Phase 3 is implemented and merged, with exact-head application CI, MariaDB/runtime, Docker Compose and secret-scan gates passing.
+- [ ] Verify the parent Phase 4 plan's archive manifest, format compatibility, encrypted backup/restore, maintenance image and scheduler contracts are implemented and tested.
+- [ ] Resolve the website-triggered restore orchestration decision described in the specification. The accepted design must preserve the requirement that the app and worker are stopped throughout database replacement, without granting Docker daemon access to the app or maintenance container.
+- [ ] Record the approved management-service interface and failure/restart behavior in the parent Phase 4 plan before implementing the website routes.
+
+If any gate is unmet, documentation and non-mutating design work may proceed, but runtime implementation must remain blocked.
+
+## Task 1: Define the backup-management contract
+
+**Files:**
+- Create: src/backups/backup-contracts.ts
+- Create: src/backups/backup-management.ts
+- Test: tests/backup-management.test.ts
+
+**Interfaces:**
+
+The app consumes a narrow BackupManagementPort; the implementation adapts the approved internal maintenance-service interface and never shells out to Docker.
+
+The contract exposes these operations:
+
+- listBackups(): Promise<BackupSummary[]>
+- getSchedule(): Promise<BackupSchedule>
+- updateSchedule(input: BackupScheduleInput): Promise<BackupSchedule>
+- createBackup(input: CreateBackupInput): Promise<BackupJob>
+- getJob(jobId: string): Promise<BackupJob | null>
+- stageUpload(input: StagedBackupUpload): Promise<StagedBackup>
+- deleteBackup(backupId: string): Promise<void>
+- getDownload(backupId: string): Promise<BackupDownload>
+
+The BackupSummary includes immutable ID, UTC creation time, type, origin, version/schema metadata, byte size, completion/integrity state and component summary. BackupJob includes an immutable ID, operation, durable state, created/started/finished timestamps, current phase and a safe user-facing result. BackupSchedule includes enabled state, interval, IANA timezone, backup scope and explicit retention settings.
+
+Do not add a live restoreBackup method until the orchestration ADR is accepted. After acceptance, extend the port with a typed restore request that references only a validated backup or staged-upload ID, never an arbitrary path.
+
+- [ ] Write contract tests for valid/invalid schedule input, safe backup IDs, state transitions, unknown jobs, manager unavailability and serialization of maintenance operations.
+- [ ] Run node --test tests/backup-management.test.ts and confirm the new tests fail for the absent contract.
+- [ ] Implement only the typed contracts and adapter needed by the accepted maintenance-service API. Reject unknown operations and malformed IDs; never pass raw browser input to a shell.
+- [ ] Run node --test tests/backup-management.test.ts and verify the contract tests pass.
+
+## Task 2: Add the Backup & Restore Settings surface
+
+**Files:**
+- Modify: server.ts
+- Modify: views/settings-panel.html
+- Create: views/backup-settings.html
+- Create: views/backup-history.html
+- Test: tests/backup-ui.test.ts
+- Modify: static/css/app.css
+
+**Interfaces:**
+
+- Keep the existing /settings route and single-column Settings layout.
+- Render Libraries and Backup & Restore as separate, clearly headed sections.
+- Use the shared BackupManagementPort for schedule, backup history and manager status.
+- A maintenance-service outage must render a safe unavailable/retry state without breaking Libraries settings.
+- Preserve Nunjucks/HTMX rendering and the existing notification, dialog and focus conventions.
+
+- [ ] Add view/route contract tests for both sections, manager-unavailable fallback, semantic headings, accessible action names and CSRF tokens on every mutation form.
+- [ ] Run node --test tests/backup-ui.test.ts and verify the new assertions fail.
+- [ ] Add the Backup & Restore panel and history partial; do not alter the existing source-folder behavior or add host-path editing.
+- [ ] Add focused responsive/theme CSS to static/css/app.css; keep all authored styles in CSS.
+- [ ] Run node --test tests/backup-ui.test.ts tests/settings-presentation.test.ts tests/settings-workspace.test.ts and verify they pass.
+
+## Task 3: Add schedule and manual-backup controls
+
+**Files:**
+- Modify: server.ts
+- Modify: views/backup-settings.html
+- Modify: views/backup-history.html
+- Test: tests/backup-management.test.ts
+- Test: tests/backup-ui.test.ts
+
+**Routes:**
+
+- POST /settings/backups/schedule
+- POST /settings/backups/manual
+- GET /settings/backups/jobs/:jobId
+
+All mutation routes use requireCsrf. Validate interval bounds, timezone, scope and retention fields server-side; do not rely on HTML constraints.
+
+- [ ] Add failing route tests for unauthenticated requests, missing/invalid CSRF tokens, invalid interval/timezone/scope, retention disabled, retention explicitly configured and maintenance manager unavailable.
+- [ ] Run the focused tests and verify they fail.
+- [ ] Implement the settings update and manual-backup request using only the management port. Persist schedule configuration in the maintenance/control store, not only in MariaDB.
+- [ ] Render queued/running/verifying/completed/failed status and update the existing shared notification entry for the job. A page reload must recover the same durable job state.
+- [ ] Verify the scheduler is independent of browser sessions and does not burst-run missed intervals after downtime.
+- [ ] Run the focused test suites and verify they pass.
+
+## Task 4: Add backup details, download and deletion
+
+**Files:**
+- Modify: server.ts
+- Modify: views/backup-history.html
+- Create: views/backup-details.html
+- Test: tests/backup-ui.test.ts
+- Test: tests/backup-management.test.ts
+
+**Routes:**
+
+- GET /settings/backups/:backupId/download
+- GET /settings/backups/:backupId/details
+- POST /settings/backups/:backupId/delete
+
+- [ ] Add tests for unknown IDs, path traversal attempts, missing components, incomplete/failed packages, download authorization, content-disposition filename safety, deletion of a verified backup and refusal to delete a package in use or the only known-good recovery point.
+- [ ] Implement downloads as a single portable bundle with manifest and all required components/sidecars. Never expose internal file paths.
+- [ ] Implement deletion through the maintenance manager only and require the shared confirmation dialog. The browser must not unlink files directly.
+- [ ] Run focused tests and verify successful downloads are byte-identical to the verified package and deletion respects retention safeguards.
+
+## Task 5: Add upload staging and package validation
+
+**Files:**
+- Modify: server.ts
+- Create: views/backup-upload.html
+- Create or extend: src/backups/backup-upload.ts
+- Test: tests/backup-upload.test.ts
+- Modify: compose.yaml only when the approved Phase 4 staging-volume contract requires it.
+
+**Interfaces:**
+
+- POST /settings/backups/upload accepts one portable recovery bundle.
+- stageUpload returns an immutable staged-upload ID plus a validation summary; it does not restore.
+- The upload limit is explicit and configurable. Requests are streamed to a private staging volume; the app does not write into the final backup directory.
+- Format-1 imports use a compatibility bundle containing the SQL archive, checksum and metadata sidecars together. Format-2 bundles use the parent encrypted manifest/component contract.
+
+- [ ] Add failing tests for oversized requests, interrupted uploads, malformed archive containers, absolute/traversal paths, symlinks, hard links, device nodes, duplicate entries, decompression bombs, invalid manifests, checksum mismatch, wrong/missing key, unsupported versions and incompatible database/schema versions.
+- [ ] Run the focused tests and confirm failure before implementation.
+- [ ] Implement streaming upload into isolated staging storage and delegate all package inspection to the trusted maintenance workflow.
+- [ ] Ensure rejected uploads are quarantined or removed safely and never become visible as verified recovery points.
+- [ ] Run node --test tests/backup-upload.test.ts and the relevant maintenance/archive suites; verify no live database mutation occurs on any rejection case.
+
+## Task 6: Add confirmed restore workflow after orchestration approval
+
+**Files:**
+- Modify: server.ts
+- Modify: src/backups/backup-contracts.ts
+- Modify: src/backups/backup-management.ts
+- Create: views/backup-restore-confirmation.html
+- Create: views/backup-restore-status.html
+- Test: tests/backup-restore.test.ts
+- Modify: compose.yaml only as defined by the accepted architecture decision and parent Phase 4 plan.
+
+**Routes:**
+
+- POST /settings/backups/:backupId/restore
+- POST /settings/backups/staged/:uploadId/restore
+
+This task is blocked until the restore-orchestration architecture decision is accepted and its cross-platform runtime design is implemented. The browser route may reference only a previously verified backup ID or validated staged-upload ID.
+
+- [ ] Add tests proving failed preflight produces no live changes, no unverified upload can restore, no duplicate job is created by repeated submission, and all restore requests require authentication, CSRF and explicit confirmation.
+- [ ] Add failure-injection coverage for interrupted handoff, app/worker writer-stop acknowledgement, safety-backup failure, restore failure, automatic rollback, process restart and post-restore health-check failure.
+- [ ] Implement the accepted control-plane handoff without Docker socket, privileged container, arbitrary host command execution or database-root access in the web app.
+- [ ] Preserve the pre-restore safety backup until post-restore checks and owner acceptance. Show durable progress and the exact rollback/recovery result.
+- [ ] Run disposable MariaDB and Docker Compose runtime restore tests; verify the app and worker remain stopped for the full live database replacement and no original image folder is modified.
+
+## Task 7: Browser coverage, documentation and operator acceptance
+
+**Files:**
+- Modify: tests/runtime-smoke.test.ts
+- Modify: tests/settings-workspace.test.ts
+- Modify: docs/deployment/docker.md
+- Modify: docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md
+- Modify: README.md only when the operator-facing setup/update flow changes.
+
+- [ ] Add Chromium coverage for desktop/tablet/mobile, light/dark appearance, schedule save/disable, manual backup, recent history, manager outage, upload validation, restore confirmation, job progress and post-refresh recovery.
+- [ ] Verify keyboard/focus behavior, reduced motion, 44px coarse-pointer targets, shared dialogs and notifications.
+- [ ] Run the full application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan against the exact PR head.
+- [ ] Verify Compose security assertions: the web app has no DB root secret, no Docker socket, no writable final backup directory and no unrestricted maintenance command path.
+- [ ] Update the operator guide to distinguish UI-managed database/recovery bundles from independently managed original image folders, secrets and host configuration.
+- [ ] Record Linux Docker Engine and Windows Docker Desktop restore drills as operator checks. Do not mark them complete from CI.
+- [ ] Complete diff review, resolve review threads and follow the repository's direct-merge rules only after all exact-head gates pass.
+
+## Explicit non-goals
+
+- No native Windows runtime or host-installed scheduler.
+- No app-owned image library backup or write access to /library.
+- No browser access to the Docker daemon or unrestricted host filesystem.
+- No cloud destination integration in this delivery.
+- No silent default schedule, retention policy, RPO/RTO or storage ceiling.
+- No one-click live restore before the dedicated orchestration decision is accepted and verified.
