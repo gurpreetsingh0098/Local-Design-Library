@@ -1418,7 +1418,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       { x: 0, y: 0, width: 390, height: 844 },
       "the mobile Filters sheet preserves its full-screen layout while originating from the trigger",
     );
-    await mobilePage.locator(".gallery-filter-backdrop").click({ position: { x: 3, y: 3 } });
+    await mobilePage.locator(".gallery-filter-panel-close").click();
     await mobilePage.waitForFunction(() => document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === false);
     await mobilePage.close();
   } finally {
