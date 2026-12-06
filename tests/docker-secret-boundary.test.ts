@@ -7,6 +7,8 @@ import { test } from 'node:test';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 const compose = read('compose.yaml');
+const server = read('server.ts');
+const runtimeSmoke = read('.github/workflows/runtime-smoke.yml');
 
 function serviceBlock(name: string): string {
   const marker = '  ' + name + ':\n';
@@ -41,6 +43,14 @@ test('the web app receives database, sign-in and session files but never the roo
   assert.match(app, /^      SESSION_SECRET_FILE: \/run\/secrets\/session_secret$/m);
   assert.doesNotMatch(app, /^      (?:DB_PASSWORD|AUTH_PASSWORD|SESSION_SECRET|MARIADB_ROOT_PASSWORD):/m);
   assert.deepEqual(mountedSecrets(app), ['db_password', 'auth_password', 'session_secret']);
+});
+
+test('production auth and session secrets use the shared file-backed loader', () => {
+  assert.match(server, /readSecret\\('AUTH_PASSWORD'\\)/);
+  assert.match(server, /readSecret\\('SESSION_SECRET'\\)/);
+  assert.doesNotMatch(server, /process\\.env\\.(?:AUTH_PASSWORD|SESSION_SECRET)/);
+  assert.match(server, /AUTH_PASSWORD_FILE/);
+  assert.match(server, /SESSION_SECRET_FILE/);
 });
 
 test('the indexing worker receives only the application database credential', () => {
@@ -79,6 +89,7 @@ test('secret files stay out of source control and the Docker build context', () 
 test('maintenance uses a temporary private MariaDB option file, not MYSQL_PWD', () => {
   const script = read('scripts/docker-db-maintenance.sh');
   assert.match(script, /MARIADB_ROOT_PASSWORD_FILE/);
+  assert.doesNotMatch(script, /MARIADB_ROOT_PASSWORD(?!_FILE)/);
   assert.doesNotMatch(script, /MYSQL_PWD/);
   assert.match(script, /mktemp -d \/tmp\/folio-db-client/);
   assert.match(script, /chmod 700/);
@@ -86,4 +97,6 @@ test('maintenance uses a temporary private MariaDB option file, not MYSQL_PWD', 
   assert.match(script, /escape_option_file_value\(/);
   assert.match(script, /MYSQL_ARGS=\(\s*--defaults-file="\$CLIENT_OPTION_FILE"/);
   assert.match(script, /rm -rf -- "\$CLIENT_SECRET_DIR"/);
+  assert.doesNotMatch(runtimeSmoke, /MYSQL_PWD/);
+  assert.match(runtimeSmoke, /--defaults-file=\/tmp\/folio-ci-db-client\/client\.cnf/);
 });
