@@ -64,7 +64,73 @@ test('Compose secret sources use the local secrets directory without embedding c
     ['auth_password', 'auth_password'],
     ['session_secret', 'session_secret'],
   ]) {
-    assert.match(compose, new RegExp(`^  ${name}:\\n    file: \\${FOLIO_SECRETS_PATH:-\\.\\/secrets}\\/${file}$`, 'm'));
+    assert.match(compose, new RegExp(`^  ${name}:\\n    file: \\$\\{FOLIO_SECRETS_PATH:-\\.\\/secrets\\}\\/${file}import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { test } from 'node:test';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+const compose = read('compose.yaml');
+
+function serviceBlock(name: string): string {
+  const marker = `  ${name}:\n`;
+  const start = compose.indexOf(marker);
+  assert.notEqual(start, -1, `Compose service ${name} must exist`);
+  const rest = compose.slice(start + marker.length);
+  const next = rest.search(/^  [a-z][a-z0-9_-]*:\s*$/m);
+  const topLevel = rest.search(/^[a-z][a-z0-9_-]*:\s*$/m);
+  const end = [next, topLevel].filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? rest.length;
+  return rest.slice(0, end);
+}
+
+function mountedSecrets(service: string): string[] {
+  const match = service.match(/^    secrets:\n((?:      - [a-z][a-z0-9_-]*\n?)+)/m);
+  assert.ok(match, 'service must declare a scoped secrets list');
+  return [...match[1].matchAll(/^      - ([a-z][a-z0-9_-]*)$/gm)].map((entry) => entry[1]);
+}
+
+test('MariaDB receives only the database and root password files', () => {
+  const db = serviceBlock('db');
+  assert.match(db, /^      MARIADB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
+  assert.match(db, /^      MARIADB_ROOT_PASSWORD_FILE: \/run\/secrets\/db_root_password$/m);
+  assert.doesNotMatch(db, /^      MARIADB_PASSWORD:/m);
+  assert.doesNotMatch(db, /^      MARIADB_ROOT_PASSWORD:/m);
+  assert.deepEqual(mountedSecrets(db), ['db_password', 'db_root_password']);
+});
+
+test('the web app receives database, sign-in and session files but never the root secret', () => {
+  const app = serviceBlock('app');
+  assert.match(app, /^      DB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
+  assert.match(app, /^      AUTH_PASSWORD_FILE: \/run\/secrets\/auth_password$/m);
+  assert.match(app, /^      SESSION_SECRET_FILE: \/run\/secrets\/session_secret$/m);
+  assert.doesNotMatch(app, /^      (?:DB_PASSWORD|AUTH_PASSWORD|SESSION_SECRET|MARIADB_ROOT_PASSWORD):/m);
+  assert.deepEqual(mountedSecrets(app), ['db_password', 'auth_password', 'session_secret']);
+});
+
+test('the indexing worker receives only the application database credential', () => {
+  const worker = serviceBlock('worker');
+  assert.match(worker, /^      DB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
+  assert.doesNotMatch(worker, /^      (?:DB_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET):/m);
+  assert.deepEqual(mountedSecrets(worker), ['db_password']);
+});
+
+test('database maintenance receives only the root credential file', () => {
+  const tools = serviceBlock('db-tools');
+  assert.match(tools, /^      MARIADB_ROOT_PASSWORD_FILE: \/run\/secrets\/db_root_password$/m);
+  assert.doesNotMatch(tools, /^      MARIADB_ROOT_PASSWORD:/m);
+  assert.deepEqual(mountedSecrets(tools), ['db_root_password']);
+});
+
+test('Compose secret sources use the local secrets directory without embedding credentials', () => {
+  for (const [name, file] of [
+    ['db_password', 'db_password'],
+    ['db_root_password', 'db_root_password'],
+    ['auth_password', 'auth_password'],
+    ['session_secret', 'session_secret'],
+  ]) {
+, 'm'));
   }
   assert.doesNotMatch(read('.env.example'), /^(?:DB_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET)=/m);
   assert.match(read('.env.example'), /^FOLIO_SECRETS_PATH=\.\/secrets$/m);
