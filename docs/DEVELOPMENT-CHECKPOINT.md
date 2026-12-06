@@ -1,17 +1,18 @@
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — correcting the Playwright transform-origin coordinate parser before final runtime verification.
-- **Task:** Make native dropdown scale/fade motion originate at the actual trigger-to-panel contact point, including when anchor positioning flips the popover.
-- **Implementation PR:** [PR #293](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/293) — OPEN / DRAFT. Branch: `fix/dropdown-motion-origin-anchor-point-20261206`; based on main `9bed3c03b9f6c363c6a59d8e21a544a10ae60b5c`.
-- **Current generated branch head before this correction:** `d42b5962028722b6464e0d7004273a4fbe08d1ab`.
-- **Implementation:** `client/popover-motion.ts` measures the invoking control's centre against the placed, untransformed popover border box after `showPopover({ source })`. Exact pixel coordinates are consumed through typed CSS `attr()` where supported; a nine-position edge/centre fallback serves other browsers. Project action/color popovers, gallery Sort By, the shared Add picker and Notifications use the same geometry helper. The notification controller receives the opener as a callback from `app.ts`, keeping its standalone unit tests free of browser-only dependencies.
-- **Generated assets:** Build/sync runs #489 [passed](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47593536317), #490 [passed](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47593742019), and #491 [passed](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47593980903). The latest generated browser controllers are included in the PR.
-- **Application CI:** [#1198](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47593984757) passed on pre-generated source head `060ce8bfc15efa819c80300e8286e1b24a638f5e` (strict type checks, builds, asset-budget check, Compose validation and full test suite). This success is superseded for merge readiness because the generated asset commit advanced the PR head to `d42b596...`.
-- **Runtime smoke:** run #954 on pre-generated head `060ce8...` found the Playwright test helper split computed `transform-origin` using a regex matching a literal backslash-s rather than whitespace. Its first coordinate matched the calculated trigger position within tolerance; the test did not read the second coordinate. The regex is corrected in this follow-up; no runtime positioning mismatch was indicated by that failure.
-- **Latest-head gates:** after generated sync moved the PR to `d42b596...`, GitHub created fresh CI #1199, Runtime #955, secret scan #750 and Biome #90 runs which were action-required before this follow-up. Only results for the eventual latest PR head count.
-- **Local verification:** not run — no local checkout/terminal/browser is available in this GitHub-connected session. GitHub Actions provides the build, tests and Chromium verification.
+- **Agent execution:** IN PROGRESS — refining the Playwright origin assertion after a browser-runtime timeout.
+- **Task:** Make native dropdown scale/fade motion originate from the actual trigger-to-panel contact point, including when the browser flips anchor positioning.
+- **Implementation PR:** [PR #293](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/293) — OPEN / DRAFT. Branch `fix/dropdown-motion-origin-anchor-point-20261206`; base `main` at `9bed3c03b9f6c363c6a59d8e21a544a10ae60b5c`.
+- **Current branch head before this follow-up:** `7f36ceb22e04bb0e5c89c75aa46eca90f68f5893`.
+- **Implementation:** shared `client/popover-motion.ts` measures the invoking control centre against the final, untransformed popover border box after `showPopover({ source })`. It writes pixel data attributes for typed CSS `attr()`, with a nine-position fallback. The project action/color menus, Sort By, shared Add picker and Notifications all use this helper. Notifications receives the helper through an injected callback, avoiding browser-only module dependencies in unit tests.
+- **Generated assets:** build/sync runs #489, #490 and #491 passed and committed their generated JS outputs. Latest generated assets are included.
+- **Application CI:** [#1200](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47594062627) passed on exact head `7f36ceb...` — strict TypeScript, complete regression suite, production client/UI builds, shipped-asset budget and Compose config all passed.
+- **Biome:** [#91](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594062587) passed on exact head `7f36ceb...`.
+- **Full-history secret scan:** [#751](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594062599) passed on exact head `7f36ceb...`.
+- **Runtime smoke:** Docker Compose deployment passed on exact head `7f36ceb...`. The MariaDB/Chromium browser job timed out at a test wait requiring a specific CSS transform serialization to equal the identity matrix. The origin's horizontal coordinate already matched the anchor within one pixel; the test is being made independent of transition timing by temporarily disabling the scale while measuring the untransformed panel box, then comparing both origin coordinates.
+- **Local verification:** not run — GitHub-connected session has no local checkout, terminal or browser; GitHub Actions is the verification surface.
 - **Manual acceptance:** owner visual review, both themes, desktop/mobile, physical touch, keyboard/screen reader, rapid reopen/close, nested color submenu and inspector picker reparenting remain Not run.
-- **Next action:** commit the browser assertion correction, inspect the latest-head CI/Runtime/secret/Biome runs, and keep PR #293 in draft until every required gate passes.
+- **Next action:** commit the Playwright measurement fix and inspect the newest CI/Runtime/secret/Biome results; keep PR #293 draft until all latest-head checks pass.
 
 
 - **Prior UI slice:**

@@ -48,8 +48,11 @@ async function assertPopoverOriginMatchesAnchor(
     const trigger = document.querySelector<HTMLElement>(selector);
     if (!trigger) return null;
     const anchor = trigger.getBoundingClientRect();
+    const wasMeasuring = popover.hasAttribute('data-popover-origin-measuring');
+    popover.setAttribute('data-popover-origin-measuring', '');
     const panel = popover.getBoundingClientRect();
     const origin = getComputedStyle(popover).transformOrigin.split(/\s+/).slice(0, 2).map(Number.parseFloat);
+    if (!wasMeasuring) popover.removeAttribute('data-popover-origin-measuring');
     return {
       expectedX: Math.min(Math.max(anchor.left + anchor.width / 2 - panel.left, 0), panel.width),
       expectedY: Math.min(Math.max(anchor.top + anchor.height / 2 - panel.top, 0), panel.height),
@@ -57,7 +60,7 @@ async function assertPopoverOriginMatchesAnchor(
       actualY: origin[1],
       storedX: Number(popover.getAttribute('data-popover-origin-x')),
       storedY: Number(popover.getAttribute('data-popover-origin-y')),
-      measuring: popover.hasAttribute('data-popover-origin-measuring'),
+      measuring: wasMeasuring,
     };
   }, triggerSelector);
   assert.ok(result, popoverSelector + ' has a live anchor trigger');
@@ -832,9 +835,6 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await page.waitForFunction(() =>
       document.querySelector('#gallery-sort-options')?.matches(':popover-open') === true,
     );
-    await page.waitForFunction(() =>
-      getComputedStyle(document.querySelector('#gallery-sort-options')!).transform === 'matrix(1, 0, 0, 1, 0, 0)',
-    );
     await assertPopoverOriginMatchesAnchor(page, '#gallery-sort-options', '[data-gallery-sort-trigger]');
     await page.keyboard.press('Escape');
 
@@ -845,9 +845,6 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await page.waitForFunction(() =>
       document.querySelector('#notification-region')?.matches(':popover-open') === true &&
       document.querySelector('[data-notification-toggle]')?.getAttribute('aria-expanded') === 'true',
-    );
-    await page.waitForFunction(() =>
-      getComputedStyle(document.querySelector('#notification-region')!).transform === 'matrix(1, 0, 0, 1, 0, 0)',
     );
     await assertPopoverOriginMatchesAnchor(page, '#notification-region', '[data-notification-toggle]');
     await notifications.click();
