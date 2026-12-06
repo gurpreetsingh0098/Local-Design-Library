@@ -126,3 +126,16 @@ test('rejects a malformed, out-of-subnet, network or broadcast Caddy address', (
     );
   }
 });
+
+test('rejects non-canonical CIDR prefix notation even when the subnet is otherwise valid', () => {
+  assert.throws(
+    () => resolveProxySecuritySettings({
+      ...validIngress,
+      TRUST_PROXY: '10.0.0.2',
+      FOLIO_PROXY_SUBNET: '10.0.0.0/08',
+      FOLIO_PROXY_GATEWAY: '10.0.0.1',
+      FOLIO_PROXY_IP: '10.0.0.2',
+    }),
+    /FOLIO_PROXY_SUBNET must be a valid IPv4 CIDR/,
+  );
+});
