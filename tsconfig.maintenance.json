@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noEmit": true
+  },
+  "include": [
+    "scripts/index-worker.ts",
+    "scripts/performance-assets.ts",
+    "scripts/git-hook.ts",
+    "types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "ui",
+    "client",
+    "tests"
+  ]
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32 55 290 260" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Folio stacked board logo</title>
+  <g transform="translate(28 62) scale(.88)"><g transform="translate(30 12)">
+    <path d="M126 0 Q133 -3 141 1 L269 70 Q281 77 269 85 L146 150 Q136 155 126 150 L4 85 Q-8 77 4 70 Z" fill="#6AD4F8"/>
+    <path d="M126 64 Q136 60 146 65 L269 130 Q281 137 269 145 L146 210 Q136 215 126 210 L4 145 Q-8 137 4 130 Z" fill="#079BE0"/>
+    <path d="M126 128 Q136 124 146 129 L269 194 Q281 201 269 209 L146 274 Q136 279 126 274 L4 209 Q-8 201 4 194 Z" fill="#064A88" transform="translate(0 -26)"/>
+  </g></g>
+</svg>

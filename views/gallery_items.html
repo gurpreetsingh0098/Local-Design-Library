@@ -1,0 +1,9 @@
+{% import "macros/image-card.html" as image_cards %}
+{% for image in page.images %}
+<article class="image-tile" data-slot="card" data-image-id="{{ image.id }}">
+  {% call image_cards.image_card(image, image.detail_request_url, image.detail_url, loop.first) %}
+    <button class="gallery-card-action" type="button" data-gallery-add-to-project data-project-picker-trigger data-image-id="{{ image.id }}" aria-controls="project-membership-picker" aria-haspopup="dialog" aria-expanded="false" aria-label="Add {{ image.file_name }} to a project" title="Add to project"><span class="material-symbols-outlined" aria-hidden="true">bookmark_add</span></button>
+    <a class="gallery-card-action" data-gallery-open-original href="{{ image.file_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open original {{ image.file_name }} in a new tab" title="Open original"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+  {% endcall %}
+</article>
+{% endfor %}

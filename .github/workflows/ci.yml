@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify application
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Verify Node.js matches the repository pin
+        run: test "$(node --version)" = "v$(cat .nvmrc)"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check pull request diff formatting
+        if: github.event_name == 'pull_request'
+        run: git diff --check "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+
+      - name: Type-check, test and build all application assets
+        run: npm run check:full
+
+      - name: Compare shipped asset payload with the Folio baseline
+        run: npm run perf:assets
+
+      - name: Validate Docker Compose configuration
+        env:
+          FOLIO_LIBRARY_PATH: /tmp/folio-library
+          FOLIO_BACKUP_PATH: /tmp/folio-backups
+          DB_NAME: folio_ci
+          DB_USER: folio_ci
+          DB_PASSWORD: docker-ci-database-password
+          MARIADB_ROOT_PASSWORD: docker-ci-root-password
+          AUTH_PASSWORD: docker-ci-auth-password-16
+          SESSION_SECRET: docker-ci-session-secret-0123456789abcdef0123456789abcdef
+        run: mkdir -p /tmp/folio-library /tmp/folio-backups && docker compose config --quiet

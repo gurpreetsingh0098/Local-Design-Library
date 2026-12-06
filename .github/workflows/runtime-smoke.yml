@@ -1,0 +1,247 @@
+name: Runtime smoke tests
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mariadb:
+    # Required-check compatibility: the active main ruleset still keys on this historical context.
+    # Rename only after the ruleset is updated; the SQLite importer itself is retired.
+    name: MariaDB server, indexing and SQLite import
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: folio-smoke
+          MARIADB_ROOT_HOST: '%'
+          MARIADB_DATABASE: folio_smoke_bootstrap
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Verify Node.js matches the repository pin
+        run: test "$(node --version)" = "v$(cat .nvmrc)"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Start app, index an image, build its palette and exercise Chromium interactions
+        run: node --test tests/runtime-smoke.test.ts
+        env:
+          FOLIO_RUNTIME_SMOKE: '1'
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: root
+          DB_PASSWORD: folio-smoke
+          FOLIO_VISUAL_EVIDENCE_DIR: artifacts/folio-visual-evidence
+
+      - name: Upload cross-surface visual evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: folio-cross-surface-visual-evidence
+          path: artifacts/folio-visual-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  docker:
+    name: Docker Compose deployment smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build production image with GitHub Actions layer cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          tags: folio:local
+          cache-from: type=gha,scope=folio-docker-smoke
+          cache-to: type=gha,mode=max,scope=folio-docker-smoke
+          load: true
+
+      - name: Verify production image Node.js version
+        run: test "$(docker run --rm --entrypoint node folio:local --version)" = "v$(cat .nvmrc)"
+
+      - name: Prepare isolated image-library fixture and Docker environment
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/folio-library" "$RUNNER_TEMP/folio-backups"
+          cat > "$RUNNER_TEMP/folio-library/docker-worker-smoke.svg" <<'SVG'
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+            <rect width="32" height="24" fill="#e24b30"/>
+          </svg>
+          SVG
+          cat > .env <<EOF
+          FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
+          FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
+          FOLIO_BACKUP_UID=$(id -u)
+          FOLIO_BACKUP_GID=$(id -g)
+          FOLIO_PORT=5057
+          DB_NAME=folio_docker_ci
+          DB_USER=folio_ci
+          DB_PASSWORD=docker-ci-database-password
+          MARIADB_ROOT_PASSWORD=docker-ci-root-password
+          AUTH_PASSWORD=ci-library-password-123456
+          SESSION_SECRET=docker-ci-session-secret-0123456789abcdef0123456789abcdef
+          SCAN_BATCH_SIZE=25
+          EOF
+
+      - name: Validate Compose configuration and start the production stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose config --quiet
+          docker compose up -d --no-build
+          cleanup() { docker compose down; }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:5057/health >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              docker compose logs
+              echo "Folio did not become healthy in time." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl --silent --show-error --fail http://127.0.0.1:5057/health
+          worker_id="$(docker compose ps -q worker)"
+          test -n "$worker_id"
+          test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "running"
+          test "$(docker inspect --format '{{.Config.User}}' "$worker_id")" = "node"
+          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$worker_id")" = "true"
+          worker_library_writable="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/library"}}{{.RW}}{{end}}{{end}}' "$worker_id")"
+          test "$worker_library_writable" = "false"
+
+          for attempt in $(seq 1 120); do
+            indexed_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM images WHERE file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
+            analysed_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_visual_analysis a JOIN images i ON i.id = a.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'' AND a.status = '\''complete'\'';"' | tr -d '\r')"
+            palette_count="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM image_palette_colors c JOIN images i ON i.id = c.image_id WHERE i.file_name = '\''docker-worker-smoke.svg'\'';"' | tr -d '\r')"
+            if [ "$indexed_count" -ge 1 ] && [ "$analysed_count" -ge 1 ] && [ "$palette_count" -ge 1 ]; then
+              echo "Docker worker indexed the fixture and generated palette colors."
+              break
+            fi
+            if [ "$attempt" -eq 120 ]; then
+              docker compose logs worker app db
+              echo "Docker worker did not complete indexing and visual analysis." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+
+          protected_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5057/)"
+          test "$protected_status" = "302"
+
+          login_cookie_jar="$RUNNER_TEMP/folio-login-cookies.txt"
+          login_headers="$RUNNER_TEMP/folio-login-headers.txt"
+          login_page="$(curl --silent --show-error --fail --cookie-jar "$login_cookie_jar" --dump-header "$login_headers" http://127.0.0.1:5057/login)"
+          csrf_token="$(printf '%s' "$login_page" | sed -n 's/.*name="_csrf" value="\([a-f0-9]\{64\}\)".*/\1/p')"
+          test -n "$csrf_token"
+          echo "Login CSRF token present: yes"
+          session_cookie_setting="$(docker compose exec -T app node -p 'process.env.SESSION_COOKIE_SECURE' | tr -d '\r')"
+          echo "Session cookie secure override in app: $session_cookie_setting"
+          head -n 1 "$login_headers"
+          grep -i '^set-cookie:' "$login_headers" | sed -E 's/^([Ss]et-[Cc]ookie:[[:space:]]*[^=]+=)[^;]*/\1<redacted>/' || echo "No Set-Cookie response header was issued."
+          grep -qi '^set-cookie: ldl_session=' "$login_headers"
+          sed -E 's/(ldl_session=)[^;]*/\1<redacted>/I' "$login_headers" | grep -i '^set-cookie: ldl_session='
+          if grep -qi '^set-cookie: ldl_session=.*; *secure' "$login_headers"; then
+            echo "Loopback HTTP session cookie must not have the Secure attribute." >&2
+            exit 1
+          fi
+          login_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --cookie "$login_cookie_jar" --cookie-jar "$login_cookie_jar" --data-urlencode "_csrf=$csrf_token" --data-urlencode "password=ci-library-password-123456" http://127.0.0.1:5057/login)"
+          echo "Login POST status: $login_status"
+          test "$login_status" = "302"
+          authenticated_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$login_cookie_jar" http://127.0.0.1:5057/)"
+          echo "Authenticated page status: $authenticated_status"
+          test "$authenticated_status" = "200"
+
+          app_id="$(docker compose ps -q app)"
+          db_id="$(docker compose ps -q db)"
+          test -n "$app_id"
+          test -n "$db_id"
+          test "$(docker inspect --format '{{.Config.User}}' "$app_id")" = "node"
+          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$app_id")" = "true"
+          library_writable="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/library"}}{{.RW}}{{end}}{{end}}' "$app_id")"
+          test "$library_writable" = "false"
+          database_host_ports="$(docker inspect --format '{{range .NetworkSettings.Ports}}{{range .}}{{.HostPort}}{{end}}{{end}}' "$db_id")"
+          test -z "$database_host_ports"
+
+          docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "CREATE TABLE docker_backup_fixture (id INT PRIMARY KEY, marker INT NOT NULL); INSERT INTO docker_backup_fixture (id, marker) VALUES (1, 1);"'
+          docker compose stop worker app
+          test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
+          test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
+          docker compose --profile maintenance run --rm db-tools backup
+
+          backup_file="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' -print -quit)"
+          test -n "$backup_file"
+          test -s "$backup_file.sha256"
+          test -s "$backup_file.meta"
+          test "$(stat -c '%a' "$backup_file")" = "600"
+
+          docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
+          docker compose --profile maintenance run --rm db-tools restore "$(basename "$backup_file")" --replace-database
+          test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
+          test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
+          test "$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' | wc -l)" -ge 2
+          restored_marker="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          test "$restored_marker" = "1"
+
+          corrupt_name="folio-db-corrupt.sql.gz"
+          cp "$backup_file" "$RUNNER_TEMP/folio-backups/$corrupt_name"
+          cp "$backup_file.sha256" "$RUNNER_TEMP/folio-backups/$corrupt_name.sha256"
+          cp "$backup_file.meta" "$RUNNER_TEMP/folio-backups/$corrupt_name.meta"
+          printf 'tamper' >> "$RUNNER_TEMP/folio-backups/$corrupt_name"
+          if docker compose --profile maintenance run --rm db-tools restore "$corrupt_name" --replace-database; then
+            echo "A modified backup was incorrectly accepted." >&2
+            exit 1
+          fi
+
+          restored_marker="$(docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          test "$restored_marker" = "1"
+
+          docker compose up -d app worker

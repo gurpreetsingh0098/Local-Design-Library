@@ -1,0 +1,627 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-18T00:00:00Z",
+  "title": "Design System: Local Design Library",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#09090b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#27272a",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#71717a",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Border",
+        "canonical": "#e4e4e7",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Border",
+        "canonical": "#d4d4d8",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Primary",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "accent-ink": {
+        "role": "neutral",
+        "displayName": "Primary Text",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "accent-wash": {
+        "role": "neutral",
+        "displayName": "Secondary Surface",
+        "canonical": "#f4f4f5",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "accent-strong": {
+        "role": "neutral",
+        "displayName": "Accent Ink",
+        "canonical": "#27272a",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "sidebar-ink": {
+        "role": "neutral",
+        "displayName": "Sidebar Ink",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "sidebar-muted": {
+        "role": "neutral",
+        "displayName": "Muted Sidebar Ink",
+        "canonical": "#71717a",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "success": {
+        "role": "success",
+        "displayName": "Success Green",
+        "canonical": "#15803d",
+        "tonalRamp": [
+          "#052e16",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#22c55e",
+          "#4ade80",
+          "#bbf7d0"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Destructive Red",
+        "canonical": "#dc2626",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#ef4444",
+          "#f87171",
+          "#fecaca"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus Ring",
+        "canonical": "#52525b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "overlay": {
+        "role": "neutral",
+        "displayName": "Modal Overlay",
+        "canonical": "rgb(0 0 0 / 56%)",
+        "tonalRamp": [
+          "rgb(0 0 0 / 0%)",
+          "rgb(0 0 0 / 8%)",
+          "rgb(0 0 0 / 16%)",
+          "rgb(0 0 0 / 24%)",
+          "rgb(0 0 0 / 32%)",
+          "rgb(0 0 0 / 40%)",
+          "rgb(0 0 0 / 48%)",
+          "rgb(0 0 0 / 56%)"
+        ]
+      },
+      "preview": {
+        "role": "neutral",
+        "displayName": "Preview Ground",
+        "canonical": "#f4f4f5",
+        "tonalRamp": [
+          "#ffffff",
+          "#fafafa",
+          "#f4f4f5",
+          "#e4e4e7",
+          "#d4d4d8",
+          "#a1a1aa",
+          "#71717a",
+          "#09090b"
+        ]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Dark Canvas",
+        "canonical": "#09090b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "dark-surface-raised": {
+        "role": "neutral",
+        "displayName": "Dark Raised Surface",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Dark Muted Ink",
+        "canonical": "#a1a1aa",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Dark Border",
+        "canonical": "#27272a",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#fafafa"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "System UI",
+        "purpose": "Navigation, controls, captions, metadata, and body copy."
+      },
+      "heading": {
+        "displayName": "System UI Semibold",
+        "purpose": "Collection titles and section headings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "inspector-dialog",
+        "value": "0 20px 48px rgb(0 0 0 / 28%)",
+        "purpose": "Separates the inspector from the scrim."
+      },
+      {
+        "name": "search-focus-ring",
+        "value": "0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent)",
+        "purpose": "Visible keyboard focus on global search."
+      },
+      {
+        "name": "form-focus-ring",
+        "value": "0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent)",
+        "purpose": "Visible keyboard focus on form inputs."
+      },
+      {
+        "name": "slot-focus-ring",
+        "value": "0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent)",
+        "purpose": "Visible keyboard focus for shared server-rendered controls."
+      },
+      {
+        "name": "component-focus-ring",
+        "value": "0 0 0 3px color-mix(in oklab, var(--focus) 50%, transparent)",
+        "purpose": "shadcn ring used by reusable React components."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "150ms ease-out",
+        "purpose": "Short feedback for navigation and compact controls."
+      },
+      {
+        "name": "theme-transition",
+        "value": "180ms ease-out",
+        "purpose": "Softens theme changes."
+      },
+      {
+        "name": "gallery-hover",
+        "value": "180ms lift 2px; image scale 1.025 over 240ms",
+        "purpose": "Lets a linked reference respond to pointer and keyboard focus without animating during loading."
+      },
+      {
+        "name": "inspector-entry",
+        "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Gives the selected image a restrained entrance."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "no transform or animation",
+        "purpose": "Leaves gallery and inspector transitions at rest when requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "small-phone",
+        "value": "520px"
+      },
+      {
+        "name": "compact-layout",
+        "value": "620px"
+      },
+      {
+        "name": "mobile",
+        "value": "760px"
+      },
+      {
+        "name": "desktop",
+        "value": "761px"
+      },
+      {
+        "name": "narrow-desktop",
+        "value": "1260px"
+      },
+      {
+        "name": "wide-gallery",
+        "value": "1680px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Primary action for search and confirmation.",
+      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary{min-height:36px;padding:0 16px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);font:500 14px var(--font-ui);cursor:pointer;transition:opacity 150ms ease-out,transform 150ms ease-out}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}.ds-btn-primary:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Marks folder removal as a destructive action.",
+      "html": "<button class=\"ds-btn-destructive\">Remove folder</button>",
+      "css": ".ds-btn-destructive{min-height:36px;padding:0 16px;border:0;border-radius:6px;background:var(--warning);color:#fff;font:500 14px var(--font-ui);cursor:pointer}.ds-btn-destructive:hover{opacity:.9}.ds-btn-destructive:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Secondary action with a visible neutral border.",
+      "html": "<button class=\"ds-btn-outline\">Open original</button>",
+      "css": ".ds-btn-outline{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:500 14px var(--font-ui);cursor:pointer}.ds-btn-outline:hover{background:var(--accent-wash)}.ds-btn-outline:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Low-emphasis action with a neutral filled surface.",
+      "html": "<button class=\"ds-btn-secondary\">Manage folders</button>",
+      "css": ".ds-btn-secondary{min-height:36px;padding:0 14px;border:0;border-radius:6px;background:var(--accent-wash);color:var(--ink);font:500 14px var(--font-ui);cursor:pointer}.ds-btn-secondary:hover{opacity:.85}.ds-btn-secondary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Quiet utility action that gains a neutral hover surface.",
+      "html": "<button class=\"ds-btn-ghost\" aria-label=\"Toggle navigation\">Menu</button>",
+      "css": ".ds-btn-ghost{min-height:36px;padding:0 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);font:500 14px var(--font-ui);cursor:pointer}.ds-btn-ghost:hover{background:var(--accent-wash)}.ds-btn-ghost:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Link Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Text-only action for clearing filters.",
+      "html": "<button class=\"ds-btn-link\">Clear filters</button>",
+      "css": ".ds-btn-link{padding:0;border:0;background:transparent;color:var(--ink-soft);font:500 14px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ds-btn-link:hover{color:var(--ink)}.ds-btn-link:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Global Search",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "44px search control with an integrated primary action.",
+      "html": "<form class=\"ds-search\"><input type=\"search\" aria-label=\"Find an image or filename\" placeholder=\"Find an image or filename\"><button type=\"submit\">Search</button></form>",
+      "css": ".ds-search{display:flex;min-height:44px;align-items:center;gap:10px;padding:0 8px 0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted)}.ds-search:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 18%,transparent)}.ds-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:13px var(--font-ui)}.ds-search input::placeholder{color:var(--muted)}.ds-search button{min-height:32px;padding:0 11px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);font:500 12px var(--font-ui)}.ds-search button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Category Navigation",
+      "kind": "nav",
+      "refersTo": "category-navigation",
+      "description": "41px category rows in a collapsible navigation rail.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Categories\"><a href=\"#\" class=\"ds-nav-link\">All images</a><a href=\"#\" class=\"ds-nav-link ds-active\" aria-current=\"page\">Posters</a></nav>",
+      "css": ".ds-nav{display:grid;gap:4px;font:14px var(--font-ui)}.ds-nav-link{display:flex;min-height:41px;align-items:center;padding:0 10px;border-radius:6px;color:var(--ink-soft);text-decoration:none}.ds-nav-link:hover{background:var(--accent-wash);color:var(--ink)}.ds-nav-link:focus-visible{outline:3px solid var(--focus);outline-offset:2px}.ds-nav-link.ds-active{background:var(--accent);color:var(--accent-ink);font-weight:500}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "28px active-filter chip with a 6px radius and accent-wash fill.",
+      "html": "<a class=\"ds-chip\" href=\"#\">Category: Posters</a>",
+      "css": ".ds-chip{display:inline-flex;min-height:28px;align-items:center;gap:7px;padding:3px 9px;border:1px solid var(--line);border-radius:6px;background:var(--accent-wash);color:var(--ink-soft);font:12px var(--font-ui);text-decoration:none}.ds-chip:hover{color:var(--ink)}.ds-chip:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Source Card",
+      "kind": "card",
+      "refersTo": "source-card",
+      "description": "Compact folder row with status, editable path, visibility, and removal actions.",
+      "html": "<li class=\"ds-source-row\"><strong>Connected · 12 indexed</strong><input aria-label=\"Folder path\" value=\"D:/Design References\"><div><button>Hide folder</button><button>Remove folder</button></div></li>",
+      "css": ".ds-source-row{display:grid;grid-template-columns:minmax(190px,.85fr) minmax(260px,1.5fr) auto;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:14px/1.55 var(--font-ui)}.ds-source-row input{min-width:0;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit}.ds-source-row div{display:flex;gap:6px}.ds-source-row button{min-height:36px;padding:0 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit}@media(max-width:1120px){.ds-source-row{grid-template-columns:minmax(0,1fr) auto}.ds-source-row input{grid-column:1/-1}}@media(max-width:620px){.ds-source-row{grid-template-columns:1fr}.ds-source-row div{display:grid;grid-template-columns:1fr 1fr}}"
+    },
+    {
+      "name": "Gallery Item",
+      "kind": "card",
+      "refersTo": "gallery-item",
+      "description": "12px-radius gallery tile with a legible file caption and category badge.",
+      "html": "<article class=\"ds-gallery-item\"><a class=\"ds-gallery-link\" href=\"#\"><img src=\"#\" alt=\"Design reference\"></a><div class=\"ds-gallery-caption\"><span>Filename.jpg</span><span>Posters</span></div></article>",
+      "css": ".ds-gallery-item{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:12px var(--font-ui);transition:transform 180ms cubic-bezier(.2,.8,.2,1),border-color 150ms ease-out,box-shadow 180ms ease-out}.ds-gallery-item:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgb(0 0 0 / 7%)}.ds-gallery-link{display:block;overflow:hidden}.ds-gallery-link:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}.ds-gallery-link img{display:block;width:100%;height:auto;background:var(--accent-wash);transition:transform 240ms cubic-bezier(.2,.8,.2,1)}.ds-gallery-link:hover img,.ds-gallery-link:focus-visible img{transform:scale(1.025)}.ds-gallery-caption{display:flex;justify-content:space-between;gap:10px;padding:10px 11px 11px}.ds-gallery-caption span:last-child{padding:2px 6px;border-radius:999px;background:var(--accent-wash);color:var(--muted);font-size:12px}@media(prefers-reduced-motion:reduce){.ds-gallery-item,.ds-gallery-link img{transition:none;transform:none;animation:none}.ds-gallery-item:hover{transform:none;box-shadow:none}}"
+    },
+    {
+      "name": "Inspector Dialog",
+      "kind": "custom",
+      "refersTo": "inspector-dialog",
+      "description": "1160px desktop preview with a 280px metadata rail.",
+      "html": "<dialog class=\"ds-dialog\"><section class=\"ds-dialog-content\"><div class=\"ds-preview\" aria-label=\"Image preview\"></div><aside class=\"ds-details\"><strong>Filename.jpg</strong><p>File details</p><a href=\"#\">Open original image</a></aside></section></dialog>",
+      "css": ".ds-dialog{width:min(1160px,calc(100vw - 40px));max-height:90vh;padding:8px;overflow:auto;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 20px 48px rgb(0 0 0 / 28%)}.ds-dialog-content{display:grid;grid-template-columns:minmax(0,1fr) 280px;min-height:440px;border-radius:8px}.ds-preview{display:grid;min-height:440px;place-items:center;padding:26px;background:var(--preview)}.ds-details{padding:26px 22px;border-left:1px solid var(--line)}.ds-details p{color:var(--muted)}.ds-details a{color:var(--ink)}@media(max-width:760px){.ds-dialog-content{grid-template-columns:1fr}.ds-details{border-top:1px solid var(--line);border-left:0}}@media(prefers-reduced-motion:no-preference){.ds-dialog[open]{animation:ds-dialog-enter 180ms cubic-bezier(.16,1,.3,1) both}@keyframes ds-dialog-enter{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:none}}}@media(prefers-reduced-motion:reduce){.ds-dialog[open]{animation:none;transform:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Local Reference Workspace",
+    "overview": "Local Design Library, branded Folio, is a local-first image workspace built on the existing Node.js and MariaDB app. Its neutral shadcn-style interface includes the responsive masonry library, search and category navigation, Projects in the sidebar, a zoomable and pannable inspector, Settings for Libraries and Server, and one shared notification system with toast history. Configured source images remain read-only.",
+    "keyCharacteristics": [
+      "Neutral zinc palette with light and dark semantic tokens.",
+      "Compact readable controls with visible keyboard focus.",
+      "Responsive masonry image gallery with concise captions.",
+      "Inspector dialog with a large preview and separate file details.",
+      "Project collections with color-coded titles, suggestions, and drag-reordered images.",
+      "Image inspector with preserved gallery position, zoom, pan, and project actions.",
+      "Shared header notifications with timed toasts, persistent history, and running progress."
+    ],
+    "rules": [
+      {
+        "name": "Semantic Surface Rule",
+        "body": "Use semantic theme variables for controls and surfaces; keep the image collection visually dominant.",
+        "section": "colors"
+      },
+      {
+        "name": "Readable Metadata Rule",
+        "body": "Keep small labels and metadata at 12px or larger.",
+        "section": "typography"
+      },
+      {
+        "name": "Overlay Depth Rule",
+        "body": "Reserve a single soft shadow for overlays that must separate from the page.",
+        "section": "elevation"
+      },
+      {
+        "name": "No Inline Styling",
+        "body": "Keep authored interface styling in CSS files; do not use style attributes, React style props, or JavaScript element style writes.",
+        "section": "implementation"
+      },
+      {
+        "name": "Shared Notifications",
+        "body": "Route status, activity, toast, and notification messages through the existing notification system; extend it instead of creating a separate surface.",
+        "section": "notifications"
+      }
+    ],
+    "dos": [
+      "Keep masonry as the image-browsing default.",
+      "Preserve search, category filtering, density, theme, source management, and inspector behavior.",
+      "Use locally hosted Material Symbols and accessible names for icon-only controls.",
+      "Keep source images read-only and never modify originals.",
+      "Keep project collections, inspector actions, Settings, and notifications in the current shared visual system.",
+      "Update product, design, and project guidance with behavior changes."
+    ],
+    "donts": [
+      "Do not add decorative colors that compete with images.",
+      "Do not use labels smaller than 12px.",
+      "Do not imply image sources are writable.",
+      "Do not add inline styling or a second notification/toast system.",
+      "Do not modify original image files."
+    ]
+  }
+}

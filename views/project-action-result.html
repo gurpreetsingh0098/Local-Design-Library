@@ -1,0 +1,5 @@
+{% if error %}
+<p class="project-action-result project-action-result--error" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><span>{{ message }}</span></p>
+{% else %}
+{% set project_message = message %}{% include "project-notification.html" %}
+{% endif %}

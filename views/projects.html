@@ -1,0 +1,111 @@
+{% import "macros/image-card.html" as image_cards %}
+<main id="content-region" class="content-region project-content" data-project-error="{% if project_error or create_error %}true{% else %}false{% endif %}" data-project-editor-open="{% if create_error or (project_error and project) %}true{% else %}false{% endif %}" data-project-editor-id="{% if project and project_error %}{{ project.id }}{% endif %}" data-project-editor-name="{% if create_error %}{{ create_name }}{% elif project_error %}{{ edit_name }}{% endif %}" data-project-editor-description="{% if create_error %}{{ create_description }}{% elif project_error %}{{ edit_description }}{% endif %}" data-project-editor-color="{% if create_error %}{{ create_color }}{% elif project_error %}{{ edit_color }}{% endif %}">
+  <section class="library-view projects-view">
+    {% if project %}
+    <header class="library-header project-detail-header">
+      <div class="heading-copy project-title-lockup">
+        <div class="project-title-row">
+          <span class="project-color-marker project-color-marker--detail" data-project-color-marker data-project-id="{{ project.id }}" aria-hidden="true"></span>
+          <h1 class="project-detail-title"><span class="project-title-name" data-project-id="{{ project.id }}">{{ project.name }}</span>{% if project.is_pinned %}<span class="project-state-badge project-state-badge--pinned" data-slot="badge"><span class="material-symbols-outlined" aria-hidden="true">push_pin</span>Pinned</span>{% endif %}{% if project.is_archived %}<span class="project-state-badge project-state-badge--archived"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>Archived</span>{% endif %}</h1>
+          <div class="project-detail-actions">
+            {% set project_action_item = project %}
+            {% set project_action_scope = "detail" %}
+            {% include "project-actions-menu.html" %}
+          </div>
+        </div>
+        {% if project.description %}<p class="project-description">{{ project.description }}</p>{% endif %}
+      </div>
+      <p class="result-count project-result-count"><strong>{{ project.available_image_count }}</strong><span>images in this view</span></p>
+    </header>
+
+    <div class="gallery-toolbar project-gallery-toolbar">
+      <div class="density-control-root" data-shadcn-widget="density-control"></div>
+    </div>
+
+    {% if project_error %}<p class="project-form-message project-form-message--error" role="alert">{{ project_error }}</p>{% endif %}
+    {% if create_error %}<p class="project-form-message project-form-message--error" role="alert" hidden>{{ create_error }}</p>{% endif %}
+    {% include "project-notification.html" %}
+
+    <section class="project-section" aria-labelledby="project-images-heading">
+      <header class="library-header">
+        <div class="heading-copy"><h2 id="project-images-heading">Collection</h2><p class="library-subheading">Images in this project</p></div>
+        <p class="result-count"><strong>{{ project_images.length }}</strong><span>images in this view</span></p>
+      </header>
+      {% if project_images.length %}
+      {% if project_images.length > 1 %}<p class="visually-hidden" id="project-image-reorder-help">Press Space or Enter to pick up an image, use the arrow keys to move it, then press Space or Enter to drop. Press Escape to cancel.</p>{% endif %}
+      <div class="project-image-grid" data-project-image-grid data-density="comfortable" data-project-id="{{ project.id }}" data-reorder-url="/projects/{{ project.id }}/reorder-images" data-csrf="{{ csrf_token }}">
+        {% for image in project_images %}
+        <article class="image-tile project-image-card" data-project-image-card data-image-id="{{ image.id }}" aria-label="{{ image.file_name }}"{% if project_images.length > 1 %} tabindex="0" aria-describedby="project-image-reorder-help"{% endif %}>
+          {% call image_cards.image_card(image, image.detail_url, image.detail_url) %}
+            <form action="/projects/{{ project.id }}/images/{{ image.id }}/remove" method="post" hx-post="/projects/{{ project.id }}/images/{{ image.id }}/remove" hx-target="#content-region" hx-swap="outerHTML">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <button class="gallery-card-action project-image-remove" type="submit" aria-label="Remove {{ image.file_name }} from this project" title="Remove from project"><span class="material-symbols-outlined" aria-hidden="true">remove_circle_outline</span></button>
+            </form>
+          {% endcall %}
+        </article>
+        {% endfor %}
+      </div>
+      {% if project_more_images %}<p class="project-footnote">Showing {{ project_images.length }} of {{ project.available_image_count }} available images in this project.</p>{% endif %}
+      {% if project_hidden_images %}<p class="project-footnote">{{ project_hidden_images }} image{% if project_hidden_images == 1 %} is{% else %}s are{% endif %} from hidden libraries. <a href="/settings" hx-get="/settings" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/settings">Open Settings</a> to bring them back here.</p>{% endif %}
+      {% elif project_hidden_images %}
+      <div class="project-empty-collection">
+        <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
+        <div>
+          <h3>Images are in hidden libraries</h3>
+          <p>Show connected libraries in Settings to make those images visible again. The collection is preserved.</p>
+          {% if project.is_archived %}<p>This project is archived. Restore it from More options before adding images.</p>{% endif %}
+          <div class="project-empty-actions">
+            <a class="source-button source-button--quiet project-empty-action" href="/settings" hx-get="/settings" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/settings"><span class="material-symbols-outlined" aria-hidden="true">settings</span><span>Open library settings</span></a>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="project-empty-collection">
+        <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+        <div>
+          <h3>This project is ready for images</h3>
+          {% if project.is_archived %}
+          <p>This archived project is read-only. Restore it from More options to add images.</p>
+          {% else %}
+          <p>Browse your library, open an image, and choose <strong>Add</strong> to place it here.</p>
+          <div class="project-empty-actions">
+            <a class="source-button source-button--quiet project-empty-action" href="/" hx-get="/gallery" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="/"><span class="material-symbols-outlined" aria-hidden="true">photo_library</span><span>Browse library</span></a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="project-section project-suggestions" aria-labelledby="project-suggestions-heading">
+      <header class="library-header">
+        <div class="heading-copy"><h2 id="project-suggestions-heading">From your library</h2><p class="library-subheading">Suggested for this project</p></div>
+        <p class="result-count"><strong>{{ project_suggestions.length }}</strong><span>images in this view</span></p>
+      </header>
+      {% if project_suggestions.length %}
+      <div class="project-suggestion-grid">
+        {% for image in project_suggestions %}
+        <article class="image-tile project-suggestion-card" data-image-id="{{ image.id }}">
+          {% call image_cards.image_card(image, image.detail_url, image.detail_url) %}
+            {% if not project.is_archived %}
+            <form action="/projects/add-image" method="post" hx-post="/projects/add-image" hx-target="#content-region" hx-swap="outerHTML">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="project_id" value="{{ project.id }}">
+              <input type="hidden" name="image_id" value="{{ image.id }}">
+              <button class="gallery-card-action project-suggestion-add" type="submit" aria-label="Add {{ image.file_name }} to this project" title="Add to project"><span class="material-symbols-outlined" aria-hidden="true">bookmark_add</span></button>
+            </form>
+            {% endif %}
+          {% endcall %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="project-suggestions-empty"><span class="material-symbols-outlined" aria-hidden="true">done_all</span><p>No related images to suggest yet.</p></div>
+      {% endif %}
+    </section>
+
+    {% else %}
+    {% if create_error %}<p class="project-form-message project-form-message--error" role="alert" hidden>{{ create_error }}</p>{% endif %}
+    {% endif %}
+  </section>
+</main>

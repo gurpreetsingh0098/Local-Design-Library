@@ -1,0 +1,75 @@
+<section class="inspector-panel" data-slot="dialog-content" data-image-id="{{ image.id }}">
+  <header class="inspector-header">
+    <div class="inspector-heading">
+      <div class="inspector-heading-row">
+        <span class="material-symbols-outlined inspector-heading-icon" aria-hidden="true">image</span>
+        <p class="inspector-label">Image details</p>
+        <span class="detail-category" data-slot="badge">{{ image.category }}</span>
+      </div>
+      <h2 id="inspector-title">{{ image.file_name }}</h2>
+    </div>
+    <button data-slot="button" data-variant="ghost" class="icon-button inspector-close" type="button" data-close-inspector aria-label="Close image details" title="Close image details">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+  <div class="inspector-content">
+    <section class="inspector-preview-shell" aria-label="Image preview">
+      <div class="inspector-zoom-controls" role="group" aria-label="Image zoom controls">
+        <div class="inspector-zoom-group inspector-zoom-group--step" role="group" aria-label="Change magnification">
+          <button class="inspector-zoom-button" type="button" data-inspector-zoom="in" aria-label="Zoom in" title="Zoom in" disabled><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
+          <button class="inspector-zoom-button" type="button" data-inspector-zoom="out" aria-label="Zoom out" title="Zoom out" disabled><span class="material-symbols-outlined" aria-hidden="true">remove</span></button>
+        </div>
+        <span class="inspector-zoom-divider" role="separator" aria-orientation="horizontal"></span>
+        <div class="inspector-zoom-group inspector-zoom-group--view" role="group" aria-label="Fit and zoom level">
+          <button class="inspector-zoom-fit" type="button" data-inspector-zoom="reset" aria-label="Fit image to viewer" title="Fit image to viewer" disabled><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span></button>
+          <output class="inspector-zoom-level" data-inspector-zoom-level aria-label="Current zoom" aria-live="polite">100%</output>
+        </div>
+      </div>
+      <div class="inspector-preview" data-inspector-viewport data-zoom="1" data-pan-enabled="false" role="region" aria-label="Image preview. Use Left and Right arrow keys to navigate; scroll to zoom at the pointer; drag to pan when zoomed." aria-keyshortcuts="ArrowLeft ArrowRight" tabindex="0">
+        {% if image.preview_status == 'unsupported' or image.preview_status == 'failed' %}
+        <div class="inspector-preview-unavailable" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">insert_drive_file</span>
+          <strong>Preview unavailable</strong>
+          <p>{{ image.preview_error or 'This file is indexed, but Folio could not render a preview.' }}</p>
+        </div>
+        {% else %}
+        <img src="{{ image.thumbnail_url }}" alt="{{ image.file_name }}" data-inspector-image draggable="false">
+        {% endif %}
+      </div>
+      {% if image.previous_url %}
+      <a class="inspector-nav-arrow inspector-nav-arrow--previous" href="{{ image.previous_url }}" hx-get="{{ image.previous_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="previous" aria-keyshortcuts="ArrowLeft" aria-label="Previous image" title="Previous image">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+      </a>
+      {% endif %}
+      {% if image.next_url %}
+      <a class="inspector-nav-arrow inspector-nav-arrow--next" href="{{ image.next_url }}" hx-get="{{ image.next_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="next" aria-keyshortcuts="ArrowRight" aria-label="Next image" title="Next image">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </a>
+      {% endif %}
+    </section>
+    <aside class="inspector-details" aria-label="File information and project actions">
+      <h3 class="inspector-section-title"><span class="material-symbols-outlined" aria-hidden="true">info</span>File information</h3>
+      <dl class="detail-list">
+        <div><dt>File type</dt><dd>{{ image.extension }}</dd></div>
+        <div><dt>Resolution</dt><dd>{% if image.width > 0 and image.height > 0 %}{{ image.width }} × {{ image.height }} px{% else %}Unavailable{% endif %}</dd></div>
+        <div><dt>File size</dt><dd>{{ image.size_label }}</dd></div>
+        <div><dt>Date modified</dt><dd>{% if image.modified_at_iso %}<time datetime="{{ image.modified_at_iso }}" data-local-date>{{ image.modified_at_iso }}</time>{% else %}Unavailable{% endif %}</dd></div>
+        <div><dt>Source folder</dt><dd class="detail-path">{{ image.source_path }}</dd></div>
+        <div><dt>Folder</dt><dd class="detail-path">{{ image.relative_path }}</dd></div>
+      </dl>
+      <section class="inspector-project-actions" aria-labelledby="inspector-project-actions-title">
+        <div class="inspector-project-actions-heading">
+          <h3 id="inspector-project-actions-title">Project membership</h3>
+          <div class="inspector-project-picker-wrap">
+            <button class="inspector-project-picker-toggle" type="button" data-inspector-project-picker-toggle data-inspector-image-id="{{ image.id }}" data-image-id="{{ image.id }}" aria-controls="project-membership-picker" aria-haspopup="dialog" aria-expanded="false" aria-label="Add {{ image.file_name }} to a project">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <div class="inspector-file-actions">
+        <a class="open-original" data-slot="button" data-variant="outline" href="{{ image.file_url }}" target="_blank" rel="noreferrer"><span>Open original image in new tab</span><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+      </div>
+    </aside>
+  </div>
+</section>

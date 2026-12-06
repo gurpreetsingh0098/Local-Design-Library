@@ -1,0 +1,369 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+
+test('one canonical Folio product roadmap is linked from repository entry points', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const agents = read('AGENTS.md');
+  const readme = read('README.md');
+
+  assert.match(roadmap, /## 2\. Canonical product redesign plan — Phases 0–6/);
+  assert.match(agents, /docs\/roadmap\/MASTER-ROADMAP\.md/);
+  assert.match(readme, /docs\/roadmap\/MASTER-ROADMAP\.md/);
+  assert.match(roadmap, /## 3\. Docker-only deployment and production-readiness workstream/);
+  assert.match(roadmap, /## 4\. TypeScript migration plan/);
+  assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
+});
+
+test('implementation completion is kept separate from manual acceptance and gated phases', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const acceptance = read('docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md');
+
+  assert.match(roadmap, /Master redesign Phase 5:\*\* implementation slices merged; the manual acceptance gate is still open/);
+  assert.match(roadmap, /Master redesign Phase 6:\*\* not started; it is gated on Phase 5 acceptance/);
+  assert.match(roadmap, /Cross-phase QA tranche/);
+  assert.match(acceptance, /\*\*Status:\*\* BLOCKED/);
+  for (const group of ['Responsive matrix', 'Light theme', 'Dark theme', 'Keyboard and focus', 'Touch and pointer', 'Reduced motion and zoom', 'Screen reader', 'Notification lifecycle']) {
+    assert.match(acceptance, new RegExp('\\| ' + group + ' \\| Not run \\|'));
+  }
+});
+
+test('Docker-only production readiness is a first-class master-roadmap workstream', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const docker = read('docs/deployment/docker.md');
+  const dockerPlan = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const compose = read('compose.yaml');
+  const worker = read('scripts/index-worker.ts');
+  const typescript = read('docs/superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md');
+
+  assert.match(roadmap, /## 3\. Docker-only deployment and production-readiness workstream/);
+  assert.match(roadmap, /Docker Compose is the only supported application deployment path/);
+  assert.match(roadmap, /\| 0 \| Audit existing runtime paths and establish Docker-only policy \| \*\*Complete\*\*/);
+  assert.match(roadmap, /\| 1 \| Complete production Docker runtime with an indexing\/visual-analysis worker \| \*\*Implementation merged; local backup\/restore acceptance owner-reported complete\*\*/);
+  assert.ok(roadmap.includes('| 2 | Retire native Windows and shared-hosting deployment paths | **Merged** | PR #177 merged on 2026-12-02'));
+  assert.match(roadmap, /PR #176 merged on 2026-12-02/);
+  assert.match(roadmap, /owner confirmed successful backup and restore of the MariaDB catalog and original image folders using the previously supplied commands/);
+  assert.doesNotMatch(roadmap, /local Docker-host restore drill remains \*\*Not run\*\*/);
+  assert.match(docker, /## Original image-library backup and restore/);
+  assert.match(docker, /Robocopy/);
+  assert.match(docker, /rsync/);
+  assert.ok(roadmap.includes('| 3 | Production network and secret boundary | **ADR-001 accepted; implementation not started** |'));
+  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
+  assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
+  assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
+  assert.match(roadmap, /Public production-readiness exit gate/);
+  assert.match(roadmap, /one-time legacy catalog cutover/i);
+  assert.match(roadmap, /owner separately confirmed the one-time legacy catalog cutover complete on 2026-12-04/);
+  assert.match(roadmap, /one-time Windows catalog exporter, SQLite importer and source-path remapper were retired/i);
+  assert.match(dockerPlan, /Phase 2 — Retire native Windows and shared-hosting deployment/);
+  assert.ok(dockerPlan.includes('Implementation merged in PR #177 on 2026-12-02'));
+  assert.ok(dockerPlan.includes('Phase 0 baseline'));
+  assert.ok(dockerPlan.includes('P0 — resolved'));
+  assert.ok(dockerPlan.includes('Phase 3 — Production network and secret boundary'));
+  const ingressAdr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  assert.ok(ingressAdr);
+  assert.ok(ingressAdr.includes('uid`, `gid` and `mode` fields'));
+  assert.ok(ingressAdr.includes('source file\'s Linux owner, group, mode and ACL govern access'));
+  assert.ok(read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md'));
+  assert.match(docker, /Docker Compose is the only supported way to run or deploy Folio/);
+  assert.match(docker, /indexing worker/);
+  assert.match(compose, /^  worker:/m);
+  assert.match(worker, /SIGTERM/);
+  assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
+  assert.match(roadmap, /historical implementation plan's status header and residual checklist were reconciled in PR #192/);
+  assert.doesNotMatch(roadmap, /Update the old status header/);
+  assert.match(typescript, /Audit Phase 0 and implementation Phases 1–7 are complete and merged/);
+  assert.doesNotMatch(roadmap, /there is no remaining Docker deployment implementation phase/i);
+});
+
+test('historical phase records agree with merged implementation status', () => {
+  const gallery = read('docs/superpowers/plans/2026-11-25-folio-phase-3-gallery-filters-density.md');
+  const quality = read('docs/development/repository-quality-gates.md');
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+
+  assert.match(gallery, /\[x\] Run the full check and inspect generated synchronization/);
+  assert.match(gallery, /\[x\] Open and merge PR #95/);
+  assert.match(quality, /Phase 3 \(testing quality\) remains an incremental workstream/);
+  assert.match(roadmap, /Phase 3 remains an incremental testing-quality workstream/);
+  assert.match(roadmap, /gallery plan's implementation tasks and PR record are already marked complete against PR #95/);
+  assert.doesNotMatch(roadmap, /unchecked verification.*boxes are stale/);
+});
+
+test('Phase 3 plan keeps ingress ports and the exact proxy trust boundary consistent', () => {
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /Caddy host ports 80\/443 bind to loopback by default/);
+  assert.match(plan, /127\.0\.0\.1:80/);
+  assert.match(plan, /127\.0\.0\.1:443/);
+  assert.doesNotMatch(plan, /\b(?:8080|8443)\b/);
+  assert.match(plan, /FOLIO_PROXY_SUBNET.*network addressing only.*not an Express trust range/i);
+  assert.match(plan, /TRUST_PROXY.*exact.*FOLIO_PROXY_IP/);
+  assert.doesNotMatch(plan, /proxy IP\/subnet/i);
+  assert.match(plan, /Commit Task 3/);
+  assert.doesNotMatch(plan, /Task 4/);
+});
+
+test('Phase 3 secret guidance distinguishes Linux permissions from Windows Docker Desktop ACLs', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(adr, /Linux with Docker Engine/);
+  assert.match(adr, /Windows with Docker Desktop using Linux containers/);
+  assert.match(adr, /do not assume a Linux container UID\/GID maps to a Windows account/i);
+  assert.match(adr, /Docker Desktop check is a host-specific acceptance item/);
+  assert.match(plan, /separate Docker Desktop for Windows acceptance check/i);
+  assert.match(plan, /do not assume Linux UIDs\/GIDs map to Windows accounts/i);
+});
+
+test('Phase 3 ingress plan covers forwarded-header spoofing and Caddy hardening', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  for (const header of ['X-Forwarded-For', 'X-Forwarded-Host', 'X-Forwarded-Proto']) {
+    assert.ok(plan.includes(header), `missing ${header} spoofing coverage`);
+  }
+  assert.match(plan, /disposable echo upstream/);
+  assert.match(plan, /backend-only peer/);
+  assert.match(plan, /unconfigured Host/);
+  assert.match(adr, /Run it as a non-root numeric UID\/GID/);
+  assert.match(adr, /read-only root filesystem/);
+  assert.match(adr, /drop all Linux capabilities/);
+  assert.match(adr, /NET_BIND_SERVICE/);
+  assert.match(plan, /no Docker socket/);
+  assert.match(plan, /no admin API publication/);
+});
+
+
+test('Phase 3 ingress address configuration fails closed for invalid or unsafe IPv4 values', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /strict IPv4 CIDR/);
+  assert.match(plan, /valid IPv4 address/);
+  assert.match(plan, /gateway or Caddy IP outside the subnet/);
+  assert.match(plan, /neither equal to the network nor broadcast address/);
+  assert.match(plan, /Caddy IP equal to the configured gateway/);
+  assert.match(plan, /host, VPN and existing Docker routes/);
+  assert.match(plan, /malformed IPv4\/CIDR values/);
+  assert.match(adr, /IPv4 CIDR/);
+  assert.match(adr, /reject malformed values/);
+  assert.match(adr, /Caddy address equal to the gateway/);
+});
+
+
+test('Phase 3 secret handling requires production file secrets and limits maintenance credential exposure', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /production requires the file form and rejects direct environment values/i);
+  assert.match(plan, /strict UTF-8/);
+  assert.match(plan, /reject empty or multi-line values/);
+  assert.match(plan, /conflict when both forms are present/i);
+  assert.match(plan, /MARIADB_ROOT_PASSWORD_FILE/);
+  assert.match(plan, /short-lived MariaDB client option file/);
+  assert.match(plan, /mode `0700`\/`0600`/);
+  assert.match(plan, /`--defaults-file=<path>` as the first argument/);
+  assert.match(plan, /Do not use `MYSQL_PWD`/);
+  assert.match(plan, /not passed as an argument or `MYSQL_PWD` environment variable/);
+  assert.match(adr, /direct secret environment values are rejected/i);
+  assert.match(adr, /temporary permission-restricted client option file on tmpfs/);
+  assert.match(adr, /avoid both password command-line arguments and `MYSQL_PWD`/);
+});
+
+
+test('Phase 3 Compose defaults and TLS ingress bind proxy trust to Secure cookies', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.ok(plan.includes('SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"'));
+  assert.ok(plan.includes('TRUST_PROXY: "${TRUST_PROXY:-false}"'));
+  assert.ok(plan.includes('FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-10.255.240.2}"'));
+  assert.match(plan, /\.env\.example.*SESSION_COOKIE_SECURE=false.*TRUST_PROXY=false.*FOLIO_PROXY_IP/s);
+  assert.ok(plan.includes('loopback HTTP: `TRUST_PROXY=false`, `SESSION_COOKIE_SECURE=false`'));
+  assert.ok(plan.includes('Caddy TLS ingress: `TRUST_PROXY` equals the exact static `FOLIO_PROXY_IP`'));
+  assert.match(plan, /reject every mismatched pair/i);
+  assert.match(plan, /proxy trust and cookie security fail closed as one configuration/);
+  assert.match(plan, /mismatched combinations fail before the app listens/);
+  assert.match(adr, /supported pairs are loopback HTTP/);
+  assert.match(adr, /App startup rejects mismatched or partial configurations/);
+});
+
+
+test('Phase 3 ingress network keeps ACME egress available and documents the app egress limit', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(plan, /ingress bridge must retain outbound DNS\/HTTPS connectivity/);
+  assert.match(plan, /do not set Compose.*internal: true.*on it/);
+  assert.match(plan, /app is dual-homed on ingress and backend, so it can still use the non-internal ingress network/);
+  assert.match(plan, /public ACME reachability is a separate operator acceptance check/);
+  assert.match(adr, /ingress network must remain a normal externally connected bridge/);
+  assert.match(adr, /this Phase 3 topology does not provide outbound Internet isolation for the app/);
+});
+
+
+test('Docker readiness Phase 4 protects Caddy certificate and local CA private state', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const dockerPlan = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const phase3Plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+
+  assert.match(roadmap, /independently protect originals, secrets and Caddy certificate\/CA private keys/i);
+  assert.match(dockerPlan, /Caddy's persistent `\/data` and `\/config` volumes/);
+  assert.match(dockerPlan, /managed certificate private keys and the local CA root key/i);
+  assert.match(dockerPlan, /encrypt the archive at rest and restrict access/i);
+  assert.match(dockerPlan, /restore Caddy `\/data` and `\/config` before enabling ingress/i);
+  assert.match(dockerPlan, /client re-trust procedure/i);
+  assert.match(adr, /Caddy `\/data` contains managed certificate private keys and the local CA root private key/i);
+  assert.match(phase3Plan, /Caddy `\/data` is sensitive key storage, not a disposable cache/i);
+});
+
+
+test('Phase 3 ingress IPAM pins an explicit gateway distinct from the Caddy address', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+
+  assert.match(plan, /FOLIO_PROXY_GATEWAY=10\.255\.240\.1/);
+  assert.match(plan, /FOLIO_PROXY_SUBNET=10\.255\.240\.0\/24/);
+  assert.match(plan, /FOLIO_PROXY_IP=10\.255\.240\.2/);
+  assert.match(plan, /gateway must be explicit in Compose/);
+  assert.match(plan, /gateway and Caddy IP to be distinct usable addresses inside the subnet/);
+  assert.match(plan, /gateway omission/);
+  assert.match(adr, /explicit valid IPv4 gateway/);
+  assert.match(adr, /do not rely on Docker's gateway auto-selection/);
+  assert.match(adr, /Caddy address equal to the gateway/);
+  assert.match(roadmap, /explicit IPv4 IPAM validation, service-scoped secrets, exact proxy\/cookie pairing, ACME egress/);
+  assert.match(roadmap, /local-CA client trust procedures/);
+});
+
+
+test('Phase 3 local Caddy CA is trusted by clients, not installed by the container', () => {
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+
+  assert.match(plan, /global `skip_install_trust` option/);
+  assert.match(plan, /export only `root\.crt`/);
+  assert.ok(plan.includes('docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt')) ;
+  assert.match(plan, /certutil -hashfile .* SHA256/);
+  assert.ok(plan.includes('certutil -addstore -f "ROOT"'));
+  assert.ok(plan.includes('sudo update-ca-certificates'));
+  assert.ok(plan.includes('/data/caddy/pki/authorities/local/root.key'));
+  assert.match(plan, /verify its SHA-256 fingerprint/);
+  assert.match(plan, /Never copy or distribute `root\.key`/);
+  assert.match(plan, /host\/browser\/client trust store/);
+  assert.match(plan, /Public ACME certificates do not require local-root trust installation/);
+  assert.match(plan, /Windows \(elevated terminal\): `certutil -addstore/);
+  assert.match(plan, /Linux: `sudo install -m 0644/);
+  assert.match(adr, /global `skip_install_trust` option/);
+  assert.match(adr, /Never export or distribute `root\.key`/);
+  assert.match(roadmap, /local-CA client trust procedures/);
+});
+
+
+test('Master roadmap baseline and Phase 3 implementation gate match current design decisions', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
+
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `[0-9a-f]{40}`/);
+  assert.match(roadmap, /ADR-001 accepted; implementation not started/);
+  assert.match(roadmap, /Implement Docker readiness Phase 3 under accepted ADR-001/);
+  assert.match(readiness, /ADR-001 accepted by the owner on 2026-12-06/);
+  assert.match(readiness, /runtime implementation remains blocked until Docker readiness Phase 3 is implemented and verified/);
+  assert.match(readiness, /operator exports only `root\.crt`/);
+  assert.match(readiness, /`root\.key` is never distributed/);
+  assert.match(adr, /^## Status\n\nAccepted/m);
+  assert.match(adr, /Accepted by the owner on 2026-12-06/);
+});
+
+
+test('testing-quality documentation excludes retired native Windows manager tests and workflows', () => {
+  const audit = read('docs/development/test-quality-audit.md');
+  const quality = read('docs/development/repository-quality-gates.md');
+
+  assert.match(audit, /native Windows manager\/build retirement was completed in PR #177/);
+  assert.doesNotMatch(audit, /tests\/folio-manager-update\.test\.ts/);
+  assert.doesNotMatch(audit, /optional (?:native )?Folio Manager (?:companion|build|utility)/i);
+  assert.match(quality, /native Windows Folio Manager build\/runtime workflow was retired in PR #177/);
+  assert.doesNotMatch(quality, /\| `Folio Manager Build` \|/);
+  assert.doesNotMatch(quality, /Folio Manager workflow runs/);
+  assert.doesNotMatch(quality, /optional Folio Manager build remains/i);
+});
+
+test('TypeScript migration completion does not retain retired Windows or displaced manual acceptance gates', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const audit = read('docs/superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md');
+  const migration = read('docs/superpowers/plans/2026-11-24-typescript-migration.md');
+
+  assert.match(audit, /No unfinished TypeScript conversion remains/);
+  assert.match(audit, /superseded by Docker-only runtime retirement in PR #177/);
+  assert.match(migration, /Implementation Phases 1–7 are complete and merged/);
+  assert.match(migration, /Docker readiness Phase 1/);
+  assert.match(migration, /Folio Phase 5 manual acceptance/);
+  assert.doesNotMatch(migration, /^- \[ \].*(?:MariaDB-backed scan|Windows folder-picker|Start\.bat|live desktop\/mobile browser|full local deployment)/m);
+  assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
+});
+
+test('Docker readiness Phase 4 has a recovery plan but remains gated behind Phase 3', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
+  const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md');
+
+  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
+  assert.match(roadmap, /Phase 4 implementation plan/);
+  assert.match(readiness, /Phase 4 implementation plan/);
+  assert.match(plan, /runtime implementation remains blocked until Docker readiness Phase 3 is accepted and implemented/i);
+  assert.match(plan, /age encryption/i);
+  assert.match(plan, /source image library.*independently/i);
+  assert.match(plan, /Caddy.*\/data.*\/config/i);
+  assert.match(plan, /Docker socket/i);
+  assert.match(plan, /thumbnail.*regenerable/i);
+  assert.match(plan, /retention.*disabled by default/i);
+});
+
+
+test('gallery toolbar and sidebar-control refresh is registered as a cross-phase plan', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-toolbar-sidebar-control-refresh.md');
+
+  assert.match(roadmap, /Cross-phase refinement: gallery toolbar and sidebar controls/);
+  assert.match(roadmap, /MERGED — VERIFIED in PR #229/);
+  assert.match(plan, /\*\*Status:\*\* MERGED — VERIFIED in PR #229/);
+  assert.match(plan, /not a new Folio master redesign phase/);
+  assert.match(plan, /Remove the separate Grid toggle, `local-design-library-gallery-layout` preference/);
+  assert.match(plan, /Roomy\/Balanced\/Compact remains the three-option density control and keeps `local-design-library-density`/);
+  assert.match(plan, /Retain a top-bar menu trigger/);
+  assert.match(plan, /Coarse-pointer\/touch targets remain at least 44px/);
+  assert.match(plan, /Filters disclosure trigger deliberately remains 40px on desktop/);
+  assert.match(plan, /92px track for coarse-pointer desktop/);
+  assert.match(plan, /86px for fine pointers/);
+  assert.match(plan, /Build-and-sync run/);
+  assert.match(plan, /Reset clearing filter groups while retaining search, category and sort/);
+});
+
+
+test('gallery controls and anchored card project-picker redesign is recorded as merged', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const plan = read('docs/superpowers/plans/2026-12-03-folio-gallery-controls-and-project-picker-redesign.md');
+  assert.match(roadmap, /Cross-phase refinement: gallery controls and anchored project picker/);
+  assert.match(roadmap, /MERGED — VERIFIED in \[PR #232\]/);
+  assert.match(roadmap, /PR #230 is closed as superseded and must not be reused/);
+  assert.match(plan, /\*\*Status:\*\* MERGED — VERIFIED in PR #232 as squash commit/);
+  assert.match(plan, /implementation in this plan was delivered and merged through PR #232/);
+  assert.match(plan, /Roomy, Balanced and Compact/);
+  assert.match(plan, /exactly one horizontal row/);
+  assert.match(plan, /must not open the image inspector/);
+  assert.match(plan, /showPopover\(\{ source: trigger \}\)/);
+  assert.match(plan, /--line-strong/);
+  assert.match(plan, /prefers-reduced-motion/);
+  assert.match(plan, /application CI #47194452591/);
+  assert.match(plan, /MariaDB\/Chromium \+ Docker Compose runtime #47194452933/);
+  assert.match(plan, /full-history secret scan #47194452641/);
+});

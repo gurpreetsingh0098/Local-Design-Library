@@ -1,0 +1,73 @@
+<div id="inspector-project-picker-results" class="inspector-project-picker-results">
+  {% if error and message %}
+  <p class="inspector-project-picker-message inspector-project-picker-message--error" role="alert">{{ message }}</p>
+  {% endif %}
+  <ul class="inspector-project-picker-list">
+    {% if project_choices_pinned.length %}
+    {% for project in project_choices_pinned %}
+    <li class="inspector-project-picker-row" data-inspector-project-option data-project-list-item data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
+      <span class="inspector-project-picker-color" data-project-id="{{ project.id }}" aria-hidden="true"></span>
+      <span class="inspector-project-picker-name" data-project-id="{{ project.id }}" title="{{ project.name }}">{{ project.name }}</span>
+      <form class="inspector-project-picker-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <button class="inspector-project-picker-pin is-pinned" type="submit" data-project-pin-toggle data-project-picker-pin-toggle data-project-id="{{ project.id }}" aria-label="Unpin {{ project.name }}" title="Unpin project">
+          <span class="material-symbols-outlined" aria-hidden="true">push_pin</span>
+        </button>
+      </form>
+      {% if project.already_added %}
+      {% set action_url = '/projects/' ~ project.id ~ '/images/' ~ image_id ~ '/remove' %}
+      {% else %}
+      {% set action_url = '/projects/add-image' %}
+      {% endif %}
+      <button class="inspector-project-picker-action{% if project.already_added %} inspector-project-picker-action--remove{% else %} inspector-project-picker-action--add{% endif %}"
+        type="button"
+        data-inspector-project-picker-action
+        data-project-action="{% if project.already_added %}remove{% else %}add{% endif %}"
+        data-action-url="{{ action_url }}"
+        data-project-id="{{ project.id }}"
+        data-image-id="{{ image_id }}"
+        data-csrf-token="{{ csrf_token }}"
+        aria-label="{% if project.already_added %}Remove image from {{ project.name }}{% else %}Add image to {{ project.name }}{% endif %}"
+        title="{% if project.already_added %}Remove from {{ project.name }}{% else %}Add to {{ project.name }}{% endif %}">
+        <span class="material-symbols-outlined" aria-hidden="true">{% if project.already_added %}remove{% else %}add{% endif %}</span>
+      </button>
+    </li>
+    {% endfor %}
+    {% endif %}
+    {% if project_choices_unpinned.length %}
+    {% for project in project_choices_unpinned %}
+    <li class="inspector-project-picker-row" data-inspector-project-option data-project-list-item data-project-id="{{ project.id }}" data-project-name="{{ project.name|lower }}">
+      <span class="inspector-project-picker-color" data-project-id="{{ project.id }}" aria-hidden="true"></span>
+      <span class="inspector-project-picker-name" data-project-id="{{ project.id }}" title="{{ project.name }}">{{ project.name }}</span>
+      <form class="inspector-project-picker-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <button class="inspector-project-picker-pin" type="submit" data-project-pin-toggle data-project-picker-pin-toggle data-project-id="{{ project.id }}" aria-label="Pin {{ project.name }} to the end of pinned projects" title="Pin to end of Pinned">
+          <span class="material-symbols-outlined" aria-hidden="true">keep_off</span>
+        </button>
+      </form>
+      {% if project.already_added %}
+      {% set action_url = '/projects/' ~ project.id ~ '/images/' ~ image_id ~ '/remove' %}
+      {% else %}
+      {% set action_url = '/projects/add-image' %}
+      {% endif %}
+      <button class="inspector-project-picker-action{% if project.already_added %} inspector-project-picker-action--remove{% else %} inspector-project-picker-action--add{% endif %}"
+        type="button"
+        data-inspector-project-picker-action
+        data-project-action="{% if project.already_added %}remove{% else %}add{% endif %}"
+        data-action-url="{{ action_url }}"
+        data-project-id="{{ project.id }}"
+        data-image-id="{{ image_id }}"
+        data-csrf-token="{{ csrf_token }}"
+        aria-label="{% if project.already_added %}Remove image from {{ project.name }}{% else %}Add image to {{ project.name }}{% endif %}"
+        title="{% if project.already_added %}Remove from {{ project.name }}{% else %}Add to {{ project.name }}{% endif %}">
+        <span class="material-symbols-outlined" aria-hidden="true">{% if project.already_added %}remove{% else %}add{% endif %}</span>
+      </button>
+    </li>
+    {% endfor %}
+    {% endif %}
+    {% if not project_choices_pinned.length and not project_choices_unpinned.length %}
+    <li class="inspector-project-picker-empty">No projects yet. Create your first project below.</li>
+    {% endif %}
+  </ul>
+  <p class="inspector-project-picker-no-results" data-inspector-project-picker-no-results hidden>No matching projects.</p>
+</div>
