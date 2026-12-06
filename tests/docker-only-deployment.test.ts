@@ -86,12 +86,14 @@ test("Docker smoke builds import and export a pinned GitHub Actions layer cache"
   assert.match(workflow, /docker compose up -d --no-build/);
 });
 
-test("loopback-only production never enables an implicit or unapproved trusted proxy", () => {
+test("server proxy trust is derived only from the validated security policy", () => {
   const server = read("server.ts");
 
   assert.doesNotMatch(server, /IS_PRODUCTION\s*\?\s*1/);
-  assert.match(server, /resolveLoopbackProxyTrust\(process\.env\.TRUST_PROXY\)/);
-  assert.match(server, /app\.set\(['"]trust proxy['"], TRUST_PROXY\)/);
+  assert.match(server, /resolveProxySecuritySettings\(process\.env\)/);
+  assert.match(server, /app\.set\(['"]trust proxy['"], PROXY_SECURITY_SETTINGS\.trustProxy\)/);
+  assert.match(server, /secure:\s*PROXY_SECURITY_SETTINGS\.sessionCookieSecure/);
+  assert.doesNotMatch(server, /resolveLoopbackProxyTrust/);
 });
 
 test('Express uses the validated proxy trust and Secure-cookie settings as one policy', () => {
