@@ -1,6 +1,81 @@
+import { isIP } from 'node:net';
+
+export interface ProxySecuritySettings {
+  trustProxy: false | string;
+  sessionCookieSecure: boolean;
+}
+
+function parseIPv4(value: string | undefined, name: string): number {
+  if (!value || isIP(value) !== 4) {
+    throw new Error(`${name} must be a valid IPv4 address.`);
+  }
+
+  const [first, second, third, fourth] = value.split('.').map(Number);
+  return (((first * 256 + second) * 256 + third) * 256 + fourth) >>> 0;
+}
+
+function validateProxyNetwork(env: NodeJS.ProcessEnv, proxyIp: string): void {
+  const subnet = env.FOLIO_PROXY_SUBNET;
+  const match = subnet?.match(/^(.+)\/(\d{1,2})$/);
+  if (!match) throw new Error('FOLIO_PROXY_SUBNET must be a valid IPv4 CIDR.');
+
+  const prefix = Number(match[2]);
+  if (prefix < 1 || prefix > 30) {
+    throw new Error('FOLIO_PROXY_SUBNET must leave usable host addresses for its gateway and Caddy.');
+  }
+
+  const subnetAddress = parseIPv4(match[1], 'FOLIO_PROXY_SUBNET');
+  const mask = (0xffffffff << (32 - prefix)) >>> 0;
+  const network = (subnetAddress & mask) >>> 0;
+  if (network !== subnetAddress) {
+    throw new Error('FOLIO_PROXY_SUBNET must use the canonical network address.');
+  }
+  const broadcast = (network | (~mask >>> 0)) >>> 0;
+  const gateway = parseIPv4(env.FOLIO_PROXY_GATEWAY, 'FOLIO_PROXY_GATEWAY');
+  const caddy = parseIPv4(proxyIp, 'FOLIO_PROXY_IP');
+
+  for (const [name, address] of [['FOLIO_PROXY_GATEWAY', gateway], ['FOLIO_PROXY_IP', caddy]] as const) {
+    if (address <= network || address >= broadcast) {
+      throw new Error(`${name} must be a usable host address inside FOLIO_PROXY_SUBNET.`);
+    }
+  }
+
+  if (gateway === caddy) {
+    throw new Error('FOLIO_PROXY_GATEWAY and FOLIO_PROXY_IP must be different addresses.');
+  }
+}
+
+export function resolveProxySecuritySettings(env: NodeJS.ProcessEnv = process.env): ProxySecuritySettings {
+  const trustSetting = env.TRUST_PROXY?.trim();
+  const trustValue = trustSetting?.toLowerCase();
+  const cookieSetting = env.SESSION_COOKIE_SECURE?.trim().toLowerCase();
+
+  if (cookieSetting && cookieSetting !== 'true' && cookieSetting !== 'false') {
+    throw new Error('SESSION_COOKIE_SECURE must be true or false.');
+  }
+
+  const sessionCookieSecure = cookieSetting ? cookieSetting === 'true' : env.NODE_ENV === 'production';
+  if (!trustSetting || trustValue === 'false') {
+    if (sessionCookieSecure) {
+      throw new Error('SESSION_COOKIE_SECURE=true requires TRUST_PROXY to equal FOLIO_PROXY_IP.');
+    }
+    return { trustProxy: false, sessionCookieSecure: false };
+  }
+
+  if (!env.FOLIO_PROXY_IP || isIP(trustSetting) !== 4 || trustSetting !== env.FOLIO_PROXY_IP.trim()) {
+    throw new Error('TRUST_PROXY must be false or the exact configured FOLIO_PROXY_IP.');
+  }
+  if (!sessionCookieSecure) {
+    throw new Error('TRUST_PROXY requires SESSION_COOKIE_SECURE=true.');
+  }
+
+  validateProxyNetwork(env, env.FOLIO_PROXY_IP.trim());
+  return { trustProxy: env.FOLIO_PROXY_IP.trim(), sessionCookieSecure: true };
+}
+
+// Retain the pre-ingress guard for callers that still use the old loopback-only contract.
 export function resolveLoopbackProxyTrust(setting: string | undefined): false {
   const configured = setting?.trim().toLowerCase();
   if (!configured || configured === 'false') return false;
-
   throw new Error('TRUST_PROXY must be false until the approved Docker ingress profile is implemented.');
 }
