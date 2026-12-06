@@ -2,17 +2,17 @@
 
 ## Active task guard
 
-- **Agent execution:** RUNNING — Phase 3 Task 2 implementation is claimed on `feat/docker-phase3-caddy-ingress-2026-12-06`; no PR is open yet. The next code change must be the failing ingress contract tests, not implementation code.
+- **Agent execution:** RUNNING — PR #301 is open as a draft. The resolver and strict IPAM unit-test slice are implemented and verified; current work is the server-integration test-first slice.
 - **Task:** Implement ADR-001 Phase 3 Task 2: isolated opt-in Caddy ingress, strict IPv4 IPAM tuple validation, exact Express proxy trust, fail-closed Secure-cookie pairing, and Linux Docker runtime proof.
-- **Branch / PR:** `feat/docker-phase3-caddy-ingress-2026-12-06`; draft PR to be opened after the first coherent failing-test slice.
-- **Affected paths:** `src/security/trusted-proxy.ts`, `tests/trusted-proxy.test.ts`, `src/security/session.ts` / `tests/session.test.ts`, `server.ts`, `compose.yaml`, `Caddyfile`, `.env.example`, `tests/docker-only-deployment.test.ts`, `tests/runtime-smoke.test.ts`, `.github/workflows/runtime-smoke.yml`, and this checkpoint.
+- **Branch / PR:** `feat/docker-phase3-caddy-ingress-2026-12-06` / [PR #301](https://github.com/gurpreetsing0098/Local-Design-Library/pull/301), DRAFT; current policy-helper base commit `d1464c95d0cccf4a8a1cc0a06d0fca776f1560e8`.
+- **Affected paths:** `src/security/trusted-proxy.ts`, `tests/trusted-proxy.test.ts`, `tests/docker-only-deployment.test.ts`, `src/security/session.ts` / `tests/session.test.ts`, `server.ts`, `compose.yaml`, `Caddyfile`, `.env.example`, `tests/runtime-smoke.test.ts`, `.github/workflows/runtime-smoke.yml`, and this checkpoint.
 - **Dependencies:** ADR-001 was accepted on 2026-12-06. Phase 3 Task 1 is merged in PR #299 as `98682ebc31ce810d47850e5d8c4c5b4cdac148b7`; docs reconciliation PR #300 is merged as `89c00f5032709885ed97da7057c421ad673d1f79`. PR #299 exact-head application CI #47612659935, runtime #47612659909, secret scan #47612659991 and Biome #47612659932 passed.
 - **Task 1 owner action still pending:** run `powershell -ExecutionPolicy Bypass -File .\scripts\verify-docker-secret-access.ps1` on Windows Docker Desktop after provisioning the four host secret files and starting the stack. Linux CI does not verify NTFS ACL behavior.
 - **Security boundary:** preserve the direct app binding at `127.0.0.1`; Caddy is an opt-in `ingress` profile with host bindings defaulting to `127.0.0.1:80/443`. Do not expose public DNS, firewall, public host bindings or a real domain. No Docker socket or privileged helper. Original `/library` remains read-only.
 - **Implementation requirements:** keep default HTTP configuration `TRUST_PROXY=false` / `SESSION_COOKIE_SECURE=false`. Allow only the paired TLS config where `TRUST_PROXY` equals the exact validated Caddy IPv4 and `SESSION_COOKIE_SECURE=true`. Validate subnet, gateway and Caddy address; reject malformed/out-of-subnet/network/broadcast/colliding values. App and Caddy share ingress; MariaDB, worker and db-tools stay backend-only; Caddy is ingress-only.
 - **Last confirmed activity:** PR #300 merged on 2026-12-06; only PR #277 remains open, unrelated draft development-Compose overlay.
-- **In-flight operation:** tests-first design and branch implementation for Task 2. No production code changes have been committed on this branch yet.
-- **Next action:** add structural/functional failing tests for IPv4 tuple and proxy-cookie pairing; run the red gate; implement the smallest validating helper; then extend Compose and add the hardened Caddy profile plus local-TLS/forwarded-header Docker smoke coverage. Keep public access disabled.
+- **In-flight operation:** add the server-wiring regression test first, verify RED, then wire `PROXY_SECURITY_SETTINGS` into Express trust and cookie settings. Compose/Caddy changes follow in separate verified slices.
+- **Next action:** finish the Express server integration using only the resolver's exact trust IP and Secure-cookie boolean, then update the deployment contract tests. Keep public access disabled.
 - **Separate open work:** PR #277 remains DRAFT at head `695776d3571eb79d102172e2de0c777c056019c1`. Linux checks previously passed; owner Windows Docker Desktop watcher acceptance and branch synchronization remain pending.
 
 ## Recently completed — dropdown and filter anchor animation (PR #295)

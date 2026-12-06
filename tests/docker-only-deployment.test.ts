@@ -93,3 +93,12 @@ test("loopback-only production never enables an implicit or unapproved trusted p
   assert.match(server, /resolveLoopbackProxyTrust\(process\.env\.TRUST_PROXY\)/);
   assert.match(server, /app\.set\(['"]trust proxy['"], TRUST_PROXY\)/);
 });
+
+test('Express uses the validated proxy trust and Secure-cookie settings as one policy', () => {
+  const server = read('server.ts');
+
+  assert.match(server, /resolveProxySecuritySettings\(process\.env\)/);
+  assert.match(server, /app\.set\(['"]trust proxy['"],\s*PROXY_SECURITY_SETTINGS\.trustProxy\)/);
+  assert.match(server, /secure:\s*PROXY_SECURITY_SETTINGS\.sessionCookieSecure/);
+  assert.doesNotMatch(server, /resolveLoopbackProxyTrust/);
+});
