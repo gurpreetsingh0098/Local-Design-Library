@@ -48,6 +48,7 @@ services:
       FOLIO_PROXY_SUBNET: "${FOLIO_PROXY_SUBNET:-10.255.240.0/24}"
       FOLIO_PROXY_GATEWAY: "${FOLIO_PROXY_GATEWAY:-10.255.240.1}"
       FOLIO_PROXY_IP: "${FOLIO_PROXY_IP:-10.255.240.2}"
+      FOLIO_APP_PROXY_IP: "${FOLIO_APP_PROXY_IP:-10.255.240.3}"
       SCAN_BATCH_SIZE: "${SCAN_BATCH_SIZE:-250}"
     secrets:
       - db_password
@@ -84,7 +85,8 @@ services:
       start_period: 45s
     networks:
       folio: {}
-      ingress: {}
+      ingress:
+        ipv4_address: "${FOLIO_APP_PROXY_IP:-10.255.240.3}"
 
   worker:
     image: folio:local
@@ -230,8 +232,6 @@ networks:
       config:
         - subnet: "${FOLIO_PROXY_SUBNET:-10.255.240.0/24}"
           gateway: "${FOLIO_PROXY_GATEWAY:-10.255.240.1}"
-          aux_addresses:
-            caddy: "${FOLIO_PROXY_IP:-10.255.240.2}"
 
 secrets:
   db_password:
