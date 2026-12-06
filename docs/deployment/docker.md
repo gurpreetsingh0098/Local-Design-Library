@@ -51,6 +51,17 @@ If this checkout already has a private `docker.env`, back up both `.env` and `do
 
 Then validate with `docker compose config --quiet` from the repository root. Normal commands no longer need `--env-file`. Once the stack configuration is confirmed, remove old secret-bearing values from `.env` and retire the old private `docker.env`. The repository continues to ignore `docker.env*` defensively.
 
+## Existing checkout with secret values in `.env`
+
+When updating an existing checkout, do not assume replacing `.env.example` changes your ignored local `.env`. Before starting the updated stack, migrate the four existing values from the current private `.env` into the matching files under `FOLIO_SECRETS_PATH`:
+
+- `DB_PASSWORD` → `secrets/db_password`
+- `MARIADB_ROOT_PASSWORD` → `secrets/db_root_password`
+- `AUTH_PASSWORD` → `secrets/auth_password`
+- `SESSION_SECRET` → `secrets/session_secret`
+
+Use the values already in your current `.env`; do not generate a new database or root password when reusing an initialized MariaDB volume. Changing `db_password` alone does not rotate the password stored inside MariaDB. After securely writing and permissioning the files, remove those four assignments from `.env`, keep the other non-secret settings, and run the Compose validation and secret-access checks below. Do not echo secret contents into a terminal transcript or use them as command-line arguments. Keep a private recovery copy of the four files.
+
 ## First installation
 
 1. Install Docker Desktop on Windows and ensure it is using Linux containers, or install Docker Engine and the Compose plugin on Linux.
