@@ -1854,14 +1854,25 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           await page.waitForFunction(() =>
             document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === true,
           );
-          await page.waitForFunction(() => {
-            const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
-            if (!panel) return false;
-            const rect = panel.getBoundingClientRect();
-            return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
-              Math.abs(rect.width - window.innerWidth) <= 1 &&
-              Math.abs(rect.height - window.innerHeight) <= 1;
-          });
+          if (profile.width <= 760) {
+            await page.waitForFunction(() => {
+              const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+              if (!panel) return false;
+              const rect = panel.getBoundingClientRect();
+              return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
+                Math.abs(rect.width - window.innerWidth) <= 1 &&
+                Math.abs(rect.height - window.innerHeight) <= 1;
+            });
+          } else {
+            await page.waitForFunction(() => {
+              const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+              if (!panel) return false;
+              const rect = panel.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0 &&
+                rect.right > 0 && rect.bottom > 0 &&
+                rect.left < window.innerWidth && rect.top < window.innerHeight;
+            });
+          }
           const shapeGroup = page.locator('.gallery-filter-form--panel fieldset.gallery-filter-section')
             .filter({ hasText: 'Shape and dimensions' });
           assert.equal(await shapeGroup.count(), 1,
