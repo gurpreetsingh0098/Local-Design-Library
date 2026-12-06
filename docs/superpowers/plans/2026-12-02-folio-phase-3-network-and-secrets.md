@@ -94,14 +94,14 @@ Expected: PASS for every loader case.
 Run: `node --test tests/secrets.test.ts tests/database-config.test.ts tests/session.test.ts tests/docker-only-deployment.test.ts`.
 Expected: PASS.
 
-**Exact-head verification:** PR #299 passed [application CI #47612659935](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47612659935), [MariaDB/Chromium and Docker runtime #47612659909](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47612659909), [full-history secret scan #47612659991](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47612659991), and [advisory Biome lint #47612659932](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47612659932). The Docker run exercises backup/restore with a root password containing a quote and backslash.
+**Exact-head verification:** PR #299 passed [application CI #47612659935](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47612659935), [MariaDB/Chromium and Docker runtime #47612659909](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47612659909), [full-history secret scan #47612659991](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47612659991), and [advisory Biome lint #47612659932](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47612659932). The Docker run exercises backup/restore with a root password containing a quote and backslash.
 
 **Owner-only Windows acceptance — service-scope verifier RUN/PASS; NTFS ACL review separate:** the owner ran `powershell -ExecutionPolicy Bypass -File .\\scripts\\verify-docker-secret-access.ps1` on Docker Desktop on 2026-12-06. The complete output confirmed required/forbidden mounts, read-only flags and readability for app, worker, MariaDB and maintenance. This does not independently inspect the host's NTFS ACL entries; verify those Windows ACL grants separately before claiming host ACL acceptance.
 
 - [x] **Step 9: Commit Task 1.**
 
 ```bash
-Implemented and squash-merged in [PR #299](https://github.com/gurpreetsing0098/Local-Design-Library/pull/299) as `98682ebc31ce810d47850e5d8c4c5b4cdac148b7` from exact head `935bb719a757957b90b87b3c6ee9791558b1be7e`. The merged 17-file scope includes `tests/docker-secret-boundary.test.ts`, the Windows acceptance script, CI/runtime smoke fixtures and deployment docs.
+Implemented and squash-merged in [PR #299](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/299) as `98682ebc31ce810d47850e5d8c4c5b4cdac148b7` from exact head `935bb719a757957b90b87b3c6ee9791558b1be7e`. The merged 17-file scope includes `tests/docker-secret-boundary.test.ts`, the Windows acceptance script, CI/runtime smoke fixtures and deployment docs.
 
 The task's automated acceptance criteria are satisfied. The separate Windows Docker Desktop ACL check remains an owner action; do not claim Phase 3 is complete until Tasks 2–3 and that host acceptance have also passed.
 ```
@@ -155,7 +155,7 @@ git add Caddyfile compose.yaml server.ts .env.example tests/docker-only-deployme
 git commit -m "feat(security): add opt-in isolated Caddy ingress"
 ```
 
-**Task 2 exact-head verification — VERIFIED:** PR #301 implementation head `96b54ddac540aa504148a0706cb404c22a6b7eb9` passed application CI [#47658410957](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410957), MariaDB/Chromium and Caddy Docker runtime [#47658410938](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410938), full-history secret scan [#47658410976](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47658410976), and advisory Biome [#47658410912](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47658410912). Runtime coverage includes separate static app/Caddy IPs, forwarded-header replacement, Secure session cookies on Caddy HTTPS, rejection of spoofed HTTPS from both direct and backend-only peers, unknown-host rejection, local-CA key/certificate persistence, loopback publishing, service hardening and backend isolation. Later runbook/roadmap/checkpoint documentation changes receive a fresh exact-head quality gate.
+**Task 2 exact-head verification — VERIFIED:** PR #301 implementation head `96b54ddac540aa504148a0706cb404c22a6b7eb9` passed application CI [#47658410957](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410957), MariaDB/Chromium and Caddy Docker runtime [#47658410938](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410938), full-history secret scan [#47658410976](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410976), and advisory Biome [#47658410912](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410912). Runtime coverage includes separate static app/Caddy IPs, forwarded-header replacement, Secure session cookies on Caddy HTTPS, rejection of spoofed HTTPS from both direct and backend-only peers, unknown-host rejection, local-CA key/certificate persistence, loopback publishing, service hardening and backend isolation. Later runbook/roadmap/checkpoint documentation changes receive a fresh exact-head quality gate.
 
 ### Task 3: Operator setup, rotation and recovery instructions
 
@@ -164,6 +164,7 @@ git commit -m "feat(security): add opt-in isolated Caddy ingress"
 - Modify: `.env.example`
 - Modify: `docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md`
 - Modify: `docs/roadmap/MASTER-ROADMAP.md` and `docs/DEVELOPMENT-CHECKPOINT.md`
+- Create: `tests/docker-operator-docs.test.ts` and `docs/DEVELOPMENT-CHECKPOINT.md`
 - Create: `tests/docker-operator-docs.test.ts`
 
 - [x] **Step 1: Document local secret-file provisioning.** Explain the four file names, safe generation, Linux owner/group/mode requirements, Windows Docker Desktop host ACL behavior, ignored path, backup/recovery of secret files, missing-file failure, and that Compose file secrets do not encrypt host storage.
@@ -183,7 +184,9 @@ git commit -m "feat(security): add opt-in isolated Caddy ingress"
 Run: `npm run check` plus `docker compose config --quiet` and `docker compose --profile ingress config --quiet` using disposable secret fixtures.
 Expected: all source, test, asset and Compose checks pass; documentation describes exactly the behavior verified by the runtime smoke test.
 
-- [ ] **Step 6: Commit Task 3.**
+- [x] **Step 6: Commit Task 3.**
+
+The operator runbook, documentation contract test, readiness register, master roadmap, Phase 3 plan and checkpoint are committed on the PR #301 topic branch. They remain part of this same reviewable Phase 3 change; no local `.env` or secret material is included.
 
 ```bash
 git add docs/deployment/docker.md .env.example docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md docs/roadmap/MASTER-ROADMAP.md
@@ -201,4 +204,4 @@ git commit -m "docs(docker): document ingress and secret rotation"
 
 ## Execution handoff
 
-This plan is authorized by the owner-accepted ADR-001 (2026-12-06). Task 1 is merged and Linux-verified; the Windows Docker Desktop ACL check remains an owner action. Continue task-by-task with a fresh red/green check at each task. Task 2 (isolated Caddy ingress, exact proxy trust and secure-cookie pairing) is next; Task 3 follows for operator setup, rotation and recovery. Keep public ingress disabled until the complete production-readiness exit gate passes.
+This plan is authorized by the owner-accepted ADR-001 (2026-12-06). Task 1 is merged and Linux-verified; the owner-run Windows Docker Desktop service-scope verifier passed on 2026-12-06, while host NTFS ACL permission review remains a distinct owner check. Task 2 (isolated Caddy ingress, exact proxy trust, secure-cookie pairing and backend-peer spoofing coverage) is VERIFIED — NOT MERGED in PR #301. Task 3 operator setup, rotation and recovery procedures are documented in `docs/deployment/docker.md`; its documentation test, roadmap/checkpoint reconciliation and final exact-head gates are the current closeout. Keep public/LAN ingress disabled until the remaining owner acceptance, PR review/merge and complete production-readiness exit gate pass.
