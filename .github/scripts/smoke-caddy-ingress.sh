@@ -102,6 +102,22 @@ docker run --detach --rm \
   --input-type=module \
   -e 'import { createServer } from "node:http"; createServer((request, response) => { response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify({ headers: request.headers, remoteAddress: request.socket.remoteAddress })); }).listen(8080, "0.0.0.0");' >/dev/null
 
+echo_ready=false
+for attempt in $(seq 1 30); do
+  if docker exec "$echo_name" node --input-type=module -e 'fetch("http://127.0.0.1:8080").then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1));'; then
+    echo_ready=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$echo_ready" != "true" ]]; then
+  docker logs "$echo_name" >&2
+  docker compose --profile ingress logs caddy >&2
+  echo "Disposable ingress echo upstream did not become ready." >&2
+  exit 1
+fi
+echo "PASS: disposable ingress echo upstream is ready."
+
 echo_json="$backup_dir/echo.json"
 curl --silent --show-error --fail --insecure \
   -H 'X-Forwarded-For: 198.51.100.77' \
