@@ -1,9 +1,9 @@
 # Folio consistent radio-selection motion
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED  
-**Approved:** 2026-12-07  
-**Workstream:** Cross-phase refinement to the shared native-control language; scheduled within master redesign Phase 6 after Phase 5 manual acceptance.  
-**Reference:** [Animate UI Base UI Radio Group](https://animate-ui.com/docs/primitives/base-ui/radio-group)  
+**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Approved:** 2026-12-07
+**Workstream:** Cross-phase refinement to the shared native-control language; scheduled within master redesign Phase 6 after Phase 5 manual acceptance.
+**Reference:** [Animate UI Base UI Radio Group](https://animate-ui.com/docs/primitives/base-ui/radio-group)
 **Design authority:** [DESIGN.md](../../../DESIGN.md) and the [Folio component-system contract](../../development/component-system-contract.md)
 
 This is a supporting plan, not a new numbered master phase. It preserves Folio's native HTML radio controls and server-first rendering. It does not authorize implementation before the existing Phase 5 acceptance gate is complete and the user resumes implementation.
