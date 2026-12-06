@@ -1,24 +1,16 @@
 ## Active task guard
 
-- **Agent execution:** COMPLETED — native dropdown popover motion shipped in PR #291 and merged into `main`. No assistant-authored writes or background operations are in flight.
-- **Task:** Adapt Animate UI Base UI Popover's anchored scale/fade entrance and reversible exit to Folio's existing native dropdown popovers.
-- **Implementation PR:** [PR #291](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/291) squash-merged as `30913af1b904c93bcd5fdb41347c1e33e7fd3d3b`, from exact tested PR head `1b7ce5db9975d320eefc36feb5a0ea50806d92f0`.
-- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`, `main` at `30913af1b904c93bcd5fdb41347c1e33e7fd3d3b`.
-- **Included surfaces:** Project More options, nested Change color submenu, gallery Sort By listbox, shared Add-to-project picker, and notification history panel.
-- **Interaction contract:** Shared 440ms scale/fade from 0.8 to 1 with a restrained spring-like cubic curve; the transform origin follows each anchored side and the close transition reverses. The unsupported-anchor gallery Sort By bottom-sheet fallback uses a bottom-centre origin. Supported browsers keep native top-layer panels through exit using discrete `display`/`overlay` transitions and `@starting-style`. Gallery option stagger is unchanged.
-- **Accessibility/behavior:** Native Popover API, anchor positioning/fallbacks, keyboard listbox navigation, Escape/outside dismissal, trigger ARIA state, focus restoration, nested colour submenu, HTMX actions, notification history and inspector picker reparenting are unchanged. Reduced motion retains a 120ms opacity fade and removes scale.
-- **Architecture boundary:** CSS only. No Animate UI, Base UI, Motion, JS timers/state or dependency additions. No React/UI generated bundle changed. Shared stylesheet cache key is `20261206-4`.
-- **Exact-head application CI:** [#47586718383](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47586718383) passed: strict TypeScript, production builds, asset-budget comparison and **299 passing tests, 0 failures, 1 skipped**.
-- **Exact-head runtime:** [#47586718511](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47586718511) passed both MariaDB/indexing/Chromium and Docker Compose deployment smoke jobs.
-- **Other exact-head gates:** full-history secret scan [#47586718389](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47586718389) and advisory TypeScript lint [#47586718348](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47586718348) passed.
-- **Ruleset and merge:** Active `Protect main` ruleset ID `28401880` required `Verify application` and `MariaDB server, indexing and SQLite import`, plus review-thread resolution. PR #291 had zero reviews, comments or review threads and zero mandatory approvals; it was marked ready then directly squash-merged with expected head pinned to the tested commit. No bypass or auto-merge was used.
-- **Changed files:** 11 across shared CSS, two stylesheet cache references, five focused regression checks, Product/Design, component contract, motion plan, roadmap, surface brief and checkpoint.
-- **Generated assets:** Not applicable — only CSS, Nunjucks references, tests and documentation changed. React/Vite output is unchanged.
-- **Verification correction:** An earlier head had one test-only assertion mismatch because the bottom-sheet origin was declared outside the shared motion block. The origin was made explicit alongside the shared popover rules, and all final-head checks passed.
-- **Manual acceptance still open:** Owner visual review at `http://127.0.0.1:5057`, light/dark, desktop/mobile, physical touch, keyboard/screen reader, rapid reopen/close, Escape/outside dismissal, nested colour menu, inspector picker reparenting and reduced motion remain unrun. Automated Chromium smoke is not owner visual or physical-device acceptance.
-- **Unrelated open work:** PR #277 remains DRAFT for the A4 development overlay; its Windows Docker Desktop watcher acceptance is independent and unchanged.
+- **Agent execution:** IN PROGRESS — implementing anchor-point origins for native dropdown motion. The previous dropdown motion slice is merged; this is a focused refinement. No assistant-authored writes or background operations are in flight.
+- **Task:** Make each native dropdown's scale/fade visibly originate from the invoking control's actual point on the rendered popover, including when anchor-position fallback flips the panel.
+- **Implementation branch:** `fix/dropdown-motion-origin-anchor-point-20261206`, created from `main` at exact base `9bed3c03b9f6c363c6a59d8e21a544a10ae60b5c`.
+- **Implementation PR:** Not created yet.
+- **Repository/default branch:** Folio — `gurpreetsingh0098/Local-Design-Library`; `main` remains at `9bed3c03b9f6c363c6a59d8e21a544a10ae60b5c` while this topic branch is in progress.
+- **Scope:** Project More options, Change color submenu, gallery Sort By, shared Add-to-project picker, notification history. Keep native Popover API, CSS anchor positioning, panel geometry, keyboard navigation, dismissal, focus restoration, HTMX actions and reduced-motion policy unchanged.
+- **Implementation contract:** Use the native `ToggleEvent.source` invoker when available, allow the popover to lay out at its CSS anchor, measure the nearest point between trigger and panel, and feed that exact coordinate to CSS through data attributes. Use a CSS feature-detected typed-`attr()` enhancement with a nine-point CSS-origin fallback and retain the existing static origin where invoker-source support is unavailable. Do not position panels in JavaScript, write inline styles, or add dependencies.
+- **Selected workflow:** Preferred Development Router; Matt Pocock engineering/TDD, Ponytail simplicity, Impeccable motion guidance, Modern Web Guidance popover/menu and anchor-positioning guidance, and verification-loop principles. The local Impeccable context launcher and Modern Web Guidance npm CLI could not run in this GitHub-connected environment; committed Product/Design/surface briefs and vendored guidance were read directly, and current MDN guidance was checked.
 - **In-flight operation:** none.
-- **Next action:** update the local checkout with `git pull`, run `docker compose up -d --build`, then inspect the five dropdown surfaces in both themes at desktop/mobile sizes. Test pointer, keyboard, rapid re-open, Escape/outside dismissal, reduced motion and the nested/inspector picker flows; record manual results only after testing.
+- **Next action:** add the pure anchor-origin geometry helper and tests, integrate source-aware popover opening, update CSS and durable motion documentation, then verify through GitHub Actions.
+
 
 - **Prior UI slice:**
 
