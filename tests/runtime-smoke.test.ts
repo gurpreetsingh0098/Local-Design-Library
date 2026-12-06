@@ -48,6 +48,28 @@ async function assertPopoverOriginMatchesAnchor(
     const trigger = document.querySelector<HTMLElement>(selector);
     if (!trigger) return null;
     const anchor = trigger.getBoundingClientRect();
+
+    // Native Popover API surfaces use a temporary untransformed measurement
+    // frame; their CSS may also include a translate during the reveal.
+    if (popover.hasAttribute("popover")) {
+      const wasMeasuring = popover.hasAttribute("data-popover-origin-measuring");
+      popover.setAttribute("data-popover-origin-measuring", "");
+      const panel = popover.getBoundingClientRect();
+      const origin = getComputedStyle(popover).transformOrigin.split(/\s+/).slice(0, 2).map(Number.parseFloat);
+      if (!wasMeasuring) popover.removeAttribute("data-popover-origin-measuring");
+      return {
+        expectedX: Math.min(Math.max(anchor.left + anchor.width / 2 - panel.left, 0), panel.width),
+        expectedY: Math.min(Math.max(anchor.top + anchor.height / 2 - panel.top, 0), panel.height),
+        actualX: origin[0],
+        actualY: origin[1],
+        storedX: Number(popover.getAttribute("data-popover-origin-x")),
+        storedY: Number(popover.getAttribute("data-popover-origin-y")),
+        measuring: wasMeasuring,
+      };
+    }
+
+    // The native Filters <details> panel is not a top-layer popover. Its live
+    // viewport-space transform origin is recovered from the transformed box.
     const panel = popover.getBoundingClientRect();
     const style = getComputedStyle(popover);
     const origin = style.transformOrigin.split(/\s+/).slice(0, 2).map((value) => Number.parseFloat(value));
@@ -57,11 +79,11 @@ async function assertPopoverOriginMatchesAnchor(
       expectedY: anchor.top + anchor.height / 2,
       actualX: panel.left + origin[0] * matrix.a,
       actualY: panel.top + origin[1] * matrix.d,
-      storedX: Number(popover.getAttribute('data-popover-origin-x')),
-      storedY: Number(popover.getAttribute('data-popover-origin-y')),
-      measuring: popover.hasAttribute('data-popover-origin-measuring'),
+      storedX: Number(popover.getAttribute("data-popover-origin-x")),
+      storedY: Number(popover.getAttribute("data-popover-origin-y")),
+      measuring: popover.hasAttribute("data-popover-origin-measuring"),
     };
-  }, triggerSelector);
+  }
   assert.ok(result, popoverSelector + ' has a live anchor trigger');
   assert.equal(result.measuring, false, popoverSelector + ' releases its temporary measurement state');
   assert.ok(Number.isFinite(result.storedX) && Number.isFinite(result.storedY),
