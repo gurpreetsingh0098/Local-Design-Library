@@ -468,10 +468,12 @@ export function initNotifications() {
         if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))
             resumeNotificationToast(toast.dataset.notificationId || "");
     });
-    notificationToggle?.addEventListener("click", (event) => {
-        event.preventDefault();
-        setNotificationPanel(!notificationPanelIsOpen(), notificationToggle);
-    });
+    if (notificationToggle) {
+        notificationToggle.addEventListener("click", (event) => {
+            event.preventDefault();
+            setNotificationPanel(!notificationPanelIsOpen(), notificationToggle);
+        });
+    }
     document.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const closeButton = target?.closest("[data-notification-close]");
