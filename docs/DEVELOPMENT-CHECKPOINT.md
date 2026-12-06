@@ -1,21 +1,21 @@
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — native dropdown popover motion is implemented on the topic branch; documentation and exact-head verification are being completed. No operation is running outside this task.
+- **Agent execution:** IN PROGRESS — native dropdown popover motion is implemented and PR #291 is open as a draft pending final exact-head checks. No operation is running outside this task.
 - **Task:** Adapt Animate UI Base UI Popover's anchored scale/fade entrance and reversible exit to Folio's existing native dropdown popovers.
 - **Scope:** `static/css/app.css`; cache-busted references `views/index.html` and `views/login.html`; focused regression coverage `tests/popover-motion.test.ts`; design/product/component contract/motion plan/roadmap/surface brief/checkpoint updated.
 - **Branch:** `feat/popover-menu-motion-20261206`, based on main `09ac4c9d2956b25a55af72e417e3a0eebf783d32`.
-- **Latest topic-branch commit:** `4f31ec31cd7bafcf465d2ce4038e7c8074644148` — implementation CSS/cache-bust, corrected focused regression tests, product/design/component/motion/roadmap documentation and this checkpoint. Stylesheet cache version: `20261206-4`. Tests-first commit: `4cb8137734f982b872d079e253a9c6e1114fb4ef`.
+- **Latest implementation commit:** `bcef644aea3f723ab02ff1ba4eaa4856ba1cc3b2` — added the mobile bottom-sheet origin to the shared popover contract after the first CI run exposed a test gap. Previous implementation/docs commit: `a65c21ac634943adf9abf8bdd8a2300007f330a2`. Current checkpoint reconciliation is included in PR #291. Stylesheet cache version: `20261206-4`. Tests-first commit: `4cb8137734f982b872d079e253a9c6e1114fb4ef`.
 - **Included surfaces:** Project action menu, project colour submenu, gallery Sort By listbox, shared Add-to-project picker and notification history panel.
 - **Explicit exclusions:** Notification toast stack, gallery Filters disclosure/panel, native dialogs and full image inspector surface.
 - **Interaction contract:** Shared 440ms 0.8-to-1 scale/fade with a restrained spring-like cubic curve, transform origin aligned with the anchored side, and reverse exit. Discrete `display`/`overlay` transitions retain native top-layer content through close where supported. Gallery option stagger remains independent.
 - **Accessibility/behavior:** Native Popover API, CSS anchor positioning/fallback, keyboard opening and Sort By listbox navigation, Escape/outside dismissal, trigger ARIA state, focus restoration, nested project color menu, HTMX actions, notification history and inspector picker reparenting are unchanged. Reduced motion keeps opacity-only 120ms fade and removes scale.
 - **Architecture boundary:** CSS only; no Animate UI, Base UI, Motion, JS timers/state or dependency additions. No generated frontend bundle changes. Shared stylesheet cache key is `20261206-4`.
-- **Verification:** IMPLEMENTED — UNVERIFIED. Required application/runtime/secret checks have not yet run for the final PR head. Local tests/builds and local hooks were not run in this GitHub-only environment.
+- **Verification:** A prior exact head passed application CI, runtime (MariaDB/Chromium and Docker Compose) and secret scan. One test-only failure on the previous head exposed that the bottom-sheet transform origin was declared outside the new shared motion block; the fallback origin is now explicit in that block. The final checkpoint commit will trigger fresh exact-head runs. Local tests/builds and local hooks were not run in this GitHub-only environment.
 - **Manual acceptance:** Owner visual review at `http://127.0.0.1:5057`, both themes, desktop/mobile, rapid re-open, keyboard, Escape/outside click, nested project colour menu, inspector picker reparenting and reduced motion remain unrun.
 - **Unrelated open work:** PR #277 remains DRAFT on `feat/a4-compose-development-2026-12`; it is unchanged and non-overlapping.
 - **Ruleset:** Active `Protect main` ID `28401880`; required `Verify application` and `MariaDB server, indexing and SQLite import`, review-thread resolution; squash allowed; zero required approvals and no bypass actors.
 - **In-flight operation:** none.
-- **Next action:** inspect the complete branch diff, open a draft PR, and resolve the latest-head application CI, MariaDB/Chromium, Docker Compose and full-history secret-scan checks before marking ready or merging.
+- **Implementation PR:** [PR #291](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/291), DRAFT. Keep it draft until latest-head application CI, MariaDB/Chromium, Docker Compose and full-history secret-scan checks are all green; then review the exact head, mark ready and squash-merge without bypass.
 
 - **Prior UI slice:**
 
