@@ -230,6 +230,9 @@ networks:
       config:
         - subnet: "${FOLIO_PROXY_SUBNET:-10.255.240.0/24}"
           gateway: "${FOLIO_PROXY_GATEWAY:-10.255.240.1}"
+          # Reserve the Caddy address so Docker cannot assign it to the app's dynamic ingress interface.
+          aux_addresses:
+            caddy: "${FOLIO_PROXY_IP:-10.255.240.2}"
 
 secrets:
   db_password:
