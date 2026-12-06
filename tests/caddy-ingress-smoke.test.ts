@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('Docker runtime workflow runs an isolated Caddy ingress smoke test', () => {
   const workflow = readFileSync(path.join(root, '.github/workflows/runtime-smoke.yml'), 'utf8');
-  const scriptPath = path.join(root, 'scripts/smoke-caddy-ingress.sh');
+  const scriptPath = path.join(root, '.github/scripts/smoke-caddy-ingress.sh');
 
   assert.match(workflow, /scripts\/smoke-caddy-ingress\.sh/,
     'the Runtime workflow must execute the ingress smoke script');
