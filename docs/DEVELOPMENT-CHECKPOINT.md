@@ -1,18 +1,19 @@
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — refining the Playwright origin assertion after a browser-runtime timeout.
-- **Task:** Make native dropdown scale/fade motion originate from the actual trigger-to-panel contact point, including when the browser flips anchor positioning.
-- **Implementation PR:** [PR #293](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/293) — OPEN / DRAFT. Branch `fix/dropdown-motion-origin-anchor-point-20261206`; base `main` at `9bed3c03b9f6c363c6a59d8e21a544a10ae60b5c`.
-- **Current branch head before this follow-up:** `7f36ceb22e04bb0e5c89c75aa46eca90f68f5893`.
-- **Implementation:** shared `client/popover-motion.ts` measures the invoking control centre against the final, untransformed popover border box after `showPopover({ source })`. It writes pixel data attributes for typed CSS `attr()`, with a nine-position fallback. The project action/color menus, Sort By, shared Add picker and Notifications all use this helper. Notifications receives the helper through an injected callback, avoiding browser-only module dependencies in unit tests.
-- **Generated assets:** build/sync runs #489, #490 and #491 passed and committed their generated JS outputs. Latest generated assets are included.
-- **Application CI:** [#1200](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47594062627) passed on exact head `7f36ceb...` — strict TypeScript, complete regression suite, production client/UI builds, shipped-asset budget and Compose config all passed.
-- **Biome:** [#91](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594062587) passed on exact head `7f36ceb...`.
-- **Full-history secret scan:** [#751](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594062599) passed on exact head `7f36ceb...`.
-- **Runtime smoke:** Docker Compose deployment passed on exact head `7f36ceb...`. The MariaDB/Chromium browser job timed out at a test wait requiring a specific CSS transform serialization to equal the identity matrix. The origin's horizontal coordinate already matched the anchor within one pixel; the test is being made independent of transition timing by temporarily disabling the scale while measuring the untransformed panel box, then comparing both origin coordinates.
-- **Local verification:** not run — GitHub-connected session has no local checkout, terminal or browser; GitHub Actions is the verification surface.
-- **Manual acceptance:** owner visual review, both themes, desktop/mobile, physical touch, keyboard/screen reader, rapid reopen/close, nested color submenu and inspector picker reparenting remain Not run.
-- **Next action:** commit the Playwright measurement fix and inspect the newest CI/Runtime/secret/Biome results; keep PR #293 draft until all latest-head checks pass.
+- **Agent execution:** WAITING — EXTERNAL — the anchor-point dropdown implementation and generated assets are committed to PR #293. Latest application CI, advisory Biome, full-history secret scan and generated-assets sync have passed; the current MariaDB/Chromium + Docker Runtime workflow is queued/pending.
+- **Task:** Make every native dropdown scale/fade start from the actual trigger-to-panel contact point, including when browser anchor positioning flips the panel.
+- **Implementation PR:** [PR #293](https://github.com/gurpreetsing0098/Local-Design-Library/pull/293) — OPEN / DRAFT. Branch: `fix/dropdown-motion-origin-anchor-point-20261206`.
+- **Current implementation commit before the reduced-motion follow-up:** `48476a7bd6c21a4a5bea830568ab8ca88bea5539`. Repository main remains `9bed3c03b9f6c363c6a59d8e21a544a10ae60b5c`.
+- **Implementation:** `client/popover-motion.ts` opens with native `showPopover({ source })`, measures the invoking control centre and the final, untransformed popover box, and stores the nearest contact point in data attributes. Typed CSS `attr()` supplies exact pixel coordinates where supported; other browsers use nine edge/centre origins. Project action menus, Change color, Sort By, shared Add picker and Notifications all share the helper. Notifications receives it as an injected callback, avoiding browser-only dependencies in its pure unit tests.
+- **Entrance/reduced-motion behavior:** a synchronous measuring state temporarily removes transform, then a separate initialization state explicitly restores opacity 0 and scale .8, forces style resolution, and releases into the normal 440ms transition. Reduced motion overrides the initialization transform to `none !important` so no spatial scale is introduced, retaining the 120ms opacity fade.
+- **Generated assets:** run #492 [passed](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594366416) and synchronized the latest generated browser controller.
+- **Latest application CI:** [#1202](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594370049) passed on head `48476a7...` — strict TypeScript, full regression suite, generated browser/UI builds, shipped-asset budget and Compose config.
+- **Latest advisory Biome:** [#93](https://github.com/gurpreetsing09/Local-Design-Library/actions/runs/47594370048) passed on head `48476a7...`.
+- **Latest full-history secret scan:** [#753](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594370235) passed on head `48476a7...`.
+- **Runtime smoke:** [#958](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47594370017) is currently queued/pending on head `48476a7...`. Older runtime #957 was cancelled when this head was pushed; #956 failed on an exact-matrix Playwright wait, and the test now measures an untransformed box without waiting on transition serialization. Docker deployment smoke and MariaDB/Chromium remain the final required gate on the latest head.
+- **Manual acceptance:** owner visual review, light/dark, desktop/mobile, physical touch, keyboard/screen reader, rapid reopen/close, nested color submenu and inspector picker lifecycle remain Not run. No local checkout, terminal or browser was accessible in this session.
+- **In-flight operation:** none.
+- **Next action:** finish reduced-motion regression coverage and then inspect current PR-head Actions after GitHub completes the runtime gate. Keep PR #293 draft until all required checks are green.
 
 
 - **Prior UI slice:**

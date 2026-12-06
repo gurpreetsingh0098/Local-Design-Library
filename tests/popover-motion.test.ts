@@ -75,6 +75,7 @@ test("reduced motion keeps an opacity fade and removes popover scaling", () => {
   const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /opacity 120ms ease-out/);
   assert.match(reduced, /transform:\s*none;/);
+  assert.match(reduced, /data-popover-origin-initializing[\s\S]*?transform:\s*none\s*!important/);
   assert.match(reduced, /@starting-style[\s\S]*?:popover-open[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*none;/);
 });
 

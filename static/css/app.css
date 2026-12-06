@@ -3618,6 +3618,15 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
       .gallery-sort-options,
       .inspector-project-picker[popover],
       .notification-panel
+    )[data-popover-origin-initializing] {
+      transform: none !important;
+    }
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel
     ):popover-open {
       opacity: 1;
       transform: none;
