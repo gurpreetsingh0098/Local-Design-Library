@@ -84,6 +84,7 @@ test('rejects malformed, non-canonical and too-small IPv4 subnets', () => {
     'not-a-cidr',
     '10.255.240.1/24',
     '10.255.240.0/08',
+    '10.255.240.0/30',
     '10.255.240.0/31',
     '10.255.240.0/32',
     '2001:db8::/64',
@@ -193,4 +194,18 @@ test('rejects app ingress addresses that collide with the gateway or Caddy', () 
       FOLIO_APP_PROXY_IP,
     );
   }
+});
+
+test('rejects an omitted app address when the configured subnet excludes the documented default', () => {
+  assert.throws(
+    () => resolveProxySecuritySettings({
+      ...validIngress,
+      FOLIO_PROXY_SUBNET: '10.255.241.0/24',
+      FOLIO_PROXY_GATEWAY: '10.255.241.1',
+      FOLIO_PROXY_IP: '10.255.241.2',
+      FOLIO_APP_PROXY_IP: undefined,
+      TRUST_PROXY: '10.255.241.2',
+    }),
+    /FOLIO_APP_PROXY_IP/,
+  );
 });
