@@ -1,10 +1,10 @@
 # Folio circular colour-swatch and inline selection system
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED  
-**Approved for planning:** 2026-12-07  
-**Workstream:** Cross-phase visual refinement across Gallery filters (master redesign Phase 3) and the project editor (Phase 5).  
-**Scheduling:** Execute with the Phase 6 visual/accessibility refinements only after the existing Phase 5 manual acceptance gate is complete.  
-**Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)  
+**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Approved for planning:** 2026-12-07
+**Workstream:** Cross-phase visual refinement across Gallery filters (master redesign Phase 3) and the project editor (Phase 5).
+**Scheduling:** Execute with the Phase 6 visual/accessibility refinements only after the existing Phase 5 manual acceptance gate is complete.
+**Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Related motion contract:** [Consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md)
 
 This is a supporting plan, not a new numbered master phase. It does not change the Phase 5 acceptance gate or authorize implementation before that gate is complete and the user resumes implementation.
