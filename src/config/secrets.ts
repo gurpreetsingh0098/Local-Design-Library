@@ -15,7 +15,7 @@ export function readSecret(name: string, env: NodeJS.ProcessEnv = process.env): 
   const filePath = env[fileKey];
 
   if (directValue !== undefined && filePath !== undefined) {
-    throw new Error(`Provide either ${name} or ${fileKey}, not both.`);
+    throw new Error(`Both ${name} and ${fileKey} are set; provide only one.`);
   }
 
   if (env.NODE_ENV === 'production' && directValue !== undefined) {
