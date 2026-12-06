@@ -3,7 +3,7 @@ import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameter
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
-import { showPopoverFromAnchor } from './popover-motion.js';
+import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from './popover-motion.js';
 
 type InspectorPoint = { x: number; y: number };
 type InspectorZoomAction = number | "in" | "out" | "reset";
@@ -90,6 +90,23 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   // Native auto popovers light-dismiss on pointerdown, before the click event.
   // Capture the pre-dismiss state so a second trigger click still toggles closed.
   // Also close ordinary auto-dismiss details menus on outside pointer presses.
+  function initializeGalleryFilterPanelMotion(disclosure: HTMLDetailsElement): void {
+    if (!disclosure.open) return;
+    const trigger = disclosure.querySelector<HTMLElement>(":scope > .gallery-filter-trigger");
+    const panel = disclosure.querySelector<HTMLElement>(":scope > .gallery-filter-form--panel");
+    if (trigger && panel) initializePopoverMotionOriginFromAnchor(panel, trigger);
+  }
+
+  function initializeOpenGalleryFilterPanels(root: ParentNode = document): void {
+    const disclosures: HTMLDetailsElement[] = [];
+    if (root instanceof HTMLDetailsElement && root.matches("details.gallery-filter-disclosure--panel")) {
+      disclosures.push(root);
+    }
+    root.querySelectorAll<HTMLDetailsElement>("details.gallery-filter-disclosure--panel[open]")
+      .forEach((disclosure) => disclosures.push(disclosure));
+    disclosures.forEach(initializeGalleryFilterPanelMotion);
+  }
+
   document.addEventListener("pointerdown", (event) => {
     pendingNativePopoverToggle = null;
     const target = event.target instanceof Element ? event.target : null;
@@ -159,13 +176,19 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   });
 
   document.addEventListener("toggle", (event) => {
-    const popover = event.target;
-    if (!(popover instanceof HTMLElement) || !popover.hasAttribute("data-project-popover")) return;
-    const trigger = popover.hasAttribute("data-project-color-popover")
-      ? popover.parentElement?.querySelector<HTMLElement>(".project-change-color-trigger")
-      : popover.parentElement?.querySelector<HTMLElement>("[data-project-action-trigger]");
-    trigger?.setAttribute("aria-expanded", String(popover.matches(":popover-open")));
+    const target = event.target;
+    if (target instanceof HTMLDetailsElement && target.matches("details.gallery-filter-disclosure--panel")) {
+      initializeGalleryFilterPanelMotion(target);
+      return;
+    }
+    if (!(target instanceof HTMLElement) || !target.hasAttribute("data-project-popover")) return;
+    const trigger = target.hasAttribute("data-project-color-popover")
+      ? target.parentElement?.querySelector<HTMLElement>(".project-change-color-trigger")
+      : target.parentElement?.querySelector<HTMLElement>("[data-project-action-trigger]");
+    trigger?.setAttribute("aria-expanded", String(target.matches(":popover-open")));
   }, true);
+
+  initializeOpenGalleryFilterPanels();
 
   let savedProjectsExpanded: string | null = null;
   let pendingProjectPinId: string | null = null;
@@ -1711,6 +1734,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     setInspectorProjectPickerOpen(false, { restoreFocus: true });
   });
 
+    if (event.detail.target instanceof Element) initializeOpenGalleryFilterPanels(event.detail.target);
   document.body.addEventListener("htmx:afterSwap", (event) => {
     if (event.detail.target?.id === "inspector-content" &&
         activeProjectPickerTrigger && !activeProjectPickerTrigger.isConnected) {
