@@ -190,6 +190,7 @@ Phase 6 starts only after Phase 5's manual result table is complete and all requ
 - Responsive review including mobile landscape and high zoom.
 - Accessibility review of focus, semantics, contrast, status announcements and assistive technology.
 - Reduced-motion and physical touch review.
+- Implement the approved [circular colour-swatch system](../superpowers/plans/2026-12-07-folio-circular-color-swatch-system.md) across the project editor and Gallery Filters: use the shared circular sample, outer selection ring and high-contrast check badge; replace the duplicate selected-colour strip with a count-only summary; preserve native single-select project radios, up-to-five Gallery toggle buttons, existing filter values/HTMX behavior and custom-swatch management. Follow the linked plan's entry gate, implementation sequence, regression coverage and manual acceptance criteria.
 - Performance comparison to the Phase 1 baseline, including critical-path assets, image priority/lazy loading, layout stability and inspector/database query cost.
 - Evidence-based removal of obsolete CSS/code and final documentation/diff review.
 
