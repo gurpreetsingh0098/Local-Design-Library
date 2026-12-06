@@ -51,7 +51,7 @@ test("native dropdown and picker semantics remain in their existing templates", 
   assert.match(projectMenu, /class="project-color-panel"[^>]*popover="auto"/);
   assert.match(gallery, /class="gallery-sort-options"[^>]*popover="auto"/);
   assert.match(index, /class="notification-panel"[^>]*popover="auto"/);
-  assert.match(index, /class="notification-toast-stack"[^>]*popover="manual"/);
+  assert.match(index, /class="notification-toast-stack"[^>]*popover="manual"/);\n  assert.doesNotMatch(motion, /notification-toast-stack/);
   assert.match(index, /class="inspector-project-picker"[^>]*popover="manual"/);
   assert.match(inspector, /data-inspector-project-picker-toggle/);
   assert.match(projectMenu, /data-project-sidebar-action="color"/);
