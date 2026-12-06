@@ -454,10 +454,18 @@ export function initNotifications(openAnchoredPopover?: (popover: HTMLElement, s
     const toast = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-notification-toast]") : null;
     if (toast && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget))) resumeNotificationToast(toast.dataset.notificationId || "");
   });
+  let notificationToggleWasOpenOnPointerDown: boolean | null = null;
   if (notificationToggle) {
+    notificationToggle.addEventListener("pointerdown", () => {
+      notificationToggleWasOpenOnPointerDown = notificationPanelIsOpen();
+    }, true);
     notificationToggle.addEventListener("click", (event) => {
       event.preventDefault();
-      setNotificationPanel(!notificationPanelIsOpen(), notificationToggle);
+      const wasOpen = event.detail > 0 && notificationToggleWasOpenOnPointerDown !== null
+        ? notificationToggleWasOpenOnPointerDown
+        : notificationPanelIsOpen();
+      notificationToggleWasOpenOnPointerDown = null;
+      setNotificationPanel(!wasOpen, notificationToggle);
     });
   }
   document.addEventListener("click", (event) => {

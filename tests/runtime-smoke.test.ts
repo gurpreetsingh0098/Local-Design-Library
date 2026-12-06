@@ -836,7 +836,10 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       document.querySelector('#gallery-sort-options')?.matches(':popover-open') === true,
     );
     await assertPopoverOriginMatchesAnchor(page, '#gallery-sort-options', '[data-gallery-sort-trigger]');
-    await page.keyboard.press('Escape');
+    await sortTrigger.click();
+    await page.waitForFunction(() =>
+      document.querySelector('#gallery-sort-options')?.matches(':popover-open') === false,
+    );
 
     const notifications = toolbar.getByRole('button', { name: 'Notifications' });
     assert.equal(await notifications.getAttribute('aria-controls'), 'notification-region');

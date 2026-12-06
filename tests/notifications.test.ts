@@ -32,4 +32,6 @@ test("the app delegates notification lifecycle and user feedback to the notifica
   assert.match(app, /notifications\.notify\(/);
   assert.match(module, /document\.addEventListener\("close"/);
   assert.match(module, /data-notification-clear-all/);
+  assert.match(module, /notificationToggleWasOpenOnPointerDown/);
+  assert.match(module, /setNotificationPanel\(!wasOpen, notificationToggle\)/);
 });

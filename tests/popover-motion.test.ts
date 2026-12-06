@@ -13,6 +13,8 @@ const gallery = read("views/gallery.html");
 const projectMenu = read("views/project-actions-menu.html");
 const inspector = read("views/inspector.html");
 const design = read("DESIGN.md");
+const app = read("client/app.ts");
+const notifications = read("client/notifications.ts");
 const login = read("views/login.html");
 
 const motionStart = css.indexOf("/* Native Popover dropdown motion");
@@ -29,6 +31,14 @@ test("dropdown popovers share one spring-like entrance and reverse exit", () => 
   assert.match(motion, /@starting-style[\s\S]*?:popover-open[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*scale\(\.8\);/);
   assert.match(motion, /display 440ms allow-discrete/);
   assert.match(motion, /overlay 440ms allow-discrete/);
+});
+
+test("auto-popover trigger clicks retain the pre-light-dismiss open state", () => {
+  assert.match(app, /pendingNativePopoverToggle/);
+  assert.match(app, /nativePopoverWasOpenBeforeTriggerClick\(actionTrigger, popover, event\)/);
+  assert.match(app, /nativePopoverWasOpenBeforeTriggerClick\(trigger, popup, event\)/);
+  assert.match(notifications, /notificationToggleWasOpenOnPointerDown/);
+  assert.match(notifications, /event\.detail > 0 && notificationToggleWasOpenOnPointerDown !== null/);
 });
 
 test("popover origins follow their actual anchor point, including flipped placements", () => {
