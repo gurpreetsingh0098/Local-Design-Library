@@ -111,6 +111,27 @@ test("the popover work does not replace native APIs or add an animation runtime"
   assert.equal(dependencies.motion, undefined);
   assert.equal(dependencies["@base-ui/react"], undefined);
   assert.match(index, /\/static\/css\/app\.css\?v=\d{8}-\d+/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261206-6/);
+  assert.match(login, /\/static\/css\/app\.css\?v=20261206-6/);
   assert.match(login, /\/static\/css\/app\.css\?v=\d{8}-\d+/);
   assert.ok(design.includes("Native radio selection uses a 300ms 70%-to-full surface reveal"));
+});
+
+test("Projects More uses a fresh application bundle after its delegated opener changes", () => {
+  assert.match(index, /\/static\/js\/app\.js\?v=20261206-2/);
+  assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
+});
+
+test("the native Filters disclosure shares measured-origin dropdown motion", () => {
+  assert.match(gallery, /gallery-filter-disclosure--panel/);
+  assert.match(app, /initializeGalleryFilterPanelMotion\(target\)/);
+  assert.match(app, /initializePopoverMotionOriginFromAnchor\(panel, trigger\)/);
+  assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-measuring\][\s\S]*?transform:\s*none\s*!important/);
+  assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-initializing\][\s\S]*?transform:\s*scale\(\.8\)\s*!important/);
+  assert.match(css, /\.gallery-filter-form--panel\[data-popover-motion-origin="center top"\]/);
+  assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-x\][\s\S]*?transform-origin:\s*attr\(data-popover-origin-x px/);
+  assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel[\s\S]*?transform:\s*scale\(1\)/);
+  assert.match(css, /opacity 440ms cubic-bezier\(\.2, 1\.25, \.35, 1\)/);
+  assert.match(css, /transition-property:\s*opacity, transform, display[\s\S]*?transition-behavior:\s*allow-discrete/);
+  assert.match(css, /\.gallery-filter-form--panel[\s\S]*?transition:\s*opacity 120ms ease-out/);
 });

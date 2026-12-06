@@ -48,19 +48,40 @@ async function assertPopoverOriginMatchesAnchor(
     const trigger = document.querySelector<HTMLElement>(selector);
     if (!trigger) return null;
     const anchor = trigger.getBoundingClientRect();
-    const wasMeasuring = popover.hasAttribute('data-popover-origin-measuring');
-    popover.setAttribute('data-popover-origin-measuring', '');
+
+    // Native Popover API surfaces use a temporary untransformed measurement
+    // frame; their CSS may also include a translate during the reveal.
+    if (popover.hasAttribute("popover")) {
+      const wasMeasuring = popover.hasAttribute("data-popover-origin-measuring");
+      popover.setAttribute("data-popover-origin-measuring", "");
+      const panel = popover.getBoundingClientRect();
+      const origin = getComputedStyle(popover).transformOrigin.split(/\s+/).slice(0, 2).map(Number.parseFloat);
+      if (!wasMeasuring) popover.removeAttribute("data-popover-origin-measuring");
+      return {
+        expectedX: Math.min(Math.max(anchor.left + anchor.width / 2 - panel.left, 0), panel.width),
+        expectedY: Math.min(Math.max(anchor.top + anchor.height / 2 - panel.top, 0), panel.height),
+        actualX: origin[0],
+        actualY: origin[1],
+        storedX: Number(popover.getAttribute("data-popover-origin-x")),
+        storedY: Number(popover.getAttribute("data-popover-origin-y")),
+        measuring: wasMeasuring,
+      };
+    }
+
+    // The native Filters <details> panel is not a top-layer popover. Its live
+    // viewport-space transform origin is recovered from the transformed box.
     const panel = popover.getBoundingClientRect();
-    const origin = getComputedStyle(popover).transformOrigin.split(/\s+/).slice(0, 2).map(Number.parseFloat);
-    if (!wasMeasuring) popover.removeAttribute('data-popover-origin-measuring');
+    const style = getComputedStyle(popover);
+    const origin = style.transformOrigin.split(/\s+/).slice(0, 2).map((value) => Number.parseFloat(value));
+    const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
     return {
-      expectedX: Math.min(Math.max(anchor.left + anchor.width / 2 - panel.left, 0), panel.width),
-      expectedY: Math.min(Math.max(anchor.top + anchor.height / 2 - panel.top, 0), panel.height),
-      actualX: origin[0],
-      actualY: origin[1],
-      storedX: Number(popover.getAttribute('data-popover-origin-x')),
-      storedY: Number(popover.getAttribute('data-popover-origin-y')),
-      measuring: wasMeasuring,
+      expectedX: anchor.left + anchor.width / 2,
+      expectedY: anchor.top + anchor.height / 2,
+      actualX: panel.left + origin[0] * matrix.a,
+      actualY: panel.top + origin[1] * matrix.d,
+      storedX: Number(popover.getAttribute("data-popover-origin-x")),
+      storedY: Number(popover.getAttribute("data-popover-origin-y")),
+      measuring: popover.hasAttribute("data-popover-origin-measuring"),
     };
   }, triggerSelector);
   assert.ok(result, popoverSelector + ' has a live anchor trigger');
@@ -71,6 +92,29 @@ async function assertPopoverOriginMatchesAnchor(
     popoverSelector + ' transform origin follows the trigger horizontally: ' + JSON.stringify(result));
   assert.ok(Math.abs(result.expectedY - result.actualY) <= 1,
     popoverSelector + ' transform origin follows the trigger vertically: ' + JSON.stringify(result));
+}
+
+async function armGalleryFilterTransformEnd(page: Page): Promise<void> {
+  await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
+    const element = panel as HTMLElement;
+    element.dataset.filterTransformFinished = "false";
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.target !== element || event.propertyName !== "transform") return;
+      element.dataset.filterTransformFinished = "true";
+      element.removeEventListener("transitionend", onTransitionEnd);
+    };
+    element.addEventListener("transitionend", onTransitionEnd);
+  });
+}
+
+async function waitForGalleryFilterTransformEnd(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+    if (!panel || panel.dataset.filterTransformFinished !== "true") return false;
+    const transform = getComputedStyle(panel).transform;
+    const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
+    return Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+  });
 }
 
 function databaseName(prefix: string): string {
@@ -1187,10 +1231,33 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await form.locator('input[name="category"]').inputValue(), 'Unsorted');
     assert.equal(await form.locator('input[name="sort"]').inputValue(), 'size');
 
+    await armGalleryFilterTransformEnd(page);
     await page.locator('.gallery-filter-trigger').click();
     await page.waitForFunction(() =>
-      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true,
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
+      Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
+    await waitForGalleryFilterTransformEnd(page);
+    await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
+    const desktopFilterMotion = await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
+      const style = getComputedStyle(panel);
+      return { transitionProperty: style.transitionProperty, transitionDuration: style.transitionDuration };
+    });
+    assert.match(desktopFilterMotion.transitionProperty, /transform/);
+    assert.ok(desktopFilterMotion.transitionDuration.split(",").some((duration) => Number.parseFloat(duration) >= 0.44),
+      "desktop Filters uses the shared 440ms scale/fade reveal");
+    await page.locator(".gallery-filter-panel-close").click();
+    await page.waitForFunction(() => document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === false);
+    assert.equal(await page.locator(".gallery-filter-trigger").evaluate((trigger) => trigger === document.activeElement), true,
+      "closing Filters restores focus to its summary trigger");
+    await armGalleryFilterTransformEnd(page);
+    await page.locator(".gallery-filter-trigger").click();
+    await page.waitForFunction(() =>
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
+      Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
+    );
+    await waitForGalleryFilterTransformEnd(page);
+    await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
 
     await form.locator('input[name="orientation"][value="landscape"]').check();
     await form.locator('input[name="ratio_min"]').fill('1.2');
@@ -1313,10 +1380,12 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await restored.locator('select[name="color_match"]').inputValue(), 'all');
     assert.equal(await restored.locator('input[name="color_tolerance"]').inputValue(), '9.5');
 
+    await armGalleryFilterTransformEnd(page);
     await page.locator('.gallery-filter-trigger').click();
     await page.waitForFunction(() =>
       document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true,
     );
+    await waitForGalleryFilterTransformEnd(page);
     const reset = page.locator('a.gallery-filter-reset');
     assert.equal(await reset.count(), 1, 'the applied filter panel exposes one Reset action');
 
@@ -1384,6 +1453,37 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       false,
       'Reset returns the gallery to its collapsed Filters state',
     );
+
+    const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await mobilePage.goto(`${baseUrl}/?q=runtime-smoke-image&category=Unsorted&sort=size`, { waitUntil: "domcontentloaded" });
+    await armGalleryFilterTransformEnd(mobilePage);
+    await mobilePage.locator(".gallery-filter-trigger").click();
+    await mobilePage.waitForFunction(() =>
+      document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === true &&
+      Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
+    );
+    await waitForGalleryFilterTransformEnd(mobilePage);
+    await assertPopoverOriginMatchesAnchor(mobilePage, ".gallery-filter-form--panel", ".gallery-filter-trigger");
+    await mobilePage.waitForFunction(() => {
+      const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+      if (!panel) return false;
+      const rect = panel.getBoundingClientRect();
+      return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
+        Math.abs(rect.width - window.innerWidth) <= 1 &&
+        Math.abs(rect.height - window.innerHeight) <= 1;
+    });
+    const mobilePanel = await mobilePage.locator(".gallery-filter-form--panel").boundingBox();
+    assert.ok(
+      mobilePanel &&
+        Math.abs(mobilePanel.x) <= 1 &&
+        Math.abs(mobilePanel.y) <= 1 &&
+        Math.abs(mobilePanel.width - 390) <= 1 &&
+        Math.abs(mobilePanel.height - 844) <= 1,
+      "the mobile Filters sheet preserves its full-screen layout while originating from the trigger",
+    );
+    await mobilePage.locator(".gallery-filter-panel-close").click();
+    await mobilePage.waitForFunction(() => document.querySelector('details.gallery-filter-disclosure--panel')?.matches(':open') === false);
+    await mobilePage.close();
   } finally {
     await browser.close();
   }
@@ -1672,10 +1772,20 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
           assert.notEqual(closedPanelStyle.position, 'fixed',
             `${context}: closed Filters panel must not escape the collapsed disclosure as a fixed overlay (${closedPanelStyle.position})`);
 
-          await page.locator('.gallery-filter-trigger').click();
+          await armGalleryFilterTransformEnd(page);
+    await page.locator('.gallery-filter-trigger').click();
           await page.waitForFunction(() =>
             document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
           );
+          await waitForGalleryFilterTransformEnd(page);
+          await page.waitForFunction(() => {
+            const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+            if (!panel) return false;
+            const rect = panel.getBoundingClientRect();
+            return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
+              Math.abs(rect.width - window.innerWidth) <= 1 &&
+              Math.abs(rect.height - window.innerHeight) <= 1;
+          });
           const [panelBounds, backdropBounds, expandedDocumentWidth] = await Promise.all([
             page.locator('.gallery-filter-form--panel').boundingBox(),
             filterBackdrop.boundingBox(),
@@ -1773,10 +1883,31 @@ async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): P
             stack.replaceChildren();
           });
 
-          await page.locator('.gallery-filter-trigger').click();
+          await armGalleryFilterTransformEnd(page);
+    await page.locator('.gallery-filter-trigger').click();
           await page.waitForFunction(() =>
             document.querySelector('.gallery-filter-disclosure--panel')?.matches(':open') === true,
           );
+          await waitForGalleryFilterTransformEnd(page);
+          if (profile.width <= 760) {
+            await page.waitForFunction(() => {
+              const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+              if (!panel) return false;
+              const rect = panel.getBoundingClientRect();
+              return Math.abs(rect.left) <= 1 && Math.abs(rect.top) <= 1 &&
+                Math.abs(rect.width - window.innerWidth) <= 1 &&
+                Math.abs(rect.height - window.innerHeight) <= 1;
+            });
+          } else {
+            await page.waitForFunction(() => {
+              const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+              if (!panel) return false;
+              const rect = panel.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0 &&
+                rect.right > 0 && rect.bottom > 0 &&
+                rect.left < window.innerWidth && rect.top < window.innerHeight;
+            });
+          }
           const shapeGroup = page.locator('.gallery-filter-form--panel fieldset.gallery-filter-section')
             .filter({ hasText: 'Shape and dimensions' });
           assert.equal(await shapeGroup.count(), 1,
@@ -2411,6 +2542,25 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
       "the Projects list has no Pinned or Unpinned section labels");
     assert.equal(await page.locator("#sidebar-project-filter").count(), 0,
       "the Projects header should not expose an All/Pinned/Unpinned filter");
+
+    const menuRow = page.locator("#project-sidebar-list .sidebar-project-row").first();
+    const menuTrigger = menuRow.locator("[data-project-action-trigger]");
+    await menuRow.hover();
+    const menuId = await menuTrigger.getAttribute("aria-controls");
+    assert.ok(menuId, "the Projects More trigger identifies its controlled popover");
+    await menuTrigger.click();
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(":popover-open") === true, menuId);
+    assert.equal(await menuTrigger.getAttribute("aria-expanded"), "true",
+      "Projects More reports its open state after the click");
+    await assertPopoverOriginMatchesAnchor(
+      page,
+      "#" + menuId,
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + (await menuTrigger.getAttribute("data-project-id")) + '"] [data-project-action-trigger]',
+    );
+    await menuTrigger.click();
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(":popover-open") !== true, menuId);
+    assert.equal(await menuTrigger.getAttribute("aria-expanded"), "false",
+      "a second Projects More click closes its native auto popover");
 
     const pinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     const pinResponseStatuses: number[] = [];

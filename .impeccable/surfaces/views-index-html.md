@@ -61,3 +61,8 @@ Keep project-colour and gallery-orientation choices as native radio inputs. Gall
 ## Native dropdown popover motion
 
 Keep the existing native Popover API for project More options, the nested Change color menu, gallery Sort By, the shared Add-to-project picker and the notification history panel. These anchored dropdown surfaces share a 440ms scale/fade entrance from 0.8 to full size, with a restrained spring-like settle and a transform origin measured from the invoking control's centre to the nearest point on the placed, untransformed panel. It follows the actual contact point even when the browser flips the panel. Typed CSS `attr()` applies exact pixel coordinates where supported; a nine-position edge/centre fallback serves other browsers. The close transition reverses from the current state. Preserve native anchor positioning/fallbacks, top-layer exit where discrete transitions are supported, project picker reparenting inside the inspector dialog, focus/dismissal and menu/listbox behavior. Keep the gallery-sort option stagger as its own smaller sequence. The toast stack, Filters disclosure, dialogs and image inspector are separate motion roles, not dropdown menus. Under reduced motion, keep a short opacity fade and remove scale.
+
+
+## Dropdown motion correction
+
+Projects More must open reliably through the current app bundle and animate from its own trigger contact point. The Filters panel remains native `<details>` with the existing filter form, HTMX submission, Escape/outside dismissal and mobile sheet behavior; it shares the same 440ms measured-trigger scale/fade reveal. On mobile, measure the trigger against the full-height sheet. Reduced motion removes scale and keeps only the short opacity fade.

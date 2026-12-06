@@ -35,23 +35,26 @@ export function calculatePopoverMotionOrigin(anchor, popover) {
     };
 }
 /**
- * Open a native popover with an implicit anchor and capture its final placed
- * geometry before the first painted frame. The temporary measuring attribute
- * suppresses the initial scale while reading the true, untransformed box.
+ * Measure an already-visible panel against its invoking control and prime the
+ * first visible frame. Call only after the panel has entered its open layout.
  * Styling remains in CSS; no inline styles or dynamic CSS declarations.
  */
+export function initializePopoverMotionOriginFromAnchor(panel, source) {
+    panel.setAttribute("data-popover-origin-measuring", "");
+    const panelRect = panel.getBoundingClientRect();
+    const sourceRect = source.getBoundingClientRect();
+    const origin = calculatePopoverMotionOrigin(sourceRect, panelRect);
+    panel.setAttribute("data-popover-origin-x", String(origin.x));
+    panel.setAttribute("data-popover-origin-y", String(origin.y));
+    panel.setAttribute("data-popover-motion-origin", origin.fallback);
+    panel.setAttribute("data-popover-origin-initializing", "");
+    panel.removeAttribute("data-popover-origin-measuring");
+    panel.getBoundingClientRect();
+    panel.removeAttribute("data-popover-origin-initializing");
+}
+/** Open a native popover with its implicit anchor and initialize its origin. */
 export function showPopoverFromAnchor(popover, source) {
     const anchoredPopover = popover;
     anchoredPopover.showPopover({ source });
-    popover.setAttribute("data-popover-origin-measuring", "");
-    const popoverRect = popover.getBoundingClientRect();
-    const sourceRect = source.getBoundingClientRect();
-    const origin = calculatePopoverMotionOrigin(sourceRect, popoverRect);
-    popover.setAttribute("data-popover-origin-x", String(origin.x));
-    popover.setAttribute("data-popover-origin-y", String(origin.y));
-    popover.setAttribute("data-popover-motion-origin", origin.fallback);
-    popover.setAttribute("data-popover-origin-initializing", "");
-    popover.removeAttribute("data-popover-origin-measuring");
-    popover.getBoundingClientRect();
-    popover.removeAttribute("data-popover-origin-initializing");
+    initializePopoverMotionOriginFromAnchor(popover, source);
 }
