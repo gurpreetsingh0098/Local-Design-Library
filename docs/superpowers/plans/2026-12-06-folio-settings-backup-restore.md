@@ -56,6 +56,13 @@ If any gate is unmet, documentation and non-mutating design work may proceed, bu
 
 The app consumes a narrow BackupManagementPort; the implementation adapts the approved internal maintenance-service interface and never shells out to Docker.
 
+The request/response types are defined in this module:
+
+- `BackupScheduleInput` contains `enabled: boolean`, `intervalHours: number` (integer 1–720), `timeZone: string` (valid IANA identifier used for display), `scope: 'database' | 'recovery-set'`, and `retention: RetentionPolicy`.
+- `RetentionPolicy` contains `enabled: boolean` and optional `maxBackupSets` (integer 1–365), `maxAgeDays` (integer 1–3650), and `maxBytes` (positive safe integer). When enabled, at least one limit is required. When disabled, no pruning is permitted.
+- `BackupSummary` includes `id`, `createdAtUtc`, `type`, `origin`, `formatVersion`, `folioVersion`, `databaseVersion`, `schemaVersion`, `sizeBytes`, `status`, `integrity`, and `components`.
+- `BackupJob` includes `id`, `operation`, `state`, `createdAtUtc`, optional `startedAtUtc`/`finishedAtUtc`, `phase`, and a sanitized `message`/`failureCode`.
+
 The contract exposes these operations:
 
 - listBackups(): Promise<BackupSummary[]>
