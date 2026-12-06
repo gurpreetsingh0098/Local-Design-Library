@@ -155,13 +155,16 @@ git add Caddyfile compose.yaml server.ts .env.example tests/docker-only-deployme
 git commit -m "feat(security): add opt-in isolated Caddy ingress"
 ```
 
+**Task 2 exact-head verification — VERIFIED:** PR #301 implementation head `96b54ddac540aa504148a0706cb404c22a6b7eb9` passed application CI [#47658410957](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410957), MariaDB/Chromium and Caddy Docker runtime [#47658410938](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47658410938), full-history secret scan [#47658410976](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47658410976), and advisory Biome [#47658410912](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47658410912). Runtime coverage includes separate static app/Caddy IPs, forwarded-header replacement, Secure session cookies on Caddy HTTPS, rejection of spoofed HTTPS from both direct and backend-only peers, unknown-host rejection, local-CA key/certificate persistence, loopback publishing, service hardening and backend isolation. Later runbook/roadmap/checkpoint documentation changes receive a fresh exact-head quality gate.
+
 ### Task 3: Operator setup, rotation and recovery instructions
 
 **Files:**
 - Modify: `docs/deployment/docker.md`
 - Modify: `.env.example`
 - Modify: `docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md`
-- Modify: `docs/roadmap/MASTER-ROADMAP.md`
+- Modify: `docs/roadmap/MASTER-ROADMAP.md` and `docs/DEVELOPMENT-CHECKPOINT.md`
+- Create: `tests/docker-operator-docs.test.ts`
 
 - [x] **Step 1: Document local secret-file provisioning.** Explain the four file names, safe generation, Linux owner/group/mode requirements, Windows Docker Desktop host ACL behavior, ignored path, backup/recovery of secret files, missing-file failure, and that Compose file secrets do not encrypt host storage.
 - [x] **Step 2: Document secret rotation.** Separate DB account rotation (SQL credential update plus secret-file replacement and dependent container recreation) from sign-in password rotation and session-secret rotation (which invalidates existing sessions). Include safe rollback if a recreated service cannot authenticate.
