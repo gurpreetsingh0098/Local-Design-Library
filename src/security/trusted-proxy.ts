@@ -62,8 +62,11 @@ export function resolveProxySecuritySettings(env: NodeJS.ProcessEnv = process.en
     return { trustProxy: false, sessionCookieSecure: false };
   }
 
-  if (!env.FOLIO_PROXY_IP || isIP(trustSetting) !== 4 || trustSetting !== env.FOLIO_PROXY_IP.trim()) {
+  if (!env.FOLIO_PROXY_IP || isIP(trustSetting) !== 4) {
     throw new Error('TRUST_PROXY must be false or the exact configured FOLIO_PROXY_IP.');
+  }
+  if (trustSetting !== env.FOLIO_PROXY_IP.trim()) {
+    throw new Error('TRUST_PROXY must equal FOLIO_PROXY_IP exactly.');
   }
   if (!sessionCookieSecure) {
     throw new Error('TRUST_PROXY requires SESSION_COOKIE_SECURE=true.');
