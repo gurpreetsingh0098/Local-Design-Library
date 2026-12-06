@@ -17,7 +17,7 @@ echo_name="folio-caddy-smoke-echo-${GITHUB_RUN_ID:-$$}"
 cleanup() {
   set +e
   docker rm -f "$echo_name" >/dev/null 2>&1
-  docker compose --profile ingress stop caddy >/dev/null 2>&1
+  docker compose --profile ingress down --remove-orphans >/dev/null 2>&1
   cp "$backup_dir/env" .env
   cp "$backup_dir/Caddyfile" caddy/Caddyfile
   rm -rf -- "$backup_dir"
@@ -77,6 +77,15 @@ test -n "$caddy_id" && test -n "$app_id" && test -n "$db_id"
 
 ingress_network="$(docker inspect "$caddy_id" | jq -r '.[0].NetworkSettings.Networks | keys[] | select(endswith("_ingress"))')"
 test -n "$ingress_network"
+caddy_ingress_ip="$(docker inspect "$caddy_id" | jq -r --arg network "$ingress_network" '.[0].NetworkSettings.Networks[$network].IPAddress // empty')"
+app_ingress_ip="$(docker inspect "$app_id" | jq -r --arg network "$ingress_network" '.[0].NetworkSettings.Networks[$network].IPAddress // empty')"
+test "$caddy_ingress_ip" = "10.255.240.2"
+test -n "$app_ingress_ip"
+if [[ "$app_ingress_ip" == "$caddy_ingress_ip" ]]; then
+  echo "The app and Caddy share the same ingress IP address." >&2
+  exit 1
+fi
+echo "PASS: Docker reserves the static Caddy address and assigns a distinct app ingress address."
 
 docker run --detach --rm \
   --name "$echo_name" \
