@@ -93,9 +93,9 @@ The accepted architecture preserves the loopback-only Compose default. An opt-in
 The owner-stated future target (2026-12-03) is to deploy Folio on a server and access it over the public internet through a domain name. This makes the accepted ingress/secrets work directly relevant, but no host provider, domain, DNS records or public bind address has been selected. The plan includes public DNS/firewall prerequisites for ACME certificates, a documented local Caddy CA export and host/browser trust procedure, secure-cookie and exact proxy configuration, file-secret setup and rotation, existing database-volume initialization caveats, and CI coverage. The container skips trust-store installation; the operator exports only `root.crt`, verifies its fingerprint and installs it on each required client. Never export `root.key`. Do not expose public ingress until Phases 3–6 and the production-readiness exit criteria are complete. The default stays private and loopback-only.
 
 - Preserve loopback-only binding as the default local deployment.
-- [x] Implement the opt-in Caddy profile with exact trusted-proxy configuration and fail-closed Secure-cookie pairing (PR #301; verified, not merged).
+- [x] Implement and merge the opt-in Caddy profile with exact trusted-proxy configuration and fail-closed Secure-cookie pairing (PR #301; merge `67627cddfe467dd2a13e70ecae3613a5a479f7e7`; exact-head CI and Runtime passed).
 - [x] Add file-backed Docker secrets for database and application credentials, with production plaintext-env rejection, service-scoped mounts and host ACL guidance (PR #299). Do not commit secrets or print them in logs.
-- [x] Implement the opt-in Caddy ingress profile, exact proxy trust and fail-closed cookie pairing (PR #301; exact-head Runtime smoke passed).
+- [x] Implement and merge the opt-in Caddy ingress profile, exact proxy trust and fail-closed cookie pairing (PR #301; merge `67627cddfe467dd2a13e70ecae3613a5a479f7e7`; exact-head Runtime smoke passed).
 - [x] Document firewall/ACME prerequisites, authentication password rotation, session-secret rotation, database password rotation, image-library mount policy and recovery from lost credentials (`docs/deployment/docker.md`).
 - [x] Verify no database host port is published and only the loopback-bound HTTP/TLS entry point is reachable in the Docker deployment smoke.
 
