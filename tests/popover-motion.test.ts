@@ -111,6 +111,8 @@ test("the popover work does not replace native APIs or add an animation runtime"
   assert.equal(dependencies.motion, undefined);
   assert.equal(dependencies["@base-ui/react"], undefined);
   assert.match(index, /\/static\/css\/app\.css\?v=\d{8}-\d+/);
+  assert.match(index, /\/static\/css\/app\.css\?v=20261206-6/);
+  assert.match(login, /\/static\/css\/app\.css\?v=20261206-6/);
   assert.match(login, /\/static\/css\/app\.css\?v=\d{8}-\d+/);
   assert.ok(design.includes("Native radio selection uses a 300ms 70%-to-full surface reveal"));
 });
