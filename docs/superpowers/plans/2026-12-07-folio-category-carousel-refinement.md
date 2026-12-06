@@ -1,9 +1,9 @@
 # Folio Gallery category-chip carousel alignment and edge treatment
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED  
-**Approved for planning:** 2026-12-07  
-**Workstream:** Non-numbered cross-phase visual refinement to the Gallery category navigation (master redesign Phase 3 surface; scheduled with Phase 6 responsive/accessibility hardening).  
-**Source audit:** `main` at `8a10f2ee11330f5932a687c90dc8f6bf6742a04e`.  
+**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Approved for planning:** 2026-12-07
+**Workstream:** Non-numbered cross-phase visual refinement to the Gallery category navigation (master redesign Phase 3 surface; scheduled with Phase 6 responsive/accessibility hardening).
+**Source audit:** `main` at `8a10f2ee11330f5932a687c90dc8f6bf6742a04e`.
 **Design authority:** `DESIGN.md`, `.impeccable/surfaces/views-index-html.md`, the Gallery markup/styles/controller, and the existing Chromium runtime-smoke suite.
 
 This is a supporting plan, not a new master phase. It does not change the Phase 5 manual acceptance gate and does not authorize implementation before that gate is complete and the user resumes implementation.
