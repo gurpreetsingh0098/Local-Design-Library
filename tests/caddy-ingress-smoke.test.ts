@@ -28,7 +28,7 @@ test('Docker runtime workflow runs an isolated Caddy ingress smoke test', () => 
     /root\.crt/,
     /root\.key/,
     /ReadonlyRootfs/,
-    /NET_BIND_SERVICE/,
+    /CAP_NET_BIND_SERVICE/,
     /NetworkSettings\.Networks/,
     /Caddy runtime inspection summary/,
     /app_ingress_ip/,
