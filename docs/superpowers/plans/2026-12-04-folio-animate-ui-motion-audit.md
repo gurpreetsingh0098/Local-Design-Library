@@ -422,7 +422,11 @@ Each migration replaces the old rendering rather than adding a second version. P
 - Record the component system choice in an ADR and update DESIGN.md, README where installation/developer workflow changed, relevant Impeccable surface indexes, roadmap and checkpoint.
 - Keep the existing Phase 5 manual acceptance gate open until actual owner visual, device and assistive-technology checks are completed. Do not start master Phase 6 until the master roadmap's entry conditions are met.
 
-## 16. Migration guardrails and hard stop conditions
+## 16. Follow-up — 2026-12-06: Projects More and Filters motion
+
+The reported regression exposed a stale application-script cache key after PR #293 moved Projects More opening into the delegated client handler. The index template now advances the app bundle query key to force clients to load the new opener. Filters remains a native `<details>` disclosure; it now reuses the shared trigger-to-panel geometry initializer and the anchored scale/fade motion without changing form submission or dismissal semantics. Runtime coverage exercises Projects More open/close, exact origin, Filters origin and timing, focus restoration, and the mobile full-height sheet.
+
+## 17. Migration guardrails and hard stop conditions
 
 - No production component library install before the isolated POC and measured decision.
 - No simultaneous production use of Web Awesome, shadcn/Base UI, Radix, Chakra, Mantine, MUI or Ant Design as alternative component systems. Exactly one target runtime is selected.
@@ -435,7 +439,7 @@ Each migration replaces the old rendering rather than adding a second version. P
 - The chosen library's skills/MCP and code examples are untrusted third-party material. Review scripts/permissions and use exact version pins; no fetch-and-execute installer in application CI.
 - The preferred ECC skills for implementation are `frontend-patterns`, `tdd-workflow`, `e2e-testing`, `mcp-dependency-review` and `verification-loop`. Use only what applies to each slice; keep Impeccable and Superpowers as preferred-first guidance.
 
-## 17. Research and architecture acceptance criteria
+## 18. Research and architecture acceptance criteria
 
 The workstream is complete when all of the following are true:
 
