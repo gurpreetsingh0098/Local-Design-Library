@@ -55,7 +55,7 @@ BUTTON PRESS: Enabled native buttons and shared React Button controls use one re
 
 ## Native radio selection
 
-Keep project-colour and gallery-orientation choices as native radio inputs. Gallery orientation selection reveals a restrained accent surface from 70% to full size and a centered spring-like dot pop; project-colour selection animates a halo behind the colour swatch so the saved hue is never obscured. Use the shared 0.97 press response without hover scaling. Initial server-rendered checked values appear settled, and keyboard arrow-key changes receive the same selection transition as pointer interaction. Under reduced motion, retain brief opacity feedback only. Preserve the existing project custom-color input, filter form values, fieldset/legend, radiogroup and HTMX behavior.
+Keep project-colour and gallery-orientation choices as native radio inputs. Standard choices reveal a dedicated accent-wash layer from 70% to full over about 300ms and pop a centered dot in with a restrained ~220ms spring-like scale/opacity cue. Project-colour choices preserve the selected hue and reveal a separate outer selection halo; Custom uses the same halo around the hue wheel without blocking the native color input. Enabled options use Folio's 0.97/120ms press response and never scale on hover. Initial server-rendered and HTMX-rendered selections appear at rest; subsequent pointer and native arrow-key changes animate identically, and rapid reselection retargets the current transition. Reduced motion removes scale/overshoot while retaining a short opacity cue. Preserve native input/checked state, labels, fieldset/legend, focus rings, custom color input, filter form values and HTMX behavior.
 
 
 ## Native dropdown popover motion
