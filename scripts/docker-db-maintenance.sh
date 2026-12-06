@@ -2,24 +2,19 @@
 set -Eeuo pipefail
 umask 077
 
+die() {
+  echo "$*" >&2
+  exit 1
+}
+
 : "${MARIADB_DATABASE:?MARIADB_DATABASE is required}"
-: "${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD is required}"
+: "${MARIADB_ROOT_PASSWORD_FILE:?MARIADB_ROOT_PASSWORD_FILE is required}"
 
 DB_HOST="${DB_HOST:-db}"
 DB_PORT="${DB_PORT:-3306}"
 BACKUP_DIR="${FOLIO_BACKUP_DIR:-/backups}"
-export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"
-
-if [[ ! "$MARIADB_DATABASE" =~ ^[A-Za-z0-9_]+$ ]]; then
-  echo "MARIADB_DATABASE must contain only letters, numbers and underscores." >&2
-  exit 2
-fi
-if [[ ! "$DB_PORT" =~ ^[0-9]{1,5}$ ]] || (( DB_PORT < 1 || DB_PORT > 65535 )); then
-  echo "DB_PORT must be a valid TCP port." >&2
-  exit 2
-fi
-
-MYSQL_ARGS=(--protocol=TCP --host="$DB_HOST" --port="$DB_PORT" --user=root)
+CLIENT_SECRET_DIR=""
+CLIENT_OPTION_FILE=""
 TEMP_FILES=()
 LAST_BACKUP_FILE=""
 
@@ -28,13 +23,64 @@ cleanup() {
   for file in "${TEMP_FILES[@]}"; do
     rm -f -- "$file"
   done
+  if [[ -n "$CLIENT_SECRET_DIR" ]]; then
+    rm -rf -- "$CLIENT_SECRET_DIR"
+  fi
 }
 trap cleanup EXIT
 
-die() {
-  echo "$*" >&2
-  exit 1
+if [[ ! "$MARIADB_DATABASE" =~ ^[A-Za-z0-9_]+$ ]]; then
+  die "MARIADB_DATABASE must contain only letters, numbers and underscores."
+fi
+if [[ ! "$DB_PORT" =~ ^[0-9]{1,5}$ ]] || (( DB_PORT < 1 || DB_PORT > 65535 )); then
+  die "DB_PORT must be a valid TCP port."
+fi
+if [[ ! -f "$MARIADB_ROOT_PASSWORD_FILE" || -L "$MARIADB_ROOT_PASSWORD_FILE" || ! -r "$MARIADB_ROOT_PASSWORD_FILE" ]]; then
+  die "MARIADB_ROOT_PASSWORD_FILE must reference a readable single-line secret file."
+fi
+
+# Read one logical line and reject extra lines, including blank trailing lines.
+exec {secret_fd}< "$MARIADB_ROOT_PASSWORD_FILE" || die "MARIADB_ROOT_PASSWORD_FILE must be readable."
+root_password=""
+extra_line=""
+if IFS= read -r root_password <&"$secret_fd"; then
+  root_line_terminated=1
+else
+  root_line_terminated=0
+fi
+if IFS= read -r extra_line <&"$secret_fd"; then
+  exec {secret_fd}<&-
+  die "MARIADB_ROOT_PASSWORD_FILE must contain exactly one line."
+fi
+exec {secret_fd}<&-
+
+# Accept a final LF/CRLF, but reject any embedded or unterminated CR.
+if (( root_line_terminated )) && [[ "$root_password" == *$'\r' ]]; then
+  root_password="${root_password%$'\r'}"
+fi
+[[ -n "$root_password" ]] || die "MARIADB_ROOT_PASSWORD_FILE must not be empty."
+[[ "$root_password" != *$'\r'* ]] || die "MARIADB_ROOT_PASSWORD_FILE must contain a single-line secret."
+
+escape_option_file_value() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  printf '"%s"' "$value"
 }
+
+# --defaults-file must be the first client option; the file exists only in tmpfs.
+CLIENT_SECRET_DIR="$(mktemp -d /tmp/folio-db-client.XXXXXX)" || die "Could not create a private MariaDB client directory."
+chmod 700 -- "$CLIENT_SECRET_DIR"
+CLIENT_OPTION_FILE="$CLIENT_SECRET_DIR/client.cnf"
+{
+  printf '[client]\nuser=root\npassword='
+  escape_option_file_value "$root_password"
+  printf '\n'
+} > "$CLIENT_OPTION_FILE"
+chmod 600 -- "$CLIENT_OPTION_FILE"
+unset root_password extra_line
+
+MYSQL_ARGS=(--defaults-file="$CLIENT_OPTION_FILE" --protocol=TCP --host="$DB_HOST" --port="$DB_PORT" --user=root)
 
 prepare_backup_dir() {
   mkdir -p -- "$BACKUP_DIR"

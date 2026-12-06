@@ -12,6 +12,7 @@ import { resolveLoopbackProxyTrust } from './src/security/trusted-proxy.ts';
 import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
+import { readSecret } from './src/config/secrets.ts';
 import { pool, initializeDatabase, pathHash } from './src/database/database.ts';
 import { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } from './src/projects/projects.ts';
 import { requestScan, requestInitialScans, runOneBatch } from './src/catalog/scanner.ts';
@@ -64,6 +65,8 @@ const SORT_ORDERS = Object.freeze({
   size: "i.size_bytes DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
 } satisfies Record<GallerySortOrder, string>);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const AUTH_PASSWORD_SECRET = readSecret('AUTH_PASSWORD');
+const SESSION_SECRET_VALUE = readSecret('SESSION_SECRET');
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
 const TRUST_PROXY = resolveLoopbackProxyTrust(process.env.TRUST_PROXY);
 const IMAGE_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
@@ -73,11 +76,11 @@ let httpServer: Server | null = null;
 if (IS_PRODUCTION && !IMAGE_ROOT) {
   throw new Error('Set IMAGE_ROOT to the mounted, read-only image library path.');
 }
-if (IS_PRODUCTION && (!process.env.AUTH_PASSWORD || process.env.AUTH_PASSWORD.length < 16)) {
-  throw new Error('Set AUTH_PASSWORD to a password with at least 16 characters before production startup.');
+if (IS_PRODUCTION && (!AUTH_PASSWORD_SECRET || AUTH_PASSWORD_SECRET.length < 16)) {
+  throw new Error('Set AUTH_PASSWORD_FILE to a file-backed password with at least 16 characters before production startup.');
 }
-if (IS_PRODUCTION && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
-  throw new Error('Set SESSION_SECRET to a random value with at least 32 characters before production startup.');
+if (IS_PRODUCTION && (!SESSION_SECRET_VALUE || SESSION_SECRET_VALUE.length < 32)) {
+  throw new Error('Set SESSION_SECRET_FILE to a file-backed random value with at least 32 characters before production startup.');
 }
 
 const app = express();
@@ -102,7 +105,7 @@ app.use(helmet({
 app.use(express.urlencoded({ extended: false, limit: '8kb' }));
 app.use(cookieSession({
   name: 'ldl_session',
-  keys: [process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex')],
+  keys: [SESSION_SECRET_VALUE || crypto.randomBytes(32).toString('hex')],
   maxAge: 12 * 60 * 60 * 1000,
   httpOnly: true,
   sameSite: 'lax',
@@ -198,7 +201,7 @@ app.get('/login', (req, res) => {
   res.render('login.html', { csrf_token: csrfToken(req), error: '' });
 });
 app.post('/login', authLimiter, requireCsrf, (req, res) => {
-  const expected = Buffer.from(process.env.AUTH_PASSWORD || '');
+  const expected = Buffer.from(AUTH_PASSWORD_SECRET || '');
   const submitted = Buffer.from(String(req.body.password || ''));
   const ok = expected.length > 0 && expected.length === submitted.length && crypto.timingSafeEqual(expected, submitted);
   if (!ok) return res.status(401).render('login.html', { csrf_token: csrfToken(req), error: 'That password did not match.' });
