@@ -1,9 +1,9 @@
 # Folio image reveal and layered elevation refinement
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED  
-**Approved:** 2026-12-07  
-**Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.  
-**Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)  
+**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Approved:** 2026-12-07
+**Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
+**Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Design contract:** [Folio Studio full visual overhaul specification](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 
 This is a supporting plan, not a new numbered master phase. It does not change the existing Phase 5 manual acceptance gate or authorize implementation before that gate is complete and the user resumes implementation.
