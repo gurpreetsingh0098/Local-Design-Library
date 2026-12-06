@@ -3191,16 +3191,11 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 14px 38px rgb(9 9 11 / 22%);
-  opacity: 0;
-  transform: scale(.96) translateY(-4px);
-  transform-origin: top right;
-  transition: opacity 150ms ease-out, transform 190ms cubic-bezier(.2,.8,.2,1), display 190ms allow-discrete, overlay 190ms allow-discrete;
+  --popover-motion-origin: top right;
 }
 .gallery-sort-options:popover-open {
   display: grid;
   gap: 2px;
-  opacity: 1;
-  transform: scale(1) translateY(0);
 }
 @supports (position-area: block-end) {
   .gallery-sort-options {
@@ -3220,11 +3215,8 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     min-width: 0;
     margin: 0 auto;
     border-radius: 14px;
-    transform-origin: bottom center;
+    --popover-motion-origin: bottom center;
   }
-}
-@starting-style {
-  .gallery-sort-options:popover-open { opacity: 0; transform: scale(.92) translateY(-5px); }
 }
 .gallery-sort-option {
   display: flex;
@@ -3280,8 +3272,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     transition: none !important;
     animation: none !important;
   }
-  .gallery-sort-options,
-  .gallery-sort-options:popover-open,
   .gallery-sort-option,
   .gallery-sort-options:popover-open .gallery-sort-option {
     transition: none !important;
@@ -3437,6 +3427,70 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
 }
 
+
+/* Native Popover dropdown motion — anchored spring-like reveal and reversible close. */
+.project-actions-panel { --popover-motion-origin: top right; }
+.project-color-panel { --popover-motion-origin: left bottom; }
+.gallery-sort-options { --popover-motion-origin: top right; }
+.inspector-project-picker[popover] { --popover-motion-origin: top right; }
+.notification-panel { --popover-motion-origin: top right; }
+
+@supports selector(:popover-open) {
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel
+  ) {
+    opacity: 0;
+    transform: scale(.8);
+    transform-origin: var(--popover-motion-origin, top right);
+    pointer-events: none;
+    transition:
+      opacity 440ms cubic-bezier(.2, 1.25, .35, 1),
+      transform 440ms cubic-bezier(.2, 1.25, .35, 1);
+  }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel
+  ):popover-open {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+  @supports (transition-behavior: allow-discrete) and (overlay: auto) {
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel
+    ) {
+      transition:
+        opacity 440ms cubic-bezier(.2, 1.25, .35, 1),
+        transform 440ms cubic-bezier(.2, 1.25, .35, 1),
+        display 440ms allow-discrete,
+        overlay 440ms allow-discrete;
+    }
+  }
+  @starting-style {
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel
+    ):popover-open {
+      opacity: 0;
+      transform: scale(.8);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow),
   .folio-button:active:not(:disabled),
@@ -3450,4 +3504,54 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-category-scroll-arrow:active:not(:disabled) {
     transform: translateY(-50%);
   }
+  @supports selector(:popover-open) {
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel
+    ) {
+      transform: none;
+      transition: opacity 120ms ease-out;
+    }
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel
+    ):popover-open {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+    @supports (transition-behavior: allow-discrete) and (overlay: auto) {
+      :where(
+        .project-actions-panel,
+        .project-color-panel,
+        .gallery-sort-options,
+        .inspector-project-picker[popover],
+        .notification-panel
+      ) {
+        transition:
+          opacity 120ms ease-out,
+          display 120ms allow-discrete,
+          overlay 120ms allow-discrete;
+      }
+    }
+    @starting-style {
+      :where(
+        .project-actions-panel,
+        .project-color-panel,
+        .gallery-sort-options,
+        .inspector-project-picker[popover],
+        .notification-panel
+      ):popover-open {
+        opacity: 0;
+        transform: none;
+      }
+    }
+  }
+
 }
