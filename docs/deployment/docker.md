@@ -132,7 +132,7 @@ Verify a fresh sign-in before retiring the protected previous file. This changes
 
 ### Session-signing secret
 
-Replace `secrets/session_secret` with a newly generated high-entropy value and recreate the app with the same command. Existing signed session cookies will no longer validate, so users must sign in again. Keep the previous value in the encrypted recovery copy until the new app is healthy and sign-in has been checked. To roll back, restore the previous session file and recreate the app again.
+Replace `secrets/session_secret` with a newly generated high-entropy value and recreate the app with the same command. Rotating this secret invalidates all existing signed sessions, so users must sign in again. Keep the previous value in the encrypted recovery copy until the new app is healthy and sign-in has been checked. To roll back, restore the previous session file and recreate the app again.
 
 
 ## Database backup and restore
