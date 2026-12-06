@@ -121,6 +121,12 @@ The Base UI Radio Group reference is adapted to Folio's two existing native radi
 
 This remains CSS-only and does not introduce Base UI, Animate UI, Motion, a custom radio abstraction or JavaScript state. Native inputs, checked form values, keyboard arrow-key selection, the project editor's custom hue input, and the gallery's HTMX filtering form remain the state authorities. Server-rendered selected values appear at rest; only subsequent checked-state changes transition. Under reduced motion the fill/dot/halo retain a short opacity cue and all spatial scaling is removed. These slices do not close the full-app motion audit or Phase 5 owner acceptance.
 
+### Native dropdown popover entry/exit — implemented slice
+
+The Animate UI Base UI Popover reference is adapted to Folio's native Popover API. Project action menus, project colour submenus, the gallery Sort By listbox, the shared Add-to-project picker and the notification panel use one anchored scale/fade transition: start at 0.8, settle at full size with a restrained spring-like 440ms curve, and reverse on close. The transform origin follows the panel's anchored side; the unsupported-anchor gallery-sort bottom-sheet fallback uses a bottom-centre origin. Where `transition-behavior: allow-discrete` and `overlay` are supported, CSS keeps the native top-layer popover rendered through its exit. `@starting-style` provides the first-open transition; repeated open/close reverses the current interpolation.
+
+The implementation remains CSS-only. Native popover semantics, position-area fallback, click/hover color submenu behavior, keyboard listbox navigation, outside/Escape dismissal, trigger ARIA state, focus restoration, the inspector picker reparenting lifecycle, notification state and HTMX project actions remain in their existing owners. Gallery-sort option stagger remains independent. The notification toast stack, gallery filter disclosure, native dialogs and full image inspector surface are not part of this dropdown slice. Under reduced motion, the same panels fade over 120ms without scale or spatial movement. No Base UI, Animate UI or Motion runtime is added.
+
 ### Reduced motion must be role-aware
 
 Replace the blanket rule that accelerates *all* transitions/animations to 0.01ms with scoped behavior:
@@ -132,7 +138,7 @@ Replace the blanket rule that accelerates *all* transitions/animations to 0.01ms
 - Do not animate initial server-rendered state or first-paint project colors.
 - Preserve PR #249's exact project-marker rule: 0ms transition under reduced motion.
 
-The button press and radio-selection slices now have explicit CSS-only reduced-motion paths. The remaining overlay, disclosure, toast, reorder and inspector work remains separately gated; neither slice closes the full-app motion audit or Phase 5 manual acceptance.
+The button press, radio-selection and dropdown-popover slices now have explicit CSS-only reduced-motion paths. Native dialogs, the gallery filter disclosure, notification toast lifecycle, reorder and full inspector transition work remain separately gated; these slices do not close the full-app motion audit or Phase 5 manual acceptance.
 
 ## 6. Ordered implementation plan
 
