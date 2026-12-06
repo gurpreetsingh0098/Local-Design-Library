@@ -51,10 +51,14 @@ jobs:
         env:
           FOLIO_LIBRARY_PATH: /tmp/folio-library
           FOLIO_BACKUP_PATH: /tmp/folio-backups
+          FOLIO_SECRETS_PATH: /tmp/folio-secrets
           DB_NAME: folio_ci
           DB_USER: folio_ci
-          DB_PASSWORD: docker-ci-database-password
-          MARIADB_ROOT_PASSWORD: docker-ci-root-password
-          AUTH_PASSWORD: docker-ci-auth-password-16
-          SESSION_SECRET: docker-ci-session-secret-0123456789abcdef0123456789abcdef
-        run: mkdir -p /tmp/folio-library /tmp/folio-backups && docker compose config --quiet
+        run: |
+          mkdir -p /tmp/folio-library /tmp/folio-backups /tmp/folio-secrets
+          printf '%s' 'ci-db-password' > /tmp/folio-secrets/db_password
+          printf '%s' 'ci-db-root-password' > /tmp/folio-secrets/db_root_password
+          printf '%s' 'ci-auth-password-16' > /tmp/folio-secrets/auth_password
+          printf '%s' 'ci-session-secret-0123456789abcdef0123456789abcdef' > /tmp/folio-secrets/session_secret
+          chmod 0444 /tmp/folio-secrets/*
+          docker compose config --quiet

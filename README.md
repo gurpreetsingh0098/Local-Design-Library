@@ -36,7 +36,7 @@ See [Docker deployment](docs/deployment/docker.md) for setup, configuration, bac
 
 1. Copy `.env.example` to `.env`.
 
-2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and replace every example password/secret with a unique value.
+2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and create the four separate secret files described in [Docker deployment](docs/deployment/docker.md).
 3. Validate the configuration and start the stack:
 
    ```sh

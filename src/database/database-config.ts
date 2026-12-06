@@ -1,3 +1,5 @@
+import { readSecret } from '../config/secrets.ts';
+
 export interface DatabaseConnectionConfig {
   host: string;
   port: number;
@@ -15,13 +17,14 @@ export interface DatabaseConnectionConfig {
 
 export function getDatabaseConnectionConfig(env: NodeJS.ProcessEnv = process.env): DatabaseConnectionConfig {
   const user = env.DB_USER?.trim() || 'root';
-  const password = env.DB_PASSWORD || '';
 
   if (env.NODE_ENV === 'production' && user.toLowerCase() === 'root') {
     throw new Error('Set DB_USER to a dedicated, least-privilege database account before production startup.');
   }
+
+  const password = readSecret('DB_PASSWORD', env) || '';
   if (env.NODE_ENV === 'production' && !password.trim()) {
-    throw new Error('Set DB_PASSWORD for the production database account before startup.');
+    throw new Error('Set DB_PASSWORD_FILE to a non-empty file-backed secret before production startup.');
   }
 
   const port = Number(env.DB_PORT || 3306);

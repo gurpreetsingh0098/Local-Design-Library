@@ -5,8 +5,11 @@ services:
     environment:
       MARIADB_DATABASE: "${DB_NAME:-folio}"
       MARIADB_USER: "${DB_USER:-folio}"
-      MARIADB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
-      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD in .env}"
+      MARIADB_PASSWORD_FILE: /run/secrets/db_password
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets:
+      - db_password
+      - db_root_password
     volumes:
       - folio-db-data:/var/lib/mysql
     healthcheck:
@@ -36,13 +39,17 @@ services:
       DB_PORT: "3306"
       DB_NAME: "${DB_NAME:-folio}"
       DB_USER: "${DB_USER:-folio}"
-      DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      DB_PASSWORD_FILE: /run/secrets/db_password
       IMAGE_ROOT: /library
       APP_DATA_DIR: /app/data
-      AUTH_PASSWORD: "${AUTH_PASSWORD:?Set AUTH_PASSWORD in .env}"
-      SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in .env}"
+      AUTH_PASSWORD_FILE: /run/secrets/auth_password
+      SESSION_SECRET_FILE: /run/secrets/session_secret
       TRUST_PROXY: "false"
       SCAN_BATCH_SIZE: "${SCAN_BATCH_SIZE:-250}"
+    secrets:
+      - db_password
+      - auth_password
+      - session_secret
     ports:
       - "127.0.0.1:${FOLIO_PORT:-5057}:5057"
     volumes:
@@ -89,9 +96,11 @@ services:
       DB_PORT: "3306"
       DB_NAME: "${DB_NAME:-folio}"
       DB_USER: "${DB_USER:-folio}"
-      DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      DB_PASSWORD_FILE: /run/secrets/db_password
       IMAGE_ROOT: /library
       SCAN_BATCH_SIZE: "${SCAN_BATCH_SIZE:-250}"
+    secrets:
+      - db_password
     volumes:
       - type: bind
         source: "${FOLIO_LIBRARY_PATH:?Set FOLIO_LIBRARY_PATH in .env}"
@@ -121,7 +130,9 @@ services:
       DB_HOST: db
       DB_PORT: "3306"
       MARIADB_DATABASE: "${DB_NAME:-folio}"
-      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD in .env}"
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets:
+      - db_root_password
     volumes:
       - type: bind
         source: ./scripts/docker-db-maintenance.sh
@@ -154,3 +165,13 @@ volumes:
 networks:
   folio:
     driver: bridge
+
+secrets:
+  db_password:
+    file: ${FOLIO_SECRETS_PATH:-./secrets}/db_password
+  db_root_password:
+    file: ${FOLIO_SECRETS_PATH:-./secrets}/db_root_password
+  auth_password:
+    file: ${FOLIO_SECRETS_PATH:-./secrets}/auth_password
+  session_secret:
+    file: ${FOLIO_SECRETS_PATH:-./secrets}/session_secret

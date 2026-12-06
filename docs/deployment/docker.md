@@ -39,38 +39,60 @@ Maintenance-only MariaDB client container
 
 ## Environment file
 
-Folio uses the standard root `.env` file for Docker Compose interpolation. Copy the tracked `.env.example` template to `.env` and set the private values for this host.
+Folio uses the standard root `.env` file for non-secret Docker Compose settings. Copy the tracked `.env.example` template to `.env`. Compose automatically reads it from the repository root; it holds host paths, ports and non-secret application settings only.
 
-Compose automatically reads the root `.env` file when you run commands from the repository root. The variables are not copied wholesale into containers: `compose.yaml` explicitly maps only the values each service needs.
+Credentials are stored as four separate host files under `FOLIO_SECRETS_PATH` (default `./secrets`): `db_password`, `db_root_password`, `auth_password` and `session_secret`. Compose mounts each file only into the services that need it at `/run/secrets/`. The app and worker never receive the MariaDB root secret. These local Compose secrets are read-only bind mounts, not encrypted storage; protect the host directory with restrictive permissions/ACLs and back it up separately using an encrypted, access-controlled destination.
 
-Keep `.env` private. It contains database credentials and application authentication/session secrets; it is ignored by Git and excluded from the Docker build context. The committed `.env.example` contains blank secret fields and safe defaults. Do not commit the real file or include it in shared/public backups.
+The `.env` file is ignored by Git and excluded from the Docker build context. The `secrets/` directory is also ignored and excluded. The tracked `.env.example` contains no credential values. Never commit the host secret files or include them in shared/public backups.
 
 ## Existing checkout previously using `docker.env`
 
-If this checkout already has a private `docker.env`, back up both `.env` and `docker.env` privately before changing anything. Do not overwrite the existing `.env` blindly: it may contain settings for a retired host-side database. Create the new root `.env` using the **Docker deployment values** from the old `docker.env` (especially `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MARIADB_ROOT_PASSWORD`, `AUTH_PASSWORD`, `SESSION_SECRET`, `FOLIO_LIBRARY_PATH` and any non-default port/backup settings). Keep the same database name and credentials so Compose continues to use the existing named MariaDB volume and account.
+If this checkout already has a private `docker.env`, back up both `.env` and `docker.env` privately before changing anything. Do not overwrite the existing `.env` blindly: it may contain settings for a retired host-side database. Copy the **non-secret Docker settings** (`DB_NAME`, `DB_USER`, `FOLIO_LIBRARY_PATH`, port, backup path and any other non-secret options) into the new root `.env`. Move the existing credential values into the four files under `FOLIO_SECRETS_PATH`: `DB_PASSWORD` to `db_password`, `MARIADB_ROOT_PASSWORD` to `db_root_password`, `AUTH_PASSWORD` to `auth_password`, and `SESSION_SECRET` to `session_secret`. Preserve the existing database and root passwords when reusing an initialized named MariaDB volume; changing a file alone does not rotate an already-initialized MariaDB account.
 
-Then validate with `docker compose config --quiet` from the repository root. Normal commands no longer need `--env-file`. Once the stack configuration is confirmed, the old private `docker.env` is no longer read; it can be removed from the host. The repository continues to ignore `docker.env*` defensively to prevent accidental commits of a leftover secret-bearing file.
+Then validate with `docker compose config --quiet` from the repository root. Normal commands no longer need `--env-file`. Once the stack configuration is confirmed, remove old secret-bearing values from `.env` and retire the old private `docker.env`. The repository continues to ignore `docker.env*` defensively.
+
+## Existing checkout with secret values in `.env`
+
+When updating an existing checkout, do not assume replacing `.env.example` changes your ignored local `.env`. Before starting the updated stack, migrate the four existing values from the current private `.env` into the matching files under `FOLIO_SECRETS_PATH`:
+
+- `DB_PASSWORD` → `secrets/db_password`
+- `MARIADB_ROOT_PASSWORD` → `secrets/db_root_password`
+- `AUTH_PASSWORD` → `secrets/auth_password`
+- `SESSION_SECRET` → `secrets/session_secret`
+
+Use the values already in your current `.env`; do not generate a new database or root password when reusing an initialized MariaDB volume. Changing `db_password` alone does not rotate the password stored inside MariaDB. After securely writing and permissioning the files, remove those four assignments from `.env`, keep the other non-secret settings, and run the Compose validation and secret-access checks below. Do not echo secret contents into a terminal transcript or use them as command-line arguments. Keep a private recovery copy of the four files.
 
 ## First installation
 
 1. Install Docker Desktop on Windows and ensure it is using Linux containers, or install Docker Engine and the Compose plugin on Linux.
 2. From the repository root, copy `.env.example` to `.env`.
-3. Edit `.env`. The required secret values are intentionally blank in the example file, and Compose refuses to start until you set them:
+3. Edit `.env`. Set:
    - `FOLIO_LIBRARY_PATH`: absolute path to the image folder on the Docker host. For Windows, use a forward-slash path such as `D:/D Drive`; for Linux, use a path such as `/mnt/storage/design-library`.
-   - `DB_PASSWORD`: a unique strong password for Folio's database account.
-   - `MARIADB_ROOT_PASSWORD`: a different strong password used only for database administration.
-   - `AUTH_PASSWORD`: the password used to sign in to Folio; it must be at least 16 characters.
-   - `SESSION_SECRET`: a random secret with at least 32 characters.
+   - `FOLIO_SECRETS_PATH`: host directory containing the four secret files; defaults to `./secrets`.
+   - `DB_NAME` and `DB_USER`: database name and dedicated application account. Keep existing values when reusing a database volume.
    - `FOLIO_BACKUP_PATH`: optional host folder for database backups; defaults to `./backups`.
    - `FOLIO_PORT`: optional host port; defaults to `5057`.
-4. Generate secrets rather than using the example values. With Node.js installed on the host, generate a 32-byte hexadecimal secret with:
+4. Create the four private secret files. With Node.js installed on the host, run this from the repository root (it refuses to overwrite existing files):
 
    ```sh
-   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   node -e "const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const dir='./secrets';fs.mkdirSync(dir,{recursive:true,mode:0o700});const values={db_password:crypto.randomBytes(32).toString('hex'),db_root_password:crypto.randomBytes(32).toString('hex'),auth_password:crypto.randomBytes(24).toString('base64url'),session_secret:crypto.randomBytes(32).toString('hex')};for(const [name,value] of Object.entries(values))fs.writeFileSync(path.join(dir,name),value,{flag:'wx',mode:0o600});console.log('Created four secret files under '+dir+'.');"
    ```
 
-   Generate separate values for the database password, MariaDB root password, and session secret. Choose a separate private sign-in password for `AUTH_PASSWORD`.
-5. Create the backup folder on the host before using backup commands. Windows PowerShell: `New-Item -ItemType Directory -Force .\backups | Out-Null`. Linux: `mkdir -p ./backups`. Set `FOLIO_BACKUP_UID` and `FOLIO_BACKUP_GID` in `.env` to the values from `id -u` and `id -g` on Linux; the defaults are `1000`.
+   The sign-in password is stored in `secrets/auth_password`; read it locally with `cat ./secrets/auth_password` on Linux/macOS or `Get-Content .\secrets\auth_password` in PowerShell, then save it in a password manager. Do not paste secret values into shared logs, issues or chat.
+
+   On Linux, `node` in the runtime image runs as an unprivileged user. After building the image, grant that user's group read access to the three app secrets while keeping the root credential private to the host maintenance user and MariaDB:
+   ```sh
+   docker compose build app
+   node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
+   chgrp "$node_gid" ./secrets
+   chmod 750 ./secrets
+   chmod 640 ./secrets/db_password ./secrets/auth_password ./secrets/session_secret
+   chmod 600 ./secrets/db_root_password
+   ```
+   Set `FOLIO_BACKUP_UID` and `FOLIO_BACKUP_GID` in `.env` to the host user's `id -u` and `id -g` so the opt-in maintenance service can read the root secret and write backups. If you use a different host account, set an equivalent explicit ACL rather than making the secret directory world-readable.
+
+   On Windows Docker Desktop, restrict the folder and four files using NTFS ACLs. Grant read access only to the Windows account and Docker Desktop file-sharing context that must supply the files; do not grant broad `Everyone` access. Compose's local file-backed secrets are bind mounts, so Windows ACL behavior must be validated by starting the actual app, worker and maintenance services. Do not assume Linux UID/GID values or container `stat` output prove Windows ACL enforcement. The Windows Docker Desktop ACL acceptance check remains a separate host-side verification. After `docker compose up -d`, run `powershell -ExecutionPolicy Bypass -File .\\scripts\\verify-docker-secret-access.ps1` from the repository root. This checks required and forbidden secret mounts, read-only mount flags, and actual file readability from the app, worker, MariaDB and maintenance container identities. Run it on the Windows Docker Desktop host before treating its ACL behavior as accepted.
+5. Create the backup folder on the host before using backup commands. Windows PowerShell: `New-Item -ItemType Directory -Force .\backups | Out-Null`. Linux: `mkdir -p ./backups`.
 6. Validate the Compose file and start Folio:
 
    ```sh
@@ -109,7 +131,7 @@ docker compose up -d app worker
 
 The restore command validates the filename, database metadata, SHA-256 checksum and gzip stream before changing the database. It then creates a fresh safety backup of the current database. If importing the requested archive fails, the maintenance command attempts to restore that safety backup automatically and reports its location. Keep the safety backup until the restored catalog has been checked. **Both the web app and indexing worker must remain stopped for the entire restore**, otherwise the worker can continue changing scan or palette tables while the database is being replaced. The maintenance container does not control the Docker daemon or stop application containers itself.
 
-These are database-only backups. They do not include the original image folders or the generated thumbnail cache. Back up original image folders independently; thumbnails can be regenerated. Back up `.env` separately and privately because it contains database and sign-in secrets. The current implementation is manual: it does not schedule backups or automatically prune older archives.
+These are database-only backups. They do not include the original image folders or the generated thumbnail cache. Back up original image folders independently; thumbnails can be regenerated. Back up the `secrets/` directory separately to encrypted, access-controlled storage; it contains the credentials needed to recover the database and sign-in boundary. The `.env` file contains host configuration, not the secret values. The current implementation is manual: it does not schedule backups or automatically prune older archives.
 
 ## Original image-library backup and restore
 
@@ -192,7 +214,7 @@ Do not add `--delete` to these commands. Verify file counts, total sizes and rep
 
 5. Check the expected source folders, project/image counts, image previews and a sample of known files. Keep the original library and backup copy until this comparison is satisfactory.
 
-The app-data volume contains generated thumbnails and can be rebuilt; it is not a substitute for backing up original image files. For full server recovery, also protect `.env` and any later Phase 3 secret/Caddy state independently. Phase 4's [data durability and recovery plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) defines the broader encrypted clean-host recovery requirements.
+The app-data volume contains generated thumbnails and can be rebuilt; it is not a substitute for backing up original image files. For full server recovery, protect `.env` host configuration and the `secrets/` credential directory separately; encrypt the credential backup and restrict access. Caddy state will become a separate recovery item when Phase 3 ingress is implemented. Phase 4's [data durability and recovery plan](../superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md) defines the broader encrypted clean-host recovery requirements.
 
 ## Routine operations
 
@@ -235,8 +257,8 @@ Do not use `docker compose down -v` for routine stops or upgrades. The `-v` opti
 - Production authentication is enabled; the health endpoint exposes only a plain `ok` response and no database or configuration details.
 - Session cookies remain `HttpOnly` and `SameSite=Lax`. The Compose app explicitly sets `SESSION_COOKIE_SECURE=false` because this deployment is HTTP-only and bound to host loopback; production deployments default to secure cookies unless they explicitly override this setting. Do not expose this local HTTP service outside the host.
 - The app and indexing worker run non-root, drop Linux capabilities, enable `no-new-privileges`, and use read-only root filesystems. Both mount `/library` read-only; the worker has no published port.
-- The maintenance profile is opt-in and runs the official MariaDB client image with a read-only script mount, a non-root host-mapped user, and write access only to the configured backup folder. It receives the MariaDB root password only when explicitly invoked.
-- `TRUST_PROXY=false` is mandatory because this deployment connects directly to the local host without a reverse proxy. The app rejects any non-false value while the ingress profile is unsupported; forwarded headers are never trusted by the loopback-only deployment. Do not try to enable proxy trust before ADR-001 is accepted and the ingress profile is implemented.
-- Keep `.env` private. It contains database credentials and authentication secrets and must never be committed or included in backups shared publicly.
+- The maintenance profile is opt-in and runs the official MariaDB client image with a read-only script mount, a non-root host-mapped user, and write access only to the configured backup folder. It receives only the file-backed MariaDB root credential when explicitly invoked; the script creates and removes a private temporary client option file in tmpfs.
+- `TRUST_PROXY=false` is mandatory because this default deployment connects directly to the local host without a reverse proxy. The app rejects any non-false value while the opt-in ingress profile is not yet implemented and verified; forwarded headers are never trusted by the loopback-only deployment.
+- Keep `.env` private because it contains host paths and deployment settings. Keep `secrets/` more tightly restricted: it contains credentials and must never be committed or included in shared/public backups.
 
 This Compose configuration is intentionally local-only. Do not expose the port to your LAN or the internet by changing the host binding until a separate network-access and HTTPS design has been reviewed.
