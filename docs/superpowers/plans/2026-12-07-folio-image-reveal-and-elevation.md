@@ -1,0 +1,102 @@
+# Folio image reveal and layered elevation refinement
+
+**Status:** APPROVED FOR PLANNING — NOT STARTED  
+**Approved:** 2026-12-07  
+**Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.  
+**Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)  
+**Design contract:** [Folio Studio full visual overhaul specification](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
+
+This is a supporting plan, not a new numbered master phase. It does not change the existing Phase 5 manual acceptance gate or authorize implementation before that gate is complete and the user resumes implementation.
+
+## Goal
+
+Give Folio's image-first gallery a restrained, intentional image-ready reveal and establish a consistent elevation language. The image remains the focal point; surfaces and motion explain loading, interaction, and hierarchy rather than adding decoration.
+
+## Approved direction
+
+### 1. Thumbnail Blur Fade
+
+Use the visual behaviour of [Magic UI Blur Fade](https://magicui.design/docs/components/blur-fade) as a reference, adapted to Folio's existing CSS, Nunjucks/HTMX, and React-island architecture. Reproduce the effect with the platform and existing component lifecycle; do not add Motion or another animation dependency solely for this effect.
+
+**Scope**
+- Apply to image thumbnails in the main library/gallery, category results, project collections, project suggestions, and shared image-card surfaces such as search results where the same thumbnail component is used.
+- Do not apply the gallery reveal to controls, text, icons, or the full-resolution inspector image. The inspector retains its distinct viewing transition.
+
+**Reveal**
+- Reveal only after the thumbnail has loaded and decoded, and as it approaches the viewport.
+- Transition from opacity 0 to 1, blur of approximately 4px to 0, and a vertical offset of approximately 6px to 0.
+- Target a duration around 320ms with a restrained ease-out curve. Treat these as starting values to validate on the actual gallery, not immutable component defaults.
+- Stagger siblings in visual row order, left-to-right. Keep the delay short (approximately 24–30ms between adjacent thumbnails) and cap the total stagger for a row/batch at roughly 120–140ms. Do not calculate an unbounded delay from the gallery's global image index. Determine row grouping only when it can be done in a bounded batch without repeated layout reads; preserve a stable order if the renderer cannot provide reliable visual-row membership.
+- Reveal each stable image identity once. Existing images must not replay after filtering, sorting, density changes, resizing, inspector close, or unrelated HTMX updates. Newly inserted pagination/HTMX results may reveal as a new batch.
+
+**Loading and fallback**
+- Keep intrinsic dimensions/aspect ratio reserved to prevent layout shift.
+- Preserve native lazy loading, first-visible-image loading priority, thumbnail caching, and the masonry layout.
+- Use one shared IntersectionObserver with a modest positive root margin for near-viewport preparation. Avoid per-image observers and repeated DOM scans.
+- Keep images visible by default when JavaScript is unavailable or the observer cannot be created. Only opt an individual thumbnail into the hidden/reveal state after enhancement has initialized successfully.
+- Decode before revealing. If decoding rejects, the image errors, or the observer API is unavailable, show the loaded image or existing accessible fallback immediately; never leave a thumbnail hidden or blurred indefinitely.
+- Do not apply blanket `will-change`, animate layout dimensions, or spend blur work on a large offscreen image set.
+
+### 2. Shared layered elevation
+
+Use a semantic, theme-aware elevation system rather than a single strong shadow or unrelated per-component values.
+
+- The model has two subtle neutral layers: a tight contact shadow to anchor the edge and a broader, softer ambient shadow to suggest lift.
+- Resting gallery cards remain quiet: use the existing surface/border treatment without a prominent shadow.
+- Use paired low-opacity shadows where actual elevation is needed, especially hover/raised image cards and floating popovers, menus, and pickers. Dialogs may use a stronger, broader level appropriate to their position in the overlay hierarchy.
+- Keep ordinary buttons and flat content surfaces mostly shadow-free. Do not blindly replace every existing shadow; some components should have no shadow.
+- Define named shared elevation roles/tokens in the existing Folio CSS token system (for example, raised card, floating surface, and dialog) and consume them consistently. Reconcile names and values with existing tokens before adding new ones.
+- Keep the layers neutral and low-opacity with one consistent light direction. Do not use indigo/violet glow or coloured ambient shadows as decoration.
+- In dark mode, prioritize tonal surface separation and subtle borders; use shadows minimally because large black shadows have little useful contrast against graphite surfaces.
+- Avoid unnecessary continuous shadow animation. Any hover elevation transition must be brief, subtle, and measured on the target gallery.
+
+An illustrative starting point for a light-theme hovered card is:
+
+```css
+box-shadow:
+  0 1px 2px rgb(24 32 48 / 5%),
+  0 6px 16px rgb(24 32 48 / 4%);
+```
+
+This is an example only, not a global final value or a mandate to add shadow to every card.
+
+## Boundaries and preserved behaviour
+
+- Preserve the one responsive masonry gallery, natural image proportions, left-to-right reading order, all three density modes, numbered pagination, search/filter/sort context, project membership actions, drag/reorder behaviour, and inspector navigation/scroll restoration.
+- Keep Nunjucks/HTMX as the main page model and React islands where they already exist. Do not introduce a new gallery runtime or animation framework.
+- Keep all authored styling in CSS and express reveal state through classes/data attributes, not inline styles or `element.style`.
+- Respect light/dark themes, keyboard/focus states, touch layouts, high zoom, and `prefers-reduced-motion`.
+- Under reduced motion, remove blur, spatial offset, and stagger; reveal decoded images immediately or use only a short opacity cue. Content remains visible without relying on animation.
+- Never modify, move, rename, or write to original image files.
+
+## Delivery sequence
+
+1. **Entry gate:** wait until the owner completes and records the existing Phase 5 manual acceptance gate. This refinement is then scheduled as part of Phase 6; it does not advance or replace any master phase.
+2. **Baseline and inventory:** identify the shared thumbnail renderer/lifecycle, all gallery surfaces, existing lazy-loading/decoding priorities, observer infrastructure, CSS elevation declarations, themes, and existing visual regression coverage. Capture representative before screenshots and scroll/performance measures.
+3. **Thumbnail reveal implementation:** add the progressively enhanced shared reveal lifecycle; handle initial page render, HTMX insertion, pagination, image error/decode failure, and one-time identity tracking.
+4. **Elevation tokens and application:** define theme-aware named elevation roles and apply them only to the components in the approved hierarchy. Keep flat surfaces flat.
+5. **Verification:** run focused tests and the required repository CI/runtime gates; inspect desktop/tablet/mobile, both themes, keyboard/focus, touch, high zoom, reduced motion, rapid scrolling, and large representative galleries.
+6. **Acceptance and documentation:** compare against the same baseline, confirm no meaningful LCP/INP/CLS or scrolling regression, update the design contract with measured final values, and record manual checks separately from automated results.
+
+## Acceptance criteria
+
+- Thumbnails remain visible with JavaScript disabled or when enhancement APIs fail.
+- A thumbnail reveals only after successful image load/decode and near-viewport eligibility; errors and decode failures resolve to the existing accessible fallback or a visible image.
+- Reveal happens once per stable image identity. Existing cards do not reanimate after filter/sort/density changes, HTMX refreshes, inspector close, or resize.
+- Newly inserted results reveal in bounded batches, in row-wise left-to-right order where reliable; no batch accumulates a large index-based delay.
+- The first visible image remains prioritized, below-fold images remain lazy, dimensions remain reserved, and masonry geometry does not shift.
+- The blur/offset/stagger are removed under `prefers-reduced-motion`; keyboard, touch, and assistive-technology access is unaffected.
+- Resting gallery cards remain visually quiet. Hover/raised cards, popovers, pickers, and dialogs use consistent, named, two-layer elevation roles in light mode.
+- Dark mode relies primarily on tonal surfaces and subtle borders, without heavy black shadows or coloured glow.
+- No unnecessary runtime dependency, remote asset, inline style, or modification to original image files is introduced.
+- Same-condition before/after checks show no material regression in first meaningful gallery render, scroll smoothness, layout stability, or Core Web Vitals measures available to the project.
+- Automated and human acceptance results are recorded separately; CI is not presented as physical touch, screen-reader, or owner visual acceptance.
+
+## Not in scope
+
+- Rebuilding the gallery or image-card architecture.
+- Applying Blur Fade to the inspector's full-resolution image or to non-image UI.
+- Adding Motion, Framer Motion, or an Animate UI runtime dependency solely for Blur Fade.
+- Giving every card, button, sidebar, or content surface a shadow.
+- Changing existing routes, filtering semantics, pagination, storage, image processing, or source-folder behaviour.
+- Starting Phase 6 before Phase 5 acceptance is complete.
