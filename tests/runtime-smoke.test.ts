@@ -48,19 +48,18 @@ async function assertPopoverOriginMatchesAnchor(
     const trigger = document.querySelector<HTMLElement>(selector);
     if (!trigger) return null;
     const anchor = trigger.getBoundingClientRect();
-    const wasMeasuring = popover.hasAttribute('data-popover-origin-measuring');
-    popover.setAttribute('data-popover-origin-measuring', '');
     const panel = popover.getBoundingClientRect();
-    const origin = getComputedStyle(popover).transformOrigin.split(/\s+/).slice(0, 2).map(Number.parseFloat);
-    if (!wasMeasuring) popover.removeAttribute('data-popover-origin-measuring');
+    const style = getComputedStyle(popover);
+    const origin = style.transformOrigin.split(/\s+/).slice(0, 2).map((value) => Number.parseFloat(value));
+    const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
     return {
-      expectedX: Math.min(Math.max(anchor.left + anchor.width / 2 - panel.left, 0), panel.width),
-      expectedY: Math.min(Math.max(anchor.top + anchor.height / 2 - panel.top, 0), panel.height),
-      actualX: origin[0],
-      actualY: origin[1],
+      expectedX: anchor.left + anchor.width / 2,
+      expectedY: anchor.top + anchor.height / 2,
+      actualX: panel.left + origin[0] * matrix.a,
+      actualY: panel.top + origin[1] * matrix.d,
       storedX: Number(popover.getAttribute('data-popover-origin-x')),
       storedY: Number(popover.getAttribute('data-popover-origin-y')),
-      measuring: wasMeasuring,
+      measuring: popover.hasAttribute('data-popover-origin-measuring'),
     };
   }, triggerSelector);
   assert.ok(result, popoverSelector + ' has a live anchor trigger');
