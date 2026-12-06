@@ -153,8 +153,8 @@ test("Caddy is an opt-in hardened ingress with loopback-only host bindings", () 
   assert.match(caddy, /^      - "\$\{FOLIO_INGRESS_BIND:-127\.0\.0\.1\}:443:443"$/m);
   assert.doesNotMatch(caddy, /2019:2019|docker\.sock|\/library/);
   assert.match(caddy, /TRUST_PROXY to exactly match FOLIO_PROXY_IP/);
-  assert.match(caddy, /if \\[ "\$\$TRUST_PROXY" != "\$\$FOLIO_PROXY_IP" \\]/);
-  assert.match(caddy, /if \\[ "\$\$SESSION_COOKIE_SECURE" != "true" \\]/);
+  assert.match(caddy, /if \[ "\$\$TRUST_PROXY" != "\$\$FOLIO_PROXY_IP" \]/);
+  assert.match(caddy, /if \[ "\$\$SESSION_COOKIE_SECURE" != "true" \]/);
   assert.match(caddy, /SESSION_COOKIE_SECURE/);
 });
 
