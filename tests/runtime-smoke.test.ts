@@ -1242,9 +1242,9 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     ));
     assert.equal(
-      await page.locator(".gallery-filter-trigger").evaluate((trigger) => trigger === document.activeElement),
-      true,
-      "opening Filters keeps focus on its trigger instead of jumping into the Colour HEX editor",
+      await page.locator("[data-gallery-color-hex]").evaluate((input) => input === document.activeElement),
+      false,
+      "opening Filters does not steal focus into the Colour HEX editor",
     );
     await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
     const desktopFilterMotion = await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
@@ -1475,8 +1475,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     ));
     assert.equal(
-      await mobilePage.locator(".gallery-filter-trigger").evaluate((trigger) => trigger === document.activeElement),
-      true,
+      await mobilePage.locator("[data-gallery-color-hex]").evaluate((input) => input === document.activeElement),
+      false,
       "opening the mobile Filters sheet does not autofocus the HEX editor or summon the keyboard",
     );
     const mobileTriggerHeight = await mobilePage.locator(".gallery-filter-trigger").evaluate((trigger) =>

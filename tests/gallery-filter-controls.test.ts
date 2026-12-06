@@ -92,7 +92,8 @@ test('gallery filters share one grouped panel and one persistent Apply/Reset foo
   assert.equal(disclosures.length, 1, 'all filter groups belong to one disclosure');
 
   assert.match(form, /gallery-filter-disclosure--panel/);
-  assert.match(form, /aria-label="Open library filters"/);
+  assert.match(form, /<summary class="gallery-filter-trigger">[\\s\\S]*?<span>Filters<\\/span>/);
+  assert.doesNotMatch(form, /<summary class="gallery-filter-trigger"[^>]*aria-label=/);
   assert.match(form, /class="gallery-filter-form gallery-filter-form--panel"/);
   for (const legend of [
     'Shape and dimensions',
