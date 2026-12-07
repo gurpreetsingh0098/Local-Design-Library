@@ -2290,6 +2290,71 @@ async function verifyInspectorProjectPickerInteractions(
     await page.locator('[data-project-picker-create]').click();
     const projectEditor = page.locator('#project-editor-dialog');
     await projectEditor.waitFor({ state: 'visible' });
+
+    // The project editor is a native single-choice radio group. The checked
+    // sample carries its own circular check badge; no separate selected list
+    // or accent-filled label is used.
+    const projectNone = projectEditor.locator('label.project-color-option').filter({ hasText: 'None' });
+    const projectNoneRadio = projectEditor.locator('input[name="color"][value="none"]');
+    const projectNoneBadge = projectNone.locator('.project-color-selection-check');
+    assert.equal(await projectNoneRadio.isChecked(), true, 'new projects begin with the native None radio selected');
+    await page.waitForFunction(() => {
+      const radio = document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="none"]');
+      const badge = radio?.parentElement?.querySelector<HTMLElement>('.project-color-selection-check');
+      return Boolean(radio?.checked && badge && Number(getComputedStyle(badge).opacity) >= 0.99);
+    });
+    const noneAppearance = await projectNone.evaluate((label) => {
+      const sample = label.querySelector<HTMLElement>('.project-color-swatch');
+      const target = label.querySelector<HTMLElement>('.project-color-swatch-wrap');
+      return {
+        sampleRadius: sample ? getComputedStyle(sample).borderRadius : '',
+        nonePattern: sample ? getComputedStyle(sample).backgroundImage : '',
+        targetWidth: target?.getBoundingClientRect().width ?? 0,
+        targetHeight: target?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    assert.equal(noneAppearance.sampleRadius, '50%', 'None uses a circular no-colour sample');
+    assert.match(noneAppearance.nonePattern, /repeating-linear-gradient/);
+    assert.equal(noneAppearance.targetWidth, 40, 'project swatches use the shared 40px desktop target');
+    assert.equal(noneAppearance.targetHeight, 40, 'project swatches use the shared 40px desktop target');
+
+    const violetChoice = projectEditor.locator('label.project-color-option').filter({ hasText: 'Violet' });
+    const violetRadio = projectEditor.locator('input[name="color"][value="#a855f7"]');
+    const roseRadio = projectEditor.locator('input[name="color"][value="#ec4899"]');
+    const violetBadge = violetChoice.locator('.project-color-selection-check');
+    await violetChoice.click();
+    await page.waitForFunction(() => {
+      const radio = document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="#a855f7"]');
+      const badge = radio?.parentElement?.querySelector<HTMLElement>('.project-color-selection-check');
+      return Boolean(radio?.checked && badge && Number(getComputedStyle(badge).opacity) >= 0.99);
+    });
+    assert.equal(await violetRadio.isChecked(), true, 'choosing Violet selects exactly its native radio');
+    const lightBadge = await violetBadge.evaluate((badge) => ({
+      background: getComputedStyle(badge).backgroundColor,
+      tick: getComputedStyle(badge, '::after').borderRightColor,
+    }));
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    const darkBadge = await violetBadge.evaluate((badge) => ({
+      background: getComputedStyle(badge).backgroundColor,
+      tick: getComputedStyle(badge, '::after').borderRightColor,
+    }));
+    assert.notEqual(darkBadge.background, lightBadge.background, 'the selection badge uses the dark-theme accent token');
+    assert.notEqual(darkBadge.tick, lightBadge.tick, 'the badge checkmark uses the dark-theme contrast token');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+
+    await violetRadio.focus();
+    await violetRadio.press('ArrowRight');
+    await page.waitForFunction(() => {
+      const radio = document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="#ec4899"]');
+      const badge = radio?.parentElement?.querySelector<HTMLElement>('.project-color-selection-check');
+      return Boolean(radio?.checked && badge && Number(getComputedStyle(badge).opacity) >= 0.99);
+    });
+    assert.equal(await roseRadio.isChecked(), true, 'native radio arrow-key navigation selects the next colour');
+    await projectNone.click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="none"]')?.checked === true,
+    );
+
     assert.equal(await projectEditor.locator('[data-project-editor-image-id]').inputValue(), imageId);
     assert.equal(await projectEditor.locator('[data-project-editor-from-picker]').inputValue(), 'true');
     const projectNameField = projectEditor.locator('#project-editor-name');
