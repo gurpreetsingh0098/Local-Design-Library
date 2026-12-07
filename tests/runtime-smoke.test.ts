@@ -1298,7 +1298,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await landscapeOrientation.check();
 
     const rasterCheckbox = form.locator('input[name="file_type"][value="raster"]');
-    const rasterRow = form.locator('label.gallery-filter-check').filter({ has: rasterCheckbox });
+    const rasterRow = form.locator('label.gallery-filter-check:has(input[name="file_type"][value="raster"])');
     assert.equal(await rasterCheckbox.isChecked(), false,
       'the server-rendered file-type choice begins unchecked');
     const rasterRowBounds = await rasterRow.boundingBox();
