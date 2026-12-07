@@ -3606,10 +3606,34 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     const image = page.locator(selector).first();
     await image.waitFor({ state: "visible" });
     await image.scrollIntoViewIfNeeded();
-    await page.waitForFunction((id) => {
-      const target = document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`);
-      return target?.dataset.imageRevealState === "revealing";
-    }, imageId, { timeout: 8000 });
+    try {
+      await page.waitForFunction((id) => {
+        const target = document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`);
+        return target?.dataset.imageRevealState === "revealing";
+      }, imageId, { timeout: 8000 });
+    } catch (error) {
+      const diagnostic = await image.evaluate((element) => {
+        const target = element as HTMLImageElement;
+        const style = getComputedStyle(target);
+        const bounds = target.getBoundingClientRect();
+        return {
+          state: target.dataset.imageRevealState ?? null,
+          complete: target.complete,
+          naturalWidth: target.naturalWidth,
+          naturalHeight: target.naturalHeight,
+          currentSrc: target.currentSrc,
+          opacity: style.opacity,
+          filter: style.filter,
+          animationName: style.animationName,
+          reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+          top: bounds.top,
+          bottom: bounds.bottom,
+          viewportHeight: window.innerHeight,
+          matchingImages: document.querySelectorAll(`img[data-image-reveal-id="${target.dataset.imageRevealId}"]`).length,
+        };
+      });
+      assert.fail(`Thumbnail reveal did not start: ${JSON.stringify(diagnostic)}; ${String(error)}`);
+    }
     const revealFrame = await image.evaluate((element) => {
       const style = getComputedStyle(element);
       return {

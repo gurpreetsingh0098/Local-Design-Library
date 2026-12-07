@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IMPLEMENTED — VERIFICATION IN PROGRESS — PR #331
+**Status:** IMPLEMENTED — VERIFICATION BLOCKED — PR #331
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
@@ -22,7 +22,9 @@ This is a supporting plan, not a new numbered master phase. Phase 5 automated ac
 - Focused tests cover visual row order, capped stagger, shared macro identity and progressive enhancement. Chromium coverage exercises the reveal keyframe, HTMX one-time identity, reduced motion, missing IntersectionObserver, decode rejection, and JavaScript-disabled visibility. The visual evidence captures wait for reveal completion.
 - Generated `static/js/app.js` and `static/js/image-reveal.js` are included, and the new client module is added to performance-asset measurement.
 
-**Verification still pending:** rerun exact-head application CI, MariaDB/Chromium + Docker runtime, full-history secret scan, migration backup/restore proof and advisory Biome lint; inspect the new cross-surface visual evidence artifact. The generated browser assets were synchronized on source commit `f11363efaa19f5ca43229e6006f673930a3b5d06` by run [#47864845693](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47864845693); no client source changed after that build. Local manual/device checks were not run and remain optional.
+**Latest exact-head evidence:** PR head `7180e43776420405eb86a6906b9ddfcbabb72614`. Biome [#47872604966](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47872604966), Docker Compose sub-job in Runtime #47872604628, full-history secret scan [#47872604631](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47872604631) and migration recovery [#47872604639](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47872604639) passed. Application CI [#47872604734](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47872604734) failed because `tests/master-roadmap.test.ts` used `startsWith` for a status field on line 5 of the plan, not the first line of the document. MariaDB/Chromium [#47872604628](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47872604628) failed with an 8-second timeout waiting for `data-image-reveal-state="revealing"` in `verifyThumbnailRevealLifecycle`; the test did not yet capture the image's terminal state or computed presentation. A diagnostic failure payload has been added before further production-code changes.
+
+**Verification still pending:** rerun exact-head application CI, MariaDB/Chromium + Docker runtime, full-history secret scan, migration recovery and Biome; inspect the reveal timeout diagnostic and visual evidence before claiming acceptance. Generated frontend asset synchronization last passed on implementation source commit `f11363efaa19f5ca43229e6006f673930a3b5d06` in [#47864845693](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47864845693); client source has not changed since that generated build. Local manual/device checks were not run and remain optional.
 
 ---
 
