@@ -67,7 +67,7 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   assert.ok(roadmap.includes("PR #329"));
   assert.match(roadmap, /category-chip carousel alignment and edge treatment/);
   assert.match(carousel, /\*\*Status:\*\* MERGED — VERIFIED/);
-  assert.match(imageReveal, /^\*\*Status:\*\* IMPLEMENTED — VERIFICATION BLOCKED — PR #331/m);
+  assert.match(imageReveal, /^\*\*Status:\*\* IMPLEMENTED — VERIFIED — NOT MERGED — PR #331/m);
   assert.ok(roadmap.includes("PR #331"));
   assert.match(radio, /\*\*Status:\*\* MERGED — VERIFIED/);
   assert.match(checkbox, /\*\*Status:\*\* MERGED — VERIFIED/);
