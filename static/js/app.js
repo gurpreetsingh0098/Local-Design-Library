@@ -1261,6 +1261,23 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         button.classList.add("is-toggling");
         window.setTimeout(() => button.classList.remove("is-toggling"), 320);
     }
+    // Repeated confirmations restart the same button's pulse instead of stacking timers.
+    const confirmationPulseTimers = new WeakMap();
+    function pulseConfirmation(button) {
+        if (!button?.isConnected || !button.hasAttribute("data-confirmation-pulse"))
+            return;
+        const pendingTimer = confirmationPulseTimers.get(button);
+        if (pendingTimer !== undefined)
+            window.clearTimeout(pendingTimer);
+        button.classList.remove("is-confirmation-pulsing");
+        void button.offsetWidth;
+        button.classList.add("is-confirmation-pulsing");
+        const timer = window.setTimeout(() => {
+            button.classList.remove("is-confirmation-pulsing");
+            confirmationPulseTimers.delete(button);
+        }, 520);
+        confirmationPulseTimers.set(button, timer);
+    }
     document.addEventListener("click", (event) => {
         const button = event.target instanceof Element
             ? event.target.closest(".gallery-density .density-button")
@@ -1307,10 +1324,13 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     function finishProjectPinMutation(sidebarRoot) {
         animateProjectListPositions(sidebarRoot, pendingProjectSidebarPositions);
         pendingProjectSidebarPositions = null;
+        const pickerPinAction = pendingProjectPickerPinId !== null;
         if (pendingProjectPinId) {
             const button = Array.from(sidebarRoot.querySelectorAll("[data-project-pin-toggle]"))
                 .find((item) => item.dataset.projectId === pendingProjectPinId);
             animateProjectPin(button);
+            if (!pickerPinAction)
+                pulseConfirmation(button);
             pendingProjectPinId = null;
         }
         const focusProjectId = pendingProjectPickerPinId;
@@ -1429,6 +1449,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                     .find((item) => item.dataset.projectId === options.focusProjectId);
                 if (pinButton) {
                     animateProjectPin(pinButton);
+                    pulseConfirmation(pinButton);
                     pinButton.focus({ preventScroll: true });
                 }
             }
@@ -1779,7 +1800,9 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                 filterInspectorProjectPicker();
                 const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
                     .find((row) => row.dataset.projectId === projectId);
-                updatedRow?.querySelector("[data-inspector-project-picker-action]")?.focus({ preventScroll: true });
+                const updatedAction = updatedRow?.querySelector("[data-inspector-project-picker-action]");
+                pulseConfirmation(updatedAction);
+                updatedAction?.focus({ preventScroll: true });
             }
         }
         catch (error) {
@@ -2092,13 +2115,18 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         if (target?.id === "settings-panel-content") {
             const sourceActionFocus = pendingSourceActionFocus;
             const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");
-            const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");
+            const restoreAddFolderFocus = pendingAddFolderFocusReturn && !hasSourceFormError;
+            const sourceRequestStatus = event.detail.xhr?.status ?? 0;
+            const sourceRequestSucceeded = sourceRequestStatus >= 200 && sourceRequestStatus < 300;
             pendingSourceActionFocus = null;
             pendingAddFolderFocusReturn = false;
             restoreSourceFormFeedback(sourceRoot);
             if (restoreAddFolderFocus) {
                 window.requestAnimationFrame(() => {
-                    sourceRoot.querySelector("[data-open-add-folder]")?.focus({ preventScroll: true });
+                    const addFolderButton = sourceRoot.querySelector("[data-open-add-folder]");
+                    addFolderButton?.focus({ preventScroll: true });
+                    if (sourceRequestSucceeded)
+                        pulseConfirmation(addFolderButton);
                 });
             }
             if (sourceActionFocus && !hasSourceFormError) {
@@ -2106,11 +2134,14 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                     const sourceRows = Array.from(sourceRoot.querySelectorAll(".source-row"));
                     const sourceRow = sourceRows.find((row) => row.dataset.sourceId === sourceActionFocus.sourceId);
                     let focusTarget = null;
+                    let pulseTarget = null;
                     if (sourceActionFocus.action === "edit") {
                         focusTarget = sourceRow?.querySelector(".source-edit-form input[name=path]") || null;
+                        pulseTarget = sourceRow?.querySelector('.source-edit-form [data-confirmation-pulse]') || null;
                     }
                     else if (sourceActionFocus.action === "visibility") {
                         focusTarget = sourceRow?.querySelector('[data-source-action="visibility"] button[type="submit"]') || null;
+                        pulseTarget = focusTarget;
                     }
                     else {
                         const adjacentRow = sourceRows[Math.min(sourceActionFocus.rowIndex, sourceRows.length - 1)];
@@ -2118,6 +2149,8 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                             sourceRoot.querySelector("[data-open-add-folder]");
                     }
                     focusTarget?.focus({ preventScroll: true });
+                    if (sourceRequestSucceeded && sourceActionFocus.action !== "remove")
+                        pulseConfirmation(pulseTarget);
                 });
             }
         }
