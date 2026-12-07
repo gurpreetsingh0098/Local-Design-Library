@@ -1302,7 +1302,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await form.locator('input[name="color"]').count(), 1,
       'selecting a palette swatch adds its value to the submitted form');
     const selectedAppearance = await paletteSwatch.evaluate((button) => {
-      const fill = button.querySelector<SVGSVGElement>('.gallery-color-swatch-fill');
+      const fill = button.querySelector('.gallery-color-swatch-fill');
       const check = button.querySelector<HTMLElement>('.gallery-color-swatch-check');
       const buttonBox = button.getBoundingClientRect();
       return {
@@ -1317,7 +1317,15 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(selectedAppearance.buttonHeight, 40, 'desktop swatches keep a 40px interaction target');
     assert.equal(selectedAppearance.fillRadius, '50%', 'the visible colour sample is circular');
     assert.notEqual(selectedAppearance.selectionRing, 'none', 'selected colour has an outer accent ring');
-    assert.equal(selectedAppearance.checkOpacity, '1', 'selected colour shows its inline check badge');
+    await page.waitForFunction(() => {
+      const check = document.querySelector<HTMLElement>('[data-gallery-color-swatch="#111827"] .gallery-color-swatch-check');
+      return Boolean(check && Number(getComputedStyle(check).opacity) >= 0.99);
+    });
+    assert.equal(
+      await paletteSwatch.locator('.gallery-color-swatch-check').evaluate((check) => getComputedStyle(check).opacity),
+      '1',
+      'selected colour shows its inline check badge after its short opacity transition',
+    );
 
     await paletteSwatch.click();
     await page.waitForFunction(() => {

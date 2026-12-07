@@ -2,16 +2,16 @@
 
 ## Active task guard
 
-- **Agent execution:** RUNNING — Phase 6 Slice 1 source and Chromium runtime regression coverage are committed; final review and draft PR creation are in progress.
+- **Agent execution:** RUNNING — Phase 6 Slice 1 source and first CI-driven regression fixes are committed; exact-head CI rerun is in progress.
 - **Branch:** `feat/phase-6-circular-swatches-20261207`, created from verified `main` at `c21be33aeaba993bc33feec468060a6e604fa164`.
 - **Implementation commit:** `b8508cabae953cf046546824cddb46583c574841` — shared circular swatches, inline ring/check selection, count-only Gallery status, duplicate selected-colour strip removal, circle SVG previews and focused regression coverage.
-- **Chromium runtime test commit:** `1576affab75610fca3d98617261d7d0c7c8890c8` — confirms selected/unselected state, ring/check rendering, same-swatch deselection, live count, keyboard activation and reduced-motion behavior.
+- **Chromium runtime test commits:** `1576affab75610fca3d98617261d7d0c7c8890c8` adds state/interaction coverage; current CI-driven fix replaces the incompatible SVG generic and waits for the deliberate check-badge opacity transition before asserting it.
 - **Generated assets:** `23e28a3f2fd5535adcdef6545f16076223cb174b` — GitHub Actions built and synchronized `static/js/gallery-controls.js`; the branch's generated-assets workflow completed successfully.
 - **Continuity policy commit:** `db8f83d2da3e653ff3aea2a4611684ba7cecd521` — local sync made optional for remote GitHub work.
 - **Scope:** preserve native single-select project radios, Gallery multi-select toggle buttons, hidden form values, five-colour limit, Any/All/tolerance, custom-swatch management and HTMX re-initialization; add 40px desktop / 44px coarse-pointer targets, separate focus-visible indicators and reduced-motion behavior.
 - **Execution boundary:** GitHub branch/PR/Actions only. The user's local checkout remains untouched; local GitHub Desktop synchronization is optional for remote work.
 - **In-flight operation:** final diff review and opening one draft PR. No writes to `main`, original image folders, user databases or production services.
-- **Next action:** open the draft PR, allow generated frontend assets to synchronize, then verify every required check against its exact latest head.
+- **Next action:** verify the updated exact-head application, MariaDB/Chromium, Docker, history scan and recovery checks; resolve any further source-backed failures without human approval gating.
 - **Previous completed task:** PR #323 squash-merged as `d9c8cb569ea16af0bf26e8134d885098315722c6` from tested head `b1d64e48a526d40d4c2adcb09fba845baaec7903`; application CI, MariaDB/Chromium + Docker Compose, full-history secret scan and migration recovery all passed.
 - **Separate production security task:** complete the Windows NTFS ACL review for the six Docker secret files and verify the selected ingress subnet against host/VPN/Docker routes before any non-loopback exposure. Keep public/LAN ingress disabled until these checks and remaining production-readiness exit criteria pass.
 
