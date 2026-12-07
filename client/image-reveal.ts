@@ -8,6 +8,7 @@ const STAGGER_STEP_MS = 24;
 const MAX_STAGGER_INDEX = 5;
 const IMAGE_SELECTOR = "img[data-image-reveal-id]";
 const seenImageIds = new Set<string>();
+const observedImages = new WeakSet<HTMLImageElement>();
 
 type PendingLoad = { load: EventListener; error: EventListener; timeout: number };
 type AnimationState = { end: EventListener; timeout: number };
@@ -159,6 +160,7 @@ function setupMotionPreference(): void {
     if (!event.matches) return;
     observer?.disconnect();
     observer = null;
+    delete document.documentElement.dataset.thumbnailReveal;
     document.querySelectorAll<HTMLImageElement>(
       `${IMAGE_SELECTOR}[data-image-reveal-state="pending"], ${IMAGE_SELECTOR}[data-image-reveal-state="revealing"]`,
     ).forEach((image) => settleImage(image, "shown"));
@@ -170,28 +172,63 @@ function setupMotionPreference(): void {
 
 export function setupThumbnailImageReveal(root: ParentNode = document): void {
   setupMotionPreference();
-  if (prefersReducedMotion()) return;
-  const imageObserver = getObserver();
-  if (!imageObserver) return;
 
   const images = root instanceof HTMLImageElement && root.matches(IMAGE_SELECTOR)
     ? [root]
     : Array.from(root.querySelectorAll<HTMLImageElement>(IMAGE_SELECTOR));
-  const candidates: HTMLImageElement[] = [];
 
+  if (prefersReducedMotion()) {
+    images.forEach((image) => {
+      if (image.dataset.imageRevealState === "pending" || image.dataset.imageRevealState === "revealing") {
+        settleImage(image, "shown");
+      }
+    });
+    return;
+  }
+
+  const page = document.documentElement;
+  if (page.dataset.thumbnailReveal !== "pending" && page.dataset.thumbnailReveal !== "ready") {
+    images.forEach((image) => {
+      if (image.dataset.imageRevealState === "pending" || image.dataset.imageRevealState === "revealing") {
+        settleImage(image, "fallback");
+      }
+    });
+    return;
+  }
+
+  const imageObserver = getObserver();
+  if (!imageObserver) {
+    delete page.dataset.thumbnailReveal;
+    document.querySelectorAll<HTMLImageElement>(
+      `${IMAGE_SELECTOR}[data-image-reveal-state="pending"], ${IMAGE_SELECTOR}[data-image-reveal-state="revealing"]`,
+    ).forEach((image) => settleImage(image, "fallback"));
+    return;
+  }
+
+  // The root stays hidden through initialization; "ready" confirms the shared observer owns it.
+  if (page.dataset.thumbnailReveal === "pending") page.dataset.thumbnailReveal = "ready";
+
+  const candidates: HTMLImageElement[] = [];
   for (const image of images) {
-    if (image.dataset.imageRevealState) continue;
+    const state = image.dataset.imageRevealState;
+    if (state === "shown" || state === "fallback" || state === "revealing" || observedImages.has(image)) continue;
+
     const imageId = image.dataset.imageRevealId;
-    if (!imageId) continue;
+    if (!imageId) {
+      if (state === "pending") settleImage(image, "fallback");
+      continue;
+    }
     if (seenImageIds.has(imageId)) {
-      image.dataset.imageRevealState = "shown";
+      settleImage(image, "shown");
       continue;
     }
     if (image.complete && image.naturalWidth <= 0) {
-      image.dataset.imageRevealState = "fallback";
+      settleImage(image, "fallback");
       continue;
     }
+
     image.dataset.imageRevealState = "pending";
+    observedImages.add(image);
     candidates.push(image);
   }
 
