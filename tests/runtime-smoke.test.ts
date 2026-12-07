@@ -1287,12 +1287,70 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await source.check();
     const sourceId = await source.inputValue();
 
-    await form.locator('[data-gallery-color-swatch="#111827"]').click();
-    await page.waitForFunction(() =>
-      document.querySelector('[data-gallery-color-selection] input[name="color"]')?.value === '#111827',
-    );
+    const paletteSwatch = form.locator('[data-gallery-color-swatch="#111827"]');
+    assert.equal(await paletteSwatch.getAttribute('aria-pressed'), 'false',
+      'server-rendered palette swatches begin unselected when the filter has no colours');
+    await paletteSwatch.click();
+    await page.waitForFunction(() => {
+      const swatch = document.querySelector('[data-gallery-color-swatch="#111827"]');
+      const value = document.querySelector('[data-gallery-color-selection] input[name="color"]');
+      const count = document.querySelector('.gallery-color-selection-count');
+      return swatch?.getAttribute('aria-pressed') === 'true' &&
+        value?.value === '#111827' &&
+        count?.textContent?.trim() === '1 of 5 selected';
+    });
     assert.equal(await form.locator('input[name="color"]').count(), 1,
       'selecting a palette swatch adds its value to the submitted form');
+    const selectedAppearance = await paletteSwatch.evaluate((button) => {
+      const fill = button.querySelector<SVGSVGElement>('.gallery-color-swatch-fill');
+      const check = button.querySelector<HTMLElement>('.gallery-color-swatch-check');
+      const buttonBox = button.getBoundingClientRect();
+      return {
+        buttonWidth: buttonBox.width,
+        buttonHeight: buttonBox.height,
+        fillRadius: fill ? getComputedStyle(fill).borderRadius : '',
+        selectionRing: fill ? getComputedStyle(fill).boxShadow : 'none',
+        checkOpacity: check ? getComputedStyle(check).opacity : '0',
+      };
+    });
+    assert.equal(selectedAppearance.buttonWidth, 40, 'desktop swatches keep a 40px interaction target');
+    assert.equal(selectedAppearance.buttonHeight, 40, 'desktop swatches keep a 40px interaction target');
+    assert.equal(selectedAppearance.fillRadius, '50%', 'the visible colour sample is circular');
+    assert.notEqual(selectedAppearance.selectionRing, 'none', 'selected colour has an outer accent ring');
+    assert.equal(selectedAppearance.checkOpacity, '1', 'selected colour shows its inline check badge');
+
+    await paletteSwatch.click();
+    await page.waitForFunction(() => {
+      const swatch = document.querySelector('[data-gallery-color-swatch="#111827"]');
+      const count = document.querySelector('.gallery-color-selection-count');
+      return swatch?.getAttribute('aria-pressed') === 'false' &&
+        !document.querySelector('[data-gallery-color-selection] input[name="color"]') &&
+        count?.textContent?.trim() === '0 of 5 selected';
+    });
+    assert.equal(await form.locator('input[name="color"]').count(), 0,
+      'activating the selected swatch again deselects it and removes the submitted value');
+
+    await paletteSwatch.focus();
+    await paletteSwatch.press('Space');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-gallery-color-swatch="#111827"]')?.getAttribute('aria-pressed') === 'true' &&
+      document.querySelector('[data-gallery-color-selection] input[name="color"]')?.value === '#111827',
+    );
+    assert.equal(await form.locator('.gallery-color-selection-count').innerText(), '1 of 5 selected',
+      'keyboard activation updates the same selected swatch and count');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reducedSwatchMotion = await paletteSwatch.evaluate((button) => {
+      const fill = button.querySelector('.gallery-color-swatch-fill');
+      const check = button.querySelector('.gallery-color-swatch-check');
+      return {
+        fillTransition: fill ? getComputedStyle(fill).transitionDuration : '',
+        checkTransition: check ? getComputedStyle(check).transitionDuration : '',
+      };
+    });
+    assert.equal(reducedSwatchMotion.fillTransition, '0s', 'reduced motion removes swatch ring transitions');
+    assert.equal(reducedSwatchMotion.checkTransition, '0s', 'reduced motion removes check-badge transitions');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await form.locator('select[name="color_match"]').selectOption('all');
     await form.locator('input[name="color_tolerance"]').evaluate((element) => {
       const input = element as HTMLInputElement;
