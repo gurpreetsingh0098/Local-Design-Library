@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-radio-checkbox-motion-20261207`
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase refinement to Folio's shared native-control language; scheduled within master redesign Phase 6 under the automated acceptance policy.
 **Reference:** [Animate UI Base UI Checkbox](https://animate-ui.com/docs/primitives/base-ui/checkbox)
@@ -18,7 +18,7 @@ The effect should make a selection obvious without making a frequently used filt
 
 ## 2. Source audit and reference behavior
 
-**Audited source:** main at ff9b16c913befbcd983ba4a5c4564b200e785bd2 (2026-12-07).
+**Audited source:** verified main at `c019ea23a9b9f436fcb8fe237ad0d8bd1fdd8635` (2026-12-07).
 
 The source audit found three logical native checkbox groups, all in views/gallery.html:
 

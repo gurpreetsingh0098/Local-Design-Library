@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-circular-swatches-20261207`
+**Status:** MERGED — VERIFIED in [PR #325](https://github.com/gurpreetsing0098/Local-Design-Library/pull/325) as squash commit `c019ea23a9b9f436fcb8fe237ad0d8bd1fdd8635`
 **Approved for planning:** 2026-12-07
 **Workstream:** Cross-phase visual refinement across Gallery filters (master redesign Phase 3) and the project editor (Phase 5).
 **Scheduling:** This is the first Phase 6 visual slice by product priority. Start it with focused automated regression coverage; no human acceptance prerequisite applies.
@@ -111,7 +111,7 @@ The selection indication is static on initial render and changes immediately wit
 - Selection and focus are visually distinct, accessible without colour alone, and correct in both themes, grayscale and high zoom.
 - Coarse-pointer controls remain at least 44×44px and reduced motion removes spatial/overshoot effects.
 - No new runtime dependency, inline styling, route change or product-state duplication is introduced.
-- Automated and manual acceptance are reported separately. Implementation is underway. Acceptance remains pending the exact-head automated regression and repository CI gates.
+- Automated and manual acceptance are reported separately. Implemented and merged. Exact tested PR head `83fa70add4e24ec3c15a28acd9400f2c34dd87c4` passed application, MariaDB/Chromium, Docker Compose, full-history scan, backup/restore and advisory lint; generated assets were synchronized successfully.
 
 ## Not in scope
 

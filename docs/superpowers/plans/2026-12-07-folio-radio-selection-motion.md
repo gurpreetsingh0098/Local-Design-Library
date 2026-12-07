@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-radio-checkbox-motion-20261207`
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase refinement to the shared native-control language; scheduled within master redesign Phase 6 under the automated acceptance policy.
 **Reference:** [Animate UI Base UI Radio Group](https://animate-ui.com/docs/primitives/base-ui/radio-group)
@@ -18,13 +18,13 @@ Make radio selection feel like one coherent Folio interaction everywhere: a sele
 
 The Animate UI Base UI reference describes three distinct effects: a 70%-to-full selected fill over 300ms, a spring-like indicator dot pop, and a 0.97 pressed response. It also specifies that initial server-rendered selections appear settled, arrow-key changes animate like pointer selection, interrupted motion reverses from its current state, and reduced motion removes scale while retaining a fade.
 
-Folio already records a similar direction in `DESIGN.md` and the 2026-12-04 Animate UI motion plan. However, inspection of the current `main` source baseline `61815df25ec84953339e6926e08cb739506e17f0` found that the implementation does not match that documented contract:
+Folio records the approved motion contract in `DESIGN.md` and the 2026-12-04 Animate UI motion plan. The verified `main` baseline after PR #325 is `c019ea23a9b9f436fcb8fe237ad0d8bd1fdd8635`:
 
-- `static/css/app.css` currently gives `.gallery-orientation-option` a 140ms border/background/text transition; the checked radio's background and inset dot change immediately. There is no 300ms selected-layer reveal or independent dot-pop transition in the current radio selectors.
-- The `.project-color-option` radio rules provide a static focus/checked outline. They do not currently define an animated selection halo behind the swatch.
-- The native radio surfaces are in `views/gallery.html` (image orientation) and `views/index.html` (project-color choice, including Custom).
+- `static/css/app.css` already gives standard `.gallery-orientation-option` choices a 300ms selected-surface reveal and a 220ms centered-dot response, plus the shared 0.97 press feedback. Native checked state, initial rendering and arrow-key behavior remain authoritative.
+- Project-colour radios now share the circular swatch wrapper, outer 40px/44px halo and check badge from [PR #325](https://github.com/gurpreetsing0098/Local-Design-Library/pull/325). This slice aligns the Project Editor check-badge pop with the standard indicator's 220ms response without changing the hue, layout or independent focus ring.
+- Standard radio markup is in `views/gallery.html`; project-colour radios and their separate native colour input are in `views/index.html`.
 
-Treat this as a source/documentation reconciliation task. The motion design exists as a documented target, but it must not be reported as implemented until the source, regression tests and rendered interaction all demonstrate it.
+This slice completes the consistency pass and adds browser-level coverage for native pointer/arrow-key behavior, initial state and responsive/reduced-motion behavior.
 
 ## 3. Approved motion contract
 
