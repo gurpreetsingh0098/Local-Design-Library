@@ -1,6 +1,6 @@
 # Folio success-confirmation pulse
 
-**Status:** APPROVED — IMPLEMENTATION IN PROGRESS
+**Status:** IMPLEMENTED ON TOPIC BRANCH — DRAFT PR VERIFICATION PENDING
 **Requested:** 2026-12-08
 **Scope:** Reusable, restrained confirmation feedback for state-changing Folio actions whose controls remain available after success.
 **Baseline:** `main` at `aff9247e2c36e27d1bc750940d8655df255d92e2`
@@ -56,3 +56,14 @@ The existing project pin icon wiggle and server-confirmed FLIP reordering remain
 ## Rollback
 
 Remove the opt-in attributes, helper calls and isolated CSS block. No routes, persistence schema, user data or dependencies change.
+
+
+## Implementation evidence — 2026-12-08
+
+- Source changes: `client/app.ts`, `static/css/app.css`, `views/project-sidebar-row.html`, `views/inspector-project-picker-results.html`, `views/source-manager.html`, and app/login stylesheet/script cache keys.
+- Browser regressions: `tests/runtime-smoke.test.ts` now covers project membership Add/Remove, sidebar and picker pin/unpin, Add folder, Save path, Show/Hide folder, reduced-motion opacity-only feedback, unchanged membership button hitbox, rejected source-path validation and an HTTP-200 membership error fragment that must not pulse.
+- Membership success now requires both a response without an error fragment and a server-rendered state transition (Add to Remove, or Remove to Add). A response that merely returns HTTP 200 is not sufficient.
+- Pin feedback targets only the control invoked: sidebar pin actions pulse the sidebar control; shared-picker pin actions pulse the refreshed picker control, not the synchronized sidebar copy.
+- Generated asset synchronization passed on source head `c7c533dda0e1064c4a077c7b82b166c0ceadc595` in [run #47943308002](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47943308002); the successful bot commit is `1f020d0`. The earlier non-fast-forward retry is recorded in `docs/development/recurring-errors.md`.
+- The latest topic-branch test/documentation head before PR creation is `837f6c5e7b9743f77fc5305b30f209618d69cdb1`. Full PR CI, MariaDB/Chromium, Docker Compose and full-history scan remain pending until the draft PR is opened.
+- Local hooks and local checkout tests were not run; GitHub Actions is the verification boundary.
