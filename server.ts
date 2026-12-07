@@ -7,11 +7,10 @@ import express from 'express';
 import nunjucks from 'nunjucks';
 import cookieSession from 'cookie-session';
 import type { NextFunction, Request, Response } from 'express';
-import { consumeSessionFlashes, createCsrfToken, isValidCsrfToken, pushSessionFlash } from './src/security/session.ts';
+import { csrfToken, requireCsrf, setFlash, takeFlashes } from './src/http/middleware/session.ts';
+import { createAuthRouter } from './src/http/routes/auth.ts';
 import { resolveProxySecuritySettings } from './src/security/trusted-proxy.ts';
-import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
-import { rateLimit } from 'express-rate-limit';
 import { readSecret } from './src/config/secrets.ts';
 import { pool, seedDefaultSource, pathHash } from './src/database/database.ts';
 import { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } from './src/projects/projects.ts';
@@ -152,34 +151,6 @@ function queryHref(route: string, values: Record<string, unknown>): string {
   return suffix ? `${route}?${suffix}` : route;
 }
 
-function sessionData(req: Request): AppSessionData {
-  const session = req.session;
-  if (session) return session;
-  req.session = {};
-  return req.session ?? {};
-}
-
-function setFlash(req: Request, message: string, category = 'success'): void {
-  pushSessionFlash(sessionData(req), message, category);
-}
-
-function takeFlashes(req: Request): SessionFlashMessage[] {
-  return consumeSessionFlashes(sessionData(req));
-}
-
-function csrfToken(req: Request): string {
-  return createCsrfToken(sessionData(req));
-}
-
-function requireCsrf(req: Request, res: Response, next: NextFunction): void {
-  if (!isValidCsrfToken(sessionData(req).csrf, req.body?._csrf)) {
-    res.status(400).send('The page expired. Go back and try again.');
-    return;
-  }
-  next();
-}
-
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
 app.use((req, res, next) => {
   if (!AUTH_REQUIRED || req.path === '/login' || req.path.startsWith('/static/')) return next();
   if (req.session?.authenticated) return next();
@@ -196,22 +167,11 @@ app.get('/project-colors.css', async (_req, res, next) => {
   }
 });
 
-app.get('/login', (req, res) => {
-  if (!AUTH_REQUIRED) return res.redirect('/');
-  res.render('login.html', { csrf_token: csrfToken(req), error: '' });
-});
-app.post('/login', authLimiter, requireCsrf, (req, res) => {
-  const expected = Buffer.from(AUTH_PASSWORD_SECRET || '');
-  const submitted = Buffer.from(String(req.body.password || ''));
-  const ok = expected.length > 0 && expected.length === submitted.length && crypto.timingSafeEqual(expected, submitted);
-  if (!ok) return res.status(401).render('login.html', { csrf_token: csrfToken(req), error: 'That password did not match.' });
-  req.session = { authenticated: true, csrf: crypto.randomBytes(32).toString('hex') };
-  res.redirect('/');
-});
-app.post('/logout', requireCsrf, (req, res) => {
-  req.session = null;
-  res.redirect('/login');
-});
+app.use(createAuthRouter({
+  authRequired: AUTH_REQUIRED,
+  authPassword: AUTH_PASSWORD_SECRET,
+  renderLogin: (_req, res, context) => res.render('login.html', context),
+}));
 
 function isInside(root: string, target: string): boolean {
   const relative = path.relative(root, target);
