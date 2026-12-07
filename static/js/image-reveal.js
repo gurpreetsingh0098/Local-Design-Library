@@ -11,19 +11,22 @@ let motionListenerAttached = false;
 export function calculateThumbnailRevealStagger(positions) {
     const sorted = positions
         .map((position, index) => ({ ...position, index }))
-        .sort((left, right) => left.top - right.top || left.left - right.left || left.index - right.index);
-    const delays = new Array(positions.length).fill(0);
-    let rowTop = Number.NaN;
-    let rowIndex = 0;
+        .sort((left, right) => left.top - right.top || left.index - right.index);
+    const rows = [];
     for (const item of sorted) {
-        if (!Number.isFinite(rowTop) || Math.abs(item.top - rowTop) > ROW_TOLERANCE) {
-            rowTop = item.top;
-            rowIndex = 0;
+        let row = rows[rows.length - 1];
+        if (!row || Math.abs(item.top - row.top) > ROW_TOLERANCE) {
+            row = { top: item.top, items: [] };
+            rows.push(row);
         }
-        else {
-            rowIndex += 1;
-        }
-        delays[item.index] = Math.min(rowIndex, MAX_STAGGER_INDEX) * STAGGER_STEP_MS;
+        row.items.push(item);
+    }
+    const delays = new Array(positions.length).fill(0);
+    for (const row of rows) {
+        row.items.sort((left, right) => left.left - right.left || left.index - right.index);
+        row.items.forEach((item, index) => {
+            delays[item.index] = Math.min(index, MAX_STAGGER_INDEX) * STAGGER_STEP_MS;
+        });
     }
     return delays;
 }
