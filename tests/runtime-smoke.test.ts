@@ -2303,6 +2303,10 @@ async function verifyInspectorProjectPickerInteractions(
       const badge = radio?.parentElement?.querySelector<HTMLElement>('.project-color-selection-check');
       return Boolean(radio?.checked && badge && Number(getComputedStyle(badge).opacity) >= 0.99);
     });
+    assert.ok(
+      Number(await projectNoneBadge.evaluate((badge) => getComputedStyle(badge).opacity)) >= 0.99,
+      'None displays its selected check badge',
+    );
     const noneAppearance = await projectNone.evaluate((label) => {
       const sample = label.querySelector<HTMLElement>('.project-color-swatch');
       const target = label.querySelector<HTMLElement>('.project-color-swatch-wrap');
