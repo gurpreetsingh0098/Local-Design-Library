@@ -21,7 +21,7 @@ test('B4 has a dedicated pull-request recovery workflow with unconditional dispo
   assert.match(workflow, /if: always\(\)/);
   assert.match(workflow, /docker compose[\\s\\S]*?down --volumes --remove-orphans/);
   assert.match(workflow, /--project-name "\\$COMPOSE_PROJECT_NAME"/);
-  assert.match(workflow, /--env-file "\\$recovery_root\\/\\.env"/);
+  assert.ok(workflow.includes('--env-file "$recovery_root/.env"'));
 });
 
 test('migration recovery harness refuses to run outside its isolated GitHub Actions fixture', () => {
