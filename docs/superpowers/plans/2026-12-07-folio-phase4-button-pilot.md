@@ -1,8 +1,8 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** IN PROGRESS — tests-first, production scope restricted to two surfaces  
-**Decision:** ADR-002 selects Web Awesome Core 3.15.0 as the candidate runtime; this pilot does not approve broader adoption or screen migration.  
-**Branch:** `feat/phase4-web-awesome-button-pilot-20261207`  
+**Status:** STOPPED AT FIRST RED GATE — no production adoption authorized
+**Decision:** ADR-002 selects Web Awesome Core 3.15.0 as a candidate only; the native reset contract has not passed.
+**Branch:** `feat/phase4-web-awesome-button-pilot-20261207`
 **Base:** `main` at `689fe117b0ae2ea830cc5ea30611bc7b9efcd00a`
 
 ## Goal
@@ -53,3 +53,17 @@ A failed gate is evidence to keep that surface native and reconsider the candida
 ## Required PR gates
 
 Application CI, MariaDB/Chromium plus Docker Compose runtime, full-history secret scan, migration backup/restore recovery, advisory Biome lint, POC compatibility tests, exact asset payload comparison, complete diff review and verified branch-protection-compliant merge. Keep PR draft until all required checks pass.
+
+
+## Observed first-gate result — 2026-12-07
+
+The exact PR head `b3c73d69d672745c11caa9a0b750930402af1fe8` did not pass the isolated compatibility gate.
+
+- POC run [#47892624679](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624679), job `146886632279`: **22/24 passed**.
+- `wa-button type=reset resets associated form controls`: FAIL — Playwright timed out waiting for the form-associated `wa-input` value to return to its initial empty value.
+- `wa-button inside a disabled fieldset is disabled and cannot activate`: PASS.
+- Existing `HTMX submits form-associated wa-input through the fixture POST/CSRF contract`: FAIL — timed out waiting for the submitted result after the reset test failed and left fixture state changed. Treat this as potentially coupled until a clean-state reproduction establishes otherwise.
+- Application CI run [#47892624562](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624562), job `146886633685`: failed at `git diff --check` due to trailing spaces in this plan's status header; application tests/build were skipped.
+- Runtime run [#47892624437](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624437), migration recovery [#47892624530](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624530), and secret scan [#47892624513](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624513) passed.
+
+**Decision:** The reset assertion is an explicit ADR-002 / pilot stop condition. Keep the production dependency absent and do not implement either production adapter yet. Next investigation is limited to a clean, isolated reproduction and the exact pinned package's supported form-reset contract. Do not weaken the assertion or infer native reset parity from disabled-fieldset success.
