@@ -1850,6 +1850,17 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       responseTemplate.innerHTML = responseText;
       const incomingResults = responseTemplate.content.querySelector("#inspector-project-picker-results");
       if (!incomingResults) throw new Error("The server did not return the updated project list.");
+      const membershipError = incomingResults.querySelector(".inspector-project-picker-message--error");
+      if (membershipError) {
+        throw new Error(membershipError.textContent.trim() || "The project could not be updated. Please try again.");
+      }
+      const incomingOption = Array.from(incomingResults.querySelectorAll<HTMLElement>("[data-inspector-project-option]"))
+        .find((row) => row.dataset.projectId === projectId);
+      const incomingAction = incomingOption?.querySelector<HTMLElement>("[data-inspector-project-picker-action]");
+      const expectedAction = action === "add" ? "remove" : "add";
+      if (incomingAction?.dataset.projectAction !== expectedAction) {
+        throw new Error("The server did not confirm the requested project membership change.");
+      }
 
       // Never apply a response to a different image if the user navigated while
       // the request was in flight.
@@ -1889,14 +1900,10 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         }
       }
 
-      if (updateCurrentPicker) {
+      if (updateCurrentPicker && incomingAction) {
         filterInspectorProjectPicker();
-
-        const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
-          .find((row) => row.dataset.projectId === projectId);
-        const updatedAction = updatedRow?.querySelector<HTMLElement>("[data-inspector-project-picker-action]");
-        pulseConfirmation(updatedAction);
-        updatedAction?.focus({ preventScroll: true });
+        pulseConfirmation(incomingAction);
+        incomingAction.focus({ preventScroll: true });
       }
     } catch (error) {
       if (picker.isConnected && picker.dataset.imageId === imageId) {
