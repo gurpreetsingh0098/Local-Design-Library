@@ -2781,10 +2781,14 @@ async function verifyInspectorProjectPickerInteractions(
       '.image-tile[data-image-id="' + imageId + '"] .gallery-card-actions',
     ).evaluate((element) => {
       const style = getComputedStyle(element);
+      const card = element.closest<HTMLElement>('.image-tile');
+      const thumbnail = card?.querySelector<HTMLElement>('.image-frame img');
       const picker = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
       return {
         opacity: style.opacity,
         pointerEvents: style.pointerEvents,
+        cardTransform: card ? getComputedStyle(card).transform : 'none',
+        thumbnailTransform: thumbnail ? getComputedStyle(thumbnail).transform : 'none',
         pickerHovered: Boolean(picker?.matches(':hover') || picker?.querySelector(':hover')),
       };
     });
@@ -2794,6 +2798,10 @@ async function verifyInspectorProjectPickerInteractions(
       'the originating card actions stay visible while its project picker is hovered');
     assert.equal(actionStateWhilePickerHovered.pointerEvents, 'auto',
       'the originating card actions remain operable while its project picker is hovered');
+    assert.notEqual(actionStateWhilePickerHovered.cardTransform, 'none',
+      'the originating card keeps its raised hover treatment while its project picker is hovered');
+    assert.notEqual(actionStateWhilePickerHovered.thumbnailTransform, 'none',
+      'the originating thumbnail keeps its hover zoom while its project picker is hovered');
 
     // Exercise membership actions from a gallery card, not only from the inspector.
     const galleryRow = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
