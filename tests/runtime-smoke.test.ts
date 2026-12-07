@@ -1296,6 +1296,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       document.querySelector<HTMLInputElement>('input[name="orientation"]:checked')?.value !== 'landscape',
     );
     await landscapeOrientation.check();
+    await form.locator('input[name="ratio_min"]').fill('1.2');
 
     const rasterCheckbox = form.locator('input[name="file_type"][value="raster"]');
     const rasterRow = form.locator('label.gallery-filter-check:has(input[name="file_type"][value="raster"])');
