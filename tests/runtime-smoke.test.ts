@@ -3790,7 +3790,8 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
       const style = getComputedStyle(image);
       return { state: image.dataset.imageRevealState, opacity: style.opacity, filter: style.filter };
     });
-    assert.equal(unsupported.state, undefined, "unsupported observers never opt thumbnails into the hidden state");
+    assert.equal(unsupported.state, "fallback", "unsupported observers settle server-pending thumbnails to visible fallback");
+    assert.equal(await unsupportedPage.locator("html").getAttribute("data-thumbnail-reveal"), null);
     assert.equal(unsupported.opacity, "1");
     assert.equal(unsupported.filter, "none");
 
@@ -3812,6 +3813,25 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     assert.equal(failed.opacity, "1", "decode rejection always leaves the thumbnail visible");
     assert.equal(failed.filter, "none");
     assert.equal(failed.animation, "none");
+
+    const failedControllerPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await failedControllerPage.route("**/static/js/app.js*", (request) => request.abort());
+    await failedControllerPage.goto(route, { waitUntil: "load" });
+    const fallbackImage = failedControllerPage.locator(selector).first();
+    await fallbackImage.waitFor({ state: "visible" });
+    await failedControllerPage.waitForFunction((id) => {
+      const image = document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`);
+      return document.documentElement.dataset.thumbnailReveal === undefined &&
+        image?.dataset.imageRevealState === "fallback";
+    }, imageId);
+    const controllerFallback = await fallbackImage.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { opacity: style.opacity, filter: style.filter, animation: style.animationName };
+    });
+    assert.equal(controllerFallback.opacity, "1", "a failed deferred controller restores pending images at DOM ready");
+    assert.equal(controllerFallback.filter, "none");
+    assert.equal(controllerFallback.animation, "none");
+    await failedControllerPage.close();
 
     const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     const noJsPage = await noJsContext.newPage();
