@@ -1,26 +1,17 @@
+# Development checkpoint
+
 ## Active task guard
 
 - **Agent execution:** RUNNING — Phase 6 Slice 1 source implementation is committed; final review and draft PR creation are in progress.
 - **Branch:** `feat/phase-6-circular-swatches-20261207`, created from verified `main` at `c21be33aeaba993bc33feec468060a6e604fa164`.
 - **Implementation commit:** `b8508cabae953cf046546824cddb46583c574841` — shared circular swatches, inline ring/check selection, count-only Gallery status, duplicate selected-colour strip removal, circle SVG previews, focused regression coverage and Phase 6 status updates.
+- **Checkpoint commit:** `531a6f98cdd421662319bf5ed569edce8837768d` records this implementation and the remote-only execution boundary.
 - **Continuity policy commit:** `db8f83d2da3e653ff3aea2a4611684ba7cecd521` — local sync made optional for remote GitHub work.
 - **Scope:** preserve native single-select project radios, Gallery multi-select toggle buttons, hidden form values, five-colour limit, Any/All/tolerance, custom-swatch management and HTMX re-initialization; add 40px desktop / 44px coarse-pointer targets, separate focus-visible indicators and reduced-motion behavior.
 - **Execution boundary:** GitHub branch/PR/Actions only. The user's local checkout remains untouched; local GitHub Desktop synchronization is optional for remote work.
-- **In-flight operation:** final diff/spec review and opening one draft PR. No writes to `main`, original image folders, user databases or production services.
-- **Next action:** open the draft PR, allow generated frontend assets to synchronize, then verify every required check against the latest exact PR head.
-
-
-- **Agent execution:** COMPLETED — [PR #323](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/323) squash-merged to `main` as `d9c8cb569ea16af0bf26e8134d885098315722c6` from exact tested head `b1d64e48a526d40d4c2adcb09fba845baaec7903`. Application CI [#47761978198](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47761978198), MariaDB/Chromium + Docker Compose runtime [#47761978170](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47761978170), full-history secret scan [#47761978142](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47761978142), migration backup/restore recovery [#47761978163](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47761978163), and advisory Biome [#47761978171](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47761978171) all passed. No unresolved review threads; the live main ruleset required zero approvals.
-- **Repository baseline:** verified `main` at `c21be33aeaba993bc33feec468060a6e604fa164`; local checkout synchronization is optional for remote GitHub work.
-- **Completed scope:** PR #323 reconciled 18 documentation/test files: AI-led acceptance policy, repository/ChatGPT instructions, PR template, automated Phase 5 reference, unblocked Phase 6 roadmap, five UI plans, Animate UI motion audit, deferred server modularization and regression tests. No runtime source, generated frontend assets, dependencies, Compose, database or original image files changed.
-- **Development policy:** AI-led design/code/diff/accessibility review and automated verification are the default. Routine human reviews and manual QA sign-offs are not gates. Physical-device touch and live screen-reader behavior remain not automatically verified and non-blocking. Live branch protection and independent security/data-safety requirements remain mandatory.
-- **UI priority:** circular colour swatches shared by Project Editor and Gallery Filters first; then native radio/checkbox motion; category carousel alignment/edge treatment; thumbnail reveal/elevation. Further auth/server modularization after PR #321 is deferred.
-- **Agent execution:** RUNNING — Phase 6 Slice 1: circular colour-swatch system across Project Editor and Gallery Filters.
-- **Branch:** `feat/phase-6-circular-swatches-20261207`, created from verified `main` at `c21be33aeaba993bc33feec468060a6e604fa164`.
-- **Scope:** shared circular samples, outer selection ring/check badge, count-only selected-colour status, removal of the duplicate selected-colour strip, preserved native radio/toggle semantics and filter serialization, focused template/controller/CSS/Chromium regression coverage, and remote-first continuity documentation.
-- **Last confirmed activity:** 2026-12-07; remote GitHub API execution. No local checkout or GitHub Desktop operation is required or claimed.
-- **In-flight operation:** implementation on this topic branch; no writes to `main`, local files, original image folders, user databases or production services.
-- **Next action:** complete the tests-first source change, review the complete diff, open one draft PR, and verify every required gate against its exact latest head. After merge, local GitHub Desktop synchronization is optional for remote work and recommended only before the user resumes local development.
+- **In-flight operation:** final diff review and opening one draft PR. No writes to `main`, original image folders, user databases or production services.
+- **Next action:** open the draft PR, allow generated frontend assets to synchronize, then verify every required check against its exact latest head.
+- **Previous completed task:** PR #323 squash-merged as `d9c8cb569ea16af0bf26e8134d885098315722c6` from tested head `b1d64e48a526d40d4c2adcb09fba845baaec7903`; application CI, MariaDB/Chromium + Docker Compose, full-history secret scan and migration recovery all passed.
 - **Separate production security task:** complete the Windows NTFS ACL review for the six Docker secret files and verify the selected ingress subnet against host/VPN/Docker routes before any non-loopback exposure. Keep public/LAN ingress disabled until these checks and remaining production-readiness exit criteria pass.
 
 - **Merged implementation:** [PR #319](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/319) — B4 disposable migration recovery proof, squash commit `1f8c36921d841d699fcfa559c3476a6eede65679` from exact tested head `a03f4fa8624bd9a368f577b25cc1321b0d8e0077`.

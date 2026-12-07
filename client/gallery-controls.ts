@@ -15,10 +15,6 @@
     return element.namespaceURI === SVG_NS && element.localName === "circle";
   }
 
-  function isSvgRectElement(element: Element): element is SVGRectElement {
-    return element.namespaceURI === SVG_NS && element.localName === "rect";
-  }
-
   function normalizeColor(value: unknown): string {
     const match = String(value || "").trim().match(COLOR_PATTERN);
     return match ? "#" + match[1].toUpperCase() : "";
