@@ -32,7 +32,7 @@ Maintenance-only MariaDB client container
 ```
 
 - The one-shot `migrate` service waits for MariaDB health, applies the versioned schema baseline, and exits before the web app is allowed to start. The app seeds the configured image source and initial scan state only after migrations complete.
-- The web app, indexing worker, migrator and MariaDB are separate services on a private Compose network. The worker starts after the app is healthy; no host cron job or host-installed Node.js runtime is required.
+- The web app, indexing worker, migrator and MariaDB are separate services on a private Compose network. Migration ordering is explicit: the migrator must complete before the app and worker services start. The worker starts after the app is healthy; no host cron job or host-installed Node.js runtime is required.
 - MariaDB has no published host port.
 - The app and indexing worker run as the unprivileged `node` user with read-only container filesystems, dropped Linux capabilities and `no-new-privileges`. The app's `/app/data` is a writable named volume; `/tmp` is a size-limited temporary filesystem.
 - The host image folder is mounted at `/library` read-only. Folio does not modify original images.

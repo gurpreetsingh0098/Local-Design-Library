@@ -3055,12 +3055,108 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
   const password = process.env.DB_PASSWORD || '';
   const admin = await createConnection({ host, port: dbPort, user, password });
   const runtimeDatabase = databaseName('runtime');
+  const additionalMigrationDatabases: string[] = [];
   const temporaryRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'folio-runtime-smoke-'));
   let server: ReturnType<typeof spawnCaptured> | null = null;
   const pools: Pool[] = [];
 
   try {
     await admin.query(`CREATE DATABASE \`${runtimeDatabase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+
+    const migrationEnv = childEnvironment(runtimeDatabase, { NODE_ENV: 'development' });
+    const concurrentMigrations = await Promise.all([
+      runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv),
+      runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv),
+    ]);
+    for (const result of concurrentMigrations) {
+      assert.equal(result.code, 0, result.stderr + result.stdout);
+    }
+
+    const migrationPool = createPool({
+      host,
+      port: dbPort,
+      user,
+      password,
+      database: runtimeDatabase,
+      supportBigNumbers: true,
+      bigNumberStrings: true,
+    });
+    pools.push(migrationPool);
+    const [initialLedger] = await migrationPool.execute<Array<RowDataPacket & {
+      version: string;
+      name: string;
+      checksum: string;
+      state: string;
+    }>>(
+      'SELECT version, name, checksum, state FROM folio_schema_migrations WHERE version = ?',
+      ['0001'],
+    );
+    assert.equal(initialLedger.length, 1, 'concurrent starts must apply one schema baseline');
+    assert.equal(initialLedger[0].name, 'current-schema-baseline');
+    assert.match(initialLedger[0].checksum, /^[a-f0-9]{64}$/);
+    assert.equal(initialLedger[0].state, 'applied');
+
+    const adoptionPath = '/folio-migration-adoption-sentinel';
+    const adoptionHash = createHash('sha256').update(adoptionPath).digest('hex');
+    const [adoptionInsert] = await migrationPool.execute<ResultSetHeader>(
+      'INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 0)',
+      [adoptionPath, adoptionHash],
+    );
+    await migrationPool.query('DROP TABLE folio_schema_migrations');
+    const adoptionRun = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv);
+    assert.equal(adoptionRun.code, 0, adoptionRun.stderr + adoptionRun.stdout);
+    const [adoptedSourceRows] = await migrationPool.execute<Array<RowDataPacket & { id: number }>>(
+      'SELECT id FROM sources WHERE id = ? AND path_hash = ?',
+      [adoptionInsert.insertId, adoptionHash],
+    );
+    assert.equal(adoptedSourceRows.length, 1, 'schema adoption must preserve existing catalog rows');
+    const [adoptedLedger] = await migrationPool.execute<Array<RowDataPacket & { state: string }>>(
+      'SELECT state FROM folio_schema_migrations WHERE version = ?',
+      ['0001'],
+    );
+    assert.equal(adoptedLedger[0]?.state, 'applied');
+
+    await migrationPool.execute('UPDATE folio_schema_migrations SET checksum = ? WHERE version = ?', [
+      '0'.repeat(64),
+      '0001',
+    ]);
+    const driftRun = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv);
+    assert.notEqual(driftRun.code, 0, 'modified migration checksum must stop startup');
+    await migrationPool.execute('UPDATE folio_schema_migrations SET checksum = ? WHERE version = ?', [
+      initialLedger[0].checksum,
+      '0001',
+    ]);
+
+    await migrationPool.execute("UPDATE folio_schema_migrations SET state = 'applying', applied_at = NULL WHERE version = ?", ['0001']);
+    const resumedRun = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv);
+    assert.equal(resumedRun.code, 0, resumedRun.stderr + resumedRun.stdout);
+    const [resumedLedger] = await migrationPool.execute<Array<RowDataPacket & { state: string }>>(
+      'SELECT state FROM folio_schema_migrations WHERE version = ?',
+      ['0001'],
+    );
+    assert.equal(resumedLedger[0]?.state, 'applied', 'an interrupted applying record must resume idempotently');
+    await migrationPool.execute('DELETE FROM sources WHERE id = ?', [adoptionInsert.insertId]);
+
+    const partialDatabase = databaseName('partial_schema');
+    additionalMigrationDatabases.push(partialDatabase);
+    await admin.query(`CREATE DATABASE \`${partialDatabase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    await admin.query('CREATE TABLE `' + partialDatabase + '`.sources (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB');
+    const partialRun = await runCommand(
+      process.execPath,
+      ['scripts/migrate-database.ts'],
+      childEnvironment(partialDatabase, { NODE_ENV: 'development' }),
+    );
+    assert.notEqual(partialRun.code, 0, 'partial legacy schemas must fail closed');
+    const [partialTables] = await admin.query<Array<RowDataPacket & { TABLE_NAME: string }>>(
+      'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = ?',
+      [partialDatabase, 'BASE TABLE'],
+    );
+    assert.deepEqual(
+      partialTables.map((row) => row.TABLE_NAME).sort(),
+      ['folio_schema_migrations', 'sources'],
+      'partial schemas must not receive new application tables',
+    );
+
 
     const sourceRoot = path.join(temporaryRoot, 'library');
     const appData = path.join(temporaryRoot, 'app-data');
@@ -3361,7 +3457,9 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     }
     await Promise.all(pools.map((pool) => pool.end().catch(() => {})));
     await fs.rm(temporaryRoot, { recursive: true, force: true }).catch(() => {});
-    await admin.query(`DROP DATABASE IF EXISTS \`${runtimeDatabase}\``).catch(() => {});
+    for (const database of [runtimeDatabase, ...additionalMigrationDatabases]) {
+      await admin.query('DROP DATABASE IF EXISTS `' + database + '`').catch(() => {});
+    }
     await admin.end();
   }
 });
