@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-radio-checkbox-motion-20261207`
+**Status:** MERGED — VERIFIED in [PR #328](https://github.com/gurpreetsing0098/Local-Design-Library/pull/328), squash commit `721b5bb810f18f1237dad4a0284baecd30f46c88`, exact tested head `f620070b5f2347b58f887c47557a44ceb69b610a`
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase refinement to Folio's shared native-control language; scheduled within master redesign Phase 6 under the automated acceptance policy.
 **Reference:** [Animate UI Base UI Checkbox](https://animate-ui.com/docs/primitives/base-ui/checkbox)
@@ -18,7 +18,7 @@ The effect should make a selection obvious without making a frequently used filt
 
 ## 2. Source audit and reference behavior
 
-**Audited source:** verified main at `c019ea23a9b9f436fcb8fe237ad0d8bd1fdd8635` (2026-12-07).
+**Audited source:** verified main at `c019ea23a9b9f436fcb8fe237ad0d8bd1fdd8635`; merged result verified at `721b5bb810f18f1237dad4a0284baecd30f46c88` (2026-12-07).
 
 The source audit found three logical native checkbox groups, all in views/gallery.html:
 
@@ -118,3 +118,7 @@ The current gallery-filter-check row treatment remains in place. The checkbox an
 - Animating radio groups, toggles, segmented controls, swatches or unrelated buttons; radio selection motion has its own plan.
 - Adding select-all, parent/child group logic or new indeterminate behavior.
 - Starting this slice before its defined automated prerequisites are ready.
+
+## 8. Completion record
+
+PR #328 passed the exact-head application suite, MariaDB/Chromium runtime (1 test, 0 failures), Docker Compose deployment smoke test, full-history secret scan, backup/restore recovery proof and advisory TypeScript lint. Native checked/indeterminate state remains authoritative; no JavaScript or animation runtime was added.

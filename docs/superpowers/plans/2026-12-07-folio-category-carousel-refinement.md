@@ -2,13 +2,13 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Status:** IMPLEMENTED — VERIFIED — NOT MERGED — [PR #329](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/329)
 **Approved for planning:** 2026-12-07
 **Workstream:** Non-numbered cross-phase visual refinement to the Gallery category navigation (master redesign Phase 3 surface; scheduled with Phase 6 responsive/accessibility hardening).
-**Source audit:** `main` at `8a10f2ee11330f5932a687c90dc8f6bf6742a04e`.
+**Source audit:** verified `main` at `721b5bb810f18f1237dad4a0284baecd30f46c88` (2026-12-07).
 **Design authority:** `DESIGN.md`, `.impeccable/surfaces/views-index-html.md`, the Gallery markup/styles/controller, and the existing Chromium runtime-smoke suite.
 
-This is a supporting plan, not a new master phase. It does not change the Phase 5 automated acceptance gate and does not authorize implementation before that gate is complete and the automated prerequisites are ready.
+This is a supporting plan, not a new master phase. Phase 5 automated acceptance is complete, and the first two Phase 6 visual slices are merged in PRs #325 and #328. This third slice starts tests-first on its approved priority; automated PR gates remain the delivery authority.
 
 ## 1. Goal
 
@@ -36,7 +36,7 @@ The source audit inspected:
 - The scroll viewport currently has 1px top and 5px bottom padding. The arrows use `top: 50%` relative to the outer rail and `translateY(-50%)`; their centre is therefore tied to the rail box, not explicitly to the chip-content centreline. With the current content-driven row height, the asymmetric padding creates a 2px centreline difference before any font-glyph optical offset is considered.
 - The arrow button uses grid centering, but its Material Symbols child only sets `font-size`; it has no explicit square icon box or line-height contract. The exact perceived icon offset should be confirmed with rendered geometry before finalizing the CSS correction.
 
-These are source-level findings, not a substitute for browser measurement. In particular, do not assume that every reported arrow offset comes from one CSS property: measure the button centre, icon box, and visible chip-row centreline in Chromium at desktop and coarse-pointer sizes.
+These findings were measured in Chromium on the tests-first branch. The regression asserts that the button and glyph centres stay within 1 CSS pixel of the chip-row centre at desktop size and checks 44px touch targets separately.
 
 ## 3. Approved design direction
 
@@ -108,7 +108,7 @@ Do not:
 5. **Implement bounded edge veils:** add the translucent, theme-aware gradient/backdrop blur with a support fallback. Preserve existing data-attribute state and pointer layering.
 6. **Extend regression coverage:** strengthen the current `tests/runtime-smoke.test.ts` category-rail test rather than creating a parallel controller or unrelated test fixture.
 7. **Verify the full interaction:** run application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke, and full-history secret scan on the exact PR head. Inspect generated-asset synchronization status; this change should not require generated assets unless the source/build inputs actually change.
-8. **Manual acceptance:** inspect rendered screenshots and the real Docker-hosted app. Complete physical touch, keyboard-only, high-zoom, reduced-motion, and screen-reader review separately from CI. Update the measured final values in `DESIGN.md` and the Gallery surface brief only after the result is verified.
+8. **Automated visual evidence:** capture and inspect the CI screenshots from the existing runtime artifact. The workflow now supplies six category-rail states (start/middle/end × light/dark) plus six cross-surface cards; keep its README explicit about the local-only fixture. Physical touch and live assistive-technology sessions are recorded as unverified, optional observations and do not block delivery. Keyboard, high-zoom, reduced-motion, and responsive behavior are covered by automated Chromium assertions.
 
 ## 6. Regression and acceptance criteria
 
@@ -156,4 +156,4 @@ Do not:
 - Changing the Folio visual identity or applying decorative blur elsewhere.
 - Starting this slice before its defined automated prerequisites are ready.
 
-**Implementation status:** NOT STARTED. The plan is approved for planning only; source changes begin when this slice reaches its place in the approved UI sequence; no routine user confirmation is required.
+**Implementation status:** VERIFIED — NOT MERGED on PR #329 exact head `7e7a52d2f8bbb9b475f81f0ab4b6dc86ce61adf8`. Exact-head application CI #47849060806, MariaDB/Chromium + Docker runtime #47849060821, full-history scan #47849060715, migration recovery #47849060793 and Biome #47849060798 all passed. Visual-evidence artifact #16072791826 was downloaded and inspected; its 12 PNGs and README include Gallery, Project Collection, suggestions, and category-rail start/middle/end in light and dark themes. Representative category-rail imagery was visually inspected. Chromium covers measured geometry (≤1 CSS px), overflow/focus states, 5px backdrop blur and fallback, themes/forced-colors, narrow layouts, 44px coarse-pointer targets, swipe-style scrolling and reduced motion. Physical touch and live screen-reader checks were not run; optional and non-blocking. The native category anchors, HTMX/history behavior, overflow controller, ResizeObserver lifecycle and scroll state remain authoritative.
