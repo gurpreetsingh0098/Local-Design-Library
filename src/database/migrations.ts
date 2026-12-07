@@ -15,6 +15,9 @@ interface MigrationRow extends RowDataPacket {
   name: string;
   checksum: string;
   state: 'applying' | 'applied';
+  mode: 'fresh' | 'legacy' | 'adopted';
+  image_format_rescan_required: number;
+  project_order_backfill_required: number;
 }
 
 interface TableRow extends RowDataPacket {
@@ -64,6 +67,7 @@ interface ForeignKeySpec {
 
 interface SchemaSnapshot {
   tableCount: number;
+  tableNames: string[];
   missing: string[];
 }
 
@@ -77,6 +81,22 @@ const MIGRATION_VERSION = '0001';
 const MIGRATION_NAME = 'current-schema-baseline';
 const LEDGER_TABLE = 'folio_schema_migrations';
 const LOCK_TIMEOUT_SECONDS = 30;
+const LEGACY_CORE_TABLES = ['sources', 'images', 'projects', 'project_images', 'scan_state'] as const;
+const LEGACY_COMPATIBLE_MISSING = new Set([
+  'images.mime_type',
+  'images.preview_status',
+  'images.preview_error',
+  'projects.description',
+  'projects.is_pinned',
+  'projects.is_archived',
+  'project_images.sort_order',
+  'project_images index project_images_order',
+  'scan_state.discovered',
+  'scan_state.queue_built',
+  'table scan_queue',
+  'table image_visual_analysis',
+  'table image_palette_colors',
+]);
 
 const CURRENT_SCHEMA: readonly TableSpec[] = [
   {
@@ -255,10 +275,12 @@ async function inspectSchema(connection: PoolConnection): Promise<SchemaSnapshot
       foreignKey.referencedTable,
       foreignKey.referencedColumn,
     ].join(':');
-    if (!foreignKeys.has(key)) missing.push(foreignKey.table + ' foreign key ' + foreignKey.name);
+    if (tables.has(foreignKey.table) && !foreignKeys.has(key)) {
+      missing.push(foreignKey.table + ' foreign key ' + foreignKey.name);
+    }
   }
 
-  return { tableCount: tables.size, missing };
+  return { tableCount: tables.size, tableNames: [...tables].sort(), missing };
 }
 
 async function applyStatements(connection: PoolConnection, sql: string): Promise<void> {
@@ -269,13 +291,99 @@ async function applyStatements(connection: PoolConnection, sql: string): Promise
   }
 }
 
+function isRecognizedLegacySchema(schema: SchemaSnapshot): boolean {
+  const tables = new Set(schema.tableNames);
+  if (!LEGACY_CORE_TABLES.every((table) => tables.has(table))) return false;
+  return schema.missing.every((entry) => LEGACY_COMPATIBLE_MISSING.has(entry));
+}
+
+async function applyKnownLegacyUpgrades(
+  connection: PoolConnection,
+  schema: SchemaSnapshot,
+): Promise<boolean> {
+  if (!isRecognizedLegacySchema(schema)) {
+    throw new Error(
+      'The existing database is not a recognised Folio legacy schema. ' +
+      'No automatic changes were made; back up the database and review its schema.',
+    );
+  }
+
+  const missing = new Set(schema.missing);
+  const imageFormatChanged = missing.has('images.mime_type')
+    || missing.has('images.preview_status')
+    || missing.has('images.preview_error');
+
+  if (missing.has('images.mime_type')) {
+    await connection.query(
+      "ALTER TABLE images ADD COLUMN mime_type VARCHAR(128) NOT NULL DEFAULT 'application/octet-stream' AFTER height",
+    );
+  }
+  if (missing.has('images.preview_status')) {
+    await connection.query(
+      "ALTER TABLE images ADD COLUMN preview_status VARCHAR(16) NOT NULL DEFAULT 'pending' AFTER mime_type",
+    );
+  }
+  if (missing.has('images.preview_error')) {
+    await connection.query(
+      "ALTER TABLE images ADD COLUMN preview_error VARCHAR(500) NOT NULL DEFAULT '' AFTER preview_status",
+    );
+  }
+
+  if (missing.has('projects.description')) {
+    await connection.query("ALTER TABLE projects ADD COLUMN description VARCHAR(1000) NOT NULL DEFAULT '' AFTER name");
+  }
+  if (missing.has('projects.is_pinned')) {
+    await connection.query('ALTER TABLE projects ADD COLUMN is_pinned TINYINT(1) NOT NULL DEFAULT 0 AFTER color');
+  }
+  if (missing.has('projects.is_archived')) {
+    await connection.query('ALTER TABLE projects ADD COLUMN is_archived TINYINT(1) NOT NULL DEFAULT 0 AFTER is_pinned');
+  }
+
+  if (missing.has('project_images.sort_order')) {
+    await connection.query('ALTER TABLE project_images ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER image_id');
+  }
+  if (missing.has('project_images index project_images_order')) {
+    await connection.query('ALTER TABLE project_images ADD KEY project_images_order (project_id, sort_order)');
+  }
+
+  if (missing.has('scan_state.discovered')) {
+    await connection.query('ALTER TABLE scan_state ADD COLUMN discovered INT UNSIGNED NOT NULL DEFAULT 0 AFTER processed');
+  }
+  if (missing.has('scan_state.queue_built')) {
+    await connection.query('ALTER TABLE scan_state ADD COLUMN queue_built TINYINT(1) NOT NULL DEFAULT 0 AFTER discovered');
+  }
+
+  return imageFormatChanged;
+}
+
+async function backfillLegacyProjectImageOrder(connection: PoolConnection): Promise<void> {
+  await connection.query(
+    'UPDATE project_images pi JOIN (' +
+    'SELECT project_id, image_id, ROW_NUMBER() OVER (PARTITION BY project_id ORDER BY added_at DESC, image_id DESC) - 1 AS next_order ' +
+    'FROM project_images) ranked ON ranked.project_id = pi.project_id AND ranked.image_id = pi.image_id ' +
+    'SET pi.sort_order = ranked.next_order',
+  );
+}
+
+async function refreshLegacyImageScanState(connection: PoolConnection): Promise<void> {
+  await connection.query(
+    `UPDATE scan_state st JOIN sources s ON s.id = st.source_id
+     SET st.status = 'pending', st.processed = 0, st.discovered = 0, st.queue_built = 0,
+         st.warning = 0, st.last_error = ''
+     WHERE s.visible = 1`,
+  );
+}
+
 async function createMigrationLedger(connection: PoolConnection): Promise<void> {
   await connection.query(
     'CREATE TABLE IF NOT EXISTS folio_schema_migrations (' +
     'version VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY, ' +
     'name VARCHAR(128) NOT NULL, ' +
     'checksum CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, ' +
+    "mode ENUM('fresh','legacy','adopted') NOT NULL, " +
     "state ENUM('applying','applied') NOT NULL, " +
+    'image_format_rescan_required TINYINT(1) NOT NULL DEFAULT 0, ' +
+    'project_order_backfill_required TINYINT(1) NOT NULL DEFAULT 0, ' +
     'started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, ' +
     'applied_at TIMESTAMP NULL DEFAULT NULL' +
     ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
@@ -284,7 +392,7 @@ async function createMigrationLedger(connection: PoolConnection): Promise<void> 
 
 async function markMigrationApplied(connection: PoolConnection, checksum: string): Promise<void> {
   const [result] = await connection.execute<ResultSetHeader>(
-    "UPDATE folio_schema_migrations SET state = 'applied', applied_at = UTC_TIMESTAMP() WHERE version = ? AND checksum = ?",
+    "UPDATE folio_schema_migrations SET state = 'applied', image_format_rescan_required = 0, project_order_backfill_required = 0, applied_at = UTC_TIMESTAMP() WHERE version = ? AND checksum = ?",
     [MIGRATION_VERSION, checksum],
   );
   if (result.affectedRows !== 1) {
@@ -317,7 +425,7 @@ export async function runDatabaseMigrations(pool: Pool): Promise<MigrationSummar
     const sql = await readFile(new URL('./migrations/0001-current-schema.sql', import.meta.url), 'utf8');
     const checksum = migrationChecksum(sql);
     const [migrationRows] = await connection.execute<MigrationRow[]>(
-      'SELECT version, name, checksum, state FROM folio_schema_migrations WHERE version = ?',
+      'SELECT version, name, checksum, mode, state, image_format_rescan_required, project_order_backfill_required FROM folio_schema_migrations WHERE version = ?',
       [MIGRATION_VERSION],
     );
     const existing = migrationRows[0];
@@ -337,10 +445,24 @@ export async function runDatabaseMigrations(pool: Pool): Promise<MigrationSummar
       if (existing.state !== 'applying') {
         throw new Error('The Folio schema ledger has an unknown state for version ' + MIGRATION_VERSION + '.');
       }
+
+      if (existing.mode === 'legacy') {
+        const before = await inspectSchema(connection);
+        await applyKnownLegacyUpgrades(connection, before);
+      } else if (existing.mode !== 'fresh') {
+        throw new Error('The Folio schema ledger has an unknown migration mode for version ' + MIGRATION_VERSION + '.');
+      }
+
       await applyStatements(connection, sql);
       const schema = await inspectSchema(connection);
       if (schema.missing.length > 0) {
         throw new Error('The current Folio schema migration did not produce the expected schema. Missing: ' + schema.missing.join(', '));
+      }
+      if (Number(existing.project_order_backfill_required) === 1) {
+        await backfillLegacyProjectImageOrder(connection);
+      }
+      if (Number(existing.image_format_rescan_required) === 1) {
+        await refreshLegacyImageScanState(connection);
       }
       await markMigrationApplied(connection, checksum);
       summary.applied += 1;
@@ -350,7 +472,7 @@ export async function runDatabaseMigrations(pool: Pool): Promise<MigrationSummar
     const before = await inspectSchema(connection);
     if (before.tableCount === 0) {
       await connection.execute(
-        "INSERT INTO folio_schema_migrations (version, name, checksum, state) VALUES (?, ?, ?, 'applying')",
+        "INSERT INTO folio_schema_migrations (version, name, checksum, mode, state) VALUES (?, ?, ?, 'fresh', 'applying')",
         [MIGRATION_VERSION, MIGRATION_NAME, checksum],
       );
       await applyStatements(connection, sql);
@@ -365,15 +487,38 @@ export async function runDatabaseMigrations(pool: Pool): Promise<MigrationSummar
 
     if (before.missing.length === 0) {
       await connection.execute(
-        "INSERT INTO folio_schema_migrations (version, name, checksum, state, applied_at) VALUES (?, ?, ?, 'applied', UTC_TIMESTAMP())",
+        "INSERT INTO folio_schema_migrations (version, name, checksum, mode, state, applied_at) VALUES (?, ?, ?, 'adopted', 'applied', UTC_TIMESTAMP())",
         [MIGRATION_VERSION, MIGRATION_NAME, checksum],
       );
       summary.adopted += 1;
       return summary;
     }
 
+    if (isRecognizedLegacySchema(before)) {
+      const missing = new Set(before.missing);
+      const rescanSources = missing.has('images.mime_type')
+        || missing.has('images.preview_status')
+        || missing.has('images.preview_error');
+      const backfillProjectOrder = missing.has('project_images.sort_order');
+      await connection.execute(
+        "INSERT INTO folio_schema_migrations (version, name, checksum, mode, state, image_format_rescan_required, project_order_backfill_required) VALUES (?, ?, ?, 'legacy', 'applying', ?, ?)",
+        [MIGRATION_VERSION, MIGRATION_NAME, checksum, rescanSources ? 1 : 0, backfillProjectOrder ? 1 : 0],
+      );
+      await applyKnownLegacyUpgrades(connection, before);
+      await applyStatements(connection, sql);
+      const after = await inspectSchema(connection);
+      if (after.missing.length > 0) {
+        throw new Error('The legacy Folio schema upgrade did not produce the expected schema. Missing: ' + after.missing.join(', '));
+      }
+      if (backfillProjectOrder) await backfillLegacyProjectImageOrder(connection);
+      if (rescanSources) await refreshLegacyImageScanState(connection);
+      await markMigrationApplied(connection, checksum);
+      summary.applied += 1;
+      return summary;
+    }
+
     throw new Error(
-      'The existing database schema is neither empty nor the current Folio baseline. ' +
+      'The existing database schema is neither empty, a recognised Folio legacy schema nor the current Folio baseline. ' +
       'No application tables or rows were changed. Back up the database and review its schema before continuing. ' +
       'Missing: ' + before.missing.join(', '),
     );
