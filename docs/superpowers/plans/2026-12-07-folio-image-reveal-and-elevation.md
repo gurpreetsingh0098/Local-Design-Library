@@ -12,8 +12,8 @@ This is a supporting plan, not a new numbered master phase. Phase 5 automated ac
 
 ## Completed implementation and verification
 
-**Merged PR:** [#331 — feat(ui): add thumbnail blur fade and layered elevation](https://github.com/gurpreetsing0098/Local-Design-Library/pull/331)  
-**Squash commit on `main`:** `601b7d53ec6e0e78bfaef19a5b73b0411489374e`  
+**Merged PR:** [#331 — feat(ui): add thumbnail blur fade and layered elevation](https://github.com/gurpreetsing0098/Local-Design-Library/pull/331)
+**Squash commit on `main`:** `601b7d53ec6e0e78bfaef19a5b73b0411489374e`
 **Exact tested PR head:** `4b3542769301444eb19d7dcbf4ec6704d432aadb`
 
 - Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
