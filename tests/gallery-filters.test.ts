@@ -158,9 +158,12 @@ test('renders gallery colour swatches with CSP-safe SVG fill attributes', () => 
   const galleryTemplate = readFileSync(join(__dirname, '../views/gallery.html'), 'utf8');
   const controlsScript = readFileSync(join(__dirname, '../static/js/gallery-controls.js'), 'utf8');
 
-  assert.match(galleryTemplate, /<rect[^>]+fill="{{ swatch }}"/);
-  assert.match(galleryTemplate, /<rect[^>]+fill="{{ color }}"/);
-  assert.match(galleryTemplate, /data-gallery-color-count>{{ page\.filter_state\.colors\.length }}<\/strong>/);
+  assert.match(galleryTemplate, /<circle[^>]+fill="{{ swatch }}"/);
+  assert.match(galleryTemplate, /<circle[^>]+fill="#808080"/);
+  assert.match(galleryTemplate, /data-gallery-color-count>{{ page\.filter_state\.colors\.length }}<\/strong> of 5 selected/);
+  assert.match(galleryTemplate, /aria-pressed="{% if swatch in page\.filter_state\.colors %}true/);
+  assert.match(galleryTemplate, /gallery-color-swatch-check/);
+  assert.doesNotMatch(galleryTemplate, /data-gallery-selected-swatches|data-gallery-remove-selected-color|Selected colours/);
   assert.doesNotMatch(galleryTemplate, /style=["']background-color/);
   assert.ok(controlsScript.includes('const SVG_NS = "http://www.w3.org/2000/svg"'));
   assert.doesNotMatch(controlsScript, /readStoredGalleryState|writeStoredGalleryState|restoreGalleryLocation|rememberGalleryLocation|applyStoredFiltersToOtherPageNavigation/);

@@ -23,7 +23,10 @@ test("gallery orientation radios use the Animate UI selection surface and dot re
 test("project-colour radios animate the swatch selection halo without covering the colour", () => {
   assert.match(css, /\.project-color-option::before/);
   assert.match(css, /\.project-color-option:has\(input\[type="radio"\]:checked\)::before/);
-  assert.match(css, /\.project-color-option input\[type="radio"\]:checked \+ \.project-color-swatch/);
+  assert.match(css, /\.project-color-option input\[type="radio"\]:checked \+ \.project-color-swatch-wrap \.project-color-swatch/);
+  assert.match(css, /\.project-color-selection-check/);
+  assert.match(css, /:focus-visible \+ \.project-color-swatch-wrap/);
+  assert.match(index, /project-color-swatch-wrap/);
   assert.match(index, /<fieldset class="project-color-options"><legend>Project color<\/legend>/);
   assert.match(index, /data-project-color-picker name="custom_color" type="color"/);
 });
