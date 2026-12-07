@@ -144,6 +144,21 @@ async function grantFinalRoles(
   await grantTable(connection, database, migrator.user, 'SELECT, INSERT, UPDATE', 'folio_schema_migrations');
 }
 
+function assertDistinctRoleAccounts(accounts: readonly DatabaseRoleAccount[]): void {
+  const owners = new Map<string, DatabaseRoleAccount['role']>();
+  for (const account of accounts) {
+    const normalized = account.user.toLowerCase();
+    if (normalized === 'root') {
+      throw new Error('DB_' + account.role.toUpperCase() + '_USER must not be root.');
+    }
+    const previous = owners.get(normalized);
+    if (previous) {
+      throw new Error('DB_' + account.role.toUpperCase() + '_USER must be distinct from DB_' + previous.toUpperCase() + '_USER.');
+    }
+    owners.set(normalized, account.role);
+  }
+}
+
 async function main(): Promise<void> {
   const env = process.env;
   const host = env.DB_HOST || 'db';
@@ -174,6 +189,8 @@ async function main(): Promise<void> {
       password: requiredSecret('DB_MIGRATOR_PASSWORD', env),
     },
   ];
+
+  assertDistinctRoleAccounts(accounts);
 
   const connection = await mysql.createConnection({
     host,

@@ -89,6 +89,43 @@ services:
     networks:
       - folio
 
+  grant-db-users:
+    image: folio:local
+    restart: "no"
+    init: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    entrypoint: ["node", "scripts/provision-database-users.ts"]
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: "${DB_NAME:-folio}"
+      DB_PROVISION_PHASE: finalize
+      DB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      DB_APP_USER: "${DB_APP_USER:-${DB_USER:-folio}}"
+      DB_APP_PASSWORD_FILE: /run/secrets/db_password
+      DB_WORKER_USER: "${DB_WORKER_USER:-folio_worker}"
+      DB_WORKER_PASSWORD_FILE: /run/secrets/db_worker_password
+      DB_MIGRATOR_USER: "${DB_MIGRATOR_USER:-folio_migrator}"
+      DB_MIGRATOR_PASSWORD_FILE: /run/secrets/db_migrator_password
+    secrets:
+      - db_root_password
+      - db_password
+      - db_worker_password
+      - db_migrator_password
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    networks:
+      - folio
+
   app:
     build:
       context: .
@@ -97,7 +134,7 @@ services:
     restart: unless-stopped
     init: true
     depends_on:
-      migrate:
+      grant-db-users:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production

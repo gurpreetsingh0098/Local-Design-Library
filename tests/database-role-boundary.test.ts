@@ -91,7 +91,10 @@ test('database role provisioning uses a closed table-level privilege matrix', ()
   assert.match(provisioner, /projects/);
   assert.doesNotMatch(provisioner, /GRANT ALL PRIVILEGES ON/);
   assert.doesNotMatch(provisioner, /DROP USER|DROP DATABASE/);
-  assert.match(provisioner, /DB_ROOT_PASSWORD_FILE/);
+  assert.match(provisioner, /requiredSecret\('DB_ROOT_PASSWORD', env\)/);
+  assert.match(provisioner, /assertDistinctRoleAccounts\(accounts\)/);
+  assert.match(provisioner, /must not be root/);
+  assert.match(provisioner, /must be distinct from DB_/);
   assert.doesNotMatch(provisioner, /console\.(?:log|info|warn|error)\([^)]*password/i);
 });
 
@@ -99,11 +102,11 @@ test('worker process selects worker-role credentials while app remains the defau
   const database = read('src/database/database.ts');
   const compose = read('compose.yaml');
 
-  assert.match(database, /configuredRole\(process\\.env\)/);
+  assert.match(database, /configuredRole\(process\.env\)/);
   assert.match(database, /getDatabaseConnectionConfig\(env, role\)/);
-  assert.match(compose, /worker:[\\s\\S]*?FOLIO_DB_ROLE: worker/);
-  assert.match(compose, /migrate:[\\s\\S]*?FOLIO_DB_ROLE: migrator/);
-  assert.match(read('scripts/migrate-database.ts'), /import \\{ pool \\} from/);
+  assert.match(compose, /worker:[\s\S]*?FOLIO_DB_ROLE: worker/);
+  assert.match(compose, /migrate:[\s\S]*?FOLIO_DB_ROLE: migrator/);
+  assert.match(read('scripts/migrate-database.ts'), /import \{ pool \} from/);
 });
 
 test('role-specific secret files are declared and stay out of repository and image builds', () => {

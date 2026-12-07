@@ -38,7 +38,12 @@ export function getDatabaseConnectionConfig(
   if (role === 'app') {
     user = requiredRoleValue(env.DB_APP_USER || env.DB_USER, role, production);
     if (!user && !production) user = 'root';
-    password = readSecret('DB_APP_PASSWORD', env) ?? readSecret('DB_PASSWORD', env);
+    if (production && user.toLowerCase() === 'root') {
+      throw new Error('Set a dedicated, least-privilege database account before production startup.');
+    }
+    password = env.DB_APP_PASSWORD_FILE || env.DB_APP_PASSWORD !== undefined
+      ? readSecret('DB_APP_PASSWORD', env)
+      : readSecret('DB_PASSWORD', env);
   } else if (role === 'worker') {
     user = requiredRoleValue(env.DB_WORKER_USER || (production ? undefined : env.DB_USER), role, production);
     if (!user && !production) user = 'root';

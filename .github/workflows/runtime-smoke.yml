@@ -122,9 +122,9 @@ jobs:
           node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
           sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets"
           chmod 750 "$RUNNER_TEMP/folio-secrets"
-          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
-          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
-          chmod 600 "$RUNNER_TEMP/folio-secrets/db_root_password"
+          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
+          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
+          docker run --rm --user node --mount "type=bind,src=$RUNNER_TEMP/folio-secrets/db_root_password,dst=/run/secrets/db_root_password,readonly" --entrypoint node folio:local -e "require('node:fs').accessSync('/run/secrets/db_root_password', require('node:fs').constants.R_OK)"
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
@@ -145,9 +145,17 @@ jobs:
         run: |
           set -euo pipefail
           docker compose config --quiet
-          docker compose up -d --no-build
-          cleanup() { docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true; docker compose down; }
+          cleanup() {
+            local exit_code=$?
+            if [ "$exit_code" -ne 0 ]; then
+              docker compose logs --no-color provision-db-users migrate grant-db-users >&2 || true
+            fi
+            docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true
+            docker compose down --remove-orphans || true
+            return "$exit_code"
+          }
           trap cleanup EXIT
+          docker compose up -d --no-build
           provision_id="$(docker compose ps -a -q provision-db-users)"
           test -n "$provision_id"
           test "$(docker inspect --format '{{.State.Status}}' "$provision_id")" = "exited"

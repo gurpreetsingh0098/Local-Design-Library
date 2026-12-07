@@ -87,23 +87,38 @@ test('known legacy schema upgrades remain explicit and preserve their historical
   assert.match(migrations, /No automatic changes were made/);
 });
 
-test('Compose runs migrations once before the app and worker services', () => {
+test('Compose provisions roles, migrates, finalizes grants and only then starts the app and worker', () => {
   const compose = read('compose.yaml');
+  const provisionStart = compose.indexOf('  provision-db-users:');
   const migrateStart = compose.indexOf('  migrate:');
+  const finalizeStart = compose.indexOf('  grant-db-users:');
   const appStart = compose.indexOf('  app:');
   const workerStart = compose.indexOf('  worker:');
-  const migrate = migrateStart >= 0 && appStart > migrateStart
-    ? compose.slice(migrateStart, appStart)
+  const provision = provisionStart >= 0 && migrateStart > provisionStart
+    ? compose.slice(provisionStart, migrateStart)
+    : '';
+  const migrate = migrateStart >= 0 && finalizeStart > migrateStart
+    ? compose.slice(migrateStart, finalizeStart)
+    : '';
+  const finalize = finalizeStart >= 0 && appStart > finalizeStart
+    ? compose.slice(finalizeStart, appStart)
     : '';
   const app = appStart >= 0 && workerStart > appStart
     ? compose.slice(appStart, workerStart)
     : '';
 
-  assert.ok(migrate, 'expected a dedicated one-shot migrate service before app');
-  assert.ok(app, 'expected app service block');
+  assert.ok(provision, 'expected a root-only bootstrap service before migration');
+  assert.ok(migrate, 'expected the one-shot schema migrator');
+  assert.ok(finalize, 'expected the final grant reconciler after migration');
+  assert.ok(app, 'expected app service block after final grants');
+  assert.ok(provision.includes('condition: service_healthy'));
   assert.ok(migrate.includes('scripts/migrate-database.ts'));
-  assert.ok(migrate.includes('service_healthy'));
-  assert.ok(app.includes('migrate:'));
+  assert.ok(migrate.includes('provision-db-users:'));
+  assert.ok(migrate.includes('service_completed_successfully'));
+  assert.ok(finalize.includes('DB_PROVISION_PHASE: finalize'));
+  assert.ok(finalize.includes('migrate:'));
+  assert.ok(finalize.includes('service_completed_successfully'));
+  assert.ok(app.includes('grant-db-users:'));
   assert.ok(app.includes('service_completed_successfully'));
 });
 

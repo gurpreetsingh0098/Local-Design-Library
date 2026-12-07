@@ -56,6 +56,16 @@ test('the Docker runtime fixture makes the root secret readable to its non-root 
   assert.ok(runtimeSmoke.includes('--user node'));
 });
 
+test('the final grant reconciler receives only database provisioning files', () => {
+  const finalize = serviceBlock('grant-db-users');
+  assert.match(finalize, /^      DB_PROVISION_PHASE: finalize$/m);
+  assert.match(finalize, /^      DB_ROOT_PASSWORD_FILE: \/run\/secrets\/db_root_password$/m);
+  assert.deepEqual(mountedSecrets(finalize), [
+    'db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password',
+  ]);
+  assert.doesNotMatch(finalize, /auth_password|session_secret|docker\.sock|\/library|ports:/);
+});
+
 test('the one-shot migrator receives only its own migration credential', () => {
   const migrate = serviceBlock('migrate');
   assert.match(migrate, /^      FOLIO_DB_ROLE: migrator$/m);
