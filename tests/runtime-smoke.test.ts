@@ -2963,6 +2963,24 @@ async function verifyInspectorProjectPickerInteractions(
     const galleryRow = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
     const galleryAddAction = galleryRow.locator('[data-inspector-project-picker-action]');
     assert.equal(await galleryAddAction.getAttribute('data-project-action'), 'add');
+
+    // A 2xx response with an error fragment is not a successful membership mutation.
+    await page.route('**/projects/add-image', (route) => route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: '<div id="inspector-project-picker-results"><p class="inspector-project-picker-message inspector-project-picker-message--error" role="alert">The project could not be updated.</p></div>',
+    }));
+    await galleryAddAction.click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('#inspector-project-picker-results .inspector-project-picker-message--error')?.textContent?.includes('could not be updated') === true,
+    );
+    assert.equal(await galleryAddAction.getAttribute('data-project-action'), 'add');
+    assert.equal(await galleryAddAction.evaluate((button) =>
+      button.classList.contains("is-confirmation-pulsing") ||
+      getComputedStyle(button, "::after").animationName !== "none",
+    ), false, "an HTTP 200 error fragment must not trigger a success pulse");
+    await page.unroute('**/projects/add-image');
+
     await galleryAddAction.click();
     await page.waitForFunction((expectedName) => {
       const row = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-option]'))
