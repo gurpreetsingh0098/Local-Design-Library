@@ -1,6 +1,6 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** IN PROGRESS — isolating Web Awesome 3.15.0 native form-reset semantics; no production adoption authorized
+**Status:** IMPLEMENTED — AWAITING EXACT-HEAD VERIFICATION of the corrected 3.15.0 reset/HTMX POC; no production adoption authorized
 **Decision:** ADR-002 selects Web Awesome Core 3.15.0 as a candidate only; the native reset contract has not passed.
 **Branch:** `feat/phase4-web-awesome-button-pilot-20261207`
 **Base:** `main` at `689fe117b0ae2ea830cc5ea30611bc7b9efcd00a`
