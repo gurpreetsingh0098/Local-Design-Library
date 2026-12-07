@@ -68,7 +68,7 @@ test('database startup performs data seeding only after the migration service co
 
   assert.doesNotMatch(database, /CREATE TABLE|ALTER TABLE|SHOW COLUMNS/i);
   assert.match(database, /export async function seedDefaultSource/);
-  assert.match(server, /await seedDefaultSource\\(\\)/);
+  assert.ok(server.includes('await seedDefaultSource()'));
   assert.doesNotMatch(server, /initializeDatabase/);
   assert.match(runner, /runDatabaseMigrations/);
 });
