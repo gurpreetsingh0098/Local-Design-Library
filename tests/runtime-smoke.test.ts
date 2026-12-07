@@ -502,12 +502,12 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     await addFolderDialog.locator('button[type="submit"]').click();
     const addResponse = await addResponsePromise;
     assert.equal(addResponse.status(), 200, "a new library folder is accepted before the trigger pulses");
+    await assertConfirmationPulse(page, "[data-open-add-folder]");
     await page.waitForFunction((expectedPath) =>
       Array.from(document.querySelectorAll<HTMLElement>(".source-row")).some((row) =>
         row.querySelector<HTMLInputElement>('.source-edit-form input[name="path"]')?.value === expectedPath,
       ),
     addedSourcePath);
-    await assertConfirmationPulse(page, "[data-open-add-folder]");
 
     const addedRow = page.locator(".source-row").filter({
       has: page.locator('.source-edit-form input[name="path"][value="' + addedSourcePath + '"]'),
@@ -523,10 +523,10 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     await page.locator(saveButtonSelector).click();
     const saveResponse = await saveResponsePromise;
     assert.equal(saveResponse.status(), 200, "saving a valid source path succeeds before confirmation");
+    await assertConfirmationPulse(page, saveButtonSelector);
     await page.waitForFunction(({ selector, expectedPath }) =>
       document.querySelector<HTMLInputElement>(selector)?.value === expectedPath,
     { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
-    await assertConfirmationPulse(page, saveButtonSelector);
     await page.waitForFunction((selector) =>
       document.querySelector<HTMLElement>(selector)?.classList.contains("is-confirmation-pulsing") === false,
     saveButtonSelector);
@@ -559,11 +559,11 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     await page.locator(saveButtonSelector).click();
     const retrySaveResponse = await retrySaveResponsePromise;
     assert.equal(retrySaveResponse.status(), 200, "correcting the path restores the successful save action");
+    await assertConfirmationPulse(page, saveButtonSelector);
     await page.waitForFunction(({ selector, expectedPath }) =>
       document.querySelector<HTMLInputElement>(selector)?.value === expectedPath &&
       document.querySelector<HTMLElement>('.source-row[data-source-id="' + addedSourceId + '"] [data-source-form-error]') === null,
     { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
-    await assertConfirmationPulse(page, saveButtonSelector);
 
     for (let iteration = 0; iteration < 2; iteration++) {
       const button = page.locator(visibilitySelector);
@@ -575,11 +575,11 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
       await button.click();
       const response = await responsePromise;
       assert.equal(response.status(), 200, "the source visibility action succeeds before confirmation");
+      await assertConfirmationPulse(page, visibilitySelector);
       await page.waitForFunction(({ selector, label }) => {
         const current = document.querySelector<HTMLElement>(selector);
         return current !== null && current.textContent?.trim() !== label;
       }, { selector: visibilitySelector, label: previousLabel });
-      await assertConfirmationPulse(page, visibilitySelector);
     }
   } finally {
     await browser.close();
@@ -2982,27 +2982,27 @@ async function verifyInspectorProjectPickerInteractions(
     await page.unroute('**/projects/add-image');
 
     await galleryAddAction.click();
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"] [data-inspector-project-picker-action]',
+    );
     await page.waitForFunction((expectedName) => {
       const row = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-option]'))
         .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
       return row?.querySelector<HTMLElement>('[data-inspector-project-picker-action]')?.dataset.projectAction === 'remove';
     }, projectName);
+    const galleryRemoveAction = galleryRow.locator('[data-inspector-project-picker-action]');
+    assert.equal(await galleryRemoveAction.getAttribute('data-project-action'), 'remove');
+    await galleryRemoveAction.click();
     await assertConfirmationPulse(
       page,
       '[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"] [data-inspector-project-picker-action]',
     );
-    const galleryRemoveAction = galleryRow.locator('[data-inspector-project-picker-action]');
-    assert.equal(await galleryRemoveAction.getAttribute('data-project-action'), 'remove');
-    await galleryRemoveAction.click();
     await page.waitForFunction((expectedName) => {
       const row = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-option]'))
         .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
       return row?.querySelector<HTMLElement>('[data-inspector-project-picker-action]')?.dataset.projectAction === 'add';
     }, projectName);
-    await assertConfirmationPulse(
-      page,
-      '[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"] [data-inspector-project-picker-action]',
-    );
 
     // Duplicate-name validation stays visible in the project editor; successful
     // creation then adds this same image and reopens the same anchored picker.
@@ -3152,15 +3152,15 @@ async function verifyInspectorProjectPickerInteractions(
     await pickerPin.click();
     const pickerPinResponse = await pickerPinResponsePromise;
     assert.equal(pickerPinResponse.status(), 200, 'the shared picker pin action receives a server response');
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-project-picker-pin-toggle]',
+    );
     await page.waitForFunction(({ expectedProjectId, previousLabel }) => {
       const button = Array.from(document.querySelectorAll<HTMLElement>('[data-project-picker-pin-toggle]'))
         .find((candidate) => candidate.dataset.projectId === expectedProjectId);
       return button?.getAttribute('aria-label') !== previousLabel;
     }, { expectedProjectId: projectId, previousLabel: pinLabelBefore });
-    await assertConfirmationPulse(
-      page,
-      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-project-picker-pin-toggle]',
-    );
     assert.equal(
       await page.locator('#project-sidebar-list .sidebar-project-row[data-project-id="' + projectId + '"] .sidebar-project-pin')
         .evaluate((button) => button.classList.contains("is-confirmation-pulsing")),
@@ -3513,6 +3513,10 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
         ". Original error: " + (error instanceof Error ? error.message : String(error)),
       );
     }
+    await assertConfirmationPulse(
+      page,
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]',
+    );
     await page.waitForFunction((id) => {
       const root = document.querySelector<HTMLElement>("#project-sidebar-list");
       const rows = Array.from(root?.querySelectorAll<HTMLElement>(".sidebar-project-row") || []);
@@ -3520,10 +3524,6 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
       const targetRow = rows.find((row) => row.dataset.projectId === id);
       return targetRow?.dataset.projectPinned === "true" && pinnedRows.at(-1)?.dataset.projectId === id;
     }, pinProjectId, { timeout: 5000 });
-    await assertConfirmationPulse(
-      page,
-      '#project-sidebar-list .sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]',
-    );
     assert.ok(pinResponseStatuses.includes(200),
       "the server must confirm pinning before the list moves; received statuses: " + pinResponseStatuses.join(", "));
 
@@ -3559,13 +3559,13 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     const unpinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     await page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"]').hover();
     await unpinButton.click();
-    await page.waitForFunction((id) =>
-      document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
-    pinProjectId);
     await assertConfirmationPulse(
       page,
       '#project-sidebar-list .sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]',
     );
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
+    pinProjectId);
     const afterUnpinRows = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => ({
         id: (row as HTMLElement).dataset.projectId || "",
