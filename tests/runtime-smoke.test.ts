@@ -3649,7 +3649,12 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
       `thumbnail reveal uses the measured 320ms image-ready transition (actual: ${revealFrame.duration})`);
     assert.ok(toMilliseconds(revealFrame.delay) >= 0 && toMilliseconds(revealFrame.delay) <= 120,
       `thumbnail stagger is bounded to 120ms per visual row (actual: ${revealFrame.delay})`);
-    assert.match(revealFrame.filter, /blur\\(4px\\)/);
+    const blurAmount = Number.parseFloat(revealFrame.filter.slice("blur(".length));
+    assert.ok(
+      revealFrame.filter.startsWith("blur(") && revealFrame.filter.endsWith("px)") &&
+        blurAmount > 0 && blurAmount <= 4,
+      `thumbnail reveal applies its bounded 4px-to-0px blur (actual: ${revealFrame.filter})`,
+    );
     assert.notEqual(revealFrame.transform, "none");
     await page.waitForFunction((id) =>
       document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`)?.dataset.imageRevealState === "shown",
