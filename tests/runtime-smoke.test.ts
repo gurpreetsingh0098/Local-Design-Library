@@ -705,7 +705,7 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
       (element as HTMLInputElement).value = 'folio-renderer-contract-query';
     });
     const expectedEntries = await searchForm.evaluate((form) =>
-      Array.from(new FormData(form).entries()).map(([name, value]) => [name, String(value)] as [string, string]),
+      Array.from(new FormData(form as HTMLFormElement).entries()).map(([name, value]) => [name, String(value)] as [string, string]),
     );
     assert.ok(expectedEntries.some(([name, value]) =>
       name === 'q' && value === 'folio-renderer-contract-query'),
@@ -714,7 +714,7 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
     const originalUrl = page.url();
     const swapPromise = page.evaluate(() => new Promise<boolean>((resolve) => {
       const listener = (event: Event) => {
-        const detail = (event as CustomEvent<{ target?: Element }>).detail;
+        const detail = (event as unknown as CustomEvent<{ target?: Element }>).detail;
         const eventTarget = event.target instanceof Element ? event.target : null;
         if (detail?.target?.id !== 'content-region' && eventTarget?.id !== 'content-region') return;
         document.body.removeEventListener('htmx:afterSwap', listener);
