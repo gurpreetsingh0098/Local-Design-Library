@@ -2,7 +2,7 @@
 
 ## Active task guard
 
-- **Agent execution:** RUNNING — align Folio's development/acceptance policy with the user's 2026-12-07 decision: no routine human reviews, manual QA sign-offs or owner visual acceptance gates. Agents own design/code/diff review; automated CI, Chromium, accessibility assertions, runtime and security checks remain required. Environment-specific safety gates remain intact. This is a documentation/governance task; do not start UI source implementation inside this change.
+- **Agent execution:** RUNNING — complete the 2026-12-07 AI-led development policy, automated Phase 5 baseline and swatch-first Phase 6 roadmap reconciliation. No routine human sign-off; required automated and environment-specific security checks remain mandatory.
 - **Branch:** `docs/ai-led-development-policy-20261207`, based on `main` at `75b0029ecc7288bafdd8b96d19729d1326d3bc76`.
 - **Scope:** update repository instructions, continuity protocol, checkpoint, master roadmap, Phase 5 QA reference, five approved Phase 6 visual plans, architecture C1 deferral, ChatGPT Project instructions, PR template and roadmap regression test.
 - **User priority:** UI/UX, design consistency and animations first. Further authentication/server modularization is deferred; the merged PR #321 auth-route slice remains intact.
