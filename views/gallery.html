@@ -161,8 +161,15 @@
                     <div class="gallery-filter-options">
                   {% for option in page.filter_type_options %}
                   <label class="gallery-filter-check">
-                    <input type="checkbox" name="file_type" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
-                    {{ option.label }}
+                    <span class="gallery-filter-check-control">
+                      <input type="checkbox" name="file_type" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+                      <span class="gallery-filter-check-fill" aria-hidden="true"></span>
+                      <svg class="gallery-filter-check-indicator" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path class="gallery-filter-check-tick" d="M3 8.2 6.1 11.3 13 4.5"></path>
+                        <path class="gallery-filter-check-dash" d="M3.5 8h9"></path>
+                      </svg>
+                    </span>
+                    <span class="gallery-filter-check-label">{{ option.label }}</span>
                   </label>
                   {% endfor %}
                 </div>
@@ -174,7 +181,17 @@
 
                   <div class="gallery-filter-options gallery-filter-options--formats">
                     {% for option in page.format_options %}
-                    <label class="gallery-filter-check"><input type="checkbox" name="format" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>{{ option.value }}</label>
+                    <label class="gallery-filter-check">
+                      <span class="gallery-filter-check-control">
+                        <input type="checkbox" name="format" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+                        <span class="gallery-filter-check-fill" aria-hidden="true"></span>
+                        <svg class="gallery-filter-check-indicator" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                          <path class="gallery-filter-check-tick" d="M3 8.2 6.1 11.3 13 4.5"></path>
+                          <path class="gallery-filter-check-dash" d="M3.5 8h9"></path>
+                        </svg>
+                      </span>
+                      <span class="gallery-filter-check-label">{{ option.value }}</span>
+                    </label>
                     {% endfor %}
                   </div>
 
@@ -198,8 +215,16 @@
                   <div class="gallery-filter-options gallery-filter-options--sources">
                     {% for source in page.source_filter_options %}
                     <label class="gallery-filter-check" title="{{ source.path }}">
-                      <input type="checkbox" name="source_id" value="{{ source.id }}"{% if source.selected %} checked{% endif %}>
-                      <span>{{ source.label }}</span><small>{{ source.count }}</small>
+                      <span class="gallery-filter-check-control">
+                        <input type="checkbox" name="source_id" value="{{ source.id }}"{% if source.selected %} checked{% endif %}>
+                        <span class="gallery-filter-check-fill" aria-hidden="true"></span>
+                        <svg class="gallery-filter-check-indicator" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                          <path class="gallery-filter-check-tick" d="M3 8.2 6.1 11.3 13 4.5"></path>
+                          <path class="gallery-filter-check-dash" d="M3.5 8h9"></path>
+                        </svg>
+                      </span>
+                      <span class="gallery-filter-check-label">{{ source.label }}</span>
+                      <small>{{ source.count }}</small>
                     </label>
                     {% endfor %}
                   </div>

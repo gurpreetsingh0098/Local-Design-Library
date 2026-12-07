@@ -40,7 +40,7 @@ test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign
   const agents = read('AGENTS.md');
 
   assert.ok(roadmap.includes('Master redesign Phase 5:** implementation slices merged; use existing automated Chromium'));
-  assert.ok(roadmap.includes('Master redesign Phase 6:** in progress — first slice; unblocked by the AI-led/automated acceptance policy'));
+  assert.ok(roadmap.includes('Master redesign Phase 6:** in progress — second slice; the circular swatch system is merged and verified in PR #325'));
   assert.match(roadmap, /Phase 6 can proceed now, one visual slice at a time/);
   assert.match(roadmap, /circular colour swatches and inline selection state/);
   assert.match(acceptance, /REFERENCE ONLY — automated PR gates are authoritative/);

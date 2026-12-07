@@ -1267,8 +1267,146 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await waitForGalleryFilterTransformEnd(page);
     await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
 
-    await form.locator('input[name="orientation"][value="landscape"]').check();
+    const anyOrientation = form.locator('input[name="orientation"][value=""]');
+    const landscapeOrientation = form.locator('input[name="orientation"][value="landscape"]');
+    assert.equal(await anyOrientation.isChecked(), true,
+      'the server-rendered Any orientation radio starts selected');
+    await landscapeOrientation.check();
+    await page.waitForFunction(() => {
+      const radio = document.querySelector<HTMLInputElement>('input[name="orientation"][value="landscape"]');
+      const option = radio?.closest<HTMLElement>('.gallery-orientation-option');
+      return Boolean(radio?.checked && option &&
+        Number(getComputedStyle(option, '::before').opacity) >= 0.99 &&
+        Number(getComputedStyle(radio, '::after').opacity) >= 0.99);
+    });
+    const orientationMotion = await landscapeOrientation.evaluate((radio) => {
+      const option = radio.closest<HTMLElement>('.gallery-orientation-option');
+      return {
+        surfaceDuration: option ? getComputedStyle(option, '::before').transitionDuration : '',
+        dotDuration: getComputedStyle(radio, '::after').transitionDuration,
+      };
+    });
+    assert.ok(Number.parseFloat(orientationMotion.surfaceDuration) >= 0.3,
+      'the standard radio surface keeps the 300ms selection reveal');
+    assert.ok(Number.parseFloat(orientationMotion.dotDuration) >= 0.2,
+      'the standard radio dot keeps the 220ms centred indicator response');
+    await landscapeOrientation.focus();
+    await landscapeOrientation.press('ArrowLeft');
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLInputElement>('input[name="orientation"]:checked')?.value !== 'landscape',
+    );
+    await landscapeOrientation.check();
     await form.locator('input[name="ratio_min"]').fill('1.2');
+
+    const rasterCheckbox = form.locator('input[name="file_type"][value="raster"]');
+    const rasterRow = form.locator('label.gallery-filter-check:has(input[name="file_type"][value="raster"])');
+    assert.equal(await rasterCheckbox.isChecked(), false,
+      'the server-rendered file-type choice begins unchecked');
+    const rasterRowBounds = await rasterRow.boundingBox();
+    assert.ok(rasterRowBounds && rasterRowBounds.height >= 40,
+      'the desktop checkbox row retains its 40px hit target');
+    const rasterControl = rasterRow.locator('.gallery-filter-check-control');
+    const checkboxBox = await rasterControl.boundingBox();
+    assert.ok(checkboxBox && checkboxBox.width === 16 && checkboxBox.height === 16,
+      'the animated visual remains a compact 16px control inside the full row target');
+
+    await rasterRow.click();
+    await page.waitForFunction(() => {
+      const input = document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]');
+      const fill = input?.parentElement?.querySelector<HTMLElement>('.gallery-filter-check-fill');
+      const tick = input?.parentElement?.querySelector('.gallery-filter-check-tick');
+      return Boolean(input?.checked && fill && tick &&
+        Number(getComputedStyle(fill).opacity) >= 0.99 &&
+        Number(getComputedStyle(tick).opacity) >= 0.99 &&
+        Number.parseFloat(getComputedStyle(tick).strokeDashoffset) <= 0.001);
+    });
+    const checkboxAppearance = await rasterCheckbox.evaluate((input) => {
+      const fill = input.parentElement?.querySelector<HTMLElement>('.gallery-filter-check-fill');
+      const tick = input.parentElement?.querySelector('.gallery-filter-check-tick');
+      return {
+        fillColor: fill ? getComputedStyle(fill).backgroundColor : '',
+        tickColor: tick ? getComputedStyle(tick).stroke : '',
+        tickOffset: tick ? getComputedStyle(tick).strokeDashoffset : '',
+      };
+    });
+    assert.notEqual(checkboxAppearance.fillColor, 'rgba(0, 0, 0, 0)',
+      'checked checkbox draws the Folio accent fill');
+    assert.notEqual(checkboxAppearance.tickColor, 'none',
+      'checked checkbox draws its own contrasting tick');
+    assert.ok(Number.parseFloat(checkboxAppearance.tickOffset) <= 0.001,
+      'the checked tick finishes its short draw transition');
+
+    await rasterRow.click();
+    await rasterRow.click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]')?.checked === true,
+    );
+    await rasterCheckbox.focus();
+    await rasterCheckbox.press('Space');
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]')?.checked === false,
+    );
+    await rasterCheckbox.press('Space');
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]')?.checked === true,
+    );
+
+    await rasterCheckbox.evaluate((element) => { (element as HTMLInputElement).indeterminate = true; });
+    await page.waitForFunction(() => {
+      const input = document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]');
+      const dash = input?.parentElement?.querySelector('.gallery-filter-check-dash');
+      const tick = input?.parentElement?.querySelector('.gallery-filter-check-tick');
+      return Boolean(input?.indeterminate && dash && tick &&
+        Number(getComputedStyle(dash).opacity) >= 0.99 &&
+        Number(getComputedStyle(tick).opacity) <= 0.01);
+    });
+    await rasterCheckbox.evaluate((element) => { (element as HTMLInputElement).indeterminate = false; });
+
+    const previousTheme = await page.locator('html').getAttribute('data-theme');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    const darkCheckboxColors = await rasterControl.evaluate((control) => ({
+      fill: getComputedStyle(control.querySelector('.gallery-filter-check-fill')!).backgroundColor,
+      tick: getComputedStyle(control.querySelector('.gallery-filter-check-tick')!).stroke,
+    }));
+    await page.evaluate((theme) => {
+      if (theme === null) delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = theme;
+    }, previousTheme);
+    assert.notEqual(darkCheckboxColors.fill, '', 'checkbox fill resolves in dark appearance');
+    assert.notEqual(darkCheckboxColors.tick, 'none', 'checkbox tick remains theme-aware');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reducedCheckboxMotion = await rasterControl.evaluate((control) => {
+      const fill = control.querySelector<HTMLElement>('.gallery-filter-check-fill')!;
+      const tick = control.querySelector('.gallery-filter-check-tick')!;
+      return {
+        fillTransform: getComputedStyle(fill).transform,
+        fillTransition: getComputedStyle(fill).transitionProperty,
+        tickOffset: getComputedStyle(tick).strokeDashoffset,
+        tickTransition: getComputedStyle(tick).transitionProperty,
+      };
+    });
+    const fillMatrix = reducedCheckboxMotion.fillTransform.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+    assert.ok(
+      reducedCheckboxMotion.fillTransform === 'none' ||
+        (fillMatrix.length === 6 &&
+          Math.abs(fillMatrix[0] - 1) < 0.001 &&
+          Math.abs(fillMatrix[1]) < 0.001 &&
+          Math.abs(fillMatrix[2]) < 0.001 &&
+          Math.abs(fillMatrix[3] - 1) < 0.001 &&
+          Math.abs(fillMatrix[4]) < 0.001 &&
+          Math.abs(fillMatrix[5]) < 0.001),
+      'reduced motion removes the fill scale and leaves only an identity transform',
+    );
+    assert.ok(!reducedCheckboxMotion.fillTransition.includes('transform'),
+      'reduced motion keeps only the short fill opacity cue');
+    assert.ok(Number.parseFloat(reducedCheckboxMotion.tickOffset) <= 0.001,
+      'reduced motion removes tick stroke travel');
+    assert.ok(!reducedCheckboxMotion.tickTransition.includes('stroke-dashoffset'),
+      'reduced motion preserves only a short tick opacity cue');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+    await form.locator('input[name="format"][value="PNG"]').check();
     await form.locator('input[name="ratio_max"]').fill('1.5');
     await form.locator('input[name="min_width"]').fill('16');
     await form.locator('input[name="max_width"]').fill('64');
