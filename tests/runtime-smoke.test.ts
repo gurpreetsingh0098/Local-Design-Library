@@ -3670,6 +3670,7 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
       await controllerRequested;
       const image = page.locator(selector).first();
       await image.waitFor({ state: "attached" });
+      await image.scrollIntoViewIfNeeded();
       await page.waitForFunction((id) => {
         const image = document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`);
         const stylesheetReady = Array.from(document.styleSheets).some((sheet) => {
