@@ -2749,7 +2749,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   border-radius: inherit;
   opacity: 0;
   pointer-events: none;
-  transform: scale(.96);
 }
 [data-confirmation-pulse].is-confirmation-pulsing::after {
   animation: folio-confirmation-pulse 480ms var(--ease-standard) both;
