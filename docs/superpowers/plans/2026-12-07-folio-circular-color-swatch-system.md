@@ -5,7 +5,7 @@
 **Status:** APPROVED FOR PLANNING — NOT STARTED
 **Approved for planning:** 2026-12-07
 **Workstream:** Cross-phase visual refinement across Gallery filters (master redesign Phase 3) and the project editor (Phase 5).
-**Scheduling:** Execute with the Phase 6 visual/accessibility refinements only under the automated acceptance policy is complete.
+**Scheduling:** This is the first Phase 6 visual slice by product priority. Start it with focused automated regression coverage; no human acceptance prerequisite applies.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Related motion contract:** [Consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md)
 
