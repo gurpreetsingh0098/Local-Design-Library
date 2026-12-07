@@ -712,20 +712,18 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
     'the actual search form includes the query before submit');
 
     const originalUrl = page.url();
-    const swapPromise = page.evaluate(() => new Promise<boolean>((resolve) => {
+    await page.evaluate(() => {
+      const body = document.body;
+      body.dataset.rendererContractSwap = 'pending';
       const listener = (event: Event) => {
         const detail = (event as unknown as CustomEvent<{ target?: Element }>).detail;
         const eventTarget = event.target instanceof Element ? event.target : null;
         if (detail?.target?.id !== 'content-region' && eventTarget?.id !== 'content-region') return;
-        document.body.removeEventListener('htmx:afterSwap', listener);
-        resolve(true);
+        body.dataset.rendererContractSwap = 'done';
+        body.removeEventListener('htmx:afterSwap', listener);
       };
-      document.body.addEventListener('htmx:afterSwap', listener);
-      window.setTimeout(() => {
-        document.body.removeEventListener('htmx:afterSwap', listener);
-        resolve(false);
-      }, 10000);
-    }));
+      body.addEventListener('htmx:afterSwap', listener);
+    });
     const responsePromise = page.waitForResponse((response) => {
       const url = new URL(response.url());
       return response.request().method() === 'GET' &&
@@ -737,7 +735,7 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
     await page.keyboard.press('Enter');
     const response = await responsePromise;
     assert.equal(response.status(), 200, 'the Search-submit button receives a successful HTMX gallery response');
-    assert.equal(await swapPromise, true, 'the response swaps the existing #content-region target');
+    await page.waitForFunction(() => document.body.dataset.rendererContractSwap === 'done', null, { timeout: 10000 });
 
     const submittedParams = new URL(response.url()).searchParams;
     for (const [name, value] of expectedEntries) {
