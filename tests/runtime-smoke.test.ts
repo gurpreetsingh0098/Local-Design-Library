@@ -928,10 +928,10 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     }));
     assert.equal(reducedRailMotion.scrollBehavior, 'auto',
       'reduced motion disables smooth category scrolling');
-    assert.equal(Number.parseFloat(reducedRailMotion.veilTransition), 0,
-      'reduced motion removes decorative edge-veil transitions');
-    assert.equal(Number.parseFloat(reducedRailMotion.arrowTransition), 0,
-      'reduced motion removes arrow reveal transitions');
+    assert.ok(Number.parseFloat(reducedRailMotion.veilTransition) <= 0.001,
+      'reduced motion removes decorative edge-veil transitions within browser style quantization');
+    assert.ok(Number.parseFloat(reducedRailMotion.arrowTransition) <= 0.001,
+      'reduced motion removes arrow reveal transitions within browser style quantization');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const railTrack = categoryRail.locator('.gallery-category-track');
     const overflowMarkup = await railTrack.innerHTML();
