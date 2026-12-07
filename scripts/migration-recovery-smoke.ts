@@ -137,11 +137,7 @@ async function prepareEnvironment(environment: RecoveryEnvironment): Promise<voi
   await chmod(environment.recoveryRoot, 0o700);
   await chmod(environment.envFile, 0o600);
 
-  composeArgs = [
-    '--project-name', environment.projectName,
-    '--env-file', environment.envFile,
-    '--file', path.join(process.cwd(), 'compose.yaml'),
-  ];
+
   rootClientFile = '/tmp/' + environment.projectName + '-client.cnf';
 }
 
@@ -445,6 +441,11 @@ async function runRecoveryProof(): Promise<void> {
 async function main(): Promise<void> {
   const environment = requireEnvironment();
   recoveryEnvironment = environment;
+  composeArgs = [
+    '--project-name', environment.projectName,
+    '--env-file', environment.envFile,
+    '--file', path.join(process.cwd(), 'compose.yaml'),
+  ];
   try {
     await prepareEnvironment(environment);
     await compose(['config', '--quiet']);
