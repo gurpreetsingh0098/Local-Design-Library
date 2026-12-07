@@ -100,7 +100,7 @@ GitHub can establish whether commits, files, PRs and Actions jobs exist and what
 
 - Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has received AI-led review, any approvals explicitly required by the live repository ruleset are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
 - Before merging, inspect the live PR, exact head SHA, check runs, reviews, unresolved review threads, active branch rulesets, allowed merge methods and current default-branch head. Do not assume approval counts or required checks from an earlier PR.
-- Once eligible, mark the PR ready for review and use GitHub's **direct merge operation**. Supply the exact verified PR head SHA as the expected head so GitHub rejects the merge if the branch moved after verification.
+- Once eligible, mark the PR ready and use GitHub's **direct merge operation**. Supply the exact verified PR head SHA as the expected head so GitHub rejects the merge if the branch moved after verification.
 - Use a merge method allowed by the repository and its active ruleset. Prefer **squash** for Folio topic branches, consistent with the single-commit squash used for PR #232, unless the repository's configured convention or the specific change requires another allowed method.
 - Direct merging is subject to GitHub's required checks, approvals, review-thread resolution and branch protection. It is not an administrator bypass and does not weaken protections. Do not merge while any required check is failing, pending, cancelled or attached to a different head.
 - Do not enable or wait for GitHub auto-merge by default. The repository's `allow_auto_merge` setting is not a prerequisite for a direct merge.
@@ -130,7 +130,9 @@ A checkpoint must state facts, not optimism. Include:
 - PR/issue links and their live status, when applicable;
 - files or modules changed in the current unit;
 - tests/checks actually run, with pass/fail/pending and links to CI runs where available;
-- AI-led diff/design/accessibility review completed;\n- automated exact-head CI, Chromium/runtime and security evidence recorded;\n- physical touch/live screen-reader observations not automatically verified (optional, non-blocking);
+- AI-led diff/design/accessibility review completed;
+- automated exact-head CI, Chromium/runtime and security evidence recorded;
+- physical touch/live screen-reader observations not automatically verified (optional, non-blocking);
 - blockers, risks, dependencies and user decisions still required;
 - the exact next action, including the relevant roadmap/issue.
 
