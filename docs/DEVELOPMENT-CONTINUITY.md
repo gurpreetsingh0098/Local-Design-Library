@@ -15,6 +15,19 @@ Reusable command:
 
 **Conversation history is temporary; repository state is the durable source of truth.** A conversation ending, a context-limit notification, a missing assistant response or a new-chat transition is not evidence that a task completed, failed or was rolled back. Determine status from actual files, commits, branches, pull requests, issue state, workflow runs and verified test results.
 
+## AI-led review and acceptance policy
+
+The default mode is **AI-led implementation, review and automated verification**. Do not add routine owner reviews, manual QA sign-offs, screenshot approval requests or human acceptance gates to otherwise clear work.
+
+- The agent owns the complete-diff review: requirements, design-system consistency, architecture, data safety, accessibility semantics, keyboard/focus states, responsive breakpoints, reduced motion, regression risks and rollback.
+- Use automated tests as the acceptance mechanism: strict TypeScript, Node regression tests, Chromium interaction/layout tests, responsive and theme matrices, keyboard/focus and accessibility-DOM assertions, reduced-motion/coarse-pointer emulation, MariaDB/worker integration, Docker Compose smoke and secret scanning as applicable.
+- Capture and inspect CI screenshots, traces and artifacts where the workflow produces them and connected tools can retrieve them. Do not claim an artifact was inspected when it was unavailable.
+- Physical-device touch testing and a live assistive-technology session cannot be inferred from browser automation. Record these as **not automatically verified / optional owner observation**, never as passed. They do not block a PR, merge or phase transition.
+- Ask the user only when a material product choice is genuinely ambiguous, a high-impact trade-off cannot be resolved from approved requirements, a permission/credential is unavailable, or a safety/irreversible action requires authorization. Do not ask for routine design or code review.
+- The live GitHub ruleset remains authoritative. Do not bypass branch protection or weaken required checks. When its approval count is zero, do not introduce a human approval step; if a future ruleset explicitly requires approval, comply with that rule rather than bypassing it.
+- AI review is not objective evidence: do not claim unrun tests, real-device behavior, screen-reader behavior, performance measurements or security assurance that the available checks do not establish.
+
+
 ## Sources of truth
 
 1. **Repository instructions:** Root and nested `AGENTS.md` files, plus the project-specific constraints they reference.
@@ -46,7 +59,7 @@ At the beginning of every new task, continuation prompt or new conversation:
 ## Execution procedure
 
 - Plan work as small, independently reviewable and verifiable units with explicit acceptance criteria.
-- Follow the repository's branch, pull-request, review, direct-merge and branch-protection rules. Do not bypass required checks or reviews.
+- Follow the repository's branch, pull-request, AI-review, direct-merge and branch-protection rules. Routine human review is not required; never bypass a check or approval that the live ruleset actually requires.
 
 ## Single active task guard
 
@@ -59,7 +72,7 @@ Before starting any new implementation or other mutating repository task:
 1. Inspect the current conversation's visible generation state. If the original conversation still visibly shows generation in progress, do not launch another task for this repository. A disconnected stream alone does not prove that generation stopped.
 2. Read the **Active task guard** record in `docs/DEVELOPMENT-CHECKPOINT.md`. Also inspect all open PRs and their head branches, recent commits, related issues, and workflow runs/checks for the exact relevant heads. A task record on an open PR branch may be newer than the default-branch checkpoint.
 3. Reconcile any task marked `RUNNING` or `UNKNOWN — RECONCILE` against live GitHub evidence before writing. Determine whether a remote operation completed, failed, or remains uncertain.
-4. Classify open PRs and workflows correctly. An open PR waiting for review is not an assistant actively implementing it. A queued/running GitHub Actions job is external work; it does not mean the assistant is still generating, but do not change that PR's head while its checks are being used as evidence.
+4. Classify open PRs and workflows correctly. An open PR awaiting Actions or a merge-queue dependency is external work, not an assistant actively implementing it. Do not wait for optional human review when the live ruleset requires zero approvals. A queued/running GitHub Actions job is external work; do not change that PR's head while its checks are being used as evidence.
 
 ### Task states
 
@@ -85,7 +98,7 @@ GitHub can establish whether commits, files, PRs and Actions jobs exist and what
 
 ### Direct merge is the default
 
-- Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has been reviewed, approvals required by the live repository ruleset are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
+- Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has received AI-led review, any approvals explicitly required by the live repository ruleset are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
 - Before merging, inspect the live PR, exact head SHA, check runs, reviews, unresolved review threads, active branch rulesets, allowed merge methods and current default-branch head. Do not assume approval counts or required checks from an earlier PR.
 - Once eligible, mark the PR ready for review and use GitHub's **direct merge operation**. Supply the exact verified PR head SHA as the expected head so GitHub rejects the merge if the branch moved after verification.
 - Use a merge method allowed by the repository and its active ruleset. Prefer **squash** for Folio topic branches, consistent with the single-commit squash used for PR #232, unless the repository's configured convention or the specific change requires another allowed method.
@@ -97,7 +110,7 @@ GitHub can establish whether commits, files, PRs and Actions jobs exist and what
 - Make changes in coherent batches. Avoid commits that exist only to make activity visible; checkpoint documentation should normally be updated with the same coherent change.
 - Test the narrowest relevant behavior first, then required broader checks. Inspect actual CI logs and fix root causes. A successful build alone is not proof of runtime, accessibility or visual acceptance.
 - For every command or remote operation, distinguish requested, started, completed, failed and unknown. Verify outcomes using returned tool results or a subsequent read of GitHub state. A timeout or missing response is **unknown**, not success.
-- Never claim local commands, browser sessions, local Git hooks, tests or visual review ran unless the environment actually executed them. Clearly mark human-only checks as not run when appropriate.
+- Never claim local commands, browser sessions, local Git hooks, tests or artifact inspection ran unless the environment actually executed them. Record physical-device and live screen-reader limitations as not automatically verified; they are optional observations, not acceptance gates.
 - Protect user data, credentials, production systems, original files and irreversible operations according to repository policy. Pause for material destructive/data-loss risks, missing permissions or a genuine product decision; do not pause for routine implementation choices already covered by the plan.
 
 ## Checkpoint requirements
@@ -117,7 +130,7 @@ A checkpoint must state facts, not optimism. Include:
 - PR/issue links and their live status, when applicable;
 - files or modules changed in the current unit;
 - tests/checks actually run, with pass/fail/pending and links to CI runs where available;
-- human-only checks not run;
+- AI-led diff/design/accessibility review completed;\n- automated exact-head CI, Chromium/runtime and security evidence recorded;\n- physical touch/live screen-reader observations not automatically verified (optional, non-blocking);
 - blockers, risks, dependencies and user decisions still required;
 - the exact next action, including the relevant roadmap/issue.
 
@@ -138,7 +151,7 @@ Use precise states and do not collapse them into a generic “done”:
 ## Conversation limits and interruptions
 
 - A maximum-conversation-length notice means only that the conversation cannot continue. It does **not** mean 100% completion, total loss or a confirmed abort.
-- If a limit is approaching, stop starting new work, finish or safely stop the current operation, write the checkpoint and persist coherent changes. Do not rush an unreviewed change merely to reach a commit.
+- If a limit is approaching, stop starting new work, finish or safely stop the current operation, write the checkpoint and persist coherent changes. Do not rush an AI-unreviewed or unverified change merely to reach a commit; do not wait for routine human sign-off.
 - If the conversation ends unexpectedly before a checkpoint is written, the next agent must reconstruct from live GitHub state and the last durable checkpoint. Check commits, PR branches, changed files, issues and Actions. Treat unfinished operations as **UNKNOWN — RECONCILE** until verified.
 - Do not promise background work or automatic continuation after a chat ends. A new conversation must actively resume using this protocol.
 
