@@ -818,7 +818,8 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .density-button:hover:not([aria-pressed="true"]) { background: var(--accent-wash); color: var(--ink); }
 
 .image-tile { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); transition: border-color 150ms ease-out; }
-.image-tile:hover { border-color: var(--line-strong); }
+.image-tile:hover,
+.image-tile.is-project-picker-open { border-color: var(--line-strong); }
 .image-link { border-radius: 0; }
 .image-frame { border: 0; border-radius: 0; background: var(--accent-wash); }
 .image-type { border-radius: 6px; background: rgb(9 9 11 / 82%); color: #fafafa; font-weight: 500; letter-spacing: 0; }
@@ -875,10 +876,13 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 /* Taste pass: bring the reference forward on hover and make its inspector feel deliberate. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .image-tile { transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms ease-out, box-shadow 180ms ease-out; }
-  .image-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-raised); }
+  .image-tile:hover,
+  .image-tile.is-project-picker-open { transform: translateY(-2px); box-shadow: var(--shadow-card-raised); }
   .image-tile:focus-within { box-shadow: var(--shadow-card-raised); }
   .image-frame img { transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .image-link:hover .image-frame img, .image-link:focus-visible .image-frame img { transform: scale(1.025); }
+  .image-link:hover .image-frame img,
+  .image-link:focus-visible .image-frame img,
+  .image-tile.is-project-picker-open .image-link .image-frame img { transform: scale(1.025); }
   .search-submit:hover, .icon-button:hover, .source-button:hover, .density-button:hover,
   .load-more:hover, .empty-action:hover, .open-original:hover { transform: translateY(-1px); }
 }
@@ -3055,7 +3059,8 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .image-tile { position: relative; }
 .image-tile:hover .gallery-card-actions,
-.image-tile:focus-within .gallery-card-actions {
+.image-tile:focus-within .gallery-card-actions,
+.image-tile.is-project-picker-open .gallery-card-actions {
   opacity: 1;
   pointer-events: auto;
 }
