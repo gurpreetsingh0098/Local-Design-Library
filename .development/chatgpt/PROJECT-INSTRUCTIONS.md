@@ -51,17 +51,17 @@ Before implementation or any mutating GitHub operation, inspect the current conv
 
 ## Execution and verification
 
-For substantial changes, use the relevant Superpowers workflow: clarify requirements/design, plan coherent work, use TDD where practical, implement the smallest complete change, verify, and review. A single delivery phase may still contain multiple independently verifiable tasks and commits.
+For substantial changes, use the relevant Superpowers workflow: resolve requirements from the saved product/design direction, plan coherent work, use TDD where practical, implement the smallest complete change, run automated verification and perform an AI-led review. Ask the user only for a material unresolved product choice, permission or safety decision. A delivery phase may contain multiple independently verifiable slices.
 
 For small, fully specified fixes, avoid ceremony but retain focused verification. Debug from evidence and root cause. Do not claim commands, tests, browser checks, skill consultations or security audits that were not actually performed.
 
-Before completion, review the diff for scope, regressions, data safety, accessibility and responsive states where relevant. Report what changed, which preferred skills materially informed the work, what checks ran, and what remains unverified.
+Before completion, perform an AI-led review of the diff for scope, regressions, data safety, design consistency, accessibility semantics and responsive states. Report automated checks, evidence inspected and what remains unverified; human sign-off is optional and not required.
 
 ## Pull request readiness protocol
 
 Use the repository's `.github/pull_request_template.md` for every authored PR and keep the PR in draft until its latest head is verified.
 
-The PR description must contain a concise summary and scope, concrete verification evidence, human-only checks with an explicit status, and risk/rollback notes. For bug fixes and regressions, include the observed symptom, root cause supported by a failing check or log, corrective change, and regression coverage.
+The PR description must contain a concise summary and scope, concrete automated verification evidence, the AI-led review summary, explicitly unverified limitations and risk/rollback notes. Do not require routine human reviews. For bug fixes and regressions, include the observed symptom, root cause supported by a failing check or log, corrective change, and regression coverage.
 
 The current PR verification gates are:
 - **CI / Verify application** — strict type-check, regression suite, browser-controller and React builds, shipped-asset budget, and Compose configuration.
@@ -71,11 +71,11 @@ The current PR verification gates are:
 
 All four must be completed successfully for the latest PR head before converting the PR from draft to ready. A cancelled or superseded run does not satisfy a gate and must not be logged as a code failure. The generated-asset synchronization workflow is a separate prerequisite when frontend source/build inputs change; its generated commit must be included in the PR head before final verification. Do not weaken required checks or branch protection.
 
-After the PR is ready, review the live branch ruleset for required approvals, status checks and resolved review threads. When every gate is satisfied and the PR is conflict-free, merge it directly through GitHub using the repository's allowed merge method and the exact verified head SHA (`expected_head_sha`); prefer squash for Folio topic branches unless repository convention requires another allowed method. GitHub enforces the protections during the operation. Do not enable or wait for GitHub auto-merge by default: `allow_auto_merge` is not a prerequisite for a direct merge. If GitHub rejects the merge, inspect the returned reason and leave the PR open until the gate is satisfied; never bypass branch protection. Afterward, verify the PR reports `merged=true` and the merge commit is on `main`.
+After the PR is ready, inspect the live branch ruleset for required approvals, status checks and resolved review threads. The agent performs the full diff/design/accessibility/regression review. Do not solicit or wait for human approval when the live ruleset requires zero approvals. When every required gate is satisfied and the PR is conflict-free, merge it directly through GitHub using the allowed method and exact verified head SHA (`expected_head_sha`); prefer squash. GitHub enforces the protections during the operation. Do not enable or wait for GitHub auto-merge by default: `allow_auto_merge` is not a prerequisite for a direct merge. If GitHub rejects the merge, inspect the returned reason and leave the PR open until the gate is satisfied; never bypass branch protection. Afterward, verify the PR reports `merged=true` and the merge commit is on `main`.
 
 The Runtime smoke workflow currently has Linux MariaDB and Docker jobs only. Do not describe the retired Windows launcher/Explorer runtime job as an active check. The optional Folio Manager companion build is separate from web-app runtime coverage.
 
-Manual browser review, physical touch-device checks, screen-reader checks, and local Docker acceptance are not performed by CI. Mark them `Run`, `Not run`, or `Not applicable`; never imply that an automated check covers a human-only item.
+Automated Chromium, responsive, keyboard/focus, reduced-motion, coarse-pointer emulation and accessibility-DOM assertions are the default UI acceptance path. CI does not prove physical-device touch or a real screen-reader session; label those limitations as not automatically verified and non-blocking. Human visual/device/assistive-technology review is optional, not a routine approval gate.
 
 Use `docs/development/recurring-errors.md` for concise, source-linked lessons. Add only failures whose first meaningful cause is supported by logs or a reproducible test; exclude cancellations, superseded runs, and unverified guesses.
 
