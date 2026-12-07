@@ -35,7 +35,7 @@ function assertUsesElevation(selector: string, token: string): void {
   const bodies = ruleBodies(selector);
   assert.ok(bodies.length > 0, "expected CSS rule for " + selector);
   assert.ok(
-    bodies.some((body) => new RegExp("box-shadow:\\s*var\\(--" + token + "\\)").test(body)),
+    bodies.some((body) => new RegExp("box-shadow:\\s*var\\(--shadow-" + token + "\\)").test(body)),
     selector + " should use --" + token,
   );
 }
