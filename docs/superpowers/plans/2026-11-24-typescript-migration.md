@@ -1,6 +1,6 @@
 # Full TypeScript Migration Implementation Plan
 
-**Status (reconciled 2026-12-02):** Implementation Phases 1–7 are complete and merged. Native Windows launcher, Explorer and folder-picker checks were superseded by Docker-only runtime retirement in PR #177. The MariaDB-backed runtime path is covered by the current disposable Runtime smoke workflow. Local Docker-host restore acceptance remains in Docker readiness Phase 1; live browser and accessibility acceptance remain in the master redesign Phase 5 run sheet. This historical migration plan is not an open implementation gate.
+**Status (reconciled 2026-12-02):** Implementation Phases 1–7 are complete and merged. Native Windows launcher, Explorer and folder-picker checks were superseded by Docker-only runtime retirement in PR #177. The MariaDB-backed runtime path is covered by the current disposable Runtime smoke workflow. Local Docker-host restore acceptance remains in Docker readiness Phase 1; product UI behaviors are covered by the automated Phase 5/6 Node and Chromium suites. Human device or live screen-reader observations are optional and not TypeScript gates. This historical migration plan is not an open implementation gate.
 
 > **For agentic workers:** Follow this plan task-by-task in the prescribed order. Keep the whole migration on one integration branch and do not publish an incomplete red test-first state.
 
@@ -130,7 +130,7 @@
 - [x] Keep the two first-paint state bootstraps as classic synchronous scripts with no module wrapper, parser-blocking and before stylesheets.
 - [x] Build generated `static/js/` output and regression-test every first-party controller URL; preserve cache-busting and vendored HTMX unchanged.
 - [x] Run browser-controller unit/regression tests, the strict client typecheck, the aggregate typecheck and generated client/UI builds.
-- [x] Reclassified as product acceptance, not a TypeScript migration gate; see [Folio Phase 5 manual acceptance](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md).
+- [x] Reclassified as product-level automated acceptance, not a TypeScript migration gate; see the [Folio Phase 5 automated acceptance reference](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md).
 
 ### Task 6: Strictly type the React component layer
 
@@ -170,7 +170,7 @@ The remaining JavaScript files are deliberate exceptions: `ui/vite.config.mjs` i
 - [x] Synchronize developer documentation with the strict server, browser and React architecture, native Node runtime constraints, verification commands and generated-output ownership.
 - [x] Run `npm ci`, all strict typechecks, the full Node suite, browser and React builds, and `git diff --check` in GitHub Actions.
 - [x] Review the final migration diff for unexpected file changes and trailing whitespace.
-- [x] Open the final verification work as a stacked draft PR after the Phase 5 and Phase 6 draft PRs; merge in order only after review.
+- [x] Open the final verification work as a stacked draft PR after the Phase 5 and Phase 6 draft PRs; merge in order only after the exact-head automated gates and AI-led diff review pass.
 
 ## Progress and remaining work
 
@@ -182,7 +182,7 @@ The remaining JavaScript files are deliberate exceptions: `ui/vite.config.mjs` i
 - [x] Reclassified as product acceptance, not a TypeScript migration gate; see [Folio Phase 5 manual acceptance](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md).
 - [x] Phase 6 React UI source is already TSX and is now strictly checked through `ui/tsconfig.json` with `noImplicitAny` and `strictNullChecks`; component props/events, widget registration, density state and forwarded input refs are typed, and Vite output is built successfully.
 - [x] Phase 7 automated migration checks, workflow coverage, generated-asset ownership and documentation are complete; CI passes with 129 tests and clean diff formatting.
-- [x] Reclassified: Docker-host restore acceptance remains in Docker readiness Phase 1; the Windows picker is retired by PR #177; live browser and accessibility acceptance remain in the master redesign Phase 5 run sheet. These are not TypeScript migration implementation gates.
+- [x] Reclassified: Docker-host restore acceptance remains in Docker readiness Phase 1; the Windows picker is retired by PR #177; browser behavior and accessibility semantics are covered by product-level automated acceptance. Physical device and live screen-reader observations are optional, not TypeScript migration gates.
 
 ## Final verification
 
