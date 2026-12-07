@@ -107,6 +107,15 @@ test('login checks CSRF before comparing a submitted password', async (t) => {
   assert.equal(missingCsrf.status, 400);
   assert.equal(await missingCsrf.text(), 'The page expired. Go back and try again.');
 
+  const invalidCsrf = await postForm(
+    server.baseUrl,
+    '/login',
+    { _csrf: 'not-a-valid-token', password: 'test-auth-password' },
+    cookie,
+  );
+  assert.equal(invalidCsrf.status, 400);
+  assert.equal(await invalidCsrf.text(), 'The page expired. Go back and try again.');
+
   const invalidPassword = await postForm(
     server.baseUrl,
     '/login',
