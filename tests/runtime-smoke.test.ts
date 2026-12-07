@@ -528,6 +528,40 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
     await assertConfirmationPulse(page, saveButtonSelector);
 
+    const invalidSourcePath = "/outside/folio-confirmation-pulse";
+    await page.locator('.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]').fill(invalidSourcePath);
+    const invalidSaveResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/edit" &&
+      response.request().method() === "POST",
+    );
+    await page.locator(saveButtonSelector).click();
+    const invalidSaveResponse = await invalidSaveResponsePromise;
+    assert.equal(invalidSaveResponse.status(), 200, "path validation returns the form error fragment");
+    await page.waitForFunction(({ id, expectedPath }) => {
+      const row = document.querySelector<HTMLElement>('.source-row[data-source-id="' + id + '"]');
+      const input = row?.querySelector<HTMLInputElement>('.source-edit-form input[name="path"]');
+      const button = row?.querySelector<HTMLElement>('.source-edit-form [data-confirmation-pulse]');
+      return input?.value === expectedPath &&
+        row?.querySelector("[data-source-form-error]") !== null &&
+        button?.classList.contains("is-confirmation-pulsing") !== true;
+    }, { id: addedSourceId, expectedPath: invalidSourcePath });
+    assert.equal(await page.locator(saveButtonSelector).evaluate((button) =>
+      getComputedStyle(button, "::after").animationName,
+    ), "none", "a rejected path must not receive success confirmation");
+    await page.locator('.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]').fill(savedSourcePath);
+    const retrySaveResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/edit" &&
+      response.request().method() === "POST",
+    );
+    await page.locator(saveButtonSelector).click();
+    const retrySaveResponse = await retrySaveResponsePromise;
+    assert.equal(retrySaveResponse.status(), 200, "correcting the path restores the successful save action");
+    await page.waitForFunction(({ selector, expectedPath }) =>
+      document.querySelector<HTMLInputElement>(selector)?.value === expectedPath &&
+      document.querySelector<HTMLElement>('.source-row[data-source-id="' + addedSourceId + '"] [data-source-form-error]') === null,
+    { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
+    await assertConfirmationPulse(page, saveButtonSelector);
+
     for (let iteration = 0; iteration < 2; iteration++) {
       const button = page.locator(visibilitySelector);
       const previousLabel = (await button.innerText()).trim();
