@@ -3641,10 +3641,14 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     });
     assert.ok(revealFrame, "the browser emitted the thumbnail reveal animationstart event");
     assert.equal(revealFrame.name, "thumbnail-image-reveal");
-    assert.ok(Number.parseFloat(revealFrame.duration) >= 300,
-      "thumbnail reveal uses the measured 320ms image-ready transition");
-    assert.ok(Number.parseFloat(revealFrame.delay) >= 0 && Number.parseFloat(revealFrame.delay) <= 120,
-      "thumbnail stagger is bounded to 120ms per visual row");
+    const toMilliseconds = (value: string): number => {
+      const numeric = Number.parseFloat(value);
+      return value.trim().endsWith("ms") ? numeric : numeric * 1000;
+    };
+    assert.ok(toMilliseconds(revealFrame.duration) >= 300,
+      `thumbnail reveal uses the measured 320ms image-ready transition (actual: ${revealFrame.duration})`);
+    assert.ok(toMilliseconds(revealFrame.delay) >= 0 && toMilliseconds(revealFrame.delay) <= 120,
+      `thumbnail stagger is bounded to 120ms per visual row (actual: ${revealFrame.delay})`);
     assert.match(revealFrame.filter, /blur\\(4px\\)/);
     assert.notEqual(revealFrame.transform, "none");
     await page.waitForFunction((id) =>
