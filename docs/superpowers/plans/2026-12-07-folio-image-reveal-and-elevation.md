@@ -12,7 +12,7 @@ This is a supporting plan, not a new numbered master phase. Phase 5 automated ac
 
 ## Current implementation progress
 
-**Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207` (stacked on the ready PR #330 documentation checkpoint).  
+**Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207` (stacked on the ready PR #330 documentation checkpoint).
 **State:** IMPLEMENTED — UNVERIFIED; no passing CI result is claimed yet.
 
 - Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its existing eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
