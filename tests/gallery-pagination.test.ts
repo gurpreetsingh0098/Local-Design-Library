@@ -63,17 +63,17 @@ test("pagination controller uses interruptible Web Animations and restores galle
 
 test("pagination uses Folio's neutral pill capsule with circular page and direction controls", () => {
   assert.match(css, /\.gallery-pagination-bar/);
-  assert.match(css, /\.gallery-pagination\\s*\\{[^}]*padding:\\s*4px;[^}]*border:\\s*1px solid var\\(--line\\);[^}]*border-radius:\\s*999px;[^}]*background:\\s*var\\(--canvas\\);/s);
-  assert.match(css, /\.gallery-pagination-link,\\s*\\.gallery-pagination-direction\\s*\\{[^}]*width:\\s*36px;[^}]*height:\\s*36px;[^}]*border-radius:\\s*50%;/s);
-  assert.match(css, /\.gallery-pagination-indicator\\s*\\{[^}]*width:\\s*36px;[^}]*height:\\s*36px;[^}]*border-radius:\\s*50%;/s);
-  assert.match(css, /@media \\(hover: none\\), \\(pointer: coarse\\)[\\s\\S]*?\\.gallery-pagination-link,\\s*\\.gallery-pagination-direction\\s*\\{[^}]*width:\\s*44px;[^}]*height:\\s*44px;/s);
-  assert.match(css, /@media \\(hover: none\\), \\(pointer: coarse\\)[\\s\\S]*?\\.gallery-pagination-indicator\\s*\\{[^}]*width:\\s*44px;[^}]*height:\\s*44px;/s);
-  assert.match(css, /@media \\(prefers-reduced-motion: reduce\\)[\\s\\S]*?\\.gallery-pagination/);
+  assert.match(css, /\.gallery-pagination\s*\{[^}]*padding:\s*4px;[^}]*border:\s*1px solid var\(--line\);[^}]*border-radius:\s*999px;[^}]*background:\s*var\(--canvas\);/s);
+  assert.match(css, /\.gallery-pagination-link,\s*\.gallery-pagination-direction\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%;/s);
+  assert.match(css, /\.gallery-pagination-indicator\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%;/s);
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-pagination-link,\s*\.gallery-pagination-direction\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s);
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-pagination-indicator\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.gallery-pagination/);
   assert.equal((paginationLinks.match(/gallery-pagination-direction-label visually-hidden/g) ?? []).length, 4);
   assert.match(paginationLinks, /aria-label="Previous page"/);
   assert.match(paginationLinks, /aria-label="Next page"/);
   assert.match(paginationLinks, /aria-disabled="true"/);
-  assert.doesNotMatch(css, /\\.gallery-pagination-direction-label\\s*\\{\\s*display:\\s*none/);
+  assert.doesNotMatch(css, /\.gallery-pagination-direction-label\s*\{\s*display:\s*none/);
 });
 
 test("page windows retain the first and last page with bounded neighbours", () => {
