@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-category-carousel-20261207`
+**Status:** IMPLEMENTED — VERIFIED — NOT MERGED — [PR #329](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/329)
 **Approved for planning:** 2026-12-07
 **Workstream:** Non-numbered cross-phase visual refinement to the Gallery category navigation (master redesign Phase 3 surface; scheduled with Phase 6 responsive/accessibility hardening).
 **Source audit:** verified `main` at `721b5bb810f18f1237dad4a0284baecd30f46c88` (2026-12-07).
@@ -156,4 +156,4 @@ Do not:
 - Changing the Folio visual identity or applying decorative blur elsewhere.
 - Starting this slice before its defined automated prerequisites are ready.
 
-**Implementation status:** IN PROGRESS — tests-first contracts are being added on `feat/phase-6-category-carousel-20261207`. The existing native category anchors, HTMX/history behavior, overflow controller, ResizeObserver lifecycle and scroll state remain authoritative.
+**Implementation status:** IMPLEMENTED — VERIFIED on exact code head `e066d03781f233f6dddaf2165d405f606fa07925`. Application CI #47842585021, MariaDB/Chromium + Docker runtime #47842585139, full-history scan #47842585053, migration recovery #47842585043 and Biome #47842584925 all passed. Chromium covers measured geometry (≤1 CSS px), leading/middle/trailing/no-overflow states, focus protection, 5px backdrop blur plus fallback, light/dark/forced-colors, narrow layout, 44px coarse-pointer targets, swipe-style scrolling and reduced motion. Manual physical-device and live screen-reader checks were not run; they are optional and non-blocking. The existing native category anchors, HTMX/history behavior, overflow controller, ResizeObserver lifecycle and scroll state remain authoritative.
