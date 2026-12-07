@@ -39,8 +39,8 @@ test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign
   const continuity = read('docs/DEVELOPMENT-CONTINUITY.md');
   const agents = read('AGENTS.md');
 
-  assert.match(roadmap, /Master redesign Phase 5:\\*\\* implementation slices merged; use existing automated Chromium/);
-  assert.match(roadmap, /Master redesign Phase 6:\\*\\* not started; unblocked by the AI-led\\/automated acceptance policy/);
+  assert.ok(roadmap.includes('Master redesign Phase 5:** implementation slices merged; use existing automated Chromium'));
+  assert.ok(roadmap.includes('Master redesign Phase 6:** not started; unblocked by the AI-led/automated acceptance policy'));
   assert.match(roadmap, /Phase 6 can proceed now, one visual slice at a time/);
   assert.match(roadmap, /circular colour swatches with inline selection/);
   assert.match(acceptance, /REFERENCE ONLY — automated PR gates are authoritative/);
@@ -61,7 +61,7 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   const carousel = read('docs/superpowers/plans/2026-12-07-folio-category-carousel-refinement.md');
   const imageReveal = read('docs/superpowers/plans/2026-12-07-folio-image-reveal-and-elevation.md');
 
-  assert.match(roadmap, /execution priority\\): \\(1\\) \\[circular colour swatches/);
+  assert.ok(roadmap.includes('execution priority): (1) [circular colour swatches'));
   for (const plan of [swatches, radio, checkbox, carousel, imageReveal]) {
     assert.match(plan, /no human sign-off is required|human sign-off.*not required|non-blocking/i);
     assert.doesNotMatch(plan, /Phase 5 manual acceptance gate is complete and reviewed/i);
