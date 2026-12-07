@@ -3426,8 +3426,8 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     assert.ok(refreshedMenuId, 'the HTMX-inserted trigger retains its controlled popover reference');
     assert.equal(await page.locator('#' + refreshedMenuId).getAttribute('popover'), 'auto',
       'the HTMX-inserted action panel retains native auto-popover behavior');
-    assert.equal(await page.getByRole('button', { name: refreshedMenuName || '', exact: true }).count(), 1,
-      'the replacement server markup exposes one named action button');
+    assert.equal(await refreshedProjectRow.getByRole('button', { name: refreshedMenuName || '', exact: true }).count(), 1,
+      'the replacement project row exposes one named More-options action button');
 
     await refreshedMenuTrigger.focus();
     await page.keyboard.press('Enter');
