@@ -2739,7 +2739,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 /* Success confirmation is opt-in and separate from the 0.97 press response. */
 [data-confirmation-pulse] {
   position: relative;
-  isolation: isolate;
 }
 [data-confirmation-pulse]::after {
   content: "";
