@@ -65,6 +65,7 @@ async function assertConfirmationPulse(
     return {
       animationName: pseudo.animationName,
       borderColor: pseudo.borderTopColor,
+      transform: pseudo.transform,
       expectedSuccess,
       width: rect.width,
       height: rect.height,
@@ -74,6 +75,9 @@ async function assertConfirmationPulse(
   assert.equal(pulse.pulsing, true, selector + " keeps its confirmation state active");
   assert.equal(pulse.animationName, animationName, selector + " uses the expected confirmation motion");
   assert.equal(pulse.borderColor, pulse.expectedSuccess, selector + " uses the semantic success token");
+  if (animationName === "folio-confirmation-pulse-reduced") {
+    assert.equal(pulse.transform, "none", selector + " keeps a fixed-size ring under reduced motion");
+  }
   assert.ok(pulse.width > 0 && pulse.height > 0, selector + " keeps its original button geometry");
 }
 
@@ -3040,6 +3044,25 @@ async function verifyInspectorProjectPickerInteractions(
     assert.equal(await row.count(), 1, 'the lazy inspector picker renders the active database project');
     const projectId = await row.getAttribute('data-project-id');
     assert.ok(projectId, 'the rendered project option exposes its database ID');
+
+    const pickerPin = row.locator('[data-project-picker-pin-toggle]');
+    const pinLabelBefore = await pickerPin.getAttribute('aria-label');
+    const pickerPinResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/projects/' + projectId + '/pin' &&
+      response.request().method() === 'POST',
+    );
+    await pickerPin.click();
+    const pickerPinResponse = await pickerPinResponsePromise;
+    assert.equal(pickerPinResponse.status(), 200, 'the shared picker pin action receives a server response');
+    await page.waitForFunction(({ expectedProjectId, previousLabel }) => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-project-picker-pin-toggle]'))
+        .find((candidate) => candidate.dataset.projectId === expectedProjectId);
+      return button?.getAttribute('aria-label') !== previousLabel;
+    }, { expectedProjectId: projectId, previousLabel: pinLabelBefore });
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-project-picker-pin-toggle]',
+    );
 
     const rowMetadata = await row.evaluate((element) => {
       const color = element.querySelector<HTMLElement>('.inspector-project-picker-color');
