@@ -49,3 +49,31 @@ test("shared thumbnail reveal is progressively enhanced with one bounded observe
   assert.match(app, /setupThumbnailImageReveal\(sourceRoot\)/);
   assert.match(app, /setupThumbnailImageReveal\(document\)/);
 });
+
+test("thumbnail reveal is armed before first paint and preserves visible fallbacks", () => {
+  const source = read("client/image-reveal.ts");
+  const bootstrap = read("client/image-reveal-bootstrap.ts");
+  const macro = read("views/macros/image-card.html");
+  const index = read("views/index.html");
+  const css = read("static/css/app.css");
+
+  assert.match(macro, /data-image-reveal-state="pending"/,
+    "the server sends the pending reveal state with the thumbnail markup");
+  const bootstrapIndex = index.indexOf("/static/js/image-reveal-bootstrap.js");
+  const stylesheetIndex = index.indexOf("/static/css/app.css");
+  assert.ok(bootstrapIndex >= 0 && bootstrapIndex < stylesheetIndex,
+    "the classic reveal bootstrap runs before the stylesheet can paint the thumbnail");
+
+  assert.match(bootstrap, /typeof window\.IntersectionObserver === "function"/);
+  assert.match(bootstrap, /prefers-reduced-motion:\s*reduce/);
+  assert.match(bootstrap, /dataset\.thumbnailReveal = "pending"/);
+  assert.match(bootstrap, /DOMContentLoaded/);
+  assert.match(bootstrap, /data-image-reveal-state="pending"/);
+  assert.match(source, /dataset\.thumbnailReveal === "pending"/);
+  assert.match(source, /dataset\.thumbnailReveal = "ready"/);
+  assert.match(source, /observedImages/);
+  assert.match(css, /html\[data-thumbnail-reveal="pending"\][\s\S]*?\.image-frame img\[data-image-reveal-state="pending"\]\s*\{\s*opacity:\s*0;/);
+  assert.match(css, /html\[data-thumbnail-reveal="ready"\][\s\S]*?\.image-frame img\[data-image-reveal-state="pending"\]\s*\{\s*opacity:\s*0;/);
+  assert.doesNotMatch(css, /(^|\n)\s*\.image-frame img\[data-image-reveal-state="pending"\]\s*\{\s*opacity:\s*0;/,
+    "pending images stay visible unless the early bootstrap opted the page into reveal");
+});

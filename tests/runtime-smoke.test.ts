@@ -3629,6 +3629,17 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     const selector = `img[data-image-reveal-id="${imageId}"]`;
 
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const thumbnailRequests: string[] = [];
+    page.on("request", (request) => thumbnailRequests.push(request.url()));
+    let releaseController!: () => void;
+    let notifyControllerRequested!: () => void;
+    const controllerGate = new Promise<void>((resolve) => { releaseController = resolve; });
+    const controllerRequested = new Promise<void>((resolve) => { notifyControllerRequested = resolve; });
+    await page.route("**/static/js/app.js*", async (route) => {
+      notifyControllerRequested();
+      await controllerGate;
+      await route.continue();
+    });
     await page.addInitScript(() => {
       type ThumbnailRevealStart = {
         name: string;
@@ -3653,7 +3664,45 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
         };
       }, true);
     });
-    await page.goto(route, { waitUntil: "load" });
+    const navigation = page.goto(route, { waitUntil: "commit" });
+    try {
+      await navigation;
+      await controllerRequested;
+      const image = page.locator(selector).first();
+      await image.waitFor({ state: "attached" });
+      await image.scrollIntoViewIfNeeded();
+      await page.waitForFunction((id) => {
+        const image = document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`);
+        const stylesheetReady = Array.from(document.styleSheets).some((sheet) => {
+          if (!sheet.href?.includes("/static/css/app.css")) return false;
+          try { return sheet.cssRules.length > 0; } catch { return false; }
+        });
+        return stylesheetReady && image?.complete === true && image.naturalWidth > 0;
+      }, imageId);
+      const beforeController = await image.evaluate((element) => {
+        const image = element as HTMLImageElement;
+        const style = getComputedStyle(image);
+        return {
+          pageState: document.documentElement.dataset.thumbnailReveal,
+          imageState: image.dataset.imageRevealState,
+          opacity: style.opacity,
+          animation: style.animationName,
+          currentSrc: image.currentSrc,
+        };
+      });
+      assert.equal(beforeController.pageState, "pending",
+        "the pre-paint bootstrap arms reveal before the deferred app module runs");
+      assert.equal(beforeController.imageState, "pending",
+        "the server-rendered image already carries its reveal state");
+      assert.equal(beforeController.opacity, "0",
+        "the decoded thumbnail never paints normally before its one reveal animation");
+      assert.equal(beforeController.animation, "none");
+      assert.equal(thumbnailRequests.filter((url) => url === beforeController.currentSrc).length, 1,
+        "the thumbnail has been requested once before decode/reveal starts");
+    } finally {
+      releaseController();
+    }
+    await page.waitForLoadState("load");
     const image = page.locator(selector).first();
     await image.waitFor({ state: "visible" });
     await image.scrollIntoViewIfNeeded();
@@ -3691,6 +3740,9 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     await page.waitForFunction((id) =>
       document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`)?.dataset.imageRevealState === "shown",
     imageId);
+    const revealedSource = await image.evaluate((element) => (element as HTMLImageElement).currentSrc);
+    assert.equal(thumbnailRequests.filter((url) => url === revealedSource).length, 1,
+      "calling decode and running Blur Fade never issues a second thumbnail request");
     await page.locator("form.gallery-filter-state-form").evaluate((form) => {
       (form as HTMLFormElement).requestSubmit();
     });
@@ -3738,7 +3790,8 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
       const style = getComputedStyle(image);
       return { state: image.dataset.imageRevealState, opacity: style.opacity, filter: style.filter };
     });
-    assert.equal(unsupported.state, undefined, "unsupported observers never opt thumbnails into the hidden state");
+    assert.equal(unsupported.state, "fallback", "unsupported observers settle server-pending thumbnails to visible fallback");
+    assert.equal(await unsupportedPage.locator("html").getAttribute("data-thumbnail-reveal"), null);
     assert.equal(unsupported.opacity, "1");
     assert.equal(unsupported.filter, "none");
 
@@ -3761,6 +3814,34 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     assert.equal(failed.filter, "none");
     assert.equal(failed.animation, "none");
 
+    const failedControllerPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await failedControllerPage.route("**/static/js/app.js*", (request) => request.abort());
+    await failedControllerPage.goto(route, { waitUntil: "load" });
+    const fallbackImage = failedControllerPage.locator(selector).first();
+    await fallbackImage.waitFor({ state: "visible" });
+    await failedControllerPage.waitForFunction((id) => {
+      const image = document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`);
+      return document.documentElement.dataset.thumbnailReveal === undefined &&
+        image?.dataset.imageRevealState === "fallback";
+    }, imageId);
+    const controllerFallback = await fallbackImage.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        opacity: style.opacity,
+        filter: style.filter,
+        animation: style.animationName,
+        pageState: document.documentElement.dataset.thumbnailReveal,
+        imageState: (element as HTMLImageElement).dataset.imageRevealState,
+      };
+    });
+    assert.equal(controllerFallback.pageState, undefined,
+      "the DOM-ready rescue removes the global hidden-state opt-in");
+    assert.equal(controllerFallback.imageState, "fallback");
+    assert.equal(controllerFallback.opacity, "1", "a failed deferred controller restores pending images at DOM ready");
+    assert.equal(controllerFallback.filter, "none");
+    assert.equal(controllerFallback.animation, "none");
+    await failedControllerPage.close();
+
     const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     const noJsPage = await noJsContext.newPage();
     await noJsPage.goto(route, { waitUntil: "load" });
@@ -3772,7 +3853,7 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
       const style = getComputedStyle(image);
       return { state: image.dataset.imageRevealState, opacity: style.opacity, filter: style.filter };
     });
-    assert.equal(noJs.state, undefined);
+    assert.equal(noJs.state, "pending", "server-rendered pending state is inert without the bootstrap script");
     assert.equal(noJs.opacity, "1", "no-JavaScript thumbnails remain visible by default");
     assert.equal(noJs.filter, "none");
     await noJsContext.close();

@@ -3,6 +3,7 @@ const STAGGER_STEP_MS = 24;
 const MAX_STAGGER_INDEX = 5;
 const IMAGE_SELECTOR = "img[data-image-reveal-id]";
 const seenImageIds = new Set();
+const observedImages = new WeakSet();
 const pendingLoads = new WeakMap();
 const animationStates = new WeakMap();
 let observer = null;
@@ -149,6 +150,7 @@ function setupMotionPreference() {
             return;
         observer?.disconnect();
         observer = null;
+        delete document.documentElement.dataset.thumbnailReveal;
         document.querySelectorAll(`${IMAGE_SELECTOR}[data-image-reveal-state="pending"], ${IMAGE_SELECTOR}[data-image-reveal-state="revealing"]`).forEach((image) => settleImage(image, "shown"));
     };
     if (typeof motionPreference.addEventListener === "function")
@@ -157,32 +159,59 @@ function setupMotionPreference() {
         motionPreference.addListener(onChange);
     motionListenerAttached = true;
 }
+// Server-marked pending nodes are safe to hide because the head bootstrap ran before CSS.
 export function setupThumbnailImageReveal(root = document) {
     setupMotionPreference();
-    if (prefersReducedMotion())
-        return;
-    const imageObserver = getObserver();
-    if (!imageObserver)
-        return;
     const images = root instanceof HTMLImageElement && root.matches(IMAGE_SELECTOR)
         ? [root]
         : Array.from(root.querySelectorAll(IMAGE_SELECTOR));
+    if (prefersReducedMotion()) {
+        images.forEach((image) => {
+            if (image.dataset.imageRevealState === "pending" || image.dataset.imageRevealState === "revealing") {
+                settleImage(image, "shown");
+            }
+        });
+        return;
+    }
+    const page = document.documentElement;
+    if (page.dataset.thumbnailReveal !== "pending" && page.dataset.thumbnailReveal !== "ready") {
+        images.forEach((image) => {
+            if (image.dataset.imageRevealState === "pending" || image.dataset.imageRevealState === "revealing") {
+                settleImage(image, "fallback");
+            }
+        });
+        return;
+    }
+    const imageObserver = getObserver();
+    if (!imageObserver) {
+        delete page.dataset.thumbnailReveal;
+        document.querySelectorAll(`${IMAGE_SELECTOR}[data-image-reveal-state="pending"], ${IMAGE_SELECTOR}[data-image-reveal-state="revealing"]`).forEach((image) => settleImage(image, "fallback"));
+        return;
+    }
+    // The root stays hidden through initialization; "ready" confirms the shared observer owns it.
+    if (page.dataset.thumbnailReveal === "pending")
+        page.dataset.thumbnailReveal = "ready";
     const candidates = [];
     for (const image of images) {
-        if (image.dataset.imageRevealState)
+        const state = image.dataset.imageRevealState;
+        if (state === "shown" || state === "fallback" || state === "revealing" || observedImages.has(image))
             continue;
         const imageId = image.dataset.imageRevealId;
-        if (!imageId)
+        if (!imageId) {
+            if (state === "pending")
+                settleImage(image, "fallback");
             continue;
+        }
         if (seenImageIds.has(imageId)) {
-            image.dataset.imageRevealState = "shown";
+            settleImage(image, "shown");
             continue;
         }
         if (image.complete && image.naturalWidth <= 0) {
-            image.dataset.imageRevealState = "fallback";
+            settleImage(image, "fallback");
             continue;
         }
         image.dataset.imageRevealState = "pending";
+        observedImages.add(image);
         candidates.push(image);
     }
     if (candidates.length === 0)

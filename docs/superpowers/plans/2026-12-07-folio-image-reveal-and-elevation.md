@@ -133,3 +133,11 @@ This is an example only, not a global final value or a mandate to add shadow to 
 - Giving every card, button, sidebar, or content surface a shadow.
 - Changing existing routes, filtering semantics, pagination, storage, image processing, or source-folder behaviour.
 - Starting Phase 6 before Phase 5 acceptance is complete.
+
+## Follow-up regression: first-paint-safe Blur Fade (2026-12-08)
+
+**Observed defect:** The image-card macro emitted a thumbnail with only its stable reveal ID. The browser could paint it at normal opacity before the deferred application controller ran. The controller later set `data-image-reveal-state="pending"`; the pending CSS hid that already-painted image and the Blur Fade then showed it again. This is a visual re-entry of the same `<img>`, not a required second network load; `HTMLImageElement.decode()` uses the existing image resource.
+
+**Correction:** The shared card macro now emits `data-image-reveal-state="pending"` in the initial HTML. A tiny same-origin classic bootstrap in the document head runs before stylesheets and sets the root opt-in only when IntersectionObserver is available and reduced motion is not requested. Pending CSS is scoped to that root opt-in. The existing controller adopts those server-marked nodes and changes the page state from `pending` to `ready` once the shared observer is available. Its existing decode, single-identity, stagger and HTMX behavior remains intact. If the deferred controller does not initialize by DOMContentLoaded, the bootstrap restores pending thumbnails to the visible fallback; if observer support is absent or reduced motion is enabled, images also remain visible.
+
+**Automated acceptance:** A real Chromium/MariaDB test holds the deferred app module while the eager thumbnail loads. Before the module is released, it checks the pre-paint root/image states, opacity zero and no animation, and counts one request for the image's `currentSrc`. Once the app module runs, the same loaded image decodes and animates without an additional request. The suite retains JavaScript-disabled, reduced-motion, observer-unavailable, decode-rejection, HTMX identity and one-time reveal coverage. The new early bootstrap is included in the generated-asset size budget.
