@@ -703,7 +703,7 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 
 .logout-form { display: contents; }
 .login-page { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: var(--canvas); }
-.login-card { width: min(100%, 420px); padding: clamp(24px, 5vw, 40px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);  }
+.login-card { width: min(100%, 420px); padding: clamp(24px, 5vw, 40px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; color: var(--ink); font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
 .login-brand .brand-mark { border-color: var(--line); }
 .login-card > .sidebar-label { margin: 0 0 9px; }
