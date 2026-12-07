@@ -35,6 +35,9 @@ test("shared image media and context actions remain separate and preserve intrin
   assert.match(macro, /width="{{ image.width }}" height="{{ image.height }}"/);
   assert.match(macro, /loading="eager" fetchpriority="high"/);
   assert.match(macro, /loading="lazy"/);
+  assert.match(macro, /data-image-reveal-id="{{ image.id }}"/);
+  assert.match(projects, /image_cards\.image_card\(image, image\.detail_url, image\.detail_url, loop\.first\)/);
+  assert.match(projects, /loop\\.first and not project_images\\.length/);
 });
 
 test("Gallery keeps Add and Open original as independent actions", () => {

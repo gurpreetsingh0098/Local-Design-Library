@@ -13,6 +13,7 @@ const ASSETS = [
   { path: "static/js/gallery-controls.js", group: "javascript" },
   { path: "static/js/grayscale-preview.js", group: "javascript" },
   { path: "static/js/app.js", group: "javascript" },
+  { path: "static/js/image-reveal.js", group: "javascript" },
   { path: "static/ui/app.css", group: "css" },
   { path: "static/ui/app.js", group: "javascript" },
 ] as const;
@@ -34,7 +35,7 @@ function readBaselineAsset(path: string): Buffer | null {
     execFileSync("git", ["cat-file", "-e", `${BASELINE_COMMIT}:${path}`], { stdio: "ignore" });
     return execFileSync("git", ["show", `${BASELINE_COMMIT}:${path}`], { maxBuffer: 8 * 1024 * 1024 });
   } catch {
-    if (path === "static/js/theme-state.js") return null;
+    if (path === "static/js/theme-state.js" || path === "static/js/image-reveal.js") return null;
     throw new Error(`Baseline asset is missing or unavailable: ${path}`);
   }
 }

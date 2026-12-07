@@ -86,7 +86,12 @@ motion:
   fast: "120ms"
   standard: "180ms"
   emphasized: "240ms"
+  image-reveal: "320ms"
   easing: "cubic-bezier(0.2, 0.8, 0.2, 1)"
+elevation:
+  card-raised: "0 1px 2px rgb(24 32 48 / 5%), 0 6px 16px rgb(24 32 48 / 4%)"
+  floating-surface: "0 1px 2px rgb(24 32 48 / 7%), 0 12px 32px rgb(24 32 48 / 10%)"
+  dialog: "0 2px 8px rgb(24 32 48 / 10%), 0 24px 64px rgb(24 32 48 / 16%)"
 components:
   button:
     backgroundColor: "{colors.accent}"
