@@ -27,7 +27,7 @@ The current implementation on main at 00040771532960fbd64686565a323a161616683d e
 
 This is a focused enhancement to the existing search composition, not a new search engine or a replacement of the gallery/filter architecture.
 
-## Approved product direction
+## Proposed product direction
 
 ### 1. Remove the trailing Search action
 
@@ -78,6 +78,7 @@ Selecting a saved/recent/library suggestion applies that query through the exist
 - A dedicated read-only endpoint such as GET /search/suggestions?q=... is the proposed boundary. It must run behind the existing authentication middleware, return a small JSON payload, set an appropriate no-store cache policy, and expose only visible-source filename/relative-path values.
 - Keep the suggestion request separate from gallery search requests. It must not swap the Gallery, push browser history, change pagination, clear active filters or trigger notifications.
 - **Performance gate:** inspect the query plan and latency before shipping live index suggestions. The existing search uses substring/normalization expressions; do not blindly run an unbounded full substring scan on every keypress. Reuse a bounded, measured query path, rank exact/prefix/normalized candidates deterministically, and cap results. Add an index or schema migration only if measured query plans justify it; do not create an unverified index or add a database table for saved searches.
+- Set an explicit target of p95 at or below 150ms for the server-side suggestion response on the representative 10k-image fixture, excluding the input debounce and browser rendering. If the measured query cannot meet this target without an unbounded scan, keep the local saved/recent suggestions and Search for action usable while the indexed suggestion path is improved.
 - If the existing catalog query cannot meet the interactive latency budget on the representative 10k fixture, keep the saved/recent/local-query suggestions and the explicit Search for action usable while adjusting the indexed suggestion query. Do not sacrifice normal search correctness or block typing on autocomplete.
 
 ## Interaction and accessibility contract
