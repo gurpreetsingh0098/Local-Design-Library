@@ -2771,6 +2771,30 @@ async function verifyInspectorProjectPickerInteractions(
       return searchInput !== null && document.activeElement === searchInput;
     });
 
+
+    // The shared picker lives in the document top layer, outside the card.
+    // Moving the pointer into it must not hide the originating card actions.
+    const galleryPicker = page.locator('[data-inspector-project-picker]');
+    await galleryPicker.hover();
+    await page.waitForTimeout(180);
+    const actionStateWhilePickerHovered = await page.locator(
+      '.image-tile[data-image-id="' + imageId + '"] .gallery-card-actions',
+    ).evaluate((element) => {
+      const style = getComputedStyle(element);
+      const picker = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
+      return {
+        opacity: style.opacity,
+        pointerEvents: style.pointerEvents,
+        pickerHovered: Boolean(picker?.matches(':hover') || picker?.querySelector(':hover')),
+      };
+    });
+    assert.equal(actionStateWhilePickerHovered.pickerHovered, true,
+      'the pointer must actually be over the open shared picker');
+    assert.equal(actionStateWhilePickerHovered.opacity, '1',
+      'the originating card actions stay visible while its project picker is hovered');
+    assert.equal(actionStateWhilePickerHovered.pointerEvents, 'auto',
+      'the originating card actions remain operable while its project picker is hovered');
+
     // Exercise membership actions from a gallery card, not only from the inspector.
     const galleryRow = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
     const galleryAddAction = galleryRow.locator('[data-inspector-project-picker-action]');
