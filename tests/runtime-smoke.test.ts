@@ -3346,7 +3346,11 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'true',
       'keyboard activation opens the project action popover and announces the expanded state');
     await page.keyboard.press('Escape');
-    await page.waitForFunction((id) => document.getElementById(id)?.matches(':popover-open') !== true, menuId);
+    await page.waitForFunction((id) => {
+      const popover = document.getElementById(id);
+      const trigger = popover?.parentElement?.querySelector<HTMLElement>("[data-project-action-trigger]");
+      return popover?.matches(':popover-open') !== true && trigger?.getAttribute('aria-expanded') === 'false';
+    }, menuId);
     assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false',
       'Escape closes the native project action popover and resets the expanded state');
     assert.equal(await menuTrigger.evaluate((element) => element === document.activeElement), true,
@@ -3431,7 +3435,11 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     assert.equal(await refreshedMenuTrigger.getAttribute('aria-expanded'), 'true',
       'the HTMX-inserted More-options button remains keyboard operable');
     await page.keyboard.press('Escape');
-    await page.waitForFunction((id) => document.getElementById(id)?.matches(':popover-open') !== true, refreshedMenuId);
+    await page.waitForFunction((id) => {
+      const popover = document.getElementById(id);
+      const trigger = popover?.parentElement?.querySelector<HTMLElement>("[data-project-action-trigger]");
+      return popover?.matches(':popover-open') !== true && trigger?.getAttribute('aria-expanded') === 'false';
+    }, refreshedMenuId);
     assert.equal(await refreshedMenuTrigger.getAttribute('aria-expanded'), 'false');
 
     const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
