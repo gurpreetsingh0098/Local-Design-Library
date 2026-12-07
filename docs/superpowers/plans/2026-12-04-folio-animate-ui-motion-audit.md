@@ -29,7 +29,7 @@ The audit inspected the current `main` source for:
 - Nunjucks views and macros for the shell, gallery, projects, inspector, source manager, project actions and shared image cards;
 - `DESIGN.md`, the existing cross-phase motion plan and the Animate UI skill's catalog, tokens, rules, overlay/menu/modal/disclosure/indicator/press/card/toast and interaction recipes.
 
-This is a **source-backed audit**, not a live visual/performance audit. No Folio checkout or interactive browser was available in this session, so the upstream `npx @animate-ui/cli audit` command and real-browser motion inspection were not run. The six CI image-card screenshots from PR #251 are static captures at 1440×900; they do not show the interaction states reviewed here. Any implementation slice must therefore add or extend real Chromium checks and still receive owner visual/device acceptance.
+This is a **source-backed audit**, not a live visual/performance audit. No Folio checkout or interactive browser was available in this session, so the upstream `npx @animate-ui/cli audit` command and real-browser motion inspection were not run. The six CI image-card screenshots from PR #251 are static captures at 1440×900; they do not show the interaction states reviewed here. Any implementation slice must therefore add or extend real Chromium checks and receive AI-led source/diff/design review. Owner visual/device observations are optional and non-blocking.
 
 ### Current motion inventory (source facts)
 
@@ -121,7 +121,7 @@ The Base UI Radio Group reference remains the selected behavior reference for Fo
 
 **Correction from source review (2026-12-07):** do not treat this subsection as implemented. The current `main` source at `61815df25ec84953339e6926e08cb739506e17f0` has only a 140ms border/background/color transition on `.gallery-orientation-option`; its checked radio fill/inset dot has no matching transition. `.project-color-option` has a static checked/focus outline; no animated halo is present in its current CSS selectors. The code therefore does not yet satisfy the documented 300ms fill, 220ms dot or halo behavior.
 
-The [consistent native radio-selection motion plan](2026-12-07-folio-radio-selection-motion.md) is now the source for closing this gap. Keep native inputs, checked form values, arrow-key selection, the project editor's custom hue input and the Gallery HTMX filtering form as the state authorities. Do not introduce Base UI, Animate UI, Motion, a custom React radio abstraction or JavaScript selection state. Server-rendered selected values must appear at rest; only subsequent pointer/keyboard checked-state changes animate. Under reduced motion remove scale/overshoot and retain a short opacity cue. This remains NOT STARTED and does not close the full-app motion audit, Phase 5 owner acceptance or authorize Phase 6 early.
+The [consistent native radio-selection motion plan](2026-12-07-folio-radio-selection-motion.md) is now the source for closing this gap. Keep native inputs, checked form values, arrow-key selection, the project editor's custom hue input and the Gallery HTMX filtering form as the state authorities. Do not introduce Base UI, Animate UI, Motion, a custom React radio abstraction or JavaScript selection state. Server-rendered selected values must appear at rest; only subsequent pointer/keyboard checked-state changes animate. Under reduced motion remove scale/overshoot and retain a short opacity cue. This remains NOT STARTED and does not close the full-app motion audit. Master Phase 6 is unblocked under automated acceptance; this individual slice follows the published UI priority sequence.
 
 ### Native dropdown popover entry/exit — implemented slice
 
@@ -140,11 +140,11 @@ Replace the blanket rule that accelerates *all* transitions/animations to 0.01ms
 - Do not animate initial server-rendered state or first-paint project colors.
 - Preserve PR #249's exact project-marker rule: 0ms transition under reduced motion.
 
-The button press, radio-selection and dropdown-popover slices now have explicit CSS-only reduced-motion paths. Native dialogs, the gallery filter disclosure, notification toast lifecycle, reorder and full inspector transition work remain separately gated; these slices do not close the full-app motion audit or Phase 5 manual acceptance.
+The button press, radio-selection and dropdown-popover slices now have explicit CSS-only reduced-motion paths. Native dialogs, the gallery filter disclosure, notification toast lifecycle, reorder and full inspector transition work remain separately scoped; add focused automated tests as each slice is implemented. The former Phase 5 human acceptance table is optional, not a gate.
 
 ## 6. Ordered implementation plan
 
-These are independent cross-phase slices. They do not close the Phase 5 manual acceptance gate or authorize Phase 6.
+These are independent cross-phase slices. They require their own focused automated regression coverage; master Phase 6 is unblocked under the automated acceptance policy.
 
 ### Slice A — Motion foundation and native overlays
 
@@ -221,7 +221,7 @@ For every shipped slice:
 - animations retarget safely when opened, closed or changed rapidly;
 - actual Chromium computed styles and interactions are tested in light/dark and relevant viewport sizes; performance is checked on large galleries;
 - bundle delta is measured before any new animation dependency is accepted;
-- owner manual visual/physical-device/screen-reader acceptance remains separate from CI and is recorded in the existing Phase 5 run sheet.
+- optional owner visual/physical-device/live-screen-reader observations remain separate from CI; the Phase 5 reference is informational and non-blocking.
 
 ## 9. References
 
@@ -356,7 +356,7 @@ The browser fixture verifies the same custom elements in server-rendered Nunjuck
 
 The workflow artifact `folio-web-awesome-compatibility-poc` (artifact ID `15902635374`, temporary retention through 2026-12-18) contains the full-page light/dark captures, mobile action crop, test result and payload reports. The combined fixture is 780,196 bytes raw / 176,330 gzip / 162,975 Brotli; it contains React 19, all POC controls and test harness, so it is **not** an incremental production dependency estimate. Eleven stand-alone component builds are measured separately and are non-additive because shared dependencies are duplicated. Existing Folio React-island assets are included as a reference. A real-app cherry-pick and `npm run perf:assets` comparison remains a Phase 4 pilot gate.
 
-**Residual limits are explicit:** this fixture does not prove the real nested project action/color menu and inspector reparenting end-to-end; native form reset and disabled-fieldset edge cases are not yet covered; the toast is not Folio's production notification/history authority; and no physical-device or real screen-reader audit was performed. The browser role/keyboard checks are not a substitute for assistive-technology acceptance. These remain pilot and owner acceptance items, not reasons to reopen the broad renderer comparison.
+**Residual limits are explicit:** this fixture does not prove the real nested project action/color menu and inspector reparenting end-to-end; native form reset and disabled-fieldset edge cases are not yet covered; the toast is not Folio's production notification/history authority; and no physical-device or real screen-reader audit was performed. The browser role/keyboard checks are not a substitute for assistive-technology acceptance. Close actionable pilot coverage gaps with automated Chromium/ARIA/keyboard regression tests. Physical-device and live screen-reader behavior remain not automatically verified and non-blocking; they are not reasons to reopen the broad renderer comparison.
 
 **Exit: MET for automated cross-renderer compatibility evidence.** No production component package is installed and no Folio screen has been migrated.
 ### Phase 2 — Compare the fallback and decide the architecture
@@ -414,15 +414,15 @@ Each migration replaces the old rendering rather than adding a second version. P
 - Keep the existing 120ms project-color marker with exact 0ms reduced-motion behavior.
 - Remove competing old CSS and JS animation paths when the new behavior replaces them.
 
-### Phase 7 — Verification, cleanup and owner acceptance
+### Phase 7 — Automated verification, AI review and closure
 
 - Extend the real Chromium/MariaDB suite for each migrated component and each major surface.
 - Run the responsive matrix, light/dark, keyboard-only, touch/coarse pointer, forced/reduced motion, 200%/400% zoom and browser history / HTMX swap cases.
-- Add accessibility tree/role/name tests and run a real screen reader during owner acceptance.
+- Add automated accessibility tree/role/name assertions. A real screen-reader session is optional; do not claim automated tree assertions constitute a screen-reader audit.
 - Capture before/after screenshots for each surface and compare CSS/JS payload, render/interaction performance and layout shift.
 - Remove duplicate styles/templates and confirm generated assets are synchronized.
 - Record the component system choice in an ADR and update DESIGN.md, README where installation/developer workflow changed, relevant Impeccable surface indexes, roadmap and checkpoint.
-- Keep the existing Phase 5 manual acceptance gate open until actual owner visual, device and assistive-technology checks are completed. Do not start master Phase 6 until the master roadmap's entry conditions are met.
+- Master Phase 6 is unblocked under the automated acceptance policy. Close this component/motion workstream when its focused Chromium, keyboard, reduced-motion, accessibility-DOM and exact-head PR gates pass. Human visual/device/assistive-technology observations are optional and non-blocking.
 
 ## 16. Follow-up — 2026-12-06: Projects More and Filters motion
 
