@@ -3127,7 +3127,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       '0001',
     ]);
 
-    await migrationPool.execute("UPDATE folio_schema_migrations SET state = 'applying', applied_at = NULL WHERE version = ?", ['0001']);
+    await migrationPool.execute("UPDATE folio_schema_migrations SET mode = 'fresh', state = 'applying', applied_at = NULL WHERE version = ?", ['0001']);
     const resumedRun = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv);
     assert.equal(resumedRun.code, 0, resumedRun.stderr + resumedRun.stdout);
     const [resumedLedger] = await migrationPool.execute<Array<RowDataPacket & { state: string }>>(

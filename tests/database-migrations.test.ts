@@ -73,6 +73,20 @@ test('database startup performs data seeding only after the migration service co
   assert.match(runner, /runDatabaseMigrations/);
 });
 
+test('known legacy schema upgrades remain explicit and preserve their historical data behavior', () => {
+  const migrations = read('src/database/migrations.ts');
+
+  assert.match(migrations, /LEGACY_CORE_TABLES/);
+  assert.match(migrations, /LEGACY_COMPATIBLE_MISSING/);
+  assert.match(migrations, /isRecognizedLegacySchema/);
+  assert.match(migrations, /mode ENUM\\('fresh','legacy','adopted'\\)/);
+  assert.match(migrations, /image_format_rescan_required/);
+  assert.match(migrations, /project_order_backfill_required/);
+  assert.match(migrations, /ROW_NUMBER\\(\\) OVER \\(PARTITION BY project_id ORDER BY added_at DESC, image_id DESC\\)/);
+  assert.match(migrations, /refreshLegacyImageScanState/);
+  assert.match(migrations, /No automatic changes were made/);
+});
+
 test('Compose runs migrations once before the app and worker services', () => {
   const compose = read('compose.yaml');
   const migrateStart = compose.indexOf('  migrate:');
