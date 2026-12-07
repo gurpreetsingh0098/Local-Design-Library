@@ -2,13 +2,13 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IMPLEMENTED — VERIFIED — NOT MERGED — [PR #329](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/329)
+**Status:** MERGED — VERIFIED — [PR #329](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/329)
 **Approved for planning:** 2026-12-07
 **Workstream:** Non-numbered cross-phase visual refinement to the Gallery category navigation (master redesign Phase 3 surface; scheduled with Phase 6 responsive/accessibility hardening).
-**Source audit:** verified `main` at `721b5bb810f18f1237dad4a0284baecd30f46c88`; merged implementation verified on `main` at `f269d4bd3b11089b5c8e80b78050125a883f8d68` (2026-12-07).
+**Source audit:** verified `main` at `f269d4bd3b11089b5c8e80b78050125a883f8d68` (2026-12-07); PR #329 was squash-merged from exact tested head `24802c564f44df1be0d335e8218487284fb84118`.
 **Design authority:** `DESIGN.md`, `.impeccable/surfaces/views-index-html.md`, the Gallery markup/styles/controller, and the existing Chromium runtime-smoke suite.
 
-This is a supporting plan, not a new master phase. Phase 5 automated acceptance is complete, and the first two Phase 6 visual slices are merged in PRs #325 and #328. This third slice starts tests-first on its approved priority; automated PR gates remain the delivery authority.
+This is a supporting plan, not a new master phase. Phase 5 automated acceptance is complete, and all three approved Phase 6 visual slices are merged in PRs #325, #328 and #329. This plan records the completed third slice and its final verified implementation; automated PR gates remain the delivery authority.
 
 ## 1. Goal
 
@@ -156,4 +156,4 @@ Do not:
 - Changing the Folio visual identity or applying decorative blur elsewhere.
 - Starting this slice before its defined automated prerequisites are ready.
 
-**Implementation status:** VERIFIED — NOT MERGED on PR #329 exact head `7e7a52d2f8bbb9b475f81f0ab4b6dc86ce61adf8`. Exact-head application CI #47849060806, MariaDB/Chromium + Docker runtime #47849060821, full-history scan #47849060715, migration recovery #47849060793 and Biome #47849060798 all passed. Visual-evidence artifact #16072791826 was downloaded and inspected; its 12 PNGs and README include Gallery, Project Collection, suggestions, and category-rail start/middle/end in light and dark themes. Representative category-rail imagery was visually inspected. Chromium covers measured geometry (≤1 CSS px), overflow/focus states, 5px backdrop blur and fallback, themes/forced-colors, narrow layouts, 44px coarse-pointer targets, swipe-style scrolling and reduced motion. Physical touch and live screen-reader checks were not run; optional and non-blocking. The native category anchors, HTMX/history behavior, overflow controller, ResizeObserver lifecycle and scroll state remain authoritative.
+**Implementation status:** MERGED — VERIFIED on `main` as squash commit `f269d4bd3b11089b5c8e80b78050125a883f8d68` from exact PR head `24802c564f44df1be0d335e8218487284fb84118`. On that exact head, application CI #47852593129, MariaDB/Chromium + Docker Compose #47852593126, full-history secret scan #47852593137, migration recovery #47852593139 and advisory Biome lint #47852593114 all passed. Visual-evidence artifact #16072791826 was downloaded and inspected; its 12 PNGs and README include Gallery, Project Collection, suggestions, and category-rail start/middle/end in light and dark themes. Representative category-rail imagery was visually inspected. Chromium covers measured geometry (≤1 CSS px), overflow/focus states, 5px backdrop blur and fallback, themes/forced-colors, narrow layouts, 44px coarse-pointer targets, swipe-style scrolling and reduced motion. Physical touch and live screen-reader checks were not run; optional and non-blocking. The native category anchors, HTMX/history behavior, overflow controller, ResizeObserver lifecycle and scroll state remain authoritative.
