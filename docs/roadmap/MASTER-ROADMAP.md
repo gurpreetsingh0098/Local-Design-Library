@@ -233,7 +233,6 @@ The approved Phase 6 visual-refinement sequence is complete (PRs #325, #328, #32
 - Responsive review including mobile landscape and high zoom.
 - Automated accessibility assertions for focus, semantics, contrast and status announcements; real assistive-technology sessions remain an unverified, non-blocking limitation.
 - Automated reduced-motion and coarse-pointer emulation; physical-device touch remains an unverified, non-blocking limitation.
-- Completed approved visual refinements: circular swatches (PR #325), native radio/checkbox motion (PR #328), category carousel alignment/edge treatment (PR #329) and thumbnail reveal/elevation (PR #331). See the linked supporting plans for the merged implementation rationale and exact-head evidence. The remaining Phase 6 work is:
 - Performance comparison to the Phase 1 baseline, including critical-path assets, image priority/lazy loading, layout stability and inspector/database query cost.
 - Evidence-based removal of obsolete CSS/code and final documentation/diff review.
 
