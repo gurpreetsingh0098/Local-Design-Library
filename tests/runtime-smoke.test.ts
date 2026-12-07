@@ -471,6 +471,40 @@ async function verifyScanNotificationInteractions(
   }
 }
 
+async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(baseUrl + "/settings", { waitUntil: "domcontentloaded" });
+    const sourceRow = page.locator(".source-row").first();
+    await sourceRow.waitFor({ state: "visible" });
+    assert.equal(await sourceRow.locator('.source-edit-form input[name="path"]').inputValue(), sourcePath);
+    const sourceId = await sourceRow.getAttribute("data-source-id");
+    assert.ok(sourceId, "the Settings source row exposes its stable ID");
+    const visibilitySelector = '.source-row[data-source-id="' + sourceId + '"] [data-source-action="visibility"] button[type="submit"]';
+
+    for (let iteration = 0; iteration < 2; iteration++) {
+      const button = page.locator(visibilitySelector);
+      const previousLabel = (await button.innerText()).trim();
+      const responsePromise = page.waitForResponse((response) =>
+        new URL(response.url()).pathname === "/sources/" + sourceId + "/visibility" &&
+        response.request().method() === "POST",
+      );
+      await button.click();
+      const response = await responsePromise;
+      assert.equal(response.status(), 200, "the source visibility action succeeds before confirmation");
+      await page.waitForFunction(({ selector, label }) => {
+        const current = document.querySelector<HTMLElement>(selector);
+        return current !== null && current.textContent?.trim() !== label;
+      }, { selector: visibilitySelector, label: previousLabel });
+      await assertConfirmationPulse(page, visibilitySelector);
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -4716,6 +4750,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     await runtimePool.execute('UPDATE projects SET is_pinned = 0 WHERE is_archived = 0');
     await verifyProjectPinLayoutAnimation(baseUrl, projectId);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
+    await verifySourceActionConfirmationPulse(baseUrl, sourceRoot);
     await verifyGalleryFilterSubmission(baseUrl);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
     await verifyDensityControlInteractions(baseUrl);
