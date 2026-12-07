@@ -1,12 +1,14 @@
 # Folio consistent radio-selection motion
 
+**Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
+
 **Status:** APPROVED FOR PLANNING — NOT STARTED
 **Approved:** 2026-12-07
-**Workstream:** Cross-phase refinement to the shared native-control language; scheduled within master redesign Phase 6 after Phase 5 manual acceptance.
+**Workstream:** Cross-phase refinement to the shared native-control language; scheduled within master redesign Phase 6 under the automated acceptance policy.
 **Reference:** [Animate UI Base UI Radio Group](https://animate-ui.com/docs/primitives/base-ui/radio-group)
 **Design authority:** [DESIGN.md](../../../DESIGN.md) and the [Folio component-system contract](../../development/component-system-contract.md)
 
-This is a supporting plan, not a new numbered master phase. It preserves Folio's native HTML radio controls and server-first rendering. It does not authorize implementation before the existing Phase 5 acceptance gate is complete and the user resumes implementation.
+This is a supporting plan, not a new numbered master phase. It preserves Folio's native HTML radio controls and server-first rendering. It does not authorize implementation before the existing Phase 5 automated baseline is complete and the automated prerequisites are ready.
 
 ## 1. Goal
 
@@ -82,7 +84,7 @@ The variants are intentionally not pixel-identical: ordinary options use a selec
 
 ## 6. Delivery sequence
 
-1. **Entry gate:** do not start implementation before the Phase 5 manual acceptance run sheet is complete and reviewed. This work remains part of Phase 6, not a reason to advance it.
+1. **Entry gate:** start implementation when this slice reaches its approved priority and its focused automated tests are defined; no human sign-off is required. This work remains part of Phase 6 and follows the approved execution order.
 2. **Reconcile contract:** update the stale “implemented slice” wording in the Animate UI motion plan to reflect the source-backed gap, then keep the radio motion contract synchronized across `DESIGN.md`, the full visual-overhaul specification and current/legacy surface briefs.
 3. **Markup/CSS audit:** map all current and future radio groups; inspect the selected input, label, visual indicator, swatch, custom color input, focus, disabled and touch states. Avoid a shared React component unless a later architecture decision explicitly requires one.
 4. **Implement shared motion tokens and variants:** define the shared selection timings/easing once; add the surface/dot and swatch/halo variants with static initial state and interruptible transitions.
@@ -101,7 +103,7 @@ The variants are intentionally not pixel-identical: ordinary options use a selec
 - Reduced motion removes scale/overshoot while preserving clear state feedback.
 - No full row, label text, surrounding group or page layout is animated; no new runtime dependency is added.
 - Source, tests and rendered behavior agree with the design docs before the section is marked implemented or verified.
-- Human visual, touch and screen-reader acceptance is recorded separately from automated checks.
+- Any voluntarily supplied human observations are recorded separately from automated checks and never gate delivery.
 
 ## 8. Not in scope
 
@@ -110,4 +112,4 @@ The variants are intentionally not pixel-identical: ordinary options use a selec
 - Changing radio values, form semantics, project-color persistence or gallery filter behavior.
 - Applying radio motion to checkboxes, toggles, selects, segmented buttons or color swatches that are not radio choices.
 - Adding overshoot-heavy, hover-scale, layout-shifting or decorative animations.
-- Closing the Phase 5 manual acceptance gate or advancing master redesign Phase 6.
+- Closing the Phase 5 automated acceptance gate or advancing master redesign Phase 6.

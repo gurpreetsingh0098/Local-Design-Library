@@ -33,16 +33,39 @@ test('smart global search is registered as a separate planned feature', () => {
   assert.match(plan, /Do not add AI\/LLM calls/);
 });
 
-test('implementation completion is kept separate from manual acceptance and gated phases', () => {
+test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign-off', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const acceptance = read('docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md');
+  const continuity = read('docs/DEVELOPMENT-CONTINUITY.md');
+  const agents = read('AGENTS.md');
 
-  assert.match(roadmap, /Master redesign Phase 5:\*\* implementation slices merged; the manual acceptance gate is still open/);
-  assert.match(roadmap, /Master redesign Phase 6:\*\* not started; it is gated on Phase 5 acceptance/);
+  assert.ok(roadmap.includes('Master redesign Phase 5:** implementation slices merged; use existing automated Chromium'));
+  assert.ok(roadmap.includes('Master redesign Phase 6:** not started; unblocked by the AI-led/automated acceptance policy'));
+  assert.match(roadmap, /Phase 6 can proceed now, one visual slice at a time/);
+  assert.match(roadmap, /circular colour swatches and inline selection state/);
+  assert.match(acceptance, /REFERENCE ONLY — automated PR gates are authoritative/);
+  assert.ok(acceptance.includes('Optional owner observations (not a gate)'));
+  assert.match(acceptance, /must not block a PR, merge or Phase 6/);
+  assert.match(continuity, /AI-led implementation, review and automated verification/);
+  assert.match(continuity, /They do not block a PR, merge or phase transition/);
+  assert.match(agents, /Human review is not a routine gate/);
+  assert.doesNotMatch(roadmap, /Do not begin Phase 6 before.*manual/i);
   assert.match(roadmap, /Cross-phase QA tranche/);
-  assert.match(acceptance, /\*\*Status:\*\* BLOCKED/);
-  for (const group of ['Responsive matrix', 'Light theme', 'Dark theme', 'Keyboard and focus', 'Touch and pointer', 'Reduced motion and zoom', 'Screen reader', 'Notification lifecycle']) {
-    assert.match(acceptance, new RegExp('\\| ' + group + ' \\| Not run \\|'));
+});
+
+test('approved Phase 6 visual plans follow the colour-swatch-first priority', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const swatches = read('docs/superpowers/plans/2026-12-07-folio-circular-color-swatch-system.md');
+  const radio = read('docs/superpowers/plans/2026-12-07-folio-radio-selection-motion.md');
+  const checkbox = read('docs/superpowers/plans/2026-12-07-folio-checkbox-selection-motion.md');
+  const carousel = read('docs/superpowers/plans/2026-12-07-folio-category-carousel-refinement.md');
+  const imageReveal = read('docs/superpowers/plans/2026-12-07-folio-image-reveal-and-elevation.md');
+
+  assert.ok(roadmap.includes('### Phase 6 implementation order'));
+  assert.ok(roadmap.includes('1. Circular colour swatches'));
+  for (const plan of [swatches, radio, checkbox, carousel, imageReveal]) {
+    assert.match(plan, /no human sign-off is required|human sign-off.*not required|non-blocking/i);
+    assert.doesNotMatch(plan, /Phase 5 manual acceptance gate is complete and reviewed/i);
   }
 });
 
@@ -314,7 +337,7 @@ test('testing-quality documentation excludes retired native Windows manager test
   assert.doesNotMatch(quality, /optional Folio Manager build remains/i);
 });
 
-test('TypeScript migration completion does not retain retired Windows or displaced manual acceptance gates', () => {
+test('TypeScript migration completion does not retain retired Windows or owner-only Phase 5 gates', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const audit = read('docs/superpowers/plans/2026-11-24-typescript-migration-audit-and-phases.md');
   const migration = read('docs/superpowers/plans/2026-11-24-typescript-migration.md');
@@ -323,7 +346,7 @@ test('TypeScript migration completion does not retain retired Windows or displac
   assert.match(audit, /superseded by Docker-only runtime retirement in PR #177/);
   assert.match(migration, /Implementation Phases 1–7 are complete and merged/);
   assert.match(migration, /Docker readiness Phase 1/);
-  assert.match(migration, /Folio Phase 5 manual acceptance/);
+  assert.match(migration, /product-level automated acceptance/);
   assert.doesNotMatch(migration, /^- \[ \].*(?:MariaDB-backed scan|Windows folder-picker|Start\.bat|live desktop\/mobile browser|full local deployment)/m);
   assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
 });

@@ -1,12 +1,14 @@
 # Folio Gallery category-chip carousel alignment and edge treatment
 
+**Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
+
 **Status:** APPROVED FOR PLANNING — NOT STARTED
 **Approved for planning:** 2026-12-07
 **Workstream:** Non-numbered cross-phase visual refinement to the Gallery category navigation (master redesign Phase 3 surface; scheduled with Phase 6 responsive/accessibility hardening).
 **Source audit:** `main` at `8a10f2ee11330f5932a687c90dc8f6bf6742a04e`.
 **Design authority:** `DESIGN.md`, `.impeccable/surfaces/views-index-html.md`, the Gallery markup/styles/controller, and the existing Chromium runtime-smoke suite.
 
-This is a supporting plan, not a new master phase. It does not change the Phase 5 manual acceptance gate and does not authorize implementation before that gate is complete and the user resumes implementation.
+This is a supporting plan, not a new master phase. It does not change the Phase 5 automated acceptance gate and does not authorize implementation before that gate is complete and the automated prerequisites are ready.
 
 ## 1. Goal
 
@@ -99,7 +101,7 @@ Do not:
 
 ## 5. Delivery sequence
 
-1. **Entry gate:** complete and record the existing Phase 5 manual acceptance run sheet. This refinement is scheduled within Phase 6 and must not advance that phase early.
+1. **Entry gate:** confirm that relevant automated regression tests are in place and green. This refinement is scheduled within Phase 6 and follows the published execution order.
 2. **Capture baseline:** use the existing Docker/Chromium runtime fixture and capture the rail in light/dark appearances at representative desktop, tablet, and narrow/touch widths. Include no-overflow, start, middle, and end positions.
 3. **Measure alignment:** record the bounding-box centre of each arrow button, its icon box, and the chip row. Reproduce the reported offset before changing CSS. Confirm whether the 2px asymmetric-padding difference explains the rendered displacement, and check the icon's optical alignment separately.
 4. **Correct the shared geometry:** make the chip viewport and arrow controls share one centreline; give the glyph a deterministic box/line-height; keep press feedback from overriding its centering transform.
@@ -152,6 +154,6 @@ Do not:
 - Reworking the density, Sort By, Filters, search, pagination, or sidebar controls.
 - Adding automatic carousel movement, scroll snapping, wheel hijacking, or keyboard arrow-key roving focus.
 - Changing the Folio visual identity or applying decorative blur elsewhere.
-- Starting Phase 6 before Phase 5 manual acceptance is complete.
+- Starting this slice before its defined automated prerequisites are ready.
 
-**Implementation status:** NOT STARTED. The plan is approved for planning only; source changes begin only after the existing Phase 5 acceptance gate and an explicit continuation to implementation.
+**Implementation status:** NOT STARTED. The plan is approved for planning only; source changes begin when this slice reaches its place in the approved UI sequence; no routine user confirmation is required.

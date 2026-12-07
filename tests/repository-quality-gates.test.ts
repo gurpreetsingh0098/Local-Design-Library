@@ -7,11 +7,15 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
-test('the pull request template asks for evidence, root cause, manual status, and merge readiness', () => {
+test('the pull request template asks for evidence, root cause, AI-led review, limitations, and merge readiness', () => {
   const template = read('.github/pull_request_template.md');
-  for (const heading of ['## Summary','## Scope and preserved behavior','## Evidence and verification','## Root cause and prevention (bug fixes and regressions)','## Manual checks and limitations','## Risk and rollback','## Merge readiness']) {
+  for (const heading of ['## Summary','## Scope and preserved behavior','## Evidence and verification','## Root cause and prevention (bug fixes and regressions)','## AI-led review and limitations','## Risk and rollback','## Merge readiness']) {
     assert.ok(template.includes(heading), 'PR template is missing: ' + heading);
   }
+  assert.ok(template.includes('AI-led complete-diff, design-system and regression review'));
+  assert.ok(template.includes('Physical touch / live screen-reader observations'));
+  assert.ok(template.includes('Not automatically verified; optional and non-blocking'));
+  assert.ok(!template.includes('## Manual checks and limitations'));
   for (const gate of ['Verify application','MariaDB server, indexing and SQLite import','Docker Compose deployment smoke test','Scan current files and complete Git history']) {
     assert.ok(template.includes(gate), 'PR template is missing verification gate: ' + gate);
   }

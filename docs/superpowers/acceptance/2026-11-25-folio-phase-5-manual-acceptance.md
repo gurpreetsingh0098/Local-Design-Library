@@ -1,11 +1,11 @@
-# Folio Phase 5 — Manual acceptance run sheet
+# Folio Phase 5 — Automated acceptance reference and optional feedback
 
-- **Status:** BLOCKED — manual browser results have not been recorded
+- **Status:** REFERENCE ONLY — automated PR gates are authoritative; human review is optional and non-blocking
 - **Main baseline:** `31043e6e4448604cb0efb413841d2a192fa5e449`
 - **Phase 5 implementation baseline:** `832de69e8a3c21302db2bb0cb7ad0ac21aaf4ee3` (PRs #100–#110); later automated coverage and cross-phase fixes are recorded below and in the [master roadmap](../../roadmap/MASTER-ROADMAP.md).
 **Plan:** [Folio full visual overhaul implementation plan](../plans/2026-11-24-folio-full-visual-overhaul.md)
 
-This run sheet turns the Phase 5 manual acceptance gate into a recordable test. A blank or **Not run** result is not a pass. Do not close Phase 5 until every required group below is marked Pass and its evidence is available.
+This reference preserves the historical Phase 5 QA scenarios and maps them to automated acceptance. The former manual-review requirement is retired by the 2026-12-07 AI-led development policy. A **Not run** entry in the optional human-observation table is not a failure and must not block a PR, merge or Phase 6.
 
 ## What is already verified (not a substitute for browser QA)
 
@@ -18,15 +18,27 @@ The current tests use Node's built-in test runner and the Linux/MariaDB runtime 
 
 Since the original run sheet was written, Chromium interaction coverage has expanded. PR #160 covers pending/already-failed inspector previews and zoom recovery; #161 covers server-backed scan progress and completion; #163 covers keyboard Clear all focus; #164 covers sidebar drawer close/focus; #165 covers global-search shortcuts; #166 covers workspace controls; #167 covers sidebar computed layout; #168 covers already-failed previews; #169 covers the inspector project picker; #170 covers gallery Filters focus restoration; #171 covers density preference persistence across reload; and #172 covers selected-category theme tokens, hover retention and runtime theme metadata. The corresponding CI, MariaDB/Chromium, Docker and secret-scan checks passed for PR #172 head `44b2001d6cd4477c776e85ec70998732da7351fa`.
 
-The run sheet's manual result table remains **Not run** until a reviewer inspects the rendered interface and records actual screenshots/device/browser evidence. Automated geometry and interaction assertions do not establish visual design acceptance, physical touch usability, reduced-motion behavior, high-zoom reflow or screen-reader quality.
+The optional human-observation table remains **Not run** unless someone voluntarily supplies actual screenshots/device/browser evidence. Automated geometry and interaction assertions do not prove physical touch usability or a real screen-reader session; those limitations are explicitly recorded, not promoted into sign-off gates.
 
-PR #251 also produces six disposable Chromium image-card captures for Gallery, Project Collection and project suggestions in both themes at 1440×900 CSS px. They are available as the `folio-cross-surface-visual-evidence` artifact from [runtime run #47342400081](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47342400081) (artifact ID `15845846223`, retained until 2026-12-11). Use them as supporting comparison material only. The responsive, theme, keyboard/focus, touch, reduced-motion/zoom, project identity and screen-reader result rows below remain **Not run** until an owner/reviewer completes the corresponding manual inspection and records browser/device evidence.
+PR #251 also produces six disposable Chromium image-card captures for Gallery, Project Collection and project suggestions in both themes at 1440×900 CSS px. They are available as the `folio-cross-surface-visual-evidence` artifact from [runtime run #47342400081](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47342400081) (artifact ID `15845846223`, retained until 2026-12-11). Use them as supporting comparison material for AI-led visual analysis when the artifact is retrievable. The responsive, theme, keyboard/focus, touch, reduced-motion/zoom, project identity and screen-reader rows below are optional human observations; their **Not run** status does not block automated acceptance.
 
-The runtime smoke suite also includes an automated Chromium responsive-layout matrix. It visits the gallery, Settings → Libraries, Settings → Server, and image inspector at 1440×900, 1280×800, 768×1024, 390×844, 844×390, and 320×568 CSS pixels. It checks document and content-region horizontal overflow, inspector bounds, filter-panel and Add-folder dialog bounds, and long project-name, folder-path, inspector-path, and notification-message fixtures. This is a real-browser automated regression check, but it is not a visual screenshot comparison, a human visual review, physical-device touch testing, or screen-reader testing. The manual matrix below therefore remains **Not run** until a reviewer records browser/device evidence.
+The runtime smoke suite also includes an automated Chromium responsive-layout matrix. It visits the gallery, Settings → Libraries, Settings → Server, and image inspector at 1440×900, 1280×800, 768×1024, 390×844, 844×390, and 320×568 CSS pixels. It checks document and content-region horizontal overflow, inspector bounds, filter-panel and Add-folder dialog bounds, and long project-name, folder-path, inspector-path, and notification-message fixtures. This is a real-browser automated regression check. It is the acceptance evidence for the responsive behaviors it asserts; it does not claim physical-device touch or real screen-reader testing. Those remaining limitations are non-blocking.
 
 No real-browser QA was performed in the connected review session because no interactive browser/computer-use capability was available. This is **Not run**, not a pass or a product failure.
 
-## Before testing
+## Automated acceptance coverage
+
+The following automated suites form the repeatable baseline; the required application and runtime workflows execute them on the exact PR head:
+
+- `tests/runtime-smoke.test.ts` — real Chromium interactions, computed layout, viewport/responsive behavior, sidebar/dialog/notification flows, HTMX transitions, focus restoration, project/gallery controls and MariaDB-backed scan lifecycle.
+- `tests/dialog-touch.test.ts` and `tests/notification-touch.test.ts` — source contracts for minimum coarse-pointer target sizing and dialog/notification affordances.
+- `tests/notifications.test.ts`, `tests/project-workspace.test.ts`, `tests/settings-workspace.test.ts`, `tests/source-manager-workspace.test.ts` and related Node tests — state, validation, lifecycle and server contracts.
+- `tests/master-roadmap.test.ts` — guards this phase policy and the automated acceptance reference.
+- Exact-head GitHub gates: `Verify application`, MariaDB/Chromium runtime, Docker Compose smoke and full-history secret scan; include generated asset sync when client/UI source changes.
+
+Agents must add a focused regression test whenever the current suite does not exercise a changed behavior. Capture/inspect available CI screenshots and traces as supporting evidence; do not claim unavailable artifacts were reviewed.
+
+## Optional owner observations (not a gate)
 
 - [ ] Sync the local checkout with GitHub Desktop and confirm the tested application revision.
 - [ ] Use an isolated local test installation/database and a disposable folder containing copied sample images. Do not use a production database or treat original image folders as test output locations; configured source folders remain read-only.
@@ -119,7 +131,7 @@ Use a disposable folder and a scan long enough to observe the transitions.
 
 ## Results and evidence
 
-Use only **Not run**, **Pass**, or **Fail**. Do not mark a group Pass based on source inspection or CI alone.
+This table is retained only for optional owner-supplied observations. Use **Not run**, **Pass**, or **Fail** only when an actual manual observation is voluntarily performed. It is not required for PR readiness or phase transitions.
 
 | Group | Result | Browser/device + viewport | Theme | Evidence / issue |
 |---|---|---|---|---|
@@ -136,8 +148,12 @@ Use only **Not run**, **Pass**, or **Fail**. Do not mark a group Pass based on s
 
 Suggested screenshot names: `phase5-<group>-<viewport>-<theme>-<case>.png`. Keep evidence in the associated review/QA record rather than committing personal library screenshots to the repository.
 
-## Phase 5 exit rule
+## Phase 5 automated exit rule
 
-Phase 5 remains open while any required result is **Not run** or **Fail**. For each failure, record reproduction steps and evidence, implement only a confirmed fix on a focused branch, add/extend a regression test, and rerun the relevant checks. After fixes, repeat the failed browser case and any directly affected theme/viewport/keyboard/touch cases.
+Phase 5 implementation is already merged. Phase progress is assessed from the automated coverage and exact-head PR gates, not from completion of the optional observation table.
 
-Close Phase 5 only when all required results are Pass, evidence is recorded, and the relevant automated checks for any fixes have passed. Do not begin Phase 6 before that point.
+- Keep behavior-level tests for project creation/editing, source management, dialogs, notifications, keyboard/focus restoration, responsive layout, theme tokens, reduced-motion preferences and touch-target contracts.
+- When an uncovered behavior is changed or found, add or extend an automated regression test first and run it in the required exact-head CI/Chromium/Docker workflows.
+- Advance to Phase 6 when the relevant automated checks are green and the AI-led review confirms no known regression or unaddressed test gap. No owner screenshot review, physical touch session or manual screen-reader sign-off is required.
+- Never represent a physical-device touch session or a live screen-reader session as completed by Chromium automation. State that such behavior is not automatically verified and keep it non-blocking.
+- Optional owner observations may be added later as product feedback, but they do not reopen Phase 5 or block subsequent work.

@@ -1,12 +1,14 @@
 # Folio image reveal and layered elevation refinement
 
+**Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
+
 **Status:** APPROVED FOR PLANNING — NOT STARTED
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Design contract:** [Folio Studio full visual overhaul specification](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 
-This is a supporting plan, not a new numbered master phase. It does not change the existing Phase 5 manual acceptance gate or authorize implementation before that gate is complete and the user resumes implementation.
+This is a supporting plan, not a new numbered master phase. It does not change the existing Phase 5 automated acceptance gate or authorize implementation before that gate is complete and the automated prerequisites are ready.
 
 ## Goal
 
@@ -71,7 +73,7 @@ This is an example only, not a global final value or a mandate to add shadow to 
 
 ## Delivery sequence
 
-1. **Entry gate:** wait until the owner completes and records the existing Phase 5 manual acceptance gate. This refinement is then scheduled as part of Phase 6; it does not advance or replace any master phase.
+1. **Entry gate:** begin in the approved UI priority sequence after dependencies are ready and focused tests are planned. This refinement is then scheduled as part of Phase 6; it does not advance or replace any master phase.
 2. **Baseline and inventory:** identify the shared thumbnail renderer/lifecycle, all gallery surfaces, existing lazy-loading/decoding priorities, observer infrastructure, CSS elevation declarations, themes, and existing visual regression coverage. Capture representative before screenshots and scroll/performance measures.
 3. **Thumbnail reveal implementation:** add the progressively enhanced shared reveal lifecycle; handle initial page render, HTMX insertion, pagination, image error/decode failure, and one-time identity tracking.
 4. **Elevation tokens and application:** define theme-aware named elevation roles and apply them only to the components in the approved hierarchy. Keep flat surfaces flat.
@@ -90,7 +92,7 @@ This is an example only, not a global final value or a mandate to add shadow to 
 - Dark mode relies primarily on tonal surfaces and subtle borders, without heavy black shadows or coloured glow.
 - No unnecessary runtime dependency, remote asset, inline style, or modification to original image files is introduced.
 - Same-condition before/after checks show no material regression in first meaningful gallery render, scroll smoothness, layout stability, or Core Web Vitals measures available to the project.
-- Automated and human acceptance results are recorded separately; CI is not presented as physical touch, screen-reader, or owner visual acceptance.
+- Automated results are authoritative. Physical touch, live screen-reader and owner visual observations are not claimed by CI and are optional, non-blocking.
 
 ## Not in scope
 

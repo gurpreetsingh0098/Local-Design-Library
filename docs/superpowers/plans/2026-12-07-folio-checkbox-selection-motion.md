@@ -1,12 +1,14 @@
 # Folio native checkbox-selection motion
 
+**Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
+
 **Status:** APPROVED FOR PLANNING — NOT STARTED
 **Approved:** 2026-12-07
-**Workstream:** Cross-phase refinement to Folio's shared native-control language; scheduled within master redesign Phase 6 after Phase 5 manual acceptance.
+**Workstream:** Cross-phase refinement to Folio's shared native-control language; scheduled within master redesign Phase 6 under the automated acceptance policy.
 **Reference:** [Animate UI Base UI Checkbox](https://animate-ui.com/docs/primitives/base-ui/checkbox)
 **Design authority:** DESIGN.md, the Folio component-system contract, and the component inventory.
 
-This supporting plan is not a new numbered master phase. It adapts Animate UI's checkbox fill and drawn-indicator feedback to Folio's native HTML, Nunjucks and HTMX architecture. It does not authorize implementation before the existing Phase 5 acceptance gate is complete and the user resumes implementation.
+This supporting plan is not a new numbered master phase. It adapts Animate UI's checkbox fill and drawn-indicator feedback to Folio's native HTML, Nunjucks and HTMX architecture. It does not authorize implementation before the existing Phase 5 automated baseline is complete and the automated prerequisites are ready.
 
 ## 1. Goal
 
@@ -88,7 +90,7 @@ The current gallery-filter-check row treatment remains in place. The checkbox an
 
 ## 6. Delivery sequence
 
-1. **Entry gate:** do not implement before the Phase 5 manual acceptance run sheet is complete and reviewed. This refinement belongs to Phase 6; its approval does not advance that phase.
+1. **Entry gate:** implement when this slice reaches its approved priority and its focused automated tests are defined; no human sign-off is required. This refinement belongs to Phase 6 and remains subject to automated acceptance.
 2. **Baseline:** capture the current unchecked/checked rows in File type, Specific format and Source folders, in both themes and desktop/mobile layouts. Record first paint, HTMX fragment insertion, focus, disabled and reduced-motion states before changing markup.
 3. **Native markup:** add one small decorative fill/indicator structure around the existing native input in the three Gallery groups. Keep each visible label, source count, input ID/name/value/checked/disabled state and fieldset/legend association intact.
 4. **CSS motion:** add the shared checkbox visual contract using Folio tokens. Animate the fill and check path only; preserve the current row highlight, native focus outline, 40px desktop row and 44px coarse-pointer row.
@@ -106,7 +108,7 @@ The current gallery-filter-check row treatment remains in place. The checkbox an
 - Focus, disabled, indeterminate, light/dark, high-zoom and 44px coarse-pointer behavior remain correct.
 - Reduced motion removes scale and stroke travel while preserving a clear checked/unchecked difference.
 - No checkbox runtime or package is added; the native form/accessibility contract remains authoritative.
-- Source, tests and rendered behavior agree before the roadmap marks implementation as complete. Human visual, touch-device and screen-reader results are recorded separately from CI.
+- Source, tests and rendered behavior agree before the roadmap marks implementation as complete. Human visual, physical-touch and live screen-reader observations are not automatically verified and are optional, non-blocking.
 
 ## 8. Not in scope
 
@@ -115,4 +117,4 @@ The current gallery-filter-check row treatment remains in place. The checkbox an
 - Changing filter query semantics, group matching, submitted names/values, persistence, Reset/Apply or URL behavior.
 - Animating radio groups, toggles, segmented controls, swatches or unrelated buttons; radio selection motion has its own plan.
 - Adding select-all, parent/child group logic or new indeterminate behavior.
-- Starting Phase 6 before Phase 5 manual acceptance is complete.
+- Starting this slice before its defined automated prerequisites are ready.
