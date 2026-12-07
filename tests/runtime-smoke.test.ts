@@ -3598,71 +3598,58 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
 
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.addInitScript(() => {
-      const style = document.createElement("style");
-      style.textContent = '.image-frame img[data-image-reveal-state="revealing"] { animation-play-state: paused !important; }';
-      document.documentElement.append(style);
+      type ThumbnailRevealStart = {
+        name: string;
+        duration: string;
+        delay: string;
+        filter: string;
+        transform: string;
+      };
+      const browserWindow = window as Window & {
+        __folioThumbnailRevealStart?: ThumbnailRevealStart | null;
+      };
+      browserWindow.__folioThumbnailRevealStart = null;
+      document.addEventListener("animationstart", (event) => {
+        if (event.animationName !== "thumbnail-image-reveal" || !(event.target instanceof HTMLImageElement)) return;
+        const style = getComputedStyle(event.target);
+        browserWindow.__folioThumbnailRevealStart = {
+          name: event.animationName,
+          duration: style.animationDuration,
+          delay: style.animationDelay,
+          filter: style.filter,
+          transform: style.transform,
+        };
+      }, true);
     });
     await page.goto(route, { waitUntil: "load" });
     const image = page.locator(selector).first();
     await image.waitFor({ state: "visible" });
     await image.scrollIntoViewIfNeeded();
-    try {
-      await page.waitForFunction((id) => {
-        const target = document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`);
-        return target?.dataset.imageRevealState === "revealing";
-      }, imageId, { timeout: 8000 });
-    } catch (error) {
-      const diagnostic = await image.evaluate((element) => {
-        const target = element as HTMLImageElement;
-        const style = getComputedStyle(target);
-        const bounds = target.getBoundingClientRect();
-        return {
-          state: target.dataset.imageRevealState ?? null,
-          complete: target.complete,
-          naturalWidth: target.naturalWidth,
-          naturalHeight: target.naturalHeight,
-          currentSrc: target.currentSrc,
-          opacity: style.opacity,
-          filter: style.filter,
-          animationName: style.animationName,
-          reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          top: bounds.top,
-          bottom: bounds.bottom,
-          viewportHeight: window.innerHeight,
-          matchingImages: document.querySelectorAll(`img[data-image-reveal-id="${target.dataset.imageRevealId}"]`).length,
-        };
-      });
-      assert.fail(`Thumbnail reveal did not start: ${JSON.stringify(diagnostic)}; ${String(error)}`);
-    }
-    const revealFrame = await image.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return {
-        name: style.animationName,
-        duration: style.animationDuration,
-        delay: style.animationDelay,
-        playState: style.animationPlayState,
-        filter: style.filter,
-        transform: style.transform,
+    await page.waitForFunction(() => {
+      const browserWindow = window as Window & {
+        __folioThumbnailRevealStart?: { name: string } | null;
       };
+      return browserWindow.__folioThumbnailRevealStart?.name === "thumbnail-image-reveal";
+    }, { timeout: 8000 });
+    const revealFrame = await page.evaluate(() => {
+      const browserWindow = window as Window & {
+        __folioThumbnailRevealStart?: {
+          name: string; duration: string; delay: string; filter: string; transform: string;
+        } | null;
+      };
+      return browserWindow.__folioThumbnailRevealStart ?? null;
     });
+    assert.ok(revealFrame, "the browser emitted the thumbnail reveal animationstart event");
     assert.equal(revealFrame.name, "thumbnail-image-reveal");
     assert.ok(Number.parseFloat(revealFrame.duration) >= 300,
       "thumbnail reveal uses the measured 320ms image-ready transition");
     assert.ok(Number.parseFloat(revealFrame.delay) >= 0 && Number.parseFloat(revealFrame.delay) <= 120,
       "thumbnail stagger is bounded to 120ms per visual row");
-    assert.equal(revealFrame.playState, "paused", "the test inspects the in-progress keyframe before allowing completion");
-    assert.match(revealFrame.filter, /blur\(4px\)/);
+    assert.match(revealFrame.filter, /blur\\(4px\\)/);
     assert.notEqual(revealFrame.transform, "none");
-    await page.evaluate(() => {
-      const style = Array.from(document.querySelectorAll("style")).find((entry) =>
-        entry.textContent?.includes("animation-play-state: paused"),
-      );
-      style?.remove();
-    });
     await page.waitForFunction((id) =>
       document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`)?.dataset.imageRevealState === "shown",
     imageId);
-
     await page.locator("form.gallery-filter-state-form").evaluate((form) => {
       (form as HTMLFormElement).requestSubmit();
     });
