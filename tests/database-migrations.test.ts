@@ -114,4 +114,8 @@ test('Docker operator guide explains automatic schema migration and legacy datab
   assert.match(deployment, /schema baseline/i);
   assert.match(deployment, /existing (?:initialized )?database/i);
   assert.match(deployment, /app.*worker.*migration|migration.*app.*worker/i);
+
+  const readme = read('README.md');
+  assert.match(readme, /one-shot schema migrator/i);
+  assert.match(readme, /migrator must complete before the app starts/i);
 });
