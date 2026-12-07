@@ -128,7 +128,7 @@
 ## Active work — unified component system and architecture modernization (2026-12-06)
 
 - **Status:** component-system Phases 0–3 are complete; Phase 4 production component adoption is deferred behind the current UI/UX priority sequence and ADR-002 residual checks. Architecture Workstreams A1–A3 are complete. A4 contributor tooling is merged in PR #276; the optional development Compose overlay remains open in PR #277.
-- **Baseline:** latest application implementation is `2daa3b171f49886cb300a70b9f93d2e5fb1a44fa` (PR #304); latest documentation-only main commit is `61815df25ec84953339e6926e08cb739506e17f0` (PR #305). Preserve the existing Express 5, Nunjucks + HTMX, React 19 islands, MariaDB/mysql2, Vite and Docker Compose architecture.
+- **Baseline:** latest application implementation is `c5e2623b2c56d3a45322970488d0b1da6e7495f6` (PR #321 auth-route slice); latest documentation-only main commit is `75b0029ecc7288bafdd8b96d19729d1326d3bc76` (PR #322). Preserve the existing Express 5, Nunjucks + HTMX, React 19 islands, MariaDB/mysql2, Vite and Docker Compose architecture.
 - **Component-system contract:** Phase 0 inventory is merged in PR #259, isolated Web Awesome Core 3.15.0 compatibility POC and target selection are merged in PR #261 / ADR-002, and the canonical component API/token contract is merged in PR #264. Production migration remains gated.
 - **Architecture evidence:** A1 Node 26.14.0 alignment (PR #266), A2 private thumbnail caching (PR #270), and A3 default 10k runtime baseline (PR #273) are complete. Optional 100k/500k stress runs remain unrun.
 - **A4 contributor tools:** PR #276 merged `check:fast` / `check:full`, preserved legacy aliases and added the advisory TypeScript-only Biome 2.6.10 lint pilot with formatting disabled.
