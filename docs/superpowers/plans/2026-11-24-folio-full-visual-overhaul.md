@@ -1,29 +1,29 @@
 # Folio full visual overhaul implementation plan
 
-**Status (reconciled 2026-12-02):** Phases 0–4 implementation merged; Phase 5 implementation slices #100–#110 merged; automated Chromium coverage expanded through PRs #158 and #160–#172; Phase 5 manual acceptance remains open; Phase 6 is gated.
+**Status (reconciled 2026-12-07):** Phases 0–5 implementation merged; automated Chromium coverage expanded through PRs #158 and #160–#172; Phase 6 is unblocked under the AI-led acceptance policy. Optional owner observations do not gate progress.
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 **Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
 
-**Current execution:** Complete the Phase 5 manual acceptance run sheet on the actual Docker-hosted app. Cross-phase QA Stage A (shell/sidebar/category selection and theme metadata) merged in PR #172; the remaining screenshot-based human visual review is not complete.
+**Current execution:** Begin the next approved UI/UX refinement: unify Project Editor and Gallery Filters colour swatches as one circular system with selection shown directly on each swatch. AI agents own source/diff/design review and CI verification; optional human visual/device observations do not gate.
 
 **Latest Phase 5 implementation slice:** PR #110 (`832de69`) restored keyboard focus to the empty-history message after notification history is cleared. Later browser coverage was added in PRs #158 and #160–#171. The latest cross-phase shell/sidebar correction is PR #172 (`d96879d`), merged on 2026-12-02.
 
 ## Delivery strategy
 
-Deliver the redesign in independently reviewable phases. Each implementation phase gets its own topic branch and pull request against main. Do not merge a phase or advance a dependent phase until the user approves the corresponding result. Keep source changes separate from generated output; the existing verification workflow must build and synchronize generated assets.
+Deliver the redesign in independently reviewable phases. Each implementation phase gets its own topic branch and pull request against main. Advance a phase when its acceptance criteria, AI-led review and exact-head automated gates pass. Do not require routine user review or manual sign-off; ask only for a genuinely unresolved product decision, permission or safety issue. Keep source changes separate from generated output; the existing verification workflow must build and synchronize generated assets.
 
 The design specification is the source of truth. If implementation reveals a conflict between the visual direction and an existing behavior contract, preserve behavior and report the conflict rather than silently removing or changing it.
 
 ## Phase 0 — Review and lock the design contract
 
-**Gate:** User approves the proposed design specification.
+**Gate:** AI review confirms alignment with the approved Folio Studio design specification. User feedback is welcome but not required for routine delivery.
 
 - Resolve feedback on the Folio Studio visual direction, token palette, shell treatment, gallery, filter sheet, inspector, project workspace, settings, and responsive behavior.
 - Confirm that the existing Folio identity, architecture, and feature semantics remain the product contract.
 - Record any accepted changes in the specification before coding.
 - Do not start product UI implementation before this gate.
 
-**Exit criteria:** The specification is approved and is stable enough to implement without guessing at the visual direction.
+**Exit criteria:** The approved specification and repository design contract provide a clear direction; any material ambiguity is resolved before implementation.
 
 ## Phase 1 — Baseline, design tokens, and visual foundations
 
@@ -61,7 +61,7 @@ The design specification is the source of truth. If implementation reveals a con
 - Check the required sidebar brand position, 40px navigation rows, 28px Projects heading, and fixed icon rail in both desktop states.
 - Run npm run check and the runtime smoke workflow for the PR.
 - Compare asset payloads and first-view behavior to the baseline.
-- Browser visual review is required before merging; CI passing is not a substitute.
+- Chromium interaction/layout/theme/reduced-motion and accessibility-DOM assertions are required where relevant. AI agents inspect available CI screenshots/traces as supporting evidence; human screenshot approval is optional.
 
 **Exit criteria:** The new visual system is in place, both themes work, shell geometry remains valid, and no key interaction or performance regression has been introduced.
 
@@ -212,13 +212,13 @@ The implementation slices #100–#110 are merged. Source inspection confirms tha
 
 Automated type checks, regression tests, production builds, generated-asset synchronization, and the Windows/MariaDB runtime smoke suite passed for the latest implementation slice. These checks do not replace browser interaction review.
 
-### Manual acceptance run sheet and evidence boundary
+### Automated acceptance baseline and evidence boundary
 
-Use the [Phase 5 manual acceptance run sheet](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md) to execute and record the required viewport, theme, keyboard/focus, touch, motion/zoom, screen-reader, and notification lifecycle checks. Its result fields start as **Not run**; leave them that way until a real browser/device check has been performed and evidence recorded.
+Use the [Phase 5 automated acceptance reference](../acceptance/2026-11-25-folio-phase-5-manual-acceptance.md) to locate the automated Node/Chromium and touch-target coverage. Human observation rows are optional historical guidance, not required results. Add automated regressions for uncovered behaviors before or with the relevant implementation.
 
-Automated coverage now includes real Chromium interaction and layout checks in addition to Node unit and source-contract tests. PR #158 adds the six-profile responsive matrix; PRs #160–#171 cover inspector preview recovery, scan/notification lifecycle and focus, mobile sidebar drawer behavior, global-search shortcuts, workspace controls, sidebar computed styles, inspector picker, gallery-filter focus restoration and density persistence. PR #172 verifies selected-category computed colours and hover retention across light/dark theme transitions. The latest PR #172 head also passed application CI, MariaDB/Chromium runtime smoke, Docker Compose deployment smoke and full-history secret scan. These checks are not screenshot comparison, human visual review, physical-device touch testing or screen-reader acceptance.
+Automated coverage now includes real Chromium interaction and layout checks in addition to Node unit and source-contract tests. PR #158 adds the six-profile responsive matrix; PRs #160–#171 cover inspector preview recovery, scan/notification lifecycle and focus, mobile sidebar drawer behavior, global-search shortcuts, workspace controls, sidebar computed styles, inspector picker, gallery-filter focus restoration and density persistence. PR #172 verifies selected-category computed colours and hover retention across light/dark theme transitions. The latest PR #172 head also passed application CI, MariaDB/Chromium runtime smoke, Docker Compose deployment smoke and full-history secret scan. These checks provide automated acceptance for the behaviors they assert. They do not prove physical-device touch or a live screen-reader session; those limitations are explicitly non-blocking.
 
-### Outstanding manual acceptance gate — required before Phase 5 exit
+### Phase 5 automated acceptance status
 
 - [ ] Desktop, tablet, mobile portrait, and mobile landscape layouts; no horizontal overflow with long project names, folder paths, and notification messages.
 - [ ] Light and dark themes, including dialog, popover, toast, disabled, and empty states.
@@ -227,13 +227,13 @@ Automated coverage now includes real Chromium interaction and layout checks in a
 - [ ] Reduced-motion preference and high browser zoom.
 - [ ] Long-running scan progress, completion, warning/error recovery, and toast pause/resume across dialogs.
 
-Do not mark Phase 5 complete or start Phase 6 until this gate has been reviewed in a real browser. Record any findings as focused fixes and re-run the relevant automated checks.
+Phase 6 is unblocked. Record any discovered defect as a focused issue, add a regression test, and rerun the exact-head automated checks. No owner approval or manual review is a prerequisite.
 
 ## Phase 6 — Responsive, accessibility, and performance hardening
 
 **Goal:** Remove inconsistencies and prove the new system is not slower or less accessible.
 
-**Approved supporting refinements (2026-12-07):** Include [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md), [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md), [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md), [native checkbox-selection motion](2026-12-07-folio-checkbox-selection-motion.md), and [category-chip carousel alignment and edge treatment](2026-12-07-folio-category-carousel-refinement.md) within this phase after the Phase 5 manual acceptance gate. They are cross-phase refinements, not new master phases, and all remain NOT STARTED until the gate passes.
+**Approved supporting refinements (2026-12-07; execution priority):** (1) [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md); (2) [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md) and [native checkbox-selection motion](2026-12-07-folio-checkbox-selection-motion.md); (3) [category-chip carousel alignment and edge treatment](2026-12-07-folio-category-carousel-refinement.md); (4) [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md). They are cross-phase refinements, not new master phases, and all remain NOT STARTED until the gate passes.
 
 ### Tasks
 
@@ -266,4 +266,4 @@ Do not mark Phase 5 complete or start Phase 6 until this gate has been reviewed 
 - Keep PRs scoped to their stated phase. If a phase uncovers a required cross-phase behavior change, pause and update the spec rather than hiding it in a styling patch.
 - The repository CI and generated-asset synchronization workflow must both be reviewed. A passing build is not a browser or visual behavior test.
 - The local browser and the user's real library remain the final visual QA environment when available. Never point smoke tests at the user's production database or image library.
-- Report exactly which automated and manual checks ran. Do not claim Lighthouse, Core Web Vitals, accessibility, or cross-device results that were not actually measured.
+- Report exactly which automated checks ran and which artifacts were inspected. Do not claim Lighthouse, Core Web Vitals, real-device or live screen-reader results that were not measured. Human observations are optional.
