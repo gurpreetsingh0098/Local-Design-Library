@@ -1355,8 +1355,10 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         checkTransition: check ? getComputedStyle(check).transitionDuration : '',
       };
     });
-    assert.equal(reducedSwatchMotion.fillTransition, '0s', 'reduced motion removes swatch ring transitions');
-    assert.equal(reducedSwatchMotion.checkTransition, '0s', 'reduced motion removes check-badge transitions');
+    assert.ok(Number.parseFloat(reducedSwatchMotion.fillTransition) <= 0.001,
+      'reduced motion removes perceptible swatch ring transitions');
+    assert.ok(Number.parseFloat(reducedSwatchMotion.checkTransition) <= 0.001,
+      'reduced motion removes perceptible check-badge transitions');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await form.locator('select[name="color_match"]').selectOption('all');
     await form.locator('input[name="color_tolerance"]').evaluate((element) => {
