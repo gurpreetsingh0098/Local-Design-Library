@@ -236,6 +236,10 @@ The approved Phase 6 visual-refinement sequence is complete (PRs #325, #328, #32
 - Performance comparison to the Phase 1 baseline, including critical-path assets, image priority/lazy loading, layout stability and inspector/database query cost.
 - Evidence-based removal of obsolete CSS/code and final documentation/diff review.
 
+### Cross-phase refinement: success-confirmation pulse
+
+**Status: APPROVED — IMPLEMENTATION IN PROGRESS.** The user requested a restrained success pulse for buttons that benefit from explicit completion feedback. The implementation is tracked in [Folio success-confirmation pulse](../superpowers/plans/2026-12-08-folio-success-confirmation-pulse.md). The pulse is opt-in and success-only for persistent state-changing controls (project membership, pin/unpin and Settings source actions); controls whose state is already obvious, navigation/disclosure actions and disappearing destructive actions are excluded. It is separate from the existing press response, preserves notifications as the single announcement authority, and uses an opacity-only reduced-motion treatment. No animation dependency is added.
+
 ### Cross-phase refinement: circular colour swatches and inline selection state
 
 **Status: MERGED — VERIFIED — PR #325.** [Circular colour swatches and inline selection](../superpowers/plans/2026-12-07-folio-circular-color-swatch-system.md) was squash-merged to `main` as `c019ea23a9b9f436fcb8fe237ad0d8bd1fdd8635` from exact tested head `83fa70add4e24ec3c15a28acd9400f2c34dd87c4`. Project Editor and Gallery Filters use circular colour samples, a clear outer selection ring and a high-contrast check badge directly on selected swatches; the duplicate rectangular selected-colour strip is removed and replaced by a compact selected count. Native radio/toggle semantics, filter serialization, custom swatch management, theme contrast, keyboard/focus and coarse-pointer targets are preserved. PR #325's exact-head automated gates passed.
