@@ -1287,12 +1287,79 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await source.check();
     const sourceId = await source.inputValue();
 
-    await form.locator('[data-gallery-color-swatch="#111827"]').click();
-    await page.waitForFunction(() =>
-      document.querySelector('[data-gallery-color-selection] input[name="color"]')?.value === '#111827',
-    );
+    const paletteSwatch = form.locator('[data-gallery-color-swatch="#111827"]');
+    assert.equal(await paletteSwatch.getAttribute('aria-pressed'), 'false',
+      'server-rendered palette swatches begin unselected when the filter has no colours');
+    await paletteSwatch.click();
+    await page.waitForFunction(() => {
+      const swatch = document.querySelector('[data-gallery-color-swatch="#111827"]');
+      const value = document.querySelector<HTMLInputElement>('[data-gallery-color-selection] input[name="color"]');
+      const count = document.querySelector('.gallery-color-selection-count');
+      return swatch?.getAttribute('aria-pressed') === 'true' &&
+        value?.value === '#111827' &&
+        count?.textContent?.trim() === '1 of 5 selected';
+    });
     assert.equal(await form.locator('input[name="color"]').count(), 1,
       'selecting a palette swatch adds its value to the submitted form');
+    const selectedAppearance = await paletteSwatch.evaluate((button) => {
+      const fill = button.querySelector('.gallery-color-swatch-fill');
+      const check = button.querySelector<HTMLElement>('.gallery-color-swatch-check');
+      const buttonBox = button.getBoundingClientRect();
+      return {
+        buttonWidth: buttonBox.width,
+        buttonHeight: buttonBox.height,
+        fillRadius: fill ? getComputedStyle(fill).borderRadius : '',
+        selectionRing: fill ? getComputedStyle(fill).boxShadow : 'none',
+        checkOpacity: check ? getComputedStyle(check).opacity : '0',
+      };
+    });
+    assert.equal(selectedAppearance.buttonWidth, 40, 'desktop swatches keep a 40px interaction target');
+    assert.equal(selectedAppearance.buttonHeight, 40, 'desktop swatches keep a 40px interaction target');
+    assert.equal(selectedAppearance.fillRadius, '50%', 'the visible colour sample is circular');
+    assert.notEqual(selectedAppearance.selectionRing, 'none', 'selected colour has an outer accent ring');
+    await page.waitForFunction(() => {
+      const check = document.querySelector<HTMLElement>('[data-gallery-color-swatch="#111827"] .gallery-color-swatch-check');
+      return Boolean(check && Number(getComputedStyle(check).opacity) >= 0.99);
+    });
+    assert.ok(
+      Number(await paletteSwatch.locator('.gallery-color-swatch-check').evaluate((check) => getComputedStyle(check).opacity)) >= 0.99,
+      'selected colour shows its inline check badge after its short opacity transition',
+    );
+
+    await paletteSwatch.click();
+    await page.waitForFunction(() => {
+      const swatch = document.querySelector('[data-gallery-color-swatch="#111827"]');
+      const count = document.querySelector('.gallery-color-selection-count');
+      return swatch?.getAttribute('aria-pressed') === 'false' &&
+        !document.querySelector<HTMLInputElement>('[data-gallery-color-selection] input[name="color"]') &&
+        count?.textContent?.trim() === '0 of 5 selected';
+    });
+    assert.equal(await form.locator('input[name="color"]').count(), 0,
+      'activating the selected swatch again deselects it and removes the submitted value');
+
+    await paletteSwatch.focus();
+    await paletteSwatch.press('Space');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-gallery-color-swatch="#111827"]')?.getAttribute('aria-pressed') === 'true' &&
+      document.querySelector<HTMLInputElement>('[data-gallery-color-selection] input[name="color"]')?.value === '#111827',
+    );
+    assert.equal(await form.locator('.gallery-color-selection-count').innerText(), '1 of 5 selected',
+      'keyboard activation updates the same selected swatch and count');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reducedSwatchMotion = await paletteSwatch.evaluate((button) => {
+      const fill = button.querySelector('.gallery-color-swatch-fill');
+      const check = button.querySelector('.gallery-color-swatch-check');
+      return {
+        fillTransition: fill ? getComputedStyle(fill).transitionDuration : '',
+        checkTransition: check ? getComputedStyle(check).transitionDuration : '',
+      };
+    });
+    assert.ok(Number.parseFloat(reducedSwatchMotion.fillTransition) <= 0.001,
+      'reduced motion removes perceptible swatch ring transitions');
+    assert.ok(Number.parseFloat(reducedSwatchMotion.checkTransition) <= 0.001,
+      'reduced motion removes perceptible check-badge transitions');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await form.locator('select[name="color_match"]').selectOption('all');
     await form.locator('input[name="color_tolerance"]').evaluate((element) => {
       const input = element as HTMLInputElement;
@@ -2225,6 +2292,75 @@ async function verifyInspectorProjectPickerInteractions(
     await page.locator('[data-project-picker-create]').click();
     const projectEditor = page.locator('#project-editor-dialog');
     await projectEditor.waitFor({ state: 'visible' });
+
+    // The project editor is a native single-choice radio group. The checked
+    // sample carries its own circular check badge; no separate selected list
+    // or accent-filled label is used.
+    const projectNone = projectEditor.locator('label.project-color-option').filter({ hasText: 'None' });
+    const projectNoneRadio = projectEditor.locator('input[name="color"][value="none"]');
+    const projectNoneBadge = projectNone.locator('.project-color-selection-check');
+    assert.equal(await projectNoneRadio.isChecked(), true, 'new projects begin with the native None radio selected');
+    await page.waitForFunction(() => {
+      const radio = document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="none"]');
+      const badge = radio?.parentElement?.querySelector<HTMLElement>('.project-color-selection-check');
+      return Boolean(radio?.checked && badge && Number(getComputedStyle(badge).opacity) >= 0.99);
+    });
+    assert.ok(
+      Number(await projectNoneBadge.evaluate((badge) => getComputedStyle(badge).opacity)) >= 0.99,
+      'None displays its selected check badge',
+    );
+    const noneAppearance = await projectNone.evaluate((label) => {
+      const sample = label.querySelector<HTMLElement>('.project-color-swatch');
+      const target = label.querySelector<HTMLElement>('.project-color-swatch-wrap');
+      return {
+        sampleRadius: sample ? getComputedStyle(sample).borderRadius : '',
+        nonePattern: sample ? getComputedStyle(sample).backgroundImage : '',
+        targetWidth: target?.getBoundingClientRect().width ?? 0,
+        targetHeight: target?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    assert.equal(noneAppearance.sampleRadius, '50%', 'None uses a circular no-colour sample');
+    assert.match(noneAppearance.nonePattern, /repeating-linear-gradient/);
+    assert.equal(noneAppearance.targetWidth, 40, 'project swatches use the shared 40px desktop target');
+    assert.equal(noneAppearance.targetHeight, 40, 'project swatches use the shared 40px desktop target');
+
+    const violetChoice = projectEditor.locator('label.project-color-option').filter({ hasText: 'Violet' });
+    const violetRadio = projectEditor.locator('input[name="color"][value="#a855f7"]');
+    const roseRadio = projectEditor.locator('input[name="color"][value="#ec4899"]');
+    const violetBadge = violetChoice.locator('.project-color-selection-check');
+    await violetChoice.click();
+    await page.waitForFunction(() => {
+      const radio = document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="#a855f7"]');
+      const badge = radio?.parentElement?.querySelector<HTMLElement>('.project-color-selection-check');
+      return Boolean(radio?.checked && badge && Number(getComputedStyle(badge).opacity) >= 0.99);
+    });
+    assert.equal(await violetRadio.isChecked(), true, 'choosing Violet selects exactly its native radio');
+    const lightBadge = await violetBadge.evaluate((badge) => ({
+      background: getComputedStyle(badge).backgroundColor,
+      tick: getComputedStyle(badge, '::after').borderRightColor,
+    }));
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    const darkBadge = await violetBadge.evaluate((badge) => ({
+      background: getComputedStyle(badge).backgroundColor,
+      tick: getComputedStyle(badge, '::after').borderRightColor,
+    }));
+    assert.notEqual(darkBadge.background, lightBadge.background, 'the selection badge uses the dark-theme accent token');
+    assert.notEqual(darkBadge.tick, lightBadge.tick, 'the badge checkmark uses the dark-theme contrast token');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+
+    await violetRadio.focus();
+    await violetRadio.press('ArrowRight');
+    await page.waitForFunction(() => {
+      const radio = document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="#ec4899"]');
+      const badge = radio?.parentElement?.querySelector<HTMLElement>('.project-color-selection-check');
+      return Boolean(radio?.checked && badge && Number(getComputedStyle(badge).opacity) >= 0.99);
+    });
+    assert.equal(await roseRadio.isChecked(), true, 'native radio arrow-key navigation selects the next colour');
+    await projectNone.click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLInputElement>('#project-editor-dialog input[name="color"][value="none"]')?.checked === true,
+    );
+
     assert.equal(await projectEditor.locator('[data-project-editor-image-id]').inputValue(), imageId);
     assert.equal(await projectEditor.locator('[data-project-editor-from-picker]').inputValue(), 'true');
     const projectNameField = projectEditor.locator('#project-editor-name');

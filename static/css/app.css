@@ -1211,17 +1211,48 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .field-optional { color: var(--muted); font-size: 11px; font-weight: 400; }
 .project-color-options { display: flex; flex-wrap: wrap; gap: 9px 12px; margin: 2px 0 4px; padding: 0; border: 0; }
 .project-color-options legend { width: 100%; margin-bottom: 9px; color: var(--ink-soft); font-size: 12px; font-weight: 550; }
-.project-color-option { position: relative; display: grid; min-width: 52px; justify-items: center; gap: 5px; color: var(--ink-soft); font-size: 10px; cursor: pointer; }
+.project-color-option { position: relative; display: grid; min-width: 60px; justify-items: center; gap: 5px; color: var(--ink-soft); font-size: 10px; cursor: pointer; }
 .project-color-option input[type="radio"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.project-color-option > .project-color-swatch { width: 25px; height: 25px; }
-.project-color-option input[type="radio"]:checked + .project-color-swatch { outline: 2px solid var(--focus); outline-offset: 2px; }
-.project-color-option input[type="radio"]:focus-visible + .project-color-swatch { outline: 2px solid var(--focus); outline-offset: 3px; }
-.project-color-option--custom { min-width: 52px; }
-.project-color-custom-control { position: relative; display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); }
-.project-color-option--custom .project-color-wheel { width: 21px; height: 21px; }
-.project-editor-form .project-color-option--custom input[type="color"] { position: absolute; inset: 0; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 50%; background: transparent; opacity: 0; cursor: pointer; appearance: none; }
-.project-color-option--custom input[type="radio"]:checked ~ .project-color-custom-control .project-color-wheel, .project-color-option--custom input[type="radio"]:focus-visible ~ .project-color-custom-control .project-color-wheel, .project-color-custom-control:focus-within .project-color-wheel { outline: 2px solid var(--focus); outline-offset: 3px; }
-.project-color-option--custom input[type="radio"]:focus-visible ~ label { outline: 2px solid var(--focus); outline-offset: 3px; }
+.project-color-swatch-wrap { position: relative; display: grid; width: 40px; height: 40px; place-items: center; }
+.project-color-option .project-color-swatch { display: block; width: 28px; height: 28px; box-sizing: border-box; border: 1px solid rgb(127 127 127 / 42%); border-radius: 50%; }
+.project-color-option input[type="radio"]:checked + .project-color-swatch-wrap .project-color-swatch,
+.project-color-option input[type="radio"]:checked + .project-color-swatch-wrap .project-color-custom-control { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-strong); }
+.project-color-option input[type="radio"]:focus-visible + .project-color-swatch-wrap { outline: 2px solid var(--focus); outline-offset: 3px; }
+.project-color-selection-check,
+.gallery-color-swatch-check {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: block;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent-strong);
+  opacity: 0;
+  transform: scale(.82);
+  pointer-events: none;
+  transition: opacity 140ms ease-out, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.project-color-selection-check::after,
+.gallery-color-swatch-check::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  width: 4px;
+  height: 7px;
+  border: solid var(--accent-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.project-color-option input[type="radio"]:checked + .project-color-swatch-wrap .project-color-selection-check { opacity: 1; transform: scale(1); }
+.project-color-option--custom { min-width: 60px; }
+.project-color-custom-control { position: relative; display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); }
+.project-color-option--custom .project-color-wheel { width: 22px; height: 22px; }
+.project-editor-form .project-color-option--custom input[type="color"] { position: absolute; inset: 0; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; opacity: 0; cursor: pointer; appearance: none; }
+.project-color-custom-control:focus-within { outline: 2px solid var(--focus); outline-offset: 3px; }
 .project-color-option--custom label { color: var(--ink-soft); font-size: 10px; cursor: pointer; }
 .project-editor-form input[type="color"] { width: 46px; height: 36px; padding: 3px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); cursor: pointer; }
 .project-editor-feedback { min-height: 0; margin: 0; color: var(--danger); font-size: 12px; line-height: 1.45; }
@@ -1776,54 +1807,6 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .gallery-color-selection {
   display: none;
 }
-.gallery-color-selected-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  min-height: 0;
-}
-.gallery-color-selected-list[hidden] {
-  display: none !important;
-}
-.gallery-color-selected-item {
-  position: relative;
-  display: inline-grid;
-  width: 38px;
-  height: 34px;
-  place-items: center;
-}
-.gallery-color-selected-swatch {
-  display: block;
-  width: 30px;
-  height: 24px;
-  border: 1px solid rgb(127 127 127 / 45%);
-  border-radius: 4px;
-}
-.gallery-color-selected-remove {
-  position: absolute;
-  top: -4px;
-  right: -1px;
-  display: grid;
-  width: 17px;
-  height: 17px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface-raised);
-  color: var(--muted);
-  font: 600 13px/1 var(--font-ui);
-  cursor: pointer;
-}
-.gallery-color-selected-remove:hover {
-  background: var(--accent-wash);
-  color: var(--ink);
-}
-.gallery-color-selected-remove:focus-visible {
-  outline: 2px solid var(--accent-strong);
-  outline-offset: 2px;
-}
 .gallery-color-swatch-group {
   display: grid;
   gap: 8px;
@@ -1850,38 +1833,36 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   gap: 8px;
 }
 .gallery-color-swatch {
+  position: relative;
   display: grid;
   width: 40px;
   height: 40px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   cursor: pointer;
-  transition: border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out, transform var(--motion-fast) cubic-bezier(0.23, 1, 0.32, 1);
+  transition: background-color 140ms ease-out, opacity 140ms ease-out;
 }
 .gallery-color-swatch > .gallery-color-swatch-fill {
   display: block;
-  width: 26px;
-  height: 26px;
-  border: 1px solid rgb(127 127 127 / 38%);
-  border-radius: 4px;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid rgb(127 127 127 / 42%);
+  border-radius: 50%;
+  transition: box-shadow 140ms ease-out;
 }
-.gallery-color-swatch:hover {
-  border-color: var(--accent-strong);
-  background: var(--accent-wash);
+.gallery-color-swatch:hover { background: var(--accent-wash); }
+.gallery-color-swatch:active { transform: none; opacity: .82; }
+.gallery-color-swatch[aria-pressed="true"] > .gallery-color-swatch-fill {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-strong);
 }
-.gallery-color-swatch:active {
-  transform: scale(.97);
-}
-.gallery-color-swatch[aria-pressed="true"] {
-  border-color: var(--accent-strong);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent-strong);
-}
+.gallery-color-swatch[aria-pressed="true"] > .gallery-color-swatch-check { opacity: 1; transform: scale(1); }
 .gallery-color-swatch:focus-visible {
   outline: 2px solid var(--accent-strong);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .gallery-color-custom-item {
   position: relative;
@@ -1895,7 +1876,7 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .gallery-color-custom-remove {
   position: absolute;
   z-index: 2;
-  top: -5px;
+  bottom: -5px;
   right: -5px;
   display: grid;
   width: 18px;
@@ -3337,11 +3318,11 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .project-color-option::before {
   content: "";
   position: absolute;
-  top: 12.5px;
+  top: 20px;
   left: 50%;
   z-index: 0;
-  width: 33px;
-  height: 33px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--accent-wash);
   opacity: 0;
@@ -3351,8 +3332,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .project-color-option:has(input[type="radio"]:checked)::before {
   opacity: 1;
 }
-.project-color-option > .project-color-swatch,
-.project-color-option > .project-color-custom-control,
+.project-color-option > .project-color-swatch-wrap,
 .project-color-option > span:not(.project-color-swatch),
 .project-color-option > svg,
 .project-color-option > label {
@@ -3387,8 +3367,8 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
 }
 @media (hover: none), (pointer: coarse) {
-  .project-color-option--custom::before {
-    top: 18px;
+  .project-color-option::before {
+    top: 22px;
     width: 44px;
     height: 44px;
   }
@@ -3651,6 +3631,12 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .project-color-selection-check,
+  .gallery-color-swatch-check,
+  .gallery-color-swatch > .gallery-color-swatch-fill {
+    transition: none;
+    transform: none;
+  }
   button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow),
   .folio-button:active:not(:disabled),
   .inspector-zoom-button:active:not(:disabled),
@@ -3753,5 +3739,48 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     width: 44px;
     height: 44px;
     flex-basis: 44px;
+  }
+}
+
+
+/* Phase 6 — shared circular colour swatches and inline selection state. */
+.gallery-color-selection-header {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  justify-content: flex-start;
+}
+.gallery-color-selection-count {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.gallery-color-selection-count strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.gallery-color-custom-remove {
+  top: auto;
+  right: -5px;
+  bottom: -5px;
+}
+.gallery-color-custom-entry .gallery-color-preview { border-radius: 50%; }
+.gallery-color-preview > .gallery-color-preview-fill {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+@media (hover: none), (pointer: coarse) {
+  .project-color-swatch-wrap { width: 44px; height: 44px; }
+  .project-color-option--custom .project-color-custom-control { width: 32px; height: 32px; }
+  .project-color-option--custom .project-color-wheel { width: 26px; height: 26px; }
+  .project-editor-form .project-color-option--custom input[type="color"] { width: 32px; height: 32px; }
+  .project-color-option::before { top: 22px; width: 44px; height: 44px; }
+  .gallery-color-swatch,
+  .gallery-color-custom-item { width: 44px; height: 44px; }
+  .gallery-color-presets { grid-template-columns: repeat(6, 44px); }
+  .gallery-color-custom-entry { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .gallery-filter-section .gallery-color-custom-entry .gallery-color-preview {
+    width: 44px; min-width: 44px; height: 44px;
   }
 }

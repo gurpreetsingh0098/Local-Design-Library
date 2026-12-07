@@ -8,14 +8,14 @@
     function isSvgPreviewElement(element) {
         return element.namespaceURI === SVG_NS && element.localName === "svg";
     }
-    function isSvgRectElement(element) {
-        return element.namespaceURI === SVG_NS && element.localName === "rect";
+    function isSvgCircleElement(element) {
+        return element.namespaceURI === SVG_NS && element.localName === "circle";
     }
     function normalizeColor(value) {
         const match = String(value || "").trim().match(COLOR_PATTERN);
         return match ? "#" + match[1].toUpperCase() : "";
     }
-    function createColorSvg(value, className, viewBox = "0 0 26 26") {
+    function createColorSvg(value, className, viewBox = "0 0 28 28") {
         const color = normalizeColor(value);
         if (!color)
             return null;
@@ -25,14 +25,12 @@
         if (className)
             svg.setAttribute("class", className);
         const [width, height] = viewBox.split(" ").slice(2).map(Number);
-        const rect = document.createElementNS(SVG_NS, "rect");
-        rect.setAttribute("x", "0.5");
-        rect.setAttribute("y", "0.5");
-        rect.setAttribute("width", String(Math.max(0, width - 1)));
-        rect.setAttribute("height", String(Math.max(0, height - 1)));
-        rect.setAttribute("rx", width <= 14 ? "2" : "3");
-        rect.setAttribute("fill", color);
-        svg.append(rect);
+        const circle = document.createElementNS(SVG_NS, "circle");
+        circle.setAttribute("cx", String(width / 2));
+        circle.setAttribute("cy", String(height / 2));
+        circle.setAttribute("r", String(Math.max(0, Math.min(width, height) / 2 - 1)));
+        circle.setAttribute("fill", color);
+        svg.append(circle);
         return svg;
     }
     function loadCustomColors() {
@@ -69,7 +67,6 @@
         if (!(picker instanceof HTMLElement) || picker.dataset.colorControlsReady === "true")
             return;
         const selection = picker.querySelector("[data-gallery-color-selection]");
-        const selectedList = picker.querySelector("[data-gallery-selected-swatches]");
         const selectedCount = picker.querySelector("[data-gallery-color-count]");
         const customGroup = picker.querySelector("[data-gallery-custom-swatch-group]");
         const customSwatches = picker.querySelector("[data-gallery-custom-swatches]");
@@ -82,7 +79,7 @@
         const status = picker.querySelector("[data-gallery-color-status]");
         const toleranceInput = picker.querySelector("[data-gallery-color-tolerance]");
         const toleranceOutput = picker.querySelector("[data-gallery-color-tolerance-value]");
-        if (!selection || !selectedList || !customGroup || !customSwatches ||
+        if (!selection || !customGroup || !customSwatches ||
             !nativeInput || !hexInput || !preview || !clearButton || !addButton)
             return;
         picker.dataset.colorControlsReady = "true";
@@ -93,15 +90,15 @@
         const selectedInputs = () => Array.from(selection.querySelectorAll("[data-gallery-selected-color]"));
         const updatePreview = (value) => {
             const color = normalizeColor(value) || "#808080";
-            const rectCandidate = preview.querySelector("rect");
-            const rect = rectCandidate && isSvgRectElement(rectCandidate) ? rectCandidate : null;
-            if (!rect) {
+            const circleCandidate = preview.querySelector("circle");
+            const circle = circleCandidate && isSvgCircleElement(circleCandidate) ? circleCandidate : null;
+            if (!circle) {
                 const svg = createColorSvg(color, "gallery-color-preview-fill");
                 if (svg)
                     preview.replaceChildren(svg);
                 return;
             }
-            rect.setAttribute("fill", color);
+            circle.setAttribute("fill", color);
         };
         const renderSelectedColors = () => {
             const colors = getSelectedColors(selection);
@@ -109,24 +106,6 @@
             picker.querySelectorAll("[data-gallery-color-swatch]").forEach((button) => {
                 const value = normalizeColor(button.dataset.galleryColorSwatch);
                 button.setAttribute("aria-pressed", String(selected.has(value)));
-            });
-            selectedList.replaceChildren();
-            selectedList.hidden = colors.length === 0;
-            colors.forEach((color) => {
-                const item = document.createElement("span");
-                item.className = "gallery-color-selected-item";
-                const swatch = createColorSvg(color, "gallery-color-selected-swatch", "0 0 30 24");
-                if (swatch)
-                    item.append(swatch);
-                const remove = document.createElement("button");
-                remove.type = "button";
-                remove.className = "gallery-color-selected-remove";
-                remove.dataset.galleryRemoveSelectedColor = color;
-                remove.setAttribute("aria-label", "Remove selected colour " + color);
-                remove.title = "Remove " + color;
-                remove.textContent = "×";
-                item.append(remove);
-                selectedList.append(item);
             });
             if (selectedCount)
                 selectedCount.textContent = String(colors.length);
@@ -172,6 +151,10 @@
                 const fill = createColorSvg(color, "gallery-color-swatch-fill");
                 if (fill)
                     swatch.append(fill);
+                const check = document.createElement("span");
+                check.className = "gallery-color-swatch-check";
+                check.setAttribute("aria-hidden", "true");
+                swatch.append(check);
                 const remove = document.createElement("button");
                 remove.type = "button";
                 remove.className = "gallery-color-custom-remove";
@@ -244,14 +227,6 @@
             const target = event.target instanceof Element ? event.target : null;
             if (!target)
                 return;
-            const removeSelected = target.closest("[data-gallery-remove-selected-color]");
-            if (removeSelected && picker.contains(removeSelected)) {
-                const color = normalizeColor(removeSelected.dataset.galleryRemoveSelectedColor);
-                selectedInputs().filter((input) => normalizeColor(input.value) === color).forEach((input) => input.remove());
-                renderSelectedColors();
-                announce("");
-                return;
-            }
             const removeCustom = target.closest("[data-gallery-remove-custom-swatch]");
             if (removeCustom && picker.contains(removeCustom)) {
                 const color = normalizeColor(removeCustom.dataset.galleryRemoveCustomSwatch);

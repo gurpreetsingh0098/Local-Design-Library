@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-circular-swatches-20261207`
 **Approved for planning:** 2026-12-07
 **Workstream:** Cross-phase visual refinement across Gallery filters (master redesign Phase 3) and the project editor (Phase 5).
 **Scheduling:** This is the first Phase 6 visual slice by product priority. Start it with focused automated regression coverage; no human acceptance prerequisite applies.
@@ -111,7 +111,7 @@ The selection indication is static on initial render and changes immediately wit
 - Selection and focus are visually distinct, accessible without colour alone, and correct in both themes, grayscale and high zoom.
 - Coarse-pointer controls remain at least 44×44px and reduced motion removes spatial/overshoot effects.
 - No new runtime dependency, inline styling, route change or product-state duplication is introduced.
-- Automated and manual acceptance are reported separately. The work remains NOT STARTED until its place in the approved UI sequence and automated test plan are reached.
+- Automated and manual acceptance are reported separately. Implementation is underway. Acceptance remains pending the exact-head automated regression and repository CI gates.
 
 ## Not in scope
 

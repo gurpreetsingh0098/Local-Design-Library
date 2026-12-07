@@ -12,10 +12,10 @@
   <link rel="icon" type="image/svg+xml" href="/static/img/folio-symbol.svg">
   <link rel="stylesheet" href="/static/css/material-symbols.css">
   <link rel="stylesheet" href="/static/ui/app.css?v=20261201-1">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261206-6">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261207-1">
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
-  <script type="module" src="/static/js/gallery-controls.js?v=20261124-9" defer></script>
+  <script type="module" src="/static/js/gallery-controls.js?v=20261207-1" defer></script>
   <script type="module" src="/static/js/gallery-pagination.js?v=20261206-1" defer></script>
   <script type="module" src="/static/js/grayscale-preview.js?v=20261124-1" defer></script>
   <script type="module" src="/static/js/app.js?v=20261206-2" defer></script>
@@ -171,13 +171,13 @@
         <output class="project-character-count" data-project-character-count-output aria-hidden="true">0/1000</output>
       </div>
       <fieldset class="project-color-options"><legend>Project color</legend>
-        <label class="project-color-option"><input type="radio" name="color" value="none" checked><span class="project-color-swatch project-color-swatch--none" aria-hidden="true"></span><span>None</span></label>
+        <label class="project-color-option"><input type="radio" name="color" value="none" checked><span class="project-color-swatch-wrap"><span class="project-color-swatch project-color-swatch--none" aria-hidden="true"></span><span class="project-color-selection-check" aria-hidden="true"></span></span><span>None</span></label>
         {% for color in [{value:"#a855f7", label:"Violet"}, {value:"#ec4899", label:"Rose"}, {value:"#ef4444", label:"Red"}, {value:"#f97316", label:"Orange"}, {value:"#eab308", label:"Amber"}, {value:"#22c55e", label:"Green"}, {value:"#14b8a6", label:"Teal"}, {value:"#3b82f6", label:"Blue"}] %}
-        <label class="project-color-option"><input type="radio" name="color" value="{{ color.value }}"><svg class="project-color-swatch" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="{{ color.value }}"></circle></svg><span>{{ color.label }}</span></label>
+        <label class="project-color-option"><input type="radio" name="color" value="{{ color.value }}"><span class="project-color-swatch-wrap"><svg class="project-color-swatch" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="{{ color.value }}"></circle></svg><span class="project-color-selection-check" aria-hidden="true"></span></span><span>{{ color.label }}</span></label>
         {% endfor %}
         <div class="project-color-option project-color-option--custom">
           <input id="project-editor-custom-color-mode" type="radio" name="color" value="custom">
-          <span class="project-color-custom-control"><span class="project-color-wheel" aria-hidden="true"></span><input id="project-editor-custom-color" class="project-custom-color-picker" data-project-color-picker name="custom_color" type="color" value="#3b82f6" aria-label="Choose custom project color"></span>
+          <span class="project-color-swatch-wrap"><span class="project-color-custom-control"><span class="project-color-wheel" aria-hidden="true"></span><input id="project-editor-custom-color" class="project-custom-color-picker" data-project-color-picker name="custom_color" type="color" value="#3b82f6" aria-label="Choose custom project color"></span><span class="project-color-selection-check" aria-hidden="true"></span></span>
           <label for="project-editor-custom-color-mode">Custom</label>
         </div>
       </fieldset>

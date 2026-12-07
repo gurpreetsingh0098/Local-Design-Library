@@ -15,9 +15,11 @@ test("shared dialog actions and close controls meet touch target sizing", () => 
 
 test("project color choices remain comfortably tappable in the editor dialog", () => {
   assert.ok(touchStyles.includes(".project-color-option { min-height: var(--control-height-touch); }"));
-  assert.ok(touchStyles.includes(".project-color-custom-control { width: 36px; height: 36px; }"));
-  assert.ok(touchStyles.includes(".project-color-option--custom .project-color-wheel { width: 32px; height: 32px; }"));
-  assert.ok(touchStyles.includes('.project-editor-form .project-color-option--custom input[type="color"] { width: 36px; height: 36px; }'));
+  assert.ok(touchStyles.includes(".project-color-swatch-wrap { width: 44px; height: 44px; }"));
+  assert.ok(touchStyles.includes(".project-color-option--custom .project-color-custom-control { width: 32px; height: 32px; }"));
+  assert.ok(touchStyles.includes(".project-color-option--custom .project-color-wheel { width: 26px; height: 26px; }"));
+  assert.ok(touchStyles.includes('.project-editor-form .project-color-option--custom input[type="color"] { width: 32px; height: 32px; }'));
+  assert.ok(touchStyles.includes(".gallery-color-swatch,\n  .gallery-color-custom-item { width: 44px; height: 44px; }"));
 });
 
 test("project editor advertises a focus-return trigger for its close lifecycle", () => {

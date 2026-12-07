@@ -15,6 +15,14 @@ Reusable command:
 
 **Conversation history is temporary; repository state is the durable source of truth.** A conversation ending, a context-limit notification, a missing assistant response or a new-chat transition is not evidence that a task completed, failed or was rolled back. Determine status from actual files, commits, branches, pull requests, issue state, workflow runs and verified test results.
 
+## Remote-first execution and optional local synchronization
+
+- When the user directs autonomous continuation, proceed with the highest-priority authorized roadmap task. Do not make routine user replies, local-machine actions or confirmation of local synchronization mandatory prerequisites.
+- ChatGPT Web may implement through a fresh topic branch from the verified latest `main`, GitHub commits and pull requests, and GitHub Actions. It must leave the user's local checkout untouched and must never claim local commands or GitHub Desktop operations occurred.
+- Synchronizing a local checkout after a merge is a convenience for the next local development session, not a gate for remote GitHub implementation. Remote work may continue from the current verified `main` without waiting for a local sync confirmation.
+- Before a user resumes local work, recommend synchronizing their local checkout with the merged remote branch. If a later task specifically requires the local machine, treat that operation as unavailable until an appropriate local tool is connected; continue independent remote work where safe.
+- Ask the user only for a genuinely material product decision, an unavailable permission/credential, or a safety-sensitive/irreversible action. Routine implementation choices already determined by the roadmap, approved plan, repository conventions and existing architecture are agent-owned.
+
 ## AI-led review and acceptance policy
 
 The default mode is **AI-led implementation, review and automated verification**. Do not add routine owner reviews, manual QA sign-offs, screenshot approval requests or human acceptance gates to otherwise clear work.
@@ -103,7 +111,8 @@ GitHub can establish whether commits, files, PRs and Actions jobs exist and what
 - Once eligible, mark the PR ready and use GitHub's **direct merge operation**. Supply the exact verified PR head SHA as the expected head so GitHub rejects the merge if the branch moved after verification.
 - Use a merge method allowed by the repository and its active ruleset. Prefer **squash** for Folio topic branches, consistent with the single-commit squash used for PR #232, unless the repository's configured convention or the specific change requires another allowed method.
 - Direct merging is subject to GitHub's required checks, approvals, review-thread resolution and branch protection. It is not an administrator bypass and does not weaken protections. Do not merge while any required check is failing, pending, cancelled or attached to a different head.
-- Do not enable or wait for GitHub auto-merge by default. The repository's `allow_auto_merge` setting is not a prerequisite for a direct merge.
+- Prefer GitHub auto-merge when the repository has `allow_auto_merge=true`, the PR is ready, the selected merge method is allowed, and the active ruleset/permissions permit it. Enable it only after AI-led review, conflict checks, review-thread resolution and all non-pending gates are satisfied; then verify auto-merge is actually enabled and monitor the exact-head required checks until GitHub merges.
+- If auto-merge is unavailable, disabled by the repository/plan, or cannot be enabled with the available permission, do not block autonomous work waiting for it. Once all required checks are green for the exact latest head, use the documented direct merge operation with that expected head SHA. Never bypass branch protection, weaken required checks or use an administrator merge.
 - If GitHub rejects the direct merge, inspect the returned reason and live ruleset/check state. Leave the PR open, fix the unmet gate or report the permission blocker; never bypass branch protection or use an administrator merge.
 - After a successful merge response, re-read the PR and default branch. Verify `merged=true`, capture the merge commit SHA, confirm that commit is on the default branch, and update the checkpoint with the merge commit and exact-head verification evidence.
 - Continue an existing issue/PR/branch when it is the correct home for the task. Use a new branch/PR only for a genuinely separate unit.
