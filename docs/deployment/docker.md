@@ -9,8 +9,6 @@ Browser (this computer)
         |
 127.0.0.1:<FOLIO_PORT>
         |
-One-shot schema migrator (Node.js 26.14.0)
-        |
 Folio app container (Node.js 26.14.0)
         |
         +-------------------------+
@@ -21,6 +19,13 @@ Persistent named volume           +--- read-only bind mount --- Host image libra
                                   |                              /library
                                   |
                                   +--- database queue access
+
+MariaDB health
+        |
+        v
+One-shot schema migrator (Node.js 26.14.0)
+        |
+        +--- successful completion gates app startup
 
 Folio app data (thumbnail cache)
         |
