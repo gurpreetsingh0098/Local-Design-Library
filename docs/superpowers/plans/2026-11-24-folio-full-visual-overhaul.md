@@ -210,7 +210,7 @@ The design specification is the source of truth. If implementation reveals a con
 
 The implementation slices #100–#110 are merged. Source inspection confirms that the shared confirmation dialog uses a native modal with Cancel initially focused; native close/Escape restores the invoking focus target; Confirm re-submits the original form so the existing source/project HTMX focus recovery applies. Notification toasts pause while any modal dialog is open and resume after the final dialog closes. Notification history uses a native auto popover, and Clear all now moves keyboard focus to its empty state without a pointer-triggered focus jump.
 
-Automated type checks, regression tests, production builds, generated-asset synchronization, and the Windows/MariaDB runtime smoke suite passed for the latest implementation slice. These checks do not replace browser interaction review.
+Automated type checks, regression tests, production builds, generated-asset synchronization and MariaDB/Chromium runtime checks passed for the latest implementation slice. Chromium interaction coverage is the acceptance evidence for the behaviors it asserts; physical touch and live screen-reader behavior remain explicitly unverified and non-blocking.
 
 ### Automated acceptance baseline and evidence boundary
 
@@ -218,14 +218,16 @@ Use the [Phase 5 automated acceptance reference](../acceptance/2026-11-25-folio-
 
 Automated coverage now includes real Chromium interaction and layout checks in addition to Node unit and source-contract tests. PR #158 adds the six-profile responsive matrix; PRs #160–#171 cover inspector preview recovery, scan/notification lifecycle and focus, mobile sidebar drawer behavior, global-search shortcuts, workspace controls, sidebar computed styles, inspector picker, gallery-filter focus restoration and density persistence. PR #172 verifies selected-category computed colours and hover retention across light/dark theme transitions. The latest PR #172 head also passed application CI, MariaDB/Chromium runtime smoke, Docker Compose deployment smoke and full-history secret scan. These checks provide automated acceptance for the behaviors they assert. They do not prove physical-device touch or a live screen-reader session; those limitations are explicitly non-blocking.
 
-### Phase 5 automated acceptance status
+### Phase 5 automated coverage inventory
 
-- [ ] Desktop, tablet, mobile portrait, and mobile landscape layouts; no horizontal overflow with long project names, folder paths, and notification messages.
-- [ ] Light and dark themes, including dialog, popover, toast, disabled, and empty states.
-- [ ] Keyboard-only flow through project create/edit, nested project popovers, source add/edit/remove, confirmation Cancel/Escape/Confirm, notification history, notification dismissal, and Clear all.
-- [ ] Touch access to project/source/notification controls, including the 44px targets.
-- [ ] Reduced-motion preference and high browser zoom.
-- [ ] Long-running scan progress, completion, warning/error recovery, and toast pause/resume across dialogs.
+This is a coverage inventory, not a manual sign-off table. Existing tests cover the implemented scenarios below to varying depth. When a change touches an uncovered behavior, add focused automated regression coverage and require exact-head application/runtime/security checks. The former owner observation sheet is optional; physical-device touch and live screen-reader behavior are not automatically verified and do not block Phase 6.
+
+- [ ] Automated Chromium assertions cover desktop, tablet, mobile portrait and mobile landscape layouts; no horizontal overflow with long project names, folder paths and notification messages.
+- [ ] Automated theme assertions cover light and dark states, including dialog, popover, toast, disabled and empty states.
+- [ ] Automated keyboard/focus assertions cover project create/edit, nested project popovers, source add/edit/remove, confirmation Cancel/Escape/Confirm, notification history, notification dismissal and Clear all.
+- [ ] Automated coarse-pointer emulation and 44px touch-target contract tests cover project/source/notification controls. Physical-device touch remains unverified and non-blocking.
+- [ ] Automated reduced-motion and high-zoom/reflow assertions cover the affected UI slices.
+- [ ] Node and MariaDB/Chromium tests cover long-running scan progress, completion, warning/error recovery and toast pause/resume across dialogs.
 
 Phase 6 is unblocked. Record any discovered defect as a focused issue, add a regression test, and rerun the exact-head automated checks. No owner approval or manual review is a prerequisite.
 
@@ -233,7 +235,7 @@ Phase 6 is unblocked. Record any discovered defect as a focused issue, add a reg
 
 **Goal:** Remove inconsistencies and prove the new system is not slower or less accessible.
 
-**Approved supporting refinements (2026-12-07; execution priority):** (1) [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md); (2) [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md) and [native checkbox-selection motion](2026-12-07-folio-checkbox-selection-motion.md); (3) [category-chip carousel alignment and edge treatment](2026-12-07-folio-category-carousel-refinement.md); (4) [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md). They are cross-phase refinements, not new master phases, and all remain NOT STARTED until the gate passes.
+**Approved supporting refinements (2026-12-07; execution priority):** (1) [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md); (2) [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md) and [native checkbox-selection motion](2026-12-07-folio-checkbox-selection-motion.md); (3) [category-chip carousel alignment and edge treatment](2026-12-07-folio-category-carousel-refinement.md); (4) [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md). They are cross-phase refinements, not new master phases. Each remains NOT STARTED until its place in this sequence is reached and focused automated coverage is ready.
 
 ### Tasks
 
@@ -264,6 +266,6 @@ Phase 6 is unblocked. Record any discovered defect as a focused issue, add a reg
 - Every phase starts from the latest main after the previous phase is reviewed/merged.
 - Use one isolated topic branch and one PR per phase; do not merge without explicit user instruction.
 - Keep PRs scoped to their stated phase. If a phase uncovers a required cross-phase behavior change, pause and update the spec rather than hiding it in a styling patch.
-- The repository CI and generated-asset synchronization workflow must both be reviewed. A passing build is not a browser or visual behavior test.
-- The local browser and the user's real library remain the final visual QA environment when available. Never point smoke tests at the user's production database or image library.
+- The repository CI, generated-asset synchronization when applicable, and MariaDB/Chromium runtime assertions are required. A passing build alone is not behavior proof.
+- CI browser fixtures and any retrievable screenshots/traces are the default evidence for UI review. Never point smoke tests at the user's production database or image library. Human observation is optional and non-blocking.
 - Report exactly which automated checks ran and which artifacts were inspected. Do not claim Lighthouse, Core Web Vitals, real-device or live screen-reader results that were not measured. Human observations are optional.
