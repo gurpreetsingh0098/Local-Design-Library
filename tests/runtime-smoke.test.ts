@@ -766,6 +766,13 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await page.waitForFunction(() =>
       document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
     );
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      if (!rail) return false;
+      const leading = Number.parseFloat(getComputedStyle(rail, '::before').opacity);
+      const trailing = Number.parseFloat(getComputedStyle(rail, '::after').opacity);
+      return leading <= 0.01 && trailing >= 0.99;
+    });
     const initialEdgeGeometry = await categoryRail.evaluate((rail) => {
       const scroll = rail.querySelector<HTMLElement>('.gallery-category-scroll')!;
       const chip = rail.querySelector<HTMLElement>('.gallery-category-chip')!;
