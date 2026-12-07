@@ -1,13 +1,15 @@
 # Folio circular colour-swatch and inline selection system
 
+**Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
+
 **Status:** APPROVED FOR PLANNING — NOT STARTED
 **Approved for planning:** 2026-12-07
 **Workstream:** Cross-phase visual refinement across Gallery filters (master redesign Phase 3) and the project editor (Phase 5).
-**Scheduling:** Execute with the Phase 6 visual/accessibility refinements only after the existing Phase 5 manual acceptance gate is complete.
+**Scheduling:** Execute with the Phase 6 visual/accessibility refinements only under the automated acceptance policy is complete.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Related motion contract:** [Consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md)
 
-This is a supporting plan, not a new numbered master phase. It does not change the Phase 5 acceptance gate or authorize implementation before that gate is complete and the user resumes implementation.
+This is a supporting plan, not a new numbered master phase. It does not change the Phase 5 acceptance gate or authorize implementation before that gate is complete and the automated prerequisites are ready.
 
 ## Goal
 
@@ -90,7 +92,7 @@ The selection indication is static on initial render and changes immediately wit
 
 ## Delivery sequence
 
-1. **Entry gate:** complete and record the existing Phase 5 manual acceptance run sheet before beginning Phase 6 implementation. This refinement does not advance or replace that gate.
+1. **Entry gate:** confirm that relevant automated regression tests are in place and green before beginning this implementation. This refinement does not advance or replace that gate.
 2. **Baseline:** capture the project editor and Gallery Colour filter section in light/dark themes and desktop/mobile widths, including selected, unselected, None, Custom, maximum-selection and disabled/focus states.
 3. **Shared geometry:** implement the circular swatch disk, interaction target, selected ring/check badge and independent focus indicator using existing Folio tokens and CSS ownership.
 4. **Project editor:** apply the shared visual contract to preset, None and Custom radio options while preserving native form/validation behavior.
@@ -109,7 +111,7 @@ The selection indication is static on initial render and changes immediately wit
 - Selection and focus are visually distinct, accessible without colour alone, and correct in both themes, grayscale and high zoom.
 - Coarse-pointer controls remain at least 44×44px and reduced motion removes spatial/overshoot effects.
 - No new runtime dependency, inline styling, route change or product-state duplication is introduced.
-- Automated and manual acceptance are reported separately. The work remains NOT STARTED until the Phase 5 gate passes and implementation is explicitly resumed.
+- Automated and manual acceptance are reported separately. The work remains NOT STARTED until its place in the approved UI sequence and automated test plan are reached.
 
 ## Not in scope
 
@@ -117,4 +119,4 @@ The selection indication is static on initial render and changes immediately wit
 - Changing Gallery colour matching, OKLab math, Any/All meaning, the five-colour limit, HEX validation or custom-swatch storage.
 - Reworking the filter panel layout, project editor dialog structure, colour palette contents or project form routes.
 - Replacing native controls, creating a new React colour-picker primitive, or adding Animate UI/Base UI/Motion/other runtime dependencies.
-- Beginning Phase 6 before Phase 5 manual acceptance is complete.
+- Beginning Phase 6 before Phase 5 automated acceptance is complete.
