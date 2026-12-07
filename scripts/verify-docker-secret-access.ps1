@@ -99,12 +99,14 @@ Assert-SecretMounts -Service 'app' -Required @('db_password', 'auth_password', '
 Assert-SecretMounts -Service 'worker' -Required @('db_worker_password') -Forbidden @('db_root_password', 'db_password', 'db_migrator_password', 'auth_password', 'session_secret')
 Assert-SecretMounts -Service 'provision-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret') -IncludeStopped $true
 Assert-SecretMounts -Service 'migrate' -Required @('db_migrator_password') -Forbidden @('db_root_password', 'db_password', 'db_worker_password', 'auth_password', 'session_secret') -IncludeStopped $true
+Assert-SecretMounts -Service 'grant-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret') -IncludeStopped $true
 Assert-SecretMounts -Service 'db' -Required @('db_password', 'db_root_password') -Forbidden @('auth_password', 'session_secret')
 
 Assert-NodeSecretAccess -Service 'app' -Required @('db_password', 'auth_password', 'session_secret') -Forbidden @('db_root_password', 'db_worker_password', 'db_migrator_password')
 Assert-NodeSecretAccess -Service 'worker' -Required @('db_worker_password') -Forbidden @('db_root_password', 'db_password', 'db_migrator_password', 'auth_password', 'session_secret')
 Assert-NodeSecretAccessOneShot -Service 'provision-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret')
 Assert-NodeSecretAccessOneShot -Service 'migrate' -Required @('db_migrator_password') -Forbidden @('db_root_password', 'db_password', 'db_worker_password', 'auth_password', 'session_secret')
+Assert-NodeSecretAccessOneShot -Service 'grant-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret')
 
 $dbCheck = 'test -r /run/secrets/db_password && test -r /run/secrets/db_root_password && test ! -e /run/secrets/db_worker_password && test ! -e /run/secrets/db_migrator_password && test ! -e /run/secrets/auth_password && test ! -e /run/secrets/session_secret && test ! -w /run/secrets/db_root_password'
 Invoke-Docker -Arguments @('compose', 'exec', '-T', 'db', 'sh', '-ec', $dbCheck) -Label 'Check database secret file access' | Out-Null
