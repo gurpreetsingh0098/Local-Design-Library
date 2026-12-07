@@ -745,6 +745,27 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
     );
     const categoryRail = page.locator('.gallery-category-rail');
+    // Add deterministic overflow so the start/middle/end veil states do not depend
+    // on how many user categories happen to exist in the CI fixture.
+    await categoryRail.evaluate((rail) => {
+      const track = rail.querySelector<HTMLElement>('.gallery-category-track');
+      const source = track?.querySelector<HTMLAnchorElement>('.gallery-category-chip');
+      if (!track || !source) throw new Error('Category rail needs a source chip for overflow tests');
+      for (let index = 0; index < 12; index += 1) {
+        const clone = source.cloneNode(true) as HTMLAnchorElement;
+        const label = 'Visual QA category ' + (index + 1);
+        clone.href = '#visual-qa-category-' + index;
+        clone.title = label;
+        clone.setAttribute('aria-label', label);
+        const text = clone.querySelector<HTMLElement>('.gallery-category-label');
+        if (!text) throw new Error('Category chip needs a visible label element');
+        text.textContent = label;
+        track.append(clone);
+      }
+    });
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
+    );
     const initialEdgeGeometry = await categoryRail.evaluate((rail) => {
       const scroll = rail.querySelector<HTMLElement>('.gallery-category-scroll')!;
       const chip = rail.querySelector<HTMLElement>('.gallery-category-chip')!;
@@ -886,29 +907,150 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     assert.equal(Number.parseFloat(reducedRailMotion.arrowTransition), 0,
       'reduced motion removes arrow reveal transitions');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await categoryRail.evaluate((rail) => {
-      const chips = Array.from(rail.querySelectorAll('.gallery-category-chip'));
-      for (const chip of chips.slice(1)) chip.remove();
-      rail.querySelector<HTMLElement>('.gallery-category-scroll')!.scrollLeft = 0;
+    const railTrack = categoryRail.locator('.gallery-category-track');
+    const overflowMarkup = await railTrack.innerHTML();
+    await railTrack.evaluate((track) => {
+      const firstChip = track.querySelector('.gallery-category-chip');
+      if (!firstChip) throw new Error('Category rail needs a chip for no-overflow verification');
+      track.replaceChildren(firstChip.cloneNode(true));
     });
     await page.waitForFunction(() => {
       const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
-      return Boolean(rail && rail.dataset.hasOverflow === 'false' &&
-        rail.dataset.canScrollStart === 'false' && rail.dataset.canScrollEnd === 'false');
+      return rail?.dataset.hasOverflow === 'false' &&
+        rail.dataset.canScrollStart === 'false' &&
+        rail.dataset.canScrollEnd === 'false' &&
+        Number.parseFloat(getComputedStyle(rail, '::before').opacity) <= 0.01 &&
+        Number.parseFloat(getComputedStyle(rail, '::after').opacity) <= 0.01;
     });
-    const noOverflowEdges = await categoryRail.evaluate((rail) => ({
-      leading: getComputedStyle(rail, '::before').opacity,
-      trailing: getComputedStyle(rail, '::after').opacity,
-      arrowsDisabled: Array.from(rail.querySelectorAll<HTMLButtonElement>('[data-category-scroll]'))
-        .every((button) => button.disabled),
+    const noOverflowArrows = await categoryRail.evaluate((rail) => ({
+      left: rail.querySelector<HTMLButtonElement>('[data-category-scroll="left"]')?.disabled,
+      right: rail.querySelector<HTMLButtonElement>('[data-category-scroll="right"]')?.disabled,
     }));
-    assert.equal(Number(noOverflowEdges.leading), 0,
-      'the leading veil is hidden when all categories fit');
-    assert.equal(Number(noOverflowEdges.trailing), 0,
-      'the trailing veil is hidden when all categories fit');
-    assert.equal(noOverflowEdges.arrowsDisabled, true,
-      'both navigation arrows are unavailable when all categories fit');
+    assert.equal(noOverflowArrows.left, true, 'no-overflow disables the leading arrow');
+    assert.equal(noOverflowArrows.right, true, 'no-overflow disables the trailing arrow');
+    await railTrack.evaluate((track, markup) => { track.innerHTML = markup; }, overflowMarkup);
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
+    );
 
+    const previousRailTheme = await page.locator('html').getAttribute('data-theme');
+    const railThemeBackgrounds = await categoryRail.evaluate((rail, previousTheme) => {
+      document.documentElement.dataset.theme = 'light';
+      const light = getComputedStyle(rail, '::after').backgroundImage;
+      document.documentElement.dataset.theme = 'dark';
+      const dark = getComputedStyle(rail, '::after').backgroundImage;
+      if (previousTheme === null) delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = previousTheme;
+      return { light, dark };
+    }, previousRailTheme);
+    assert.notEqual(railThemeBackgrounds.light, railThemeBackgrounds.dark,
+      'category edge veil colours follow light and dark surface tokens');
+
+    await page.emulateMedia({ forcedColors: 'active' });
+    const forcedRailStyles = await categoryRail.evaluate((rail) => ({
+      leadingDisplay: getComputedStyle(rail, '::before').display,
+      trailingDisplay: getComputedStyle(rail, '::after').display,
+      arrowBorder: getComputedStyle(rail.querySelector('[data-category-scroll="left"]')!).borderColor,
+    }));
+    assert.equal(forcedRailStyles.leadingDisplay, 'none');
+    assert.equal(forcedRailStyles.trailingDisplay, 'none');
+    assert.notEqual(forcedRailStyles.arrowBorder, 'rgba(0, 0, 0, 0)',
+      'forced colours preserve a visible arrow boundary');
+    await page.emulateMedia({ forcedColors: 'none' });
+
+    for (const width of [640, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForFunction(() => {
+        const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+        const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+        return Boolean(rail && scroll && scroll.clientWidth > 0);
+      });
+      const narrowRail = await categoryRail.evaluate((rail) => {
+        const toolbar = rail.closest<HTMLElement>('.gallery-toolbar')!;
+        const scroll = rail.querySelector<HTMLElement>('.gallery-category-scroll')!;
+        const track = rail.querySelector<HTMLElement>('.gallery-category-track')!;
+        const chips = Array.from(track.querySelectorAll<HTMLElement>('.gallery-category-chip'));
+        const firstTop = chips[0]?.getBoundingClientRect().top ?? 0;
+        return {
+          toolbarWrap: getComputedStyle(toolbar).flexWrap,
+          trackWrap: getComputedStyle(track).flexWrap,
+          chipsStayOnOneRow: chips.every((chip) => Math.abs(chip.getBoundingClientRect().top - firstTop) <= 1),
+          scrollWidth: scroll.scrollWidth,
+          clientWidth: scroll.clientWidth,
+        };
+      });
+      assert.equal(narrowRail.toolbarWrap, 'nowrap');
+      assert.equal(narrowRail.trackWrap, 'nowrap');
+      assert.equal(narrowRail.chipsStayOnOneRow, true);
+      assert.ok(narrowRail.scrollWidth > narrowRail.clientWidth,
+        'category chips remain horizontally scrollable at narrow/zoom-equivalent widths');
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    const touchPage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      await touchPage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+      const touchRail = touchPage.locator('.gallery-category-rail');
+      await touchRail.evaluate((rail) => {
+        const track = rail.querySelector<HTMLElement>('.gallery-category-track');
+        const source = track?.querySelector<HTMLAnchorElement>('.gallery-category-chip');
+        if (!track || !source) throw new Error('Touch category rail needs a source chip');
+        for (let index = 0; index < 12; index += 1) {
+          const clone = source.cloneNode(true) as HTMLAnchorElement;
+          const label = 'Touch QA category ' + (index + 1);
+          clone.href = '#touch-category-' + index;
+          clone.title = label;
+          clone.setAttribute('aria-label', label);
+          const text = clone.querySelector<HTMLElement>('.gallery-category-label');
+          if (!text) throw new Error('Touch category chip needs a visible label');
+          text.textContent = label;
+          track.append(clone);
+        }
+      });
+      await touchPage.waitForFunction(() =>
+        document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
+      );
+      const touchArrowGeometry = await touchRail.evaluate((rail) => {
+        const chip = rail.querySelector<HTMLElement>('.gallery-category-chip')!.getBoundingClientRect();
+        const chipCentreY = chip.top + chip.height / 2;
+        return ['left', 'right'].map((direction) => {
+          const button = rail.querySelector<HTMLButtonElement>('[data-category-scroll="' + direction + '"]')!;
+          const icon = button.querySelector<HTMLElement>('.material-symbols-outlined')!;
+          const buttonBounds = button.getBoundingClientRect();
+          const iconBounds = icon.getBoundingClientRect();
+          return {
+            buttonWidth: buttonBounds.width,
+            buttonHeight: buttonBounds.height,
+            buttonCentreY: buttonBounds.top + buttonBounds.height / 2,
+            iconCentreY: iconBounds.top + iconBounds.height / 2,
+            iconWidth: iconBounds.width,
+            iconHeight: iconBounds.height,
+            chipCentreY,
+          };
+        });
+      });
+      for (const geometry of touchArrowGeometry) {
+        assert.equal(geometry.buttonWidth, 44);
+        assert.equal(geometry.buttonHeight, 44);
+        assert.ok(Math.abs(geometry.buttonCentreY - geometry.chipCentreY) <= 1);
+        assert.ok(Math.abs(geometry.iconCentreY - geometry.buttonCentreY) <= 1);
+        assert.ok(geometry.iconWidth >= 18 && geometry.iconWidth <= 20);
+        assert.ok(geometry.iconHeight >= 18 && geometry.iconHeight <= 20);
+      }
+      const touchScroll = await touchRail.locator('.gallery-category-scroll').evaluate((scroll) => ({
+        overflowX: getComputedStyle(scroll).overflowX,
+        touchAction: getComputedStyle(scroll).touchAction,
+      }));
+      assert.equal(touchScroll.overflowX, 'auto');
+      assert.notEqual(touchScroll.touchAction, 'none',
+        'native touch swipe remains available on the category viewport');
+    } finally {
+      await touchPage.close();
+    }
     await page.locator('#category-links').evaluate((container) => {
       const link = document.createElement('a');
       link.className = 'category-link is-active';
