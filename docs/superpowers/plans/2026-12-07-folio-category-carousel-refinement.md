@@ -2,13 +2,13 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-category-carousel-20261207`
 **Approved for planning:** 2026-12-07
 **Workstream:** Non-numbered cross-phase visual refinement to the Gallery category navigation (master redesign Phase 3 surface; scheduled with Phase 6 responsive/accessibility hardening).
-**Source audit:** `main` at `8a10f2ee11330f5932a687c90dc8f6bf6742a04e`.
+**Source audit:** verified `main` at `721b5bb810f18f1237dad4a0284baecd30f46c88` (2026-12-07).
 **Design authority:** `DESIGN.md`, `.impeccable/surfaces/views-index-html.md`, the Gallery markup/styles/controller, and the existing Chromium runtime-smoke suite.
 
-This is a supporting plan, not a new master phase. It does not change the Phase 5 automated acceptance gate and does not authorize implementation before that gate is complete and the automated prerequisites are ready.
+This is a supporting plan, not a new master phase. Phase 5 automated acceptance is complete, and the first two Phase 6 visual slices are merged in PRs #325 and #328. This third slice starts tests-first on its approved priority; automated PR gates remain the delivery authority.
 
 ## 1. Goal
 
@@ -156,4 +156,4 @@ Do not:
 - Changing the Folio visual identity or applying decorative blur elsewhere.
 - Starting this slice before its defined automated prerequisites are ready.
 
-**Implementation status:** NOT STARTED. The plan is approved for planning only; source changes begin when this slice reaches its place in the approved UI sequence; no routine user confirmation is required.
+**Implementation status:** IN PROGRESS — tests-first contracts are being added on `feat/phase-6-category-carousel-20261207`. The existing native category anchors, HTMX/history behavior, overflow controller, ResizeObserver lifecycle and scroll state remain authoritative.

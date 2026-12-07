@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-radio-checkbox-motion-20261207`
+**Status:** MERGED — VERIFIED in [PR #328](https://github.com/gurpreetsing0098/Local-Design-Library/pull/328), squash commit `721b5bb810f18f1237dad4a0284baecd30f46c88`, exact tested head `f620070b5f2347b58f887c47557a44ceb69b610a`
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase refinement to the shared native-control language; scheduled within master redesign Phase 6 under the automated acceptance policy.
 **Reference:** [Animate UI Base UI Radio Group](https://animate-ui.com/docs/primitives/base-ui/radio-group)
@@ -113,3 +113,8 @@ The variants are intentionally not pixel-identical: ordinary options use a selec
 - Applying radio motion to checkboxes, toggles, selects, segmented buttons or color swatches that are not radio choices.
 - Adding overshoot-heavy, hover-scale, layout-shifting or decorative animations.
 - Closing the Phase 5 automated acceptance gate or advancing master redesign Phase 6.
+
+
+## 8. Completion record
+
+PR #328 passed the exact-head application suite, MariaDB/Chromium runtime (1 test, 0 failures), Docker Compose deployment smoke test, full-history secret scan, backup/restore recovery proof and advisory TypeScript lint. No runtime dependency or form-state migration was introduced.
