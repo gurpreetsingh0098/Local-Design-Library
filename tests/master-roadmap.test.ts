@@ -61,7 +61,8 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   const carousel = read('docs/superpowers/plans/2026-12-07-folio-category-carousel-refinement.md');
   const imageReveal = read('docs/superpowers/plans/2026-12-07-folio-image-reveal-and-elevation.md');
 
-  assert.ok(roadmap.includes('### Phase 6 implementation order'));\n  assert.ok(roadmap.includes('1. Circular colour swatches'));
+  assert.ok(roadmap.includes('### Phase 6 implementation order'));
+  assert.ok(roadmap.includes('1. Circular colour swatches'));
   for (const plan of [swatches, radio, checkbox, carousel, imageReveal]) {
     assert.match(plan, /no human sign-off is required|human sign-off.*not required|non-blocking/i);
     assert.doesNotMatch(plan, /Phase 5 manual acceptance gate is complete and reviewed/i);
