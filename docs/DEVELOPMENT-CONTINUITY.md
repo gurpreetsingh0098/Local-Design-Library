@@ -15,6 +15,14 @@ Reusable command:
 
 **Conversation history is temporary; repository state is the durable source of truth.** A conversation ending, a context-limit notification, a missing assistant response or a new-chat transition is not evidence that a task completed, failed or was rolled back. Determine status from actual files, commits, branches, pull requests, issue state, workflow runs and verified test results.
 
+## Remote-first execution and optional local synchronization
+
+- When the user directs autonomous continuation, proceed with the highest-priority authorized roadmap task. Do not make routine user replies, local-machine actions or confirmation of local synchronization mandatory prerequisites.
+- ChatGPT Web may implement through a fresh topic branch from the verified latest `main`, GitHub commits and pull requests, and GitHub Actions. It must leave the user's local checkout untouched and must never claim local commands or GitHub Desktop operations occurred.
+- Synchronizing a local checkout after a merge is a convenience for the next local development session, not a gate for remote GitHub implementation. Remote work may continue from the current verified `main` without waiting for a local sync confirmation.
+- Before a user resumes local work, recommend synchronizing their local checkout with the merged remote branch. If a later task specifically requires the local machine, treat that operation as unavailable until an appropriate local tool is connected; continue independent remote work where safe.
+- Ask the user only for a genuinely material product decision, an unavailable permission/credential, or a safety-sensitive/irreversible action. Routine implementation choices already determined by the roadmap, approved plan, repository conventions and existing architecture are agent-owned.
+
 ## AI-led review and acceptance policy
 
 The default mode is **AI-led implementation, review and automated verification**. Do not add routine owner reviews, manual QA sign-offs, screenshot approval requests or human acceptance gates to otherwise clear work.

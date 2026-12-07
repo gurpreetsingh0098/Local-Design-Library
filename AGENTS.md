@@ -41,7 +41,7 @@ Read `docs/roadmap/MASTER-ROADMAP.md` before planning or continuing a phased wor
 - Do not report local tests as run unless they were actually executed in an available environment. When ChatGPT Web cannot execute repository commands, state that GitHub Actions provides the verification and distinguish completed checks from pending or failed checks.
 - Review the generated UI synchronization commit as part of the pull request. A successful build is not a browser or behavior test.
 - Treat runtime smoke databases and generated image folders as disposable test data; never point the smoke test at a user's library or production database.
-- After merging, synchronize the local checkout with GitHub Desktop before starting the next task.
+- After merging, remote ChatGPT Web work may continue from a fresh topic branch on the verified latest `main`; local GitHub Desktop synchronization is optional for remote work and recommended before the user resumes local development. Never claim or require a local sync that the remote agent cannot perform.
 
 ## Verification
 
