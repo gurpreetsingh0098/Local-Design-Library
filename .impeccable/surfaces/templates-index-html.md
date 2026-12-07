@@ -65,7 +65,7 @@ Use a restrained, Magic UI Blur Fade-inspired reveal on gallery thumbnails only,
 
 Preserve visible images without JavaScript or when observer/decode support fails, native lazy loading, first-image priority, intrinsic dimensions, masonry stability, and the current accessible error fallback. Use one shared observer and limit blur work to near-viewport thumbnails. Reduced motion removes blur, movement and stagger. Do not apply the gallery reveal to the full-resolution inspector image or non-image controls.
 
-Keep elevation sparse and shared: flat resting cards with subtle borders; two soft neutral shadow layers (tight contact plus broad ambient) only for raised cards and floating surfaces; a restrained higher level for dialogs. Keep buttons and ordinary content flat. Dark appearance relies on tonal surfaces and subtle borders rather than strong black shadows or coloured glows. Use theme-aware named CSS elevation roles.
+Keep elevation sparse and shared: resting cards stay flat with subtle borders; raised cards use `--shadow-card-raised`; floating menus, pickers, notifications and filters use `--shadow-floating-surface`; dialogs use `--shadow-dialog`. Each role pairs a tight contact shadow with a broader, softer ambient layer. The mobile sidebar uses `--shadow-drawer` and transparent inspector imagery uses `--shadow-preview-image`. Keep ordinary buttons and flat content shadow-free; focus rings, selected-colour halos and drag/drop indicators remain separate functional state cues. In dark appearance prioritize tonal surfaces and subtle borders, keeping paired shadows restrained and avoiding heavy black shadows or coloured glows. Keep elevations in shared theme-aware CSS roles.
 
 ## Native radio selection
 
