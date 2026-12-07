@@ -92,6 +92,8 @@ elevation:
   card-raised: "0 1px 2px rgb(24 32 48 / 5%), 0 6px 16px rgb(24 32 48 / 4%)"
   floating-surface: "0 1px 2px rgb(24 32 48 / 7%), 0 12px 32px rgb(24 32 48 / 10%)"
   dialog: "0 2px 8px rgb(24 32 48 / 10%), 0 24px 64px rgb(24 32 48 / 16%)"
+  drawer: "10px 0 24px rgb(24 32 48 / 10%), 28px 0 48px rgb(24 32 48 / 6%)"
+  preview-image: "0 1px 3px rgb(24 32 48 / 12%), 0 10px 26px rgb(24 32 48 / 10%)"
 components:
   button:
     backgroundColor: "{colors.accent}"
@@ -229,7 +231,7 @@ Use a restrained, Magic UI Blur Fade-inspired reveal for gallery thumbnails only
 
 Preserve no-JavaScript and observer-failure visibility, native lazy loading, priority for the first visible image, reserved image dimensions, thumbnail caching, and masonry geometry. Use one shared IntersectionObserver, decode before reveal, and resolve decode/observer failures to a visible image or the existing accessible fallback. Do not animate full-resolution inspector imagery, controls, text, or icons. Under `prefers-reduced-motion`, remove blur, movement, and stagger; show the decoded image immediately or use a brief opacity cue. Keep expensive blur work near the viewport and avoid blanket `will-change`.
 
-Elevation is semantic and sparse. Resting gallery cards remain flat/quiet with their subtle border. For genuinely raised cards and floating surfaces, use two soft neutral layers: a tight contact shadow plus a broader ambient shadow. Provide shared, theme-aware elevation roles for raised cards, floating menus/popovers/pickers, and dialogs; keep buttons and ordinary content surfaces mostly shadow-free. Do not replace every existing shadow indiscriminately. In dark mode, rely primarily on tonal surface differences and subtle borders, avoiding heavy black shadows and coloured glow. Keep a consistent light direction and validate actual appearance in both themes.
+Elevation is semantic and sparse. Resting gallery cards remain flat/quiet with their subtle border. For genuinely raised cards and floating surfaces, use two soft neutral layers: a tight contact shadow plus a broader ambient shadow. Shared theme-aware roles are `card-raised`, `floating-surface`, and `dialog`; use the directional `drawer` role for the mobile sidebar and `preview-image` for transparent image content. Keep ordinary buttons and flat content surfaces mostly shadow-free. Focus rings, selection halos, and drag/drop indicators are functional state cues, not elevation, and retain their dedicated treatments. Do not replace every shadow indiscriminately. In dark mode, rely primarily on tonal surface differences and subtle borders, avoiding heavy black shadows and coloured glow. Keep a consistent light direction and validate actual appearance in both themes.
 
 ## Implementation rules
 
