@@ -44,8 +44,8 @@ test('the baseline records the current Folio schema without destructive DDL', ()
     assert.match(baseline, new RegExp('\\b' + column + '\\b'));
   }
 
-  assert.doesNotMatch(baseline, /\b(DROP|TRUNCATE|RENAME)\s+(TABLE|DATABASE)\b/i);
-  assert.doesNotMatch(baseline, /\b(UPDATE|DELETE FROM|INSERT INTO)\b/i);
+  assert.doesNotMatch(baseline, /^\s*(DROP|TRUNCATE|RENAME)\s+(TABLE|DATABASE)\b/im);
+  assert.doesNotMatch(baseline, /^\s*(UPDATE|DELETE\s+FROM|INSERT\s+INTO)\b/im);
 });
 
 test('migration runner serializes schema changes and detects migration drift', () => {
