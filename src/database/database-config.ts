@@ -20,7 +20,7 @@ export interface DatabaseConnectionConfig {
 function requiredRoleValue(value: string | undefined, role: DatabaseRole, production: boolean): string {
   const resolved = value?.trim();
   if (resolved) return resolved;
-  if (!production && role !== 'app') return '';
+  if (!production) return '';
   if (role === 'app') {
     throw new Error('Set DB_APP_USER to a dedicated, least-privilege database account before production startup.');
   }
