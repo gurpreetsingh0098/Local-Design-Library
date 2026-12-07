@@ -254,7 +254,7 @@ The following tasks are deliberately incremental. Every code task must be test-f
 
 ### Workstream C — architecture seams
 
-9. [ ] **C1: modularize server routes.** Extract route groups into focused Express routers; move only shared HTTP middleware/request parsing to HTTP modules. Keep handlers thin and data/business code in the owning domain modules.
+9. [ ] **C1: modularize server routes.** Extract route groups into focused Express routers; move only shared HTTP middleware/request parsing to HTTP modules. Keep handlers thin and data/business code in the owning domain modules. **Progress (2026-12-07):** The first vertical slice—login/logout routes plus shared session/flash/CSRF middleware—is MERGED — VERIFIED in [PR #321](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/321), squash commit `c5e2623b2c56d3a45322970488d0b1da6e7495f6` from exact head `6602e49694bd367b4d71be50ee14c5e29564fefb`. C1 remains in progress; continue with the next route group only after syncing the local checkout.
 10. [ ] **C2: modularize the browser coordinator.** Split feature lifecycle controllers from the main IIFE; add explicit init/cleanup and HTMX swap/history tests. Keep the single entrypoint as an orchestrator and do not add a client router.
 11. [ ] **C3: separate project HTTP/service responsibilities.** Refactor the project module only where route/service/query responsibilities currently overlap; retain transactions, sorting, membership and reorder contracts.
 12. [ ] **C4: expand strict TypeScript coverage.** Bring remaining server modules into explicit strict projects; remove transitional relaxed compiler settings when no longer needed. Avoid a mass rewrite of unrelated source.
