@@ -54,6 +54,7 @@ test('production app, worker and migrator use distinct DB roles and file-backed 
 test('a root-only one-shot provisioner completes before migrations and app startup', () => {
   const provision = service('provision-db-users');
   const migrate = service('migrate');
+  const finalize = service('grant-db-users');
   const app = service('app');
 
   assert.match(provision, /scripts\/provision-database-users\.ts/);
