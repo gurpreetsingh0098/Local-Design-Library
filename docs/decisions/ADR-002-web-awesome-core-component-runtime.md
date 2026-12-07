@@ -72,7 +72,7 @@ The POC is a representative compatibility proof, not a whole-product migration r
 2. Exercise the **real** nested project action/color menus and shared picker reparenting inside the native modal inspector. Preserve current authorization, membership, CSRF, idempotency, lazy-loading, focus return and HTMX behavior.
 3. Keep Folio's production notification controller as the single history/timer/pause/progress authority; test any visual adapter without creating a second lifecycle.
 4. Build a small real-app cherry-pick with exact pinned dependencies, review the transitive dependency/license/SBOM surface, and compare production asset output with `npm run perf:assets` and the existing performance baseline. Do not extrapolate from the combined POC bundle.
-5. Inspect the actual accessibility tree and run physical touch, keyboard-only, screen-reader, responsive and light/dark owner acceptance. Chromium roles and coarse-pointer dimensions are supporting automated evidence, not an assistive-technology audit.
+5. Automate accessibility-tree role/name/state assertions, keyboard-only navigation and focus return, responsive/high-zoom, light/dark, reduced-motion and coarse-pointer coverage. Physical touch-device testing and a live screen-reader session are optional owner observations, not merge or phase gates; never claim browser automation is an assistive-technology audit.
 6. Verify CSS-part styling in the real Folio surfaces; retain a single source of truth for design tokens and avoid global `!important`, pervasive wrappers or a second icon library.
 
 If a material pilot gate fails, stop before expanding the dependency and reopen the candidate comparison with a targeted shadcn/Base UI proof. Do not silently adopt a second component runtime.
