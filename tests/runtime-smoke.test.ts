@@ -1293,7 +1293,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await paletteSwatch.click();
     await page.waitForFunction(() => {
       const swatch = document.querySelector('[data-gallery-color-swatch="#111827"]');
-      const value = document.querySelector('[data-gallery-color-selection] input[name="color"]');
+      const value = document.querySelector<HTMLInputElement>('[data-gallery-color-selection] input[name="color"]');
       const count = document.querySelector('.gallery-color-selection-count');
       return swatch?.getAttribute('aria-pressed') === 'true' &&
         value?.value === '#111827' &&
@@ -1324,7 +1324,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       const swatch = document.querySelector('[data-gallery-color-swatch="#111827"]');
       const count = document.querySelector('.gallery-color-selection-count');
       return swatch?.getAttribute('aria-pressed') === 'false' &&
-        !document.querySelector('[data-gallery-color-selection] input[name="color"]') &&
+        !document.querySelector<HTMLInputElement>('[data-gallery-color-selection] input[name="color"]') &&
         count?.textContent?.trim() === '0 of 5 selected';
     });
     assert.equal(await form.locator('input[name="color"]').count(), 0,
@@ -1334,7 +1334,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await paletteSwatch.press('Space');
     await page.waitForFunction(() =>
       document.querySelector('[data-gallery-color-swatch="#111827"]')?.getAttribute('aria-pressed') === 'true' &&
-      document.querySelector('[data-gallery-color-selection] input[name="color"]')?.value === '#111827',
+      document.querySelector<HTMLInputElement>('[data-gallery-color-selection] input[name="color"]')?.value === '#111827',
     );
     assert.equal(await form.locator('.gallery-color-selection-count').innerText(), '1 of 5 selected',
       'keyboard activation updates the same selected swatch and count');
