@@ -25,6 +25,12 @@ test("project-colour radios animate the swatch selection halo without covering t
   assert.match(css, /\.project-color-option:has\(input\[type="radio"\]:checked\)::before/);
   assert.match(css, /\.project-color-option input\[type="radio"\]:checked \+ \.project-color-swatch-wrap \.project-color-swatch/);
   assert.match(css, /\.project-color-selection-check/);
+  assert.match(css, /\.project-color-option \.project-color-selection-check\s*\{[^}]*transition:[^;]*220ms/);
+  assert.match(css, /\.project-color-option \.project-color-selection-check\s*\{[^}]*cubic-bezier\(0\.34,\s*1\.56,\s*0\.64,\s*1\)/);
+  assert.match(
+    css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)")),
+    /\.project-color-option \.project-color-selection-check\s*\{[^}]*transition:\s*opacity 120ms ease-out/,
+  );
   assert.match(css, /:focus-visible \+ \.project-color-swatch-wrap/);
   assert.match(index, /project-color-swatch-wrap/);
   assert.match(index, /<fieldset class="project-color-options"><legend>Project color<\/legend>/);
