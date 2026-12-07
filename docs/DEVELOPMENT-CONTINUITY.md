@@ -80,7 +80,7 @@ The checkpoint's Active task guard record must identify the task, repository sco
 
 - **RUNNING** — an agent following this protocol is actively implementing or performing a mutating operation. Do not start another implementation or write task in this repository. Only continue this exact task or perform read-only reconciliation.
 - **UNKNOWN — RECONCILE** — a response/tool result was lost, an operation may still be running, or execution status cannot be established. Do not start a new implementation or repeat a write. Use read-only GitHub inspection until the operation and task state are reconciled.
-- **WAITING — EXTERNAL** — the agent has finished its current execution; the task is waiting on GitHub Actions, review, approval, merge queue or another external dependency. This is not an active assistant execution. Do not modify the same branch/scope or invalidate checks in progress. A genuinely unrelated task may proceed only after its paths, dependencies and PRs are confirmed not to overlap.
+- **WAITING — EXTERNAL** — the agent has finished its current execution; the task is waiting on GitHub Actions, merge queue, an approval explicitly required by the live ruleset or another external dependency. Optional human feedback is not a dependency. Do not modify the same branch/scope or invalidate checks in progress. A genuinely unrelated task may proceed only after its paths, dependencies and PRs are confirmed not to overlap.
 - **COMPLETED** — the task's repository acceptance criteria are satisfied; record the final commit/PR state and release the active slot.
 - **STOPPED** — execution was explicitly stopped and every potentially in-flight side effect was reconciled. A timeout, missing response, old timestamp or quiet branch is not proof of STOPPED.
 
