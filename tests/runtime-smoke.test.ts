@@ -744,8 +744,71 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await page.waitForFunction(() =>
       document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
     );
+    const categoryRail = page.locator('.gallery-category-rail');
+    const initialEdgeGeometry = await categoryRail.evaluate((rail) => {
+      const scroll = rail.querySelector<HTMLElement>('.gallery-category-scroll')!;
+      const chip = rail.querySelector<HTMLElement>('.gallery-category-chip')!;
+      const arrow = rail.querySelector<HTMLElement>('[data-category-scroll="right"]')!;
+      const glyph = arrow.querySelector<HTMLElement>('.material-symbols-outlined')!;
+      const before = getComputedStyle(rail, '::before');
+      const after = getComputedStyle(rail, '::after');
+      const centerY = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      return {
+        paddingTop: getComputedStyle(scroll).paddingTop,
+        paddingBottom: getComputedStyle(scroll).paddingBottom,
+        chipCenterY: centerY(chip),
+        arrowCenterY: centerY(arrow),
+        glyphCenterY: centerY(glyph),
+        glyphWidth: glyph.getBoundingClientRect().width,
+        glyphHeight: glyph.getBoundingClientRect().height,
+        beforeOpacity: before.opacity,
+        afterOpacity: after.opacity,
+        afterWidth: Number.parseFloat(after.width),
+        afterBackdropFilter: after.backdropFilter,
+        beforeBackground: before.backgroundImage,
+        beforePointerEvents: before.pointerEvents,
+        afterPointerEvents: after.pointerEvents,
+      };
+    });
+    assert.equal(initialEdgeGeometry.paddingTop, initialEdgeGeometry.paddingBottom,
+      'the category viewport keeps symmetric vertical padding');
+    assert.ok(Math.abs(initialEdgeGeometry.arrowCenterY - initialEdgeGeometry.chipCenterY) <= 1,
+      'the arrow button centre follows the visible chip-row centreline within one CSS pixel');
+    assert.ok(Math.abs(initialEdgeGeometry.glyphCenterY - initialEdgeGeometry.arrowCenterY) <= 1,
+      'the arrow glyph is optically centred in its button hit target');
+    assert.ok(initialEdgeGeometry.glyphWidth >= 18 && initialEdgeGeometry.glyphWidth <= 20 &&
+      initialEdgeGeometry.glyphHeight >= 18 && initialEdgeGeometry.glyphHeight <= 20,
+    'the Material Symbols arrow uses a deterministic square icon box');
+    assert.ok(initialEdgeGeometry.afterWidth >= 36 && initialEdgeGeometry.afterWidth <= 40,
+      'the directional veil remains bounded to a narrow edge strip');
+    assert.match(initialEdgeGeometry.afterBackdropFilter, /blur\(/,
+      'the visible edge veil applies a real backdrop blur');
+    assert.match(initialEdgeGeometry.beforeBackground, /linear-gradient/,
+      'the edge veil keeps a theme-aware gradient fallback');
+    assert.equal(initialEdgeGeometry.beforePointerEvents, 'none');
+    assert.equal(initialEdgeGeometry.afterPointerEvents, 'none');
+    assert.equal(Number(initialEdgeGeometry.beforeOpacity), 0,
+      'the leading veil stays hidden at the scroll start');
+    assert.ok(Number(initialEdgeGeometry.afterOpacity) > 0,
+      'the trailing veil appears when more categories are available');
+
     const rightCategoryArrow = page.locator('[data-category-scroll="right"]');
-    await page.locator('.gallery-category-rail').hover();
+    const leftCategoryArrow = page.locator('[data-category-scroll="left"]');
+    const firstCategoryChip = categoryRail.locator('.gallery-category-chip').first();
+    await firstCategoryChip.focus();
+    const focusedChipEdges = await categoryRail.evaluate((rail) => ({
+      leading: getComputedStyle(rail, '::before').opacity,
+      trailing: getComputedStyle(rail, '::after').opacity,
+    }));
+    assert.equal(Number(focusedChipEdges.leading), 0,
+      'the leading veil does not obscure a focused category chip');
+    assert.equal(Number(focusedChipEdges.trailing), 0,
+      'the trailing veil does not obscure a focused category chip');
+
+    await rightCategoryArrow.focus();
     await page.waitForFunction(() => {
       const arrow = document.querySelector<HTMLElement>('[data-category-scroll="right"]');
       return Boolean(arrow && Number.parseFloat(getComputedStyle(arrow).opacity) > 0);
@@ -756,12 +819,67 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
       return Boolean(scroll && scroll.scrollLeft > 0 && rail?.dataset.canScrollStart === 'true');
     });
-    await page.locator('[data-category-scroll="left"]').click();
-    await page.waitForFunction(() => {
-      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
-      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
-      return Boolean(scroll && scroll.scrollLeft <= 1 && rail?.dataset.canScrollStart === 'false');
-    });
+    const middleEdges = await categoryRail.evaluate((rail) => ({
+      leading: getComputedStyle(rail, '::before').opacity,
+      trailing: getComputedStyle(rail, '::after').opacity,
+    }));
+    assert.ok(Number(middleEdges.leading) > 0 && Number(middleEdges.trailing) > 0,
+      'both edge veils appear while the rail is between its start and end');
+
+    for (let index = 0; index < 12 && await rightCategoryArrow.isEnabled(); index += 1) {
+      await rightCategoryArrow.click();
+      await page.waitForFunction(() => {
+        const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+        const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+        if (!rail || !scroll) return false;
+        const canScrollEnd = scroll.scrollLeft < scroll.scrollWidth - scroll.clientWidth - 1;
+        return rail.dataset.canScrollEnd === String(canScrollEnd);
+      });
+    }
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'false',
+    );
+    const endEdges = await categoryRail.evaluate((rail) => ({
+      leading: getComputedStyle(rail, '::before').opacity,
+      trailing: getComputedStyle(rail, '::after').opacity,
+    }));
+    assert.ok(Number(endEdges.leading) > 0 && Number(endEdges.trailing) === 0,
+      'only the leading veil remains at the scroll end');
+
+    for (let index = 0; index < 12 && await leftCategoryArrow.isEnabled(); index += 1) {
+      await leftCategoryArrow.click();
+      await page.waitForFunction(() => {
+        const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+        const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+        if (!rail || !scroll) return false;
+        const canScrollStart = scroll.scrollLeft > 1;
+        return rail.dataset.canScrollStart === String(canScrollStart);
+      });
+    }
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollStart === 'false',
+    );
+    const startEdges = await categoryRail.evaluate((rail) => ({
+      leading: getComputedStyle(rail, '::before').opacity,
+      trailing: getComputedStyle(rail, '::after').opacity,
+    }));
+    assert.equal(Number(startEdges.leading), 0);
+    assert.ok(Number(startEdges.trailing) > 0,
+      'only the trailing veil remains at the scroll start');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reducedRailMotion = await categoryRail.evaluate((rail) => ({
+      scrollBehavior: getComputedStyle(rail.querySelector('.gallery-category-scroll')!).scrollBehavior,
+      veilTransition: getComputedStyle(rail, '::after').transitionDuration,
+      arrowTransition: getComputedStyle(rail.querySelector('[data-category-scroll="right"]')!).transitionDuration,
+    }));
+    assert.equal(reducedRailMotion.scrollBehavior, 'auto',
+      'reduced motion disables smooth category scrolling');
+    assert.equal(Number.parseFloat(reducedRailMotion.veilTransition), 0,
+      'reduced motion removes decorative edge-veil transitions');
+    assert.equal(Number.parseFloat(reducedRailMotion.arrowTransition), 0,
+      'reduced motion removes arrow reveal transitions');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('#category-links').evaluate((container) => {
       const link = document.createElement('a');
       link.className = 'category-link is-active';
@@ -899,6 +1017,50 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       document.querySelector('#notification-region')?.matches(':popover-open') === false &&
       document.querySelector('[data-notification-toggle]')?.getAttribute('aria-expanded') === 'false',
     );
+
+    const mobileContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      const mobilePage = await mobileContext.newPage();
+      await mobilePage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+      await mobilePage.waitForSelector('.gallery-category-rail');
+      await mobilePage.locator('.gallery-category-rail').evaluate((rail) => {
+        const track = rail.querySelector<HTMLElement>('.gallery-category-track');
+        const source = track?.querySelector<HTMLAnchorElement>('.gallery-category-chip');
+        if (!track || !source) throw new Error('Mobile category rail needs one source chip');
+        for (let index = 0; index < 12; index += 1) {
+          const clone = source.cloneNode(true) as HTMLAnchorElement;
+          const label = 'Touch QA category ' + (index + 1);
+          clone.href = '#touch-qa-category-' + index;
+          clone.title = label;
+          clone.setAttribute('aria-label', label);
+          clone.querySelector<HTMLElement>('.gallery-category-label')!.textContent = label;
+          track.append(clone);
+        }
+      });
+      await mobilePage.waitForFunction(() =>
+        document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
+      );
+      const mobileArrowSizes = await mobilePage.locator('.gallery-category-scroll-arrow').evaluateAll((arrows) =>
+        arrows.map((arrow) => {
+          const box = arrow.getBoundingClientRect();
+          return { width: box.width, height: box.height };
+        }),
+      );
+      assert.equal(mobileArrowSizes.length, 2);
+      assert.ok(mobileArrowSizes.every(({ width, height }) => width >= 44 && height >= 44),
+        'coarse-pointer category arrows retain 44px minimum hit targets');
+      assert.equal(
+        await mobilePage.locator('.gallery-category-scroll').evaluate((scroll) => getComputedStyle(scroll).overflowX),
+        'auto',
+        'mobile category navigation remains natively swipe-scrollable',
+      );
+    } finally {
+      await mobileContext.close();
+    }
   } finally {
     await browser.close();
   }
