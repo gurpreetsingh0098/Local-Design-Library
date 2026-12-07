@@ -30,13 +30,13 @@ The repository root contains the Docker application entrypoint (`server.ts`), `D
 
 ## Run with Docker Compose
 
-Docker Compose is the only supported way to run or deploy Folio. It works on Linux with Docker Engine or on Windows with Docker Desktop using Linux containers. MariaDB, a one-shot database-role provisioner, a schema migrator, a final grant reconciler, the app and the indexing worker run as separate containers. Role provisioning completes before migration; final table-level grants complete before the app starts. The image library is mounted read-only and the database and generated app data persist in named volumes.
+Docker Compose is the only supported way to run or deploy Folio. It works on Linux with Docker Engine or on Windows with Docker Desktop using Linux containers. MariaDB, a one-shot database-role provisioner, a schema migrator, a final grant reconciler, the app and the indexing worker run as separate containers. The one-shot schema migrator must complete before the app starts, and the final grant reconciler must install runtime permissions before app startup is allowed. The image library is mounted read-only and the database and generated app data persist in named volumes.
 
 See [Docker deployment](docs/deployment/docker.md) for setup, configuration, backup/restore and operations.
 
 1. Copy `.env.example` to `.env`.
 
-2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and create the four separate secret files described in [Docker deployment](docs/deployment/docker.md).
+2. Set `FOLIO_LIBRARY_PATH` to the absolute path of your existing image folder and create the six separate secret files described in [Docker deployment](docs/deployment/docker.md).
 3. Validate the configuration and start the stack:
 
    ```sh

@@ -7,12 +7,14 @@ import { test } from 'node:test';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const deployment = readFileSync(path.join(root, 'docs/deployment/docker.md'), 'utf8');
 
-test('Docker operator guide explains the four file-backed secrets and their host permission limits', () => {
-  for (const name of ['db_password', 'db_root_password', 'auth_password', 'session_secret']) {
+test('Docker operator guide explains all six file-backed secrets and their host permission limits', () => {
+  for (const name of ['db_password', 'db_root_password', 'db_worker_password', 'db_migrator_password', 'auth_password', 'session_secret']) {
     assert.ok(deployment.includes(name), 'document the ' + name + ' file');
   }
   assert.match(deployment, /FOLIO_SECRETS_PATH/);
   assert.match(deployment, /not encrypted/i);
+  assert.match(deployment, /chmod 640.*db_root_password/);
+  assert.match(deployment, /root secret needed by the non-root one-shot provisioners/);
   assert.match(deployment, /NTFS ACL/i);
   assert.match(deployment, /Docker Desktop/i);
   assert.match(deployment, /does not.*NTFS ACL|not.*audit.*NTFS ACL|does not.*audit.*NTFS/i);

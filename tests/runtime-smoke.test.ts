@@ -3091,6 +3091,29 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     });
     delete provisionEnvironment.DB_USER;
     delete provisionEnvironment.DB_PASSWORD;
+
+    const rootRoleResult = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_HOST: '127.0.0.1', DB_PORT: '1', DB_APP_USER: 'root' },
+    );
+    assert.equal(rootRoleResult.code, 1);
+    assert.match(rootRoleResult.stderr + rootRoleResult.stdout, /DB_APP_USER must not be root/);
+
+    const duplicateRoleResult = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      {
+        ...provisionEnvironment,
+        DB_HOST: '127.0.0.1',
+        DB_PORT: '1',
+        DB_APP_USER: 'folio_duplicate_runtime',
+        DB_WORKER_USER: 'folio_duplicate_runtime',
+      },
+    );
+    assert.equal(duplicateRoleResult.code, 1);
+    assert.match(duplicateRoleResult.stderr + duplicateRoleResult.stdout, /DB_WORKER_USER must be distinct from DB_APP_USER/);
+
     const provisionResult = await runCommand(
       process.execPath,
       ['scripts/provision-database-users.ts'],
