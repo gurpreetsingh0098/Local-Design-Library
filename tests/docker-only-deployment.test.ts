@@ -124,7 +124,7 @@ test("only app and Caddy join the opt-in ingress network", () => {
   const caddy = composeService(compose, "caddy");
   assert.match(app, /^    networks:\n      folio: \{\}\n      ingress:\n        ipv4_address: "\$\{FOLIO_APP_PROXY_IP:-10\.255\.240\.3\}"$/m);
   assert.match(caddy, /^    networks:\n      ingress:\n        ipv4_address: "\$\{FOLIO_PROXY_IP:-10\.255\.240\.2\}"$/m);
-  for (const service of ["db", "provision-db-users", "migrate", "worker", "db-tools"]) {
+  for (const service of ["db", "provision-db-users", "migrate", "grant-db-users", "worker", "db-tools"]) {
     assert.match(composeService(compose, service), /^    networks:\n      - folio$/m, service);
     assert.doesNotMatch(composeService(compose, service), /- ingress/);
   }
