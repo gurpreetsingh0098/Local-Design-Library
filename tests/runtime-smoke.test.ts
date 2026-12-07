@@ -1385,8 +1385,11 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         tickTransition: getComputedStyle(tick).transitionProperty,
       };
     });
-    assert.equal(reducedCheckboxMotion.fillTransform, 'none',
-      'reduced motion removes the fill scale');
+    assert.ok(
+      reducedCheckboxMotion.fillTransform === 'none' ||
+        /^matrix\\(1,\\s*0,\\s*0,\\s*1,\\s*0,\\s*0\\)$/.test(reducedCheckboxMotion.fillTransform),
+      'reduced motion removes the fill scale and leaves only an identity transform',
+    );
     assert.ok(!reducedCheckboxMotion.fillTransition.includes('transform'),
       'reduced motion keeps only the short fill opacity cue');
     assert.ok(Number.parseFloat(reducedCheckboxMotion.tickOffset) <= 0.001,
