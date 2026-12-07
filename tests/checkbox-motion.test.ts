@@ -46,6 +46,7 @@ test("Gallery checkbox fill and drawn tick follow native checked and indetermina
   assert.match(css, /input\[type="checkbox"\]:checked ~ \.gallery-filter-check-fill/);
   assert.match(css, /input\[type="checkbox"\]:checked ~ \.gallery-filter-check-indicator \.gallery-filter-check-tick/);
   assert.match(css, /input\[type="checkbox"\]:indeterminate ~ \.gallery-filter-check-indicator \.gallery-filter-check-dash/);
+  assert.match(css, /input\[type="checkbox"\]:indeterminate ~ \.gallery-filter-check-indicator \.gallery-filter-check-tick\s*\{[^}]*opacity:\s*0/);
   assert.match(css, /\.gallery-filter-check:focus-within\s*\{[^}]*outline:\s*2px/);
   assert.match(css, /\.gallery-filter-check:has\(input:disabled\)/);
   assert.match(css, /@media \(forced-colors:\s*active\)[\s\S]*?appearance:\s*auto/);

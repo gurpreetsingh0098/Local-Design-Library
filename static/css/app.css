@@ -1640,6 +1640,10 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   opacity: 1;
   stroke-dashoffset: 0;
 }
+.gallery-filter-check-control input[type="checkbox"]:indeterminate ~ .gallery-filter-check-indicator .gallery-filter-check-tick {
+  opacity: 0;
+  stroke-dashoffset: 18;
+}
 .gallery-filter-check-control input[type="checkbox"]:not(:checked) ~ .gallery-filter-check-indicator .gallery-filter-check-tick {
   transition-duration: 130ms;
 }

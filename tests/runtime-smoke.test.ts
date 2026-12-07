@@ -1353,7 +1353,10 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await page.waitForFunction(() => {
       const input = document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]');
       const dash = input?.parentElement?.querySelector('.gallery-filter-check-dash');
-      return Boolean(input?.indeterminate && dash && Number(getComputedStyle(dash).opacity) >= 0.99);
+      const tick = input?.parentElement?.querySelector('.gallery-filter-check-tick');
+      return Boolean(input?.indeterminate && dash && tick &&
+        Number(getComputedStyle(dash).opacity) >= 0.99 &&
+        Number(getComputedStyle(tick).opacity) <= 0.01);
     });
     await rasterCheckbox.evaluate((element) => { (element as HTMLInputElement).indeterminate = false; });
 
