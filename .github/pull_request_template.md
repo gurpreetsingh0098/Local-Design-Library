@@ -30,7 +30,7 @@ Fill in the result and link for the latest PR head. Do not mark a gate successfu
 
 <!-- For feature-only or documentation-only changes, write Not applicable and briefly say why. Do not guess at a root cause. -->
 
-## Manual checks and limitations
+## AI-led review and limitations
 
 | Manual check | Status (`Run`, `Not run`, `Not applicable`) | Notes / evidence |
 |---|---|---|
@@ -57,8 +57,8 @@ Fill in the result and link for the latest PR head. Do not mark a gate successfu
 - [ ] Generated frontend assets are present in this PR when frontend sources/build inputs changed; otherwise N/A.
 - [ ] Failed checks have been diagnosed from their logs; cancellations/superseded runs are not counted as failures or passes.
 - [ ] Bug-fix root cause and regression coverage are recorded, or marked Not applicable.
-- [ ] Manual checks are explicitly marked Run, Not run, or Not applicable.
-- [ ] Review findings and unresolved threads have been addressed or explicitly documented.
+- [ ] AI-led diff/design/accessibility/regression review is recorded; unverified physical-device or live screen-reader behavior is labeled optional and non-blocking.
+- [ ] Any required review threads are resolved; request human approval only when the live branch ruleset explicitly requires it.
 - [ ] Relevant product, design, setup, or engineering documentation has been updated.
 
 <!-- Keep this PR in draft until every applicable latest-head gate above is green. Do not weaken branch protection or required checks to merge. -->
