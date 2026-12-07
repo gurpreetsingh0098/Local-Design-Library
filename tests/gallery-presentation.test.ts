@@ -87,6 +87,7 @@ test("gallery cards provide separate Add and Open original actions with touch-si
   assert.ok(gallery.includes('aria-controls="project-membership-picker"'));
   assert.match(css, /\.gallery-card-actions\s*\{[^}]*position:\s*absolute;/s);
   assert.ok(lastRule(".image-tile:focus-within .gallery-card-actions").includes("opacity: 1;"));
+  assert.ok(lastRule(".image-tile.is-project-picker-open .gallery-card-actions").includes("opacity: 1;"));
   assert.ok(css.includes(".gallery-card-action:focus-visible"));
   assert.ok(css.includes("@media (hover: none), (pointer: coarse) {\n  .search-form .search-submit"));
   assert.ok(css.includes("  .gallery-card-action { width: 44px; height: 44px; }"));
