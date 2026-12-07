@@ -170,6 +170,7 @@ function setupMotionPreference(): void {
   motionListenerAttached = true;
 }
 
+// Server-marked pending nodes are safe to hide because the head bootstrap ran before CSS.
 export function setupThumbnailImageReveal(root: ParentNode = document): void {
   setupMotionPreference();
 
