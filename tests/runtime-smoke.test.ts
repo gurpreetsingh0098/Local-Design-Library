@@ -3247,6 +3247,80 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.doesNotMatch(grantText, /WITH GRANT OPTION|ALL PRIVILEGES ON \\*\\.\\*/i);
     await admin.query('DROP TABLE `' + roleDatabase + '`.migrator_role_probe');
 
+    await admin.execute(
+      'UPDATE `' + roleDatabase + '`.scan_state SET status = ?, processed = ?, discovered = ?, queue_built = ?, warning = ?, last_error = ? WHERE source_id = ?',
+      ['complete', 12, 12, 1, 1, 'legacy role upgrade', roleSource.insertId],
+    );
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.images DROP COLUMN preview_error');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.images DROP COLUMN preview_status');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.images DROP COLUMN mime_type');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.projects DROP COLUMN is_archived');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.projects DROP COLUMN is_pinned');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.projects DROP COLUMN description');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.project_images DROP INDEX project_images_order');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.project_images DROP COLUMN sort_order');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.scan_state DROP COLUMN queue_built');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.scan_state DROP COLUMN discovered');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.image_palette_colors');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.image_visual_analysis');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.scan_queue');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.folio_schema_migrations');
+
+    const legacyBootstrap = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_PROVISION_PHASE: 'bootstrap' },
+    );
+    assert.equal(legacyBootstrap.code, 0, legacyBootstrap.stderr + legacyBootstrap.stdout);
+    await assert.rejects(
+      appRolePool.query('SELECT 1 FROM sources'),
+      (error: unknown) => error instanceof Error && /denied|access denied/i.test(error.message),
+      'runtime roles must lose their grants while the legacy schema is being upgraded',
+    );
+
+    const legacyRoleMigration = await runCommand(
+      process.execPath,
+      ['scripts/migrate-database.ts'],
+      migratorEnvironment,
+    );
+    assert.equal(legacyRoleMigration.code, 0, legacyRoleMigration.stderr + legacyRoleMigration.stdout);
+
+    const legacyFinalize = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_PROVISION_PHASE: 'finalize' },
+    );
+    assert.equal(legacyFinalize.code, 0, legacyFinalize.stderr + legacyFinalize.stdout);
+
+    const [restoredLegacyState] = await appRolePool.execute<Array<RowDataPacket & {
+      status: string;
+      processed: number;
+      discovered: number;
+      queue_built: number;
+      warning: number;
+      last_error: string;
+    }>>(
+      'SELECT status, processed, discovered, queue_built, warning, last_error FROM scan_state WHERE source_id = ?',
+      [roleSource.insertId],
+    );
+    assert.deepEqual(
+      {
+        status: restoredLegacyState[0]?.status,
+        processed: Number(restoredLegacyState[0]?.processed),
+        discovered: Number(restoredLegacyState[0]?.discovered),
+        queueBuilt: Number(restoredLegacyState[0]?.queue_built),
+        warning: Number(restoredLegacyState[0]?.warning),
+        lastError: restoredLegacyState[0]?.last_error,
+      },
+      { status: 'pending', processed: 0, discovered: 0, queueBuilt: 0, warning: 0, lastError: '' },
+      'migrator role retains only the temporary legacy backfill privileges it needs',
+    );
+    await assert.rejects(
+      migratorRolePool.query('SELECT id FROM sources'),
+      (error: unknown) => error instanceof Error && /denied|access denied/i.test(error.message),
+      'final migrator role must not retain temporary source/backfill access',
+    );
+
 
     const migrationEnv = childEnvironment(runtimeDatabase, { NODE_ENV: 'development' });
     const concurrentMigrations = await Promise.all([
