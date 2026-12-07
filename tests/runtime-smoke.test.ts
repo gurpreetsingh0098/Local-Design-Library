@@ -499,7 +499,7 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
         document.body.dataset.folioSourcePulseDebug = JSON.stringify(current);
       };
       document.body.addEventListener("htmx:beforeSwap", (event) => {
-        const detail = (event as CustomEvent<{ target?: Element; elt?: Element; xhr?: XMLHttpRequest }>).detail;
+        const detail = (event as unknown as CustomEvent<{ target?: Element; elt?: Element; xhr?: XMLHttpRequest }>).detail;
         if (detail.target?.id !== "settings-panel-content") return;
         const form = detail.elt as HTMLElement | undefined;
         record("beforeSwap status=" + (detail.xhr?.status ?? "missing") +
@@ -509,7 +509,7 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
           " dialogOpen=" + (document.getElementById("add-folder-dialog") as HTMLDialogElement | null)?.open);
       }, true);
       document.body.addEventListener("htmx:afterSwap", (event) => {
-        const detail = (event as CustomEvent<{ target?: Element; xhr?: XMLHttpRequest }>).detail;
+        const detail = (event as unknown as CustomEvent<{ target?: Element; xhr?: XMLHttpRequest }>).detail;
         if (detail.target?.id !== "settings-panel-content") return;
         const trigger = document.querySelector<HTMLElement>("[data-open-add-folder]");
         record("afterSwap status=" + (detail.xhr?.status ?? "missing") +
