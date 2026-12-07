@@ -120,8 +120,8 @@ jobs:
           node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
           sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets"
           chmod 750 "$RUNNER_TEMP/folio-secrets"
-          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
-          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
+          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
+          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
           chmod 600 "$RUNNER_TEMP/folio-secrets/db_root_password"
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
@@ -132,6 +132,9 @@ jobs:
           FOLIO_PORT=5057
           DB_NAME=folio_docker_ci
           DB_USER=folio_ci
+          DB_APP_USER=folio_ci
+          DB_WORKER_USER=folio_worker_ci
+          DB_MIGRATOR_USER=folio_migrator_ci
           SCAN_BATCH_SIZE=25
           EOF
 
@@ -143,6 +146,12 @@ jobs:
           docker compose up -d --no-build
           cleanup() { docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true; docker compose down; }
           trap cleanup EXIT
+          provision_id="$(docker compose ps -a -q provision-db-users)"
+          test -n "$provision_id"
+          test "$(docker inspect --format '{{.State.Status}}' "$provision_id")" = "exited"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$provision_id")" = "0"
+          test "$(docker inspect --format '{{.Config.User}}' "$provision_id")" = "node"
+          echo "One-shot role provisioner completed successfully before the migrator."
           migrate_id="$(docker compose ps -a -q migrate)"
           test -n "$migrate_id"
           test "$(docker inspect --format '{{.State.Status}}' "$migrate_id")" = "exited"
@@ -174,15 +183,20 @@ jobs:
           app_secret_container="$(docker compose ps -q app)"
           worker_secret_container="$(docker compose ps -q worker)"
           db_secret_container="$(docker compose ps -q db)"
+          provision_secret_container="$(docker compose ps -a -q provision-db-users)"
           migrate_secret_container="$(docker compose ps -a -q migrate)"
-          migrate_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$migrate_secret_container")"
+          provision_root_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_root_password"}}{{.RW}}{{end}}{{end}}' "$provision_secret_container")"
+          provision_worker_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_worker_password"}}{{.RW}}{{end}}{{end}}' "$provision_secret_container")"
+          provision_migrator_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_migrator_password"}}{{.RW}}{{end}}{{end}}' "$provision_secret_container")"
+          migrate_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_migrator_password"}}{{.RW}}{{end}}{{end}}' "$migrate_secret_container")"
           app_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
           app_auth_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/auth_password"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
           app_session_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/session_secret"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
-          worker_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$worker_secret_container")"
+          worker_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_worker_password"}}{{.RW}}{{end}}{{end}}' "$worker_secret_container")"
           db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_root_password"}}{{.RW}}{{end}}{{end}}' "$db_secret_container")"
           test "$app_db_secret_rw" = "false" && test "$app_auth_secret_rw" = "false" && test "$app_session_secret_rw" = "false"
           test "$worker_db_secret_rw" = "false" && test "$db_secret_rw" = "false" && test "$migrate_db_secret_rw" = "false"
+          test "$provision_root_secret_rw" = "false" && test "$provision_worker_secret_rw" = "false" && test "$provision_migrator_secret_rw" = "false"
 
           docker compose exec -T db bash -ec '
             set -euo pipefail

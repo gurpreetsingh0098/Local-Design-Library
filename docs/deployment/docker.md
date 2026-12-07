@@ -36,8 +36,8 @@ Host backup folder
 Maintenance-only MariaDB client container
 ```
 
-- The one-shot `migrate` service waits for MariaDB health, applies the versioned schema baseline, and exits before the web app is allowed to start. The app seeds the configured image source and initial scan state only after migrations complete.
-- The web app, indexing worker, migrator and MariaDB are separate services on a private Compose network. Migration ordering is explicit: the migrator must complete before the app and worker services start. The worker starts after the app is healthy; no host cron job or host-installed Node.js runtime is required.
+- The one-shot `provision-db-users` service waits for MariaDB health, reconciles the app/worker/migrator users and exact grants using the root secret, then exits. The one-shot `migrate` service runs as the migrator identity, applies the versioned schema baseline, and exits before the web app is allowed to start. The app seeds the configured image source and initial scan state only after migrations complete.
+- The web app, indexing worker, role provisioner, migrator and MariaDB are separate services on a private Compose network. Migration ordering is explicit: the migrator must complete before the app and worker services start. The worker starts after the app is healthy; no host cron job or host-installed Node.js runtime is required.
 - MariaDB has no published host port.
 - The app and indexing worker run as the unprivileged `node` user with read-only container filesystems, dropped Linux capabilities and `no-new-privileges`. The app's `/app/data` is a writable named volume; `/tmp` is a size-limited temporary filesystem.
 - The host image folder is mounted at `/library` read-only. Folio does not modify original images.
@@ -366,3 +366,8 @@ Public ACME issuance requires a real domain with correct public DNS, inbound rea
 - Keep `.env` private because it contains host paths and deployment settings. Keep `secrets/` more tightly restricted: it contains credentials and must never be committed or included in shared/public backups.
 
 This Compose configuration is intentionally local-only. Do not expose the port to your LAN or the internet by changing the host binding until a separate network-access and HTTPS design has been reviewed.
+
+
+### Database account separation
+
+The `provision-db-users` one-shot service receives the MariaDB root credential plus the three role password files. It reconciles `folio_app`, `folio_worker` and `folio_migrator` (configurable through `.env`) before the migrator starts. The existing `db_password` remains the app account password file. The worker and migrator receive only their own role secrets; the app receives only its existing app/auth/session files. Do not delete the legacy app user or rotate these role files without coordinating the Compose environment and database user passwords. The app and worker have separate table-level grants; neither receives DDL, and only the migrator receives schema migration privileges.

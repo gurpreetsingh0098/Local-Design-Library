@@ -36,15 +36,30 @@ test('MariaDB receives only the database and root password files', () => {
   assert.deepEqual(mountedSecrets(db), ['db_password', 'db_root_password']);
 });
 
-test('the one-shot migrator receives only the application database credential', () => {
+test('the one-shot provisioner receives all four database files and no user-facing auth secrets', () => {
+  const provision = serviceBlock('provision-db-users');
+  assert.match(provision, /^      DB_ROOT_PASSWORD_FILE: \/run\/secrets\/db_root_password$/m);
+  assert.match(provision, /^      DB_APP_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
+  assert.match(provision, /^      DB_WORKER_PASSWORD_FILE: \/run\/secrets\/db_worker_password$/m);
+  assert.match(provision, /^      DB_MIGRATOR_PASSWORD_FILE: \/run\/secrets\/db_migrator_password$/m);
+  assert.deepEqual(mountedSecrets(provision), [
+    'db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password',
+  ]);
+  assert.doesNotMatch(provision, /docker\\.sock|\\/library|ports:/);
+});
+
+test('the one-shot migrator receives only its own migration credential', () => {
   const migrate = serviceBlock('migrate');
-  assert.match(migrate, /^      DB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
-  assert.doesNotMatch(migrate, /^      (?:DB_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET):/m);
-  assert.deepEqual(mountedSecrets(migrate), ['db_password']);
+  assert.match(migrate, /^      FOLIO_DB_ROLE: migrator$/m);
+  assert.match(migrate, /^      DB_MIGRATOR_PASSWORD_FILE: \/run\/secrets\/db_migrator_password$/m);
+  assert.doesNotMatch(migrate, /^      (?:DB_PASSWORD|DB_APP_PASSWORD|DB_WORKER_PASSWORD|DB_ROOT_PASSWORD|MARIADB_ROOT_PASSWORD):/m);
+  assert.deepEqual(mountedSecrets(migrate), ['db_migrator_password']);
 });
 
 test('the Windows Docker secret verifier covers the one-shot migrator', () => {
   const verifier = read('scripts/verify-docker-secret-access.ps1');
+  assert.match(verifier, /Assert-SecretMounts -Service 'provision-db-users'/);
+  assert.match(verifier, /Assert-NodeSecretAccessOneShot -Service 'provision-db-users'/);
   assert.match(verifier, /Assert-SecretMounts -Service 'migrate'/);
   assert.match(verifier, /Assert-NodeSecretAccessOneShot -Service 'migrate'/);
   assert.match(verifier, /IncludeStopped \$true/);
@@ -52,7 +67,8 @@ test('the Windows Docker secret verifier covers the one-shot migrator', () => {
 
 test('the web app receives database, sign-in and session files but never the root secret', () => {
   const app = serviceBlock('app');
-  assert.match(app, /^      DB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
+  assert.match(app, /^      FOLIO_DB_ROLE: app$/m);
+  assert.match(app, /^      DB_APP_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
   assert.match(app, /^      AUTH_PASSWORD_FILE: \/run\/secrets\/auth_password$/m);
   assert.match(app, /^      SESSION_SECRET_FILE: \/run\/secrets\/session_secret$/m);
   assert.doesNotMatch(app, /^      (?:DB_PASSWORD|AUTH_PASSWORD|SESSION_SECRET|MARIADB_ROOT_PASSWORD):/m);
@@ -70,9 +86,10 @@ test('production auth and session secrets use the shared file-backed loader', ()
 
 test('the indexing worker receives only the application database credential', () => {
   const worker = serviceBlock('worker');
-  assert.match(worker, /^      DB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
-  assert.doesNotMatch(worker, /^      (?:DB_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET):/m);
-  assert.deepEqual(mountedSecrets(worker), ['db_password']);
+  assert.match(worker, /^      FOLIO_DB_ROLE: worker$/m);
+  assert.match(worker, /^      DB_WORKER_PASSWORD_FILE: \/run\/secrets\/db_worker_password$/m);
+  assert.doesNotMatch(worker, /^      (?:DB_PASSWORD|DB_APP_PASSWORD|DB_ROOT_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET):/m);
+  assert.deepEqual(mountedSecrets(worker), ['db_worker_password']);
 });
 
 test('database maintenance receives only the root credential file', () => {
@@ -85,6 +102,8 @@ test('database maintenance receives only the root credential file', () => {
 test('Compose secret sources use the local secrets directory without embedding credentials', () => {
   for (const [name, file] of [
     ['db_password', 'db_password'],
+    ['db_worker_password', 'db_worker_password'],
+    ['db_migrator_password', 'db_migrator_password'],
     ['db_root_password', 'db_root_password'],
     ['auth_password', 'auth_password'],
     ['session_secret', 'session_secret'],
