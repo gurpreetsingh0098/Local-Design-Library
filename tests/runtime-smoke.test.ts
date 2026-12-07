@@ -1313,14 +1313,14 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await page.waitForFunction(() => {
       const input = document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]');
       const fill = input?.parentElement?.querySelector<HTMLElement>('.gallery-filter-check-fill');
-      const tick = input?.parentElement?.querySelector<SVGPathElement>('.gallery-filter-check-tick');
+      const tick = input?.parentElement?.querySelector('.gallery-filter-check-tick');
       return Boolean(input?.checked && fill && tick &&
         Number(getComputedStyle(fill).opacity) >= 0.99 &&
         Number(getComputedStyle(tick).opacity) >= 0.99);
     });
     const checkboxAppearance = await rasterCheckbox.evaluate((input) => {
       const fill = input.parentElement?.querySelector<HTMLElement>('.gallery-filter-check-fill');
-      const tick = input.parentElement?.querySelector<SVGPathElement>('.gallery-filter-check-tick');
+      const tick = input.parentElement?.querySelector('.gallery-filter-check-tick');
       return {
         fillColor: fill ? getComputedStyle(fill).backgroundColor : '',
         tickColor: tick ? getComputedStyle(tick).stroke : '',
@@ -1349,13 +1349,13 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]')?.checked === true,
     );
 
-    await rasterCheckbox.evaluate((input) => { input.indeterminate = true; });
+    await rasterCheckbox.evaluate((element) => { (element as HTMLInputElement).indeterminate = true; });
     await page.waitForFunction(() => {
       const input = document.querySelector<HTMLInputElement>('input[name="file_type"][value="raster"]');
-      const dash = input?.parentElement?.querySelector<SVGPathElement>('.gallery-filter-check-dash');
+      const dash = input?.parentElement?.querySelector('.gallery-filter-check-dash');
       return Boolean(input?.indeterminate && dash && Number(getComputedStyle(dash).opacity) >= 0.99);
     });
-    await rasterCheckbox.evaluate((input) => { input.indeterminate = false; });
+    await rasterCheckbox.evaluate((element) => { (element as HTMLInputElement).indeterminate = false; });
 
     const previousTheme = await page.locator('html').getAttribute('data-theme');
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -1373,7 +1373,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const reducedCheckboxMotion = await rasterControl.evaluate((control) => {
       const fill = control.querySelector<HTMLElement>('.gallery-filter-check-fill')!;
-      const tick = control.querySelector<SVGPathElement>('.gallery-filter-check-tick')!;
+      const tick = control.querySelector('.gallery-filter-check-tick')!;
       return {
         fillTransform: getComputedStyle(fill).transform,
         fillTransition: getComputedStyle(fill).transitionProperty,
