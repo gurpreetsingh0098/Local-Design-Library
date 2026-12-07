@@ -93,7 +93,7 @@ async function main(): Promise<void> {
     {
       role: 'app',
       user: env.DB_APP_USER?.trim() || env.DB_USER?.trim() || 'folio',
-      password: requiredSecret('DB_APP_PASSWORD', env) || requiredSecret('DB_PASSWORD', env),
+      password: readSecret('DB_APP_PASSWORD', env) || readSecret('DB_PASSWORD', env) || requiredSecret('DB_APP_PASSWORD', env),
     },
     {
       role: 'worker',

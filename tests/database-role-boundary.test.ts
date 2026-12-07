@@ -94,12 +94,13 @@ test('database role provisioning uses a closed table-level privilege matrix', ()
 
 test('worker process selects worker-role credentials while app remains the default pool role', () => {
   const database = read('src/database/database.ts');
-  const worker = read('scripts/index-worker.ts');
+  const compose = read('compose.yaml');
 
-  assert.match(database, /FOLIO_DB_ROLE/);
-  assert.match(database, /getDatabaseConnectionConfig/);
-  assert.match(worker, /FOLIO_DB_ROLE|createDatabasePool\(['"]worker['"]\)/);
-  assert.match(read('scripts/migrate-database.ts'), /FOLIO_DB_ROLE|createDatabasePool\(['"]migrator['"]\)/);
+  assert.match(database, /configuredRole\(process\\.env\)/);
+  assert.match(database, /getDatabaseConnectionConfig\(env, role\)/);
+  assert.match(compose, /worker:[\\s\\S]*?FOLIO_DB_ROLE: worker/);
+  assert.match(compose, /migrate:[\\s\\S]*?FOLIO_DB_ROLE: migrator/);
+  assert.match(read('scripts/migrate-database.ts'), /import \\{ pool \\} from/);
 });
 
 test('role-specific secret files are declared and stay out of repository and image builds', () => {

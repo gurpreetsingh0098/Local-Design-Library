@@ -115,6 +115,8 @@ jobs:
           SVG
           printf '%s' 'docker-ci-database-password' > "$RUNNER_TEMP/folio-secrets/db_password"
           printf '%s' 'docker-ci-root-"quoted"-\backslash' > "$RUNNER_TEMP/folio-secrets/db_root_password"
+          printf '%s' 'docker-ci-worker-password-123456' > "$RUNNER_TEMP/folio-secrets/db_worker_password"
+          printf '%s' 'docker-ci-migrator-password-123456' > "$RUNNER_TEMP/folio-secrets/db_migrator_password"
           printf '%s' 'ci-library-password-123456' > "$RUNNER_TEMP/folio-secrets/auth_password"
           printf '%s' 'docker-ci-session-secret-0123456789abcdef0123456789abcdef' > "$RUNNER_TEMP/folio-secrets/session_secret"
           node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
@@ -186,6 +188,7 @@ jobs:
           provision_secret_container="$(docker compose ps -a -q provision-db-users)"
           migrate_secret_container="$(docker compose ps -a -q migrate)"
           provision_root_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_root_password"}}{{.RW}}{{end}}{{end}}' "$provision_secret_container")"
+          provision_app_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$provision_secret_container")"
           provision_worker_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_worker_password"}}{{.RW}}{{end}}{{end}}' "$provision_secret_container")"
           provision_migrator_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_migrator_password"}}{{.RW}}{{end}}{{end}}' "$provision_secret_container")"
           migrate_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_migrator_password"}}{{.RW}}{{end}}{{end}}' "$migrate_secret_container")"
@@ -196,7 +199,7 @@ jobs:
           db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_root_password"}}{{.RW}}{{end}}{{end}}' "$db_secret_container")"
           test "$app_db_secret_rw" = "false" && test "$app_auth_secret_rw" = "false" && test "$app_session_secret_rw" = "false"
           test "$worker_db_secret_rw" = "false" && test "$db_secret_rw" = "false" && test "$migrate_db_secret_rw" = "false"
-          test "$provision_root_secret_rw" = "false" && test "$provision_worker_secret_rw" = "false" && test "$provision_migrator_secret_rw" = "false"
+          test "$provision_root_secret_rw" = "false" && test "$provision_app_secret_rw" = "false" && test "$provision_worker_secret_rw" = "false" && test "$provision_migrator_secret_rw" = "false"
 
           docker compose exec -T db bash -ec '
             set -euo pipefail

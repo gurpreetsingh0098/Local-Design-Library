@@ -3213,13 +3213,13 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       'migrator role must not receive DROP privilege',
     );
     const [appGrants] = await admin.query<Array<RowDataPacket & { Privilege: string }>>(
-      'SHOW GRANTS FOR `' + roleUsers.app + '`@\'%\'',
+      "SHOW GRANTS FOR '" + roleUsers.app + "'@'%'",
     );
     const [workerGrants] = await admin.query<Array<RowDataPacket & { Privilege: string }>>(
-      'SHOW GRANTS FOR `' + roleUsers.worker + '`@\'%\'',
+      "SHOW GRANTS FOR '" + roleUsers.worker + "'@'%'",
     );
     const [migratorGrants] = await admin.query<Array<RowDataPacket & { Privilege: string }>>(
-      'SHOW GRANTS FOR `' + roleUsers.migrator + '`@\'%\'',
+      "SHOW GRANTS FOR '" + roleUsers.migrator + "'@'%'",
     );
     const grantText = [...appGrants, ...workerGrants, ...migratorGrants].map((row) => JSON.stringify(row)).join('\n');
     assert.doesNotMatch(grantText, /WITH GRANT OPTION|ALL PRIVILEGES ON \\*\\.\\*/i);
