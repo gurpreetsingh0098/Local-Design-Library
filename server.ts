@@ -662,7 +662,7 @@ async function renderFullPage(
 }
 
 function scheduleLocalIndexing() {
-  if (IS_PRODUCTION || localIndexer) return;
+  if (IS_PRODUCTION || process.env.FOLIO_USE_EXTERNAL_WORKER === 'true' || localIndexer) return;
   localIndexer = (async () => {
     try {
       while (true) {
