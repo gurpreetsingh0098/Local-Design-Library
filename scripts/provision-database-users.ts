@@ -1,5 +1,5 @@
 import mysql from 'mysql2/promise';
-import type { Connection } from 'mysql2/promise';
+import type { Connection, RowDataPacket } from 'mysql2/promise';
 import { readSecret } from '../src/config/secrets.ts';
 
 interface DatabaseRoleAccount {
@@ -7,6 +7,8 @@ interface DatabaseRoleAccount {
   user: string;
   password: string;
 }
+
+type ProvisionPhase = 'bootstrap' | 'finalize';
 
 function requiredSecret(name: string, env: NodeJS.ProcessEnv): string {
   const value = readSecret(name, env);
@@ -18,7 +20,7 @@ function safeIdentifier(value: string, label: string): string {
   if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(value)) {
     throw new Error(label + ' must contain 1-64 ASCII letters, digits or underscores and begin with a letter.');
   }
-  return '`' + value + '`';
+  return '\`' + value + '\`';
 }
 
 function accountName(user: string): string {
@@ -28,56 +30,119 @@ function accountName(user: string): string {
   return "'" + user + "'@'%'";
 }
 
-async function ensureAccount(
-  connection: Connection,
-  account: DatabaseRoleAccount,
-  database: string,
-): Promise<void> {
+async function ensureAccount(connection: Connection, account: DatabaseRoleAccount): Promise<void> {
   const name = accountName(account.user);
   await connection.query('CREATE USER IF NOT EXISTS ' + name + ' IDENTIFIED BY ?', [account.password]);
   await connection.query('ALTER USER ' + name + ' IDENTIFIED BY ?', [account.password]);
   await connection.query('REVOKE ALL PRIVILEGES, GRANT OPTION FROM ' + name);
+}
 
-  const db = safeIdentifier(database, 'DB_NAME');
-  const grant = async (privileges: string, table: string): Promise<void> => {
-    const target = db + '.' + safeIdentifier(table, 'Table name');
-    await connection.query('GRANT ' + privileges + ' ON ' + target + ' TO ' + name);
-  };
-  const grants = async (privileges: string, tables: readonly string[]): Promise<void> => {
-    for (const table of tables) await grant(privileges, table);
-  };
-
-  if (account.role === 'app') {
-    await grants('SELECT', [
-      'sources', 'images', 'projects', 'project_images', 'scan_state', 'image_palette_colors',
-    ]);
-    await grant('INSERT, UPDATE, DELETE', 'sources');
-    await grant('INSERT, UPDATE, DELETE', 'projects');
-    await grant('INSERT, UPDATE, DELETE', 'project_images');
-    await grant('UPDATE, DELETE', 'images');
-    await grant('INSERT, UPDATE', 'scan_state');
-    await grant('DELETE', 'scan_queue');
-    return;
-  }
-
-  if (account.role === 'worker') {
-    await grants('SELECT', [
-      'sources', 'images', 'scan_state', 'scan_queue', 'image_visual_analysis',
-    ]);
-    await grant('INSERT, UPDATE, DELETE', 'images');
-    await grant('INSERT, UPDATE, DELETE', 'scan_queue');
-    await grant('INSERT, UPDATE', 'scan_state');
-    await grant('INSERT, UPDATE', 'image_visual_analysis');
-    await grant('INSERT, DELETE', 'image_palette_colors');
-    return;
-  }
-
+async function grantTable(
+  connection: Connection,
+  database: string,
+  user: string,
+  privileges: string,
+  table: string,
+): Promise<void> {
   await connection.query(
-    'GRANT CREATE, ALTER, INDEX, REFERENCES ON ' + db + '.* TO ' + name,
+    'GRANT ' + privileges + ' ON ' + safeIdentifier(database, 'DB_NAME') + '.' +
+    safeIdentifier(table, 'Table name') + ' TO ' + accountName(user),
   );
-  await grant('SELECT, INSERT, UPDATE', 'folio_schema_migrations');
-  await grant('SELECT, UPDATE', 'scan_state');
-  await grant('SELECT, UPDATE', 'project_images');
+}
+
+async function grantTables(
+  connection: Connection,
+  database: string,
+  user: string,
+  privileges: string,
+  tables: readonly string[],
+): Promise<void> {
+  for (const table of tables) await grantTable(connection, database, user, privileges, table);
+}
+
+async function grantMigratorDdl(connection: Connection, database: string, user: string): Promise<void> {
+  await connection.query(
+    'GRANT CREATE, ALTER, INDEX, REFERENCES ON ' + safeIdentifier(database, 'DB_NAME') +
+    '.* TO ' + accountName(user),
+  );
+}
+
+async function ensureMigrationLedger(connection: Connection, database: string): Promise<void> {
+  await connection.query(
+    'CREATE TABLE IF NOT EXISTS ' + safeIdentifier(database, 'DB_NAME') + '.folio_schema_migrations (' +
+    'version VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY, ' +
+    'name VARCHAR(128) NOT NULL, ' +
+    'checksum CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, ' +
+    "mode ENUM('fresh','legacy','adopted') NOT NULL, " +
+    "state ENUM('applying','applied') NOT NULL, " +
+    'image_format_rescan_required TINYINT(1) NOT NULL DEFAULT 0, ' +
+    'project_order_backfill_required TINYINT(1) NOT NULL DEFAULT 0, ' +
+    'started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, ' +
+    'applied_at TIMESTAMP NULL DEFAULT NULL' +
+    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+  );
+}
+
+async function grantMigratorBootstrap(
+  connection: Connection,
+  database: string,
+  user: string,
+): Promise<void> {
+  await grantMigratorDdl(connection, database, user);
+  await grantTable(connection, database, user, 'SELECT, INSERT, UPDATE', 'folio_schema_migrations');
+  const [rows] = await connection.execute<Array<RowDataPacket & { TABLE_NAME: string }>>(
+    'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = ? AND TABLE_NAME IN (?, ?)',
+    [database, 'BASE TABLE', 'scan_state', 'project_images'],
+  );
+  const existing = new Set(rows.map((row) => row.TABLE_NAME));
+  if (existing.has('scan_state')) await grantTable(connection, database, user, 'SELECT, UPDATE', 'scan_state');
+  if (existing.has('project_images')) await grantTable(connection, database, user, 'SELECT, UPDATE', 'project_images');
+}
+
+async function assertMigrationComplete(connection: Connection, database: string): Promise<void> {
+  const [rows] = await connection.execute<Array<RowDataPacket & { state: string }>>(
+    'SELECT state FROM ' + safeIdentifier(database, 'DB_NAME') +
+    '.folio_schema_migrations WHERE version = ?',
+    ['0001'],
+  );
+  if (rows[0]?.state !== 'applied') {
+    throw new Error('Refusing to finalize runtime database roles before migration 0001 is applied.');
+  }
+}
+
+async function grantFinalRoles(
+  connection: Connection,
+  database: string,
+  accounts: readonly DatabaseRoleAccount[],
+): Promise<void> {
+  const byRole = new Map(accounts.map((account) => [account.role, account]));
+  const app = byRole.get('app');
+  const worker = byRole.get('worker');
+  const migrator = byRole.get('migrator');
+  if (!app || !worker || !migrator) throw new Error('All three database role accounts are required.');
+
+  await grantTables(connection, database, app.user, 'SELECT', [
+    'sources', 'images', 'projects', 'project_images', 'scan_state', 'image_palette_colors',
+  ]);
+  await grantTables(connection, database, app.user, 'INSERT, UPDATE, DELETE', [
+    'sources', 'projects', 'project_images',
+  ]);
+  await grantTable(connection, database, app.user, 'UPDATE, DELETE', 'images');
+  await grantTable(connection, database, app.user, 'INSERT, UPDATE', 'scan_state');
+  await grantTable(connection, database, app.user, 'DELETE', 'scan_queue');
+
+  await grantTables(connection, database, worker.user, 'SELECT', [
+    'sources', 'images', 'scan_state', 'scan_queue', 'image_visual_analysis', 'image_palette_colors',
+  ]);
+  await grantTables(connection, database, worker.user, 'INSERT, UPDATE, DELETE', [
+    'images', 'scan_queue',
+  ]);
+  await grantTable(connection, database, worker.user, 'INSERT, UPDATE', 'scan_state');
+  await grantTable(connection, database, worker.user, 'INSERT, UPDATE', 'image_visual_analysis');
+  await grantTable(connection, database, worker.user, 'INSERT, DELETE', 'image_palette_colors');
+
+  await grantMigratorDdl(connection, database, migrator.user);
+  await grantTable(connection, database, migrator.user, 'SELECT, INSERT, UPDATE', 'folio_schema_migrations');
 }
 
 async function main(): Promise<void> {
@@ -85,10 +150,14 @@ async function main(): Promise<void> {
   const host = env.DB_HOST || 'db';
   const port = Number(env.DB_PORT || 3306);
   const database = env.DB_NAME || 'folio';
+  const phase = env.DB_PROVISION_PHASE || 'bootstrap';
+  if (phase !== 'bootstrap' && phase !== 'finalize') {
+    throw new Error('DB_PROVISION_PHASE must be bootstrap or finalize.');
+  }
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('DB_PORT must be a valid TCP port between 1 and 65535.');
   }
-  const rootPassword = requiredSecret('DB_ROOT_PASSWORD', env);
+
   const accounts: DatabaseRoleAccount[] = [
     {
       role: 'app',
@@ -112,15 +181,24 @@ async function main(): Promise<void> {
     port,
     database,
     user: env.DB_ROOT_USER?.trim() || 'root',
-    password: rootPassword,
+    password: requiredSecret('DB_ROOT_PASSWORD', env),
     charset: 'utf8mb4',
   });
 
   try {
-    for (const account of accounts) {
-      await ensureAccount(connection, account, database);
+    for (const account of accounts) await ensureAccount(connection, account);
+    const migrator = accounts.find((account) => account.role === 'migrator');
+    if (!migrator) throw new Error('The migrator database account is required.');
+
+    if (phase === 'bootstrap') {
+      await ensureMigrationLedger(connection, database);
+      await grantMigratorBootstrap(connection, database, migrator.user);
+      console.info('Folio database role bootstrap completed; the migrator can now apply the schema.');
+    } else {
+      await assertMigrationComplete(connection, database);
+      await grantFinalRoles(connection, database, accounts);
+      console.info('Folio app, worker and migrator table-level grants were reconciled.');
     }
-    console.info('Folio application, worker and migration database accounts were reconciled.');
   } finally {
     await connection.end();
   }
