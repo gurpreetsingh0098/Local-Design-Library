@@ -3081,6 +3081,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     const provisionEnvironment = childEnvironment(roleDatabase, {
       NODE_ENV: 'production',
       DB_ROOT_PASSWORD_FILE: rootSecretFile,
+      DB_PROVISION_PHASE: 'bootstrap',
       DB_APP_USER: roleUsers.app,
       DB_APP_PASSWORD_FILE: appSecretFile,
       DB_WORKER_USER: roleUsers.worker,
@@ -3107,6 +3108,27 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     delete migratorEnvironment.DB_PASSWORD;
     const roleMigration = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migratorEnvironment);
     assert.equal(roleMigration.code, 0, roleMigration.stderr + roleMigration.stdout);
+
+    const appBeforeFinalize = createPool({
+      host,
+      port: dbPort,
+      user: roleUsers.app,
+      password: appRolePassword,
+      database: roleDatabase,
+    });
+    await assert.rejects(
+      appBeforeFinalize.query('SELECT 1 FROM sources'),
+      (error: unknown) => error instanceof Error && /denied|access denied/i.test(error.message),
+      'app role must remain unprivileged until the final grant phase',
+    );
+    await appBeforeFinalize.end();
+
+    const finalizeResult = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_PROVISION_PHASE: 'finalize' },
+    );
+    assert.equal(finalizeResult.code, 0, finalizeResult.stderr + finalizeResult.stdout);
 
     const appRolePool = createPool({
       host,
