@@ -1438,6 +1438,13 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   let activeProjectPickerImageId = "";
   let projectPickerRequestId = 0;
   let projectPickerAbortController: AbortController | null = null;
+
+  // The shared top-layer picker is outside gallery cards, so keep its invoker's hover state alive.
+  function setProjectPickerCardOpenState(trigger: HTMLElement | null, open: boolean): void {
+    const card = trigger?.closest<HTMLElement>(".image-tile");
+    card?.classList.toggle("is-project-picker-open", open);
+  }
+
   const projectPickerHomeMarker = document.createComment("project-picker-home");
   const initialProjectPicker = document.querySelector<HTMLElement>("[data-inspector-project-picker]");
   initialProjectPicker?.after(projectPickerHomeMarker);
@@ -1546,6 +1553,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
     if (!open) {
       const focusTarget = activeProjectPickerTrigger;
+      setProjectPickerCardOpenState(focusTarget, false);
       if (picker.matches(":popover-open")) picker.hidePopover();
       restoreProjectPickerHome(picker);
       focusTarget?.setAttribute("aria-expanded", "false");
@@ -1567,7 +1575,10 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
     const wasOpen = picker.matches(":popover-open");
     const previousTrigger = activeProjectPickerTrigger;
-    if (previousTrigger && previousTrigger !== nextTrigger) previousTrigger.setAttribute("aria-expanded", "false");
+    if (previousTrigger && previousTrigger !== nextTrigger) {
+      previousTrigger.setAttribute("aria-expanded", "false");
+      setProjectPickerCardOpenState(previousTrigger, false);
+    }
     activeProjectPickerTrigger = nextTrigger;
     activeProjectPickerImageId = imageId;
     picker.dataset.imageId = imageId;
@@ -1583,6 +1594,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       if (requestId !== projectPickerRequestId || activeProjectPickerTrigger !== nextTrigger) return;
       placeProjectPickerForTrigger(picker, nextTrigger);
       showPopoverFromAnchor(picker, nextTrigger);
+      setProjectPickerCardOpenState(nextTrigger, true);
       nextTrigger.setAttribute("aria-expanded", "true");
       if (options.focusSearch && search) {
         window.requestAnimationFrame(() => {
@@ -1893,7 +1905,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   document.addEventListener("toggle", (event) => {
     const picker = event.target;
     if (!(picker instanceof HTMLElement) || !picker.matches("[data-inspector-project-picker]")) return;
-    activeProjectPickerTrigger?.setAttribute("aria-expanded", String(picker.matches(":popover-open")));
+    const open = picker.matches(":popover-open");
+    activeProjectPickerTrigger?.setAttribute("aria-expanded", String(open));
+    setProjectPickerCardOpenState(activeProjectPickerTrigger, open);
   }, true);
 
   document.addEventListener("click", (event) => {

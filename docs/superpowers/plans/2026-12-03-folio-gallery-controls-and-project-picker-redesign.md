@@ -201,3 +201,11 @@ Do not add a second gallery layout mode, new density value, filter group, persis
 ## Delivery and acceptance record
 
 The implementation in this plan was delivered and merged through PR #232. The previous PR #230 remains closed unmerged and must not be reused. The automated application, MariaDB/Chromium, Docker Compose and full-history secret-scan gates passed on the exact PR head. Human screenshot comparison in the local Docker-hosted app, physical touch-device review and keyboard/screen-reader acceptance remain owner-only and Not run; do not infer those outcomes from CI.
+
+## Follow-up regression: card hover continuity while the shared picker is open (2026-12-08)
+
+**Root cause:** The shared Add-to-project picker is a document-level manual popover so it can escape card overflow and move inside the native inspector dialog when invoked there. Gallery quick actions and the card's raised/image-zoom hover treatment were tied only to pointer hover or focus within the card. Moving the pointer and focus into the top-layer picker therefore removed the card's hover presentation while its picker stayed open.
+
+**Correction:** Mirror the active picker invoker on its originating `.image-tile` with a dedicated `is-project-picker-open` state. Use that state only to retain the existing hover visuals and quick-action visibility. Clear the previous card when the shared picker reanchors, clear the active card on close/Escape/outside dismissal, and keep the native hover/focus/touch behavior unchanged. The shared picker remains a single instance; membership, routing, anchoring, modal reparenting and persistence semantics are unchanged.
+
+**Automated acceptance:** MariaDB/Chromium opens the gallery picker, moves the pointer over the top-layer picker, and verifies the originating card's actions remain visible/clickable, the card remains raised and its thumbnail retains hover zoom. Existing membership add/remove, create-project, inspector-picker, touch and focus assertions remain in the same runtime flow.
