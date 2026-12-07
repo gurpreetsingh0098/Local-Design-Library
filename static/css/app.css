@@ -537,7 +537,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .image-frame img { display: block; width: 100%; height: auto; color: var(--muted); font-size: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-thumbnail-reveal="pending"] .image-frame img[data-image-reveal-state="pending"],\n  html[data-thumbnail-reveal="ready"] .image-frame img[data-image-reveal-state="pending"] { opacity: 0; }
+  html[data-thumbnail-reveal="pending"] .image-frame img[data-image-reveal-state="pending"],
+  html[data-thumbnail-reveal="ready"] .image-frame img[data-image-reveal-state="pending"] { opacity: 0; }
   .image-frame img[data-image-reveal-state="revealing"] {
     animation-name: thumbnail-image-reveal;
     animation-duration: var(--motion-image-reveal, 320ms);
