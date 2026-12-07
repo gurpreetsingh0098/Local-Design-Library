@@ -212,7 +212,7 @@ The prior gallery-control and project-picker implementations remain the source o
 
 ### Unified component system and Animate UI motion refinement (2026-12-04)
 
-**Status: PHASE 0 INVENTORY MERGED — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT COMPLETE — PHASE 4 REAL-APP PILOT READY TO START; PRODUCTION ADOPTION REMAINS GATED.**
+**Status: PHASE 0 INVENTORY MERGED — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT COMPLETE — PHASE 4 BUTTON PILOT IN PROGRESS; BROADER PRODUCTION ADOPTION REMAINS GATED.**
 
 Phase 3's [canonical API, token mapping and native exceptions](../development/component-system-contract.md) are complete and merged in [PR #264](https://github.com/gurpreetsing0098/Local-Design-Library/pull/264). The current UI/UX priority sequence is complete (PRs #325, #328, #329 and #331), so Phase 4's bounded tests-first real-app pilot may now begin. Production runtime adoption and broader screen migration remain gated until that pilot passes its automated checks.
 

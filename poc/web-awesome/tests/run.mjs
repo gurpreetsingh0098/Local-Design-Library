@@ -108,6 +108,60 @@ try {
     assert.equal(data._csrf, "folio-poc-only-csrf-token");
   });
 
+  await record("wa-button type=reset restores associated form controls to their initial state", async () => {
+    const form = page.locator("#poc-form");
+    const input = page.getByRole("textbox", { name: "Display name" });
+    await form.evaluate((element) => {
+      element.dataset.resetEvents = "0";
+      element.addEventListener("reset", () => {
+        element.dataset.resetEvents = String(Number(element.dataset.resetEvents || "0") + 1);
+      }, { once: true });
+    });
+
+    try {
+      await input.fill("Changed before reset");
+      await page.locator("#form-reset").click();
+      await page.waitForFunction(() => {
+        const formElement = document.querySelector("#poc-form");
+        const control = document.querySelector("#poc-input");
+        return control.value === null && formElement.dataset.resetEvents === "1";
+      });
+
+      const state = await form.evaluate((element) => {
+        const control = element.querySelector("#poc-input");
+        return {
+          value: control.value,
+          formValue: new FormData(element).get("displayName"),
+          valid: element.checkValidity(),
+          resetEvents: Number(element.dataset.resetEvents),
+        };
+      });
+      assert.deepEqual(
+        state,
+        { value: null, formValue: "", valid: false, resetEvents: 1 },
+        "reset restores the nullable empty component value, submits an empty form value, and re-evaluates required validity",
+      );
+    } finally {
+      // Keep the following HTMX-submit assertion independent if this reset assertion regresses.
+      await input.fill("Folio POC");
+    }
+  });
+
+  await record("wa-button inside a disabled fieldset is disabled and cannot activate", async () => {
+    const state = await page.locator("#disabled-fieldset-button").evaluate((element) => ({
+      disabled: element.disabled,
+      matchesDisabled: element.matches(":disabled"),
+    }));
+    assert.deepEqual(state, { disabled: true, matchesDisabled: true });
+    const activations = await page.locator("#disabled-fieldset-button").evaluate((element) => {
+      let count = 0;
+      element.addEventListener("click", () => { count += 1; });
+      element.click();
+      return count;
+    });
+    assert.equal(activations, 0, "disabled fieldset descendants cannot activate through HTMLElement.click()");
+  });
+
   await record("HTMX submits form-associated wa-input through the fixture POST/CSRF contract", async () => {
     await page.locator("#form-submit").click();
     await page.locator("#posted-name").waitFor({ state: "visible" });
