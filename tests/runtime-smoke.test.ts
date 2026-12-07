@@ -477,7 +477,11 @@ async function verifyScanNotificationInteractions(
 
 async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
+  const addedSourcePath = path.join(path.dirname(sourcePath), "folio-confirmation-pulse-" + randomUUID());
+  const savedSourcePath = addedSourcePath + "-saved";
   try {
+    await fs.mkdir(addedSourcePath, { recursive: true });
+    await fs.mkdir(savedSourcePath, { recursive: true });
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await page.goto(baseUrl + "/settings", { waitUntil: "domcontentloaded" });
     const sourceRow = page.locator(".source-row").first();
@@ -486,6 +490,43 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     const sourceId = await sourceRow.getAttribute("data-source-id");
     assert.ok(sourceId, "the Settings source row exposes its stable ID");
     const visibilitySelector = '.source-row[data-source-id="' + sourceId + '"] [data-source-action="visibility"] button[type="submit"]';
+
+    const addFolderTrigger = page.locator("[data-open-add-folder]");
+    await addFolderTrigger.click();
+    const addFolderDialog = page.locator("#add-folder-dialog");
+    await addFolderDialog.waitFor({ state: "visible" });
+    await page.locator("#new-source-path").fill(addedSourcePath);
+    const addResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources" && response.request().method() === "POST",
+    );
+    await addFolderDialog.locator('button[type="submit"]').click();
+    const addResponse = await addResponsePromise;
+    assert.equal(addResponse.status(), 200, "a new library folder is accepted before the trigger pulses");
+    await page.waitForFunction((expectedPath) =>
+      Array.from(document.querySelectorAll<HTMLElement>(".source-row")).some((row) =>
+        row.querySelector<HTMLInputElement>('.source-edit-form input[name="path"]')?.value === expectedPath,
+      ),
+    addedSourcePath);
+    await assertConfirmationPulse(page, "[data-open-add-folder]");
+
+    const addedRow = page.locator(".source-row").filter({
+      has: page.locator('.source-edit-form input[name="path"][value="' + addedSourcePath + '"]'),
+    });
+    const addedSourceId = await addedRow.getAttribute("data-source-id");
+    assert.ok(addedSourceId, "the added source folder remains in the Settings list");
+    const saveButtonSelector = '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form button[type="submit"]';
+    await page.locator('.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]').fill(savedSourcePath);
+    const saveResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/edit" &&
+      response.request().method() === "POST",
+    );
+    await page.locator(saveButtonSelector).click();
+    const saveResponse = await saveResponsePromise;
+    assert.equal(saveResponse.status(), 200, "saving a valid source path succeeds before confirmation");
+    await page.waitForFunction(({ selector, expectedPath }) =>
+      document.querySelector<HTMLInputElement>(selector)?.value === expectedPath,
+    { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
+    await assertConfirmationPulse(page, saveButtonSelector);
 
     for (let iteration = 0; iteration < 2; iteration++) {
       const button = page.locator(visibilitySelector);
@@ -505,6 +546,8 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     }
   } finally {
     await browser.close();
+    await fs.rm(addedSourcePath, { recursive: true, force: true });
+    await fs.rm(savedSourcePath, { recursive: true, force: true });
   }
 }
 
