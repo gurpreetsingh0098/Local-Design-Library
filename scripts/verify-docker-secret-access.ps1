@@ -30,8 +30,14 @@ function Invoke-Docker {
 }
 
 function Get-ContainerId {
-  param([Parameter(Mandatory = $true)][string]$Service)
-  $id = (Invoke-Docker -Arguments @('compose', 'ps', '-q', $Service) -Label "Find $Service container").Trim()
+  param(
+    [Parameter(Mandatory = $true)][string]$Service,
+    [bool]$IncludeStopped = $false
+  )
+  $arguments = @('compose', 'ps')
+  if ($IncludeStopped) { $arguments += '-a' }
+  $arguments += @('-q', $Service)
+  $id = (Invoke-Docker -Arguments $arguments -Label "Find $Service container").Trim()
   if (-not $id) { throw "The $Service container is not running. Start the default Compose stack first." }
   return $id
 }
@@ -40,9 +46,10 @@ function Assert-SecretMounts {
   param(
     [Parameter(Mandatory = $true)][string]$Service,
     [Parameter(Mandatory = $true)][string[]]$Required,
-    [string[]]$Forbidden = @()
+    [string[]]$Forbidden = @(),
+    [bool]$IncludeStopped = $false
   )
-  $id = Get-ContainerId -Service $Service
+  $id = Get-ContainerId -Service $Service -IncludeStopped $IncludeStopped
   $raw = Invoke-Docker -Arguments @('inspect', $id) -Label "Inspect $Service container"
   $container = @($raw | ConvertFrom-Json)[0]
   $mounts = @($container.Mounts | Where-Object { $_.Destination -like '/run/secrets/*' })
@@ -61,6 +68,20 @@ function Assert-SecretMounts {
   Write-Host "PASS: $Service secret mount scope and read-only flags"
 }
 
+
+function Assert-NodeSecretAccessOneShot {
+  param(
+    [Parameter(Mandatory = $true)][string]$Service,
+    [Parameter(Mandatory = $true)][string[]]$Required,
+    [string[]]$Forbidden = @()
+  )
+  $requiredBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($Required) -Compress)))
+  $forbiddenBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($Forbidden) -Compress)))
+  $check = "import fs from 'node:fs'; const required = JSON.parse(Buffer.from('$requiredBase64','base64').toString('utf8')); const forbidden = JSON.parse(Buffer.from('$forbiddenBase64','base64').toString('utf8')); for (const name of required) fs.accessSync('/run/secrets/' + name, fs.constants.R_OK); for (const name of forbidden) if (fs.existsSync('/run/secrets/' + name)) throw new Error('Unexpected secret mount: ' + name);"
+  Invoke-Docker -Arguments @('compose', 'run', '--rm', '--no-deps', '--entrypoint', 'node', $Service, '--input-type=module', '-e', $check) -Label "Check $Service secret file access" | Out-Null
+  Write-Host "PASS: $Service can read only its assigned secret files as its configured user"
+}
+
 function Assert-NodeSecretAccess {
   param(
     [Parameter(Mandatory = $true)][string]$Service,
@@ -76,10 +97,12 @@ function Assert-NodeSecretAccess {
 
 Assert-SecretMounts -Service 'app' -Required @('db_password', 'auth_password', 'session_secret') -Forbidden @('db_root_password')
 Assert-SecretMounts -Service 'worker' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret')
+Assert-SecretMounts -Service 'migrate' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret') -IncludeStopped $true
 Assert-SecretMounts -Service 'db' -Required @('db_password', 'db_root_password') -Forbidden @('auth_password', 'session_secret')
 
 Assert-NodeSecretAccess -Service 'app' -Required @('db_password', 'auth_password', 'session_secret') -Forbidden @('db_root_password')
 Assert-NodeSecretAccess -Service 'worker' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret')
+Assert-NodeSecretAccessOneShot -Service 'migrate' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret')
 
 $dbCheck = 'test -r /run/secrets/db_password && test -r /run/secrets/db_root_password && test ! -e /run/secrets/auth_password && test ! -e /run/secrets/session_secret && test ! -w /run/secrets/db_root_password'
 Invoke-Docker -Arguments @('compose', 'exec', '-T', 'db', 'sh', '-ec', $dbCheck) -Label 'Check database secret file access' | Out-Null

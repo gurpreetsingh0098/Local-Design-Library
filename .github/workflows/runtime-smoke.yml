@@ -141,6 +141,12 @@ jobs:
           set -euo pipefail
           docker compose config --quiet
           docker compose up -d --no-build
+          migrate_id="$(docker compose ps -a -q migrate)"
+          test -n "$migrate_id"
+          test "$(docker inspect --format '{{.State.Status}}' "$migrate_id")" = "exited"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$migrate_id")" = "0"
+          test "$(docker inspect --format '{{.Config.User}}' "$migrate_id")" = "node"
+          echo "One-shot schema migrator completed successfully before the app started."
           cleanup() { docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true; docker compose down; }
           trap cleanup EXIT
 
@@ -168,13 +174,15 @@ jobs:
           app_secret_container="$(docker compose ps -q app)"
           worker_secret_container="$(docker compose ps -q worker)"
           db_secret_container="$(docker compose ps -q db)"
+          migrate_secret_container="$(docker compose ps -a -q migrate)"
+          migrate_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$migrate_secret_container")"
           app_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
           app_auth_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/auth_password"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
           app_session_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/session_secret"}}{{.RW}}{{end}}{{end}}' "$app_secret_container")"
           worker_db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_password"}}{{.RW}}{{end}}{{end}}' "$worker_secret_container")"
           db_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_root_password"}}{{.RW}}{{end}}{{end}}' "$db_secret_container")"
           test "$app_db_secret_rw" = "false" && test "$app_auth_secret_rw" = "false" && test "$app_session_secret_rw" = "false"
-          test "$worker_db_secret_rw" = "false" && test "$db_secret_rw" = "false"
+          test "$worker_db_secret_rw" = "false" && test "$db_secret_rw" = "false" && test "$migrate_db_secret_rw" = "false"
 
           docker compose exec -T db bash -ec '
             set -euo pipefail
