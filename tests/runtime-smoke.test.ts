@@ -745,11 +745,12 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
       assert.ok(submittedParams.getAll(name).includes(value),
         'the Search-submit request preserves form field ' + name + '=' + value);
     }
-    assert.equal(page.url(), originalUrl,
-      'hx-push-url=false keeps the current browser URL unchanged (request=' + response.url() +
-      ', HX-Push-Url=' + (response.headers()['hx-push-url'] || 'absent') +
-      ', HX-Redirect=' + (response.headers()['hx-redirect'] || 'absent') +
-      ', current=' + page.url() + ')');
+    const cleanUrl = await page.locator('#content-region').getAttribute('data-clean-url');
+    assert.ok(cleanUrl, 'the swapped gallery supplies its canonical clean URL');
+    const expectedCleanUrl = new URL(cleanUrl, originalUrl).toString();
+    await page.waitForFunction((expected) => window.location.href === expected, expectedCleanUrl, { timeout: 10000 });
+    assert.equal(page.url(), expectedCleanUrl,
+      'Folio applies the swapped gallery canonical URL after HTMX disables its own URL push');
     assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
       'the Search-submit island remains mounted after the HTMX content replacement');
   } finally {
