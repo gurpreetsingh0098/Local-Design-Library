@@ -1332,6 +1332,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     window.setTimeout(() => button.classList.remove("is-toggling"), 320);
   }
 
+  // Repeated confirmations restart the same button's pulse instead of stacking timers.
   const confirmationPulseTimers = new WeakMap<HTMLElement, number>();
 
   function pulseConfirmation(button: HTMLElement | null | undefined): void {
@@ -1394,11 +1395,12 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   function finishProjectPinMutation(sidebarRoot: HTMLElement): void {
     animateProjectListPositions(sidebarRoot, pendingProjectSidebarPositions);
     pendingProjectSidebarPositions = null;
+    const pickerPinAction = pendingProjectPickerPinId !== null;
     if (pendingProjectPinId) {
       const button = Array.from(sidebarRoot.querySelectorAll<HTMLElement>("[data-project-pin-toggle]"))
         .find((item) => item.dataset.projectId === pendingProjectPinId);
       animateProjectPin(button);
-      pulseConfirmation(button);
+      if (!pickerPinAction) pulseConfirmation(button);
       pendingProjectPinId = null;
     }
 
