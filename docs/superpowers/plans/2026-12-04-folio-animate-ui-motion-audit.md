@@ -1,6 +1,6 @@
 # Folio — Animate UI motion audit and integration plan
 
-- **Status:** SOURCE AUDIT AND PHASE 0 INVENTORY COMPLETE — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT COMPLETE — PHASE 4 REAL-APP PILOT GATED
+- **Status:** SOURCE AUDIT AND PHASE 0 INVENTORY COMPLETE — PHASE 1 POC VERIFIED — PHASE 2 TARGET SELECTED — PHASE 3 CANONICAL API/TOKEN CONTRACT COMPLETE — PHASE 4 REAL-APP PILOT READY TO START — PRODUCTION ADOPTION STILL GATED
 - **Requested:** 2026-12-04
 - **Audited baseline:** `main` at `29e752edd60c0c9e5ec555a2aa9acc8ca793f2f9`
 - **Workstream:** Cross-phase refinement of the existing Folio shell, Gallery, Projects, Inspector and Settings surfaces. This is not a new master redesign phase.
@@ -249,7 +249,7 @@ For every shipped slice:
 # Part II — One Folio component system: library research and consolidation plan
 
 **Requested:** 2026-12-04
-**Status:** RESEARCH COMPLETE — PHASE 1 COMPATIBILITY POC VERIFIED — PHASE 2 TARGET SELECTED (ADR-002) — PHASE 3 API CONTRACT COMPLETE — PHASE 4 REAL-APP PILOT GATED
+**Status:** RESEARCH COMPLETE — PHASE 1 COMPATIBILITY POC VERIFIED — PHASE 2 TARGET SELECTED (ADR-002) — PHASE 3 API CONTRACT COMPLETE — PHASE 4 REAL-APP PILOT READY TO START — PRODUCTION ADOPTION STILL GATED
 **Architecture goal:** standardize the entire UI on one component system, with one canonical API, visual language, accessibility contract and motion policy. Avoid a long-term mixture of unrelated component families.
 
 ## 11. Current Folio component architecture
@@ -385,7 +385,9 @@ Select Web Awesome **Core** only. The current inventory identifies no required P
 
 **Exit: MET — VERIFIED:** the catalogue, API vocabulary, theme-token mapping, native exceptions, motion and usage conventions are cross-linked from the roadmap, design system and inventory. PR #264 exact-head CI [#47453769116](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769116), MariaDB/Chromium + Docker Compose [#47453769123](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769123) and full-history secret scan [#47453769043](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47453769043) passed. The isolated POC supplies light/dark/touch/reduced-motion compatibility evidence; real-app form/menu/notification/performance/accessibility gates remain Phase 4 pilot requirements.
 
-### Phase 4 — Migrate shared high-frequency primitives first
+### Phase 4 — Tests-first real-app component pilot, then shared high-frequency primitives
+
+The current UI/UX priority sequence is now complete: circular swatches (PR #325), radio/checkbox motion (PR #328), category-rail refinement (PR #329), and thumbnail Blur Fade/elevation (PR #331) are merged and verified. The bounded real-app pilot is therefore ready to begin. Start with one representative high-frequency primitive on one Nunjucks/HTMX surface and one React island, using tests-first. Prove the residual cases in ADR-002 before broadening: native form reset and disabled-fieldset behavior; the real nested project action/color menus and shared-picker reparenting inside the native inspector dialog; one authoritative notification lifecycle; keyboard/focus, responsive/theme/reduced-motion/coarse-pointer behavior and accessibility-tree assertions; a measured asset comparison; and exact package provenance, license and SBOM review. Physical-device touch and live screen-reader observations remain optional and non-blocking. Do not treat the pilot as approval for broad screen migration or an unreviewed production dependency.
 
 Migrate one category at a time using tests-first (ECC TDD), not a large-bang rewrite:
 1. Buttons, icon buttons, fields, input, select and form states.

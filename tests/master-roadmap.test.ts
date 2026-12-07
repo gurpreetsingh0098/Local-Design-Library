@@ -41,7 +41,8 @@ test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign
 
   assert.ok(roadmap.includes('Master redesign Phase 5:** implementation slices merged; use existing automated Chromium'));
   assert.ok(roadmap.includes('Master redesign Phase 6:** in progress — all five approved cross-phase visual refinements are now merged and verified'));
-  assert.match(roadmap, /thumbnail Blur Fade and layered elevation.*MERGED — VERIFIED/);
+  assert.ok(roadmap.split('\n').some((line) => line.startsWith('- **Approved cross-phase visual refinement — MERGED — VERIFIED:** [thumbnail Blur Fade and layered elevation]')));
+  assert.ok(!roadmap.includes('Status: VERIFIED — NOT MERGED — PR #331'));
   assert.match(roadmap, /Master redesign Phase 6:\*\* in progress — all five approved cross-phase visual refinements are now merged and verified/);
   assert.ok(roadmap.includes('thumbnail Blur Fade and layered elevation'));
   assert.match(acceptance, /REFERENCE ONLY — automated PR gates are authoritative/);
@@ -68,6 +69,9 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   assert.match(roadmap, /category-chip carousel alignment and edge treatment/);
   assert.match(carousel, /\*\*Status:\*\* MERGED — VERIFIED/);
   assert.ok(imageReveal.includes('**Status:** MERGED — VERIFIED'));
+  assert.ok(roadmap.split('\n').some((line) => line.startsWith('**Status: MERGED — VERIFIED — PR #325.** [Circular colour swatches and inline selection')));
+  assert.ok(!roadmap.includes('Status: IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-circular-swatches-20261207`'));
+  assert.ok(roadmap.includes('PHASE 4 REAL-APP PILOT READY TO START — PRODUCTION ADOPTION REMAINS GATED'));
   assert.ok(roadmap.includes("PR #331"));
   assert.match(radio, /\*\*Status:\*\* MERGED — VERIFIED/);
   assert.match(checkbox, /\*\*Status:\*\* MERGED — VERIFIED/);
