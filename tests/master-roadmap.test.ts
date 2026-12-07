@@ -42,7 +42,7 @@ test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign
   assert.ok(roadmap.includes('Master redesign Phase 5:** implementation slices merged; use existing automated Chromium'));
   assert.ok(roadmap.includes('Master redesign Phase 6:** not started; unblocked by the AI-led/automated acceptance policy'));
   assert.match(roadmap, /Phase 6 can proceed now, one visual slice at a time/);
-  assert.match(roadmap, /circular colour swatches with inline selection/);
+  assert.match(roadmap, /circular colour swatches and inline selection state/);
   assert.match(acceptance, /REFERENCE ONLY — automated PR gates are authoritative/);
   assert.ok(acceptance.includes('Optional owner observations (not a gate)'));
   assert.match(acceptance, /No owner screenshot review, physical touch session or human acceptance sign-off is required/);
