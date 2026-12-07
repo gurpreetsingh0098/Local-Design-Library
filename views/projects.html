@@ -36,7 +36,7 @@
       <div class="project-image-grid" data-project-image-grid data-density="comfortable" data-project-id="{{ project.id }}" data-reorder-url="/projects/{{ project.id }}/reorder-images" data-csrf="{{ csrf_token }}">
         {% for image in project_images %}
         <article class="image-tile project-image-card" data-project-image-card data-image-id="{{ image.id }}" aria-label="{{ image.file_name }}"{% if project_images.length > 1 %} tabindex="0" aria-describedby="project-image-reorder-help"{% endif %}>
-          {% call image_cards.image_card(image, image.detail_url, image.detail_url) %}
+          {% call image_cards.image_card(image, image.detail_url, image.detail_url, loop.first) %}
             <form action="/projects/{{ project.id }}/images/{{ image.id }}/remove" method="post" hx-post="/projects/{{ project.id }}/images/{{ image.id }}/remove" hx-target="#content-region" hx-swap="outerHTML">
               <input type="hidden" name="_csrf" value="{{ csrf_token }}">
               <button class="gallery-card-action project-image-remove" type="submit" aria-label="Remove {{ image.file_name }} from this project" title="Remove from project"><span class="material-symbols-outlined" aria-hidden="true">remove_circle_outline</span></button>
@@ -86,7 +86,7 @@
       <div class="project-suggestion-grid">
         {% for image in project_suggestions %}
         <article class="image-tile project-suggestion-card" data-image-id="{{ image.id }}">
-          {% call image_cards.image_card(image, image.detail_url, image.detail_url) %}
+          {% call image_cards.image_card(image, image.detail_url, image.detail_url, loop.first and not project_images.length) %}
             {% if not project.is_archived %}
             <form action="/projects/add-image" method="post" hx-post="/projects/add-image" hx-target="#content-region" hx-swap="outerHTML">
               <input type="hidden" name="_csrf" value="{{ csrf_token }}">

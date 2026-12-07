@@ -2,13 +2,29 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Status:** IMPLEMENTED — UNVERIFIED — planned PR #331
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Design contract:** [Folio Studio full visual overhaul specification](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 
-This is a supporting plan, not a new numbered master phase. It does not change the existing Phase 5 automated acceptance gate or authorize implementation before that gate is complete and the automated prerequisites are ready.
+This is a supporting plan, not a new numbered master phase. Phase 5 automated acceptance is complete; Phase 6 Slice 4 is now implemented on a dedicated branch and awaits exact-head verification.
+
+## Current implementation progress
+
+**Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207` (stacked on the ready PR #330 documentation checkpoint).  
+**State:** IMPLEMENTED — UNVERIFIED; no passing CI result is claimed yet.
+
+- Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its existing eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
+- `client/image-reveal.ts` provides one shared `IntersectionObserver` with a 180px root margin, decode-before-reveal, stable-ID one-time tracking, one bounded rAF geometry batch, 24ms row stagger capped at 120ms, load/error/decode timeouts, and a visible fallback. It reconnects after HTMX swaps and history restoration through the existing client entry point.
+- Reveal styles animate opacity, 4px blur and 6px vertical offset over 320ms only for near-viewport decoded images. Pending off-screen images do not receive blur work. Without JavaScript or IntersectionObserver, thumbnails retain their visible default presentation; reduced motion bypasses the hidden/reveal state.
+- Named neutral two-layer `card-raised`, `floating-surface` and `dialog` tokens are recorded in `DESIGN.md` and CSS; dark mode uses low-opacity tonal shadows. Resting cards remain flat.
+- Focused tests cover visual row order, capped stagger, shared macro identity and progressive enhancement. Chromium coverage exercises the reveal keyframe, HTMX one-time identity, reduced motion, missing IntersectionObserver, decode rejection, and JavaScript-disabled visibility. The visual evidence captures wait for reveal completion.
+- Generated `static/js/app.js` and `static/js/image-reveal.js` are included, and the new client module is added to performance-asset measurement.
+
+**Verification still pending:** exact-head Node/Biome/TypeScript checks, MariaDB/Chromium + Docker runtime, visual evidence artifact, full-history secret scan, migration backup/restore proof and advisory Biome lint. Local manual/device checks were not run and remain optional.
+
+---
 
 ## Goal
 
