@@ -1,9 +1,9 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** FIRST ISOLATED POC GATE VERIFIED — 24/24 Chromium checks on exact head `6bc8590cef0fb4ef8636f52ee3a5cca3e806a4f1`; real-app adapter pilot remains NOT STARTED
+**Status:** ISOLATED POC GATE VERIFIED — 24/24 Chromium checks on exact head `6bc8590cef0fb4ef8636f52ee3a5cca3e806a4f1`; real-app renderer-contract tests added in draft PR #341 (exact head `d1e639e0f4eafd278b3f9a5082679055e33918aa`), exact-head CI pending; production adapter pilot remains NOT STARTED
 **Decision:** ADR-002's isolated native reset, disabled-fieldset and HTMX form/CSRF compatibility gate passes. This does not prove the real Folio renderer seams or authorize a production dependency, adapter or screen migration.
-**Branch:** `feat/phase4-web-awesome-button-pilot-20261207`
-**Base:** `main` at `689fe117b0ae2ea830cc5ea30611bc7b9efcd00a`
+**Branch:** current test-only baseline `test/phase4-button-real-app-contract-20261208` (draft PR #341); the stale 2026-12-07 implementation branch is not reused
+**Base:** `main` at `aff9247e2c36e27d1bc750940d8655df255d92e2`
 
 ## Goal
 
@@ -49,6 +49,17 @@ Stop before broadening if:
 - A11y, theme, reduced-motion, coarse-pointer, high-zoom, package provenance/license, or measured asset budget is unacceptable.
 
 A failed gate is evidence to keep that surface native and reconsider the candidate, not permission to relax acceptance.
+
+## Real-app renderer contract baseline — PR #341 (draft)
+
+The tests-only baseline adds production-runtime assertions before any Web Awesome production dependency or renderer adapter is installed.
+
+- The actual Nunjucks Projects More-options trigger is checked for its project-specific accessible name, button semantics, explicit `type="button"`, Enter/Escape activation, native auto-popover state, `aria-expanded` and focus retention.
+- The real project-pin HTMX sidebar replacement is checked to ensure the newly rendered More-options button still has its accessible name, controlled native popover and keyboard activation.
+- The React Search-submit island is checked for its accessible name, explicit submit type, ownership by the existing search form, the existing GET/HTMX target, query and non-empty hidden-field serialization, successful `#content-region` swap and unchanged browser URL.
+- Exact PR head: `d1e639e0f4eafd278b3f9a5082679055e33918aa`. PR #341 is draft. At this checkpoint update, exact-head workflow runs have not yet been retrieved; this is not a verification pass.
+
+This baseline deliberately tests user-visible semantics rather than Web Awesome implementation class names. It is designed to be retained when the native buttons are later replaced by the thin Web Awesome adapters. It does not authorize installing the production dependency, changing Nunjucks/React markup, generating production assets or migrating any other control. Keep inspector/shared-picker, notifications, the measured production asset delta and package provenance/license/SBOM as separate acceptance gates.
 
 ## Reassessment of the first red gate — 2026-12-08
 
