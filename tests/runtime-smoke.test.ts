@@ -3810,7 +3810,8 @@ async function captureCrossSurfaceVisualEvidence(
           surface.name + ' ' + theme + ' evidence image failed to load: ' + surface.selector);
         try {
           await page.waitForFunction((selector) => {
-            const target = document.querySelector<HTMLImageElement>(selector);
+            const card = document.querySelector<HTMLElement>(selector);
+            const target = card?.querySelector<HTMLImageElement>('img');
             return target?.dataset.imageRevealState === 'shown' || target?.dataset.imageRevealState === 'fallback';
           }, surface.selector, { timeout: 8000 });
         } catch (error) {
