@@ -2,13 +2,45 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** APPROVED FOR PLANNING — NOT STARTED
+**Status:** IMPLEMENTED — VERIFIED — NOT MERGED — PR #331
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Design contract:** [Folio Studio full visual overhaul specification](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 
-This is a supporting plan, not a new numbered master phase. It does not change the existing Phase 5 automated acceptance gate or authorize implementation before that gate is complete and the automated prerequisites are ready.
+This is a supporting plan, not a new numbered master phase. Phase 5 automated acceptance is complete; Phase 6 Slice 4 is implemented and verified on the dedicated PR #331 branch. It is ready for the repository's guarded squash-merge workflow.
+
+## Current implementation progress
+
+**Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207`
+**PR:** [#331 — feat(ui): add thumbnail blur fade and layered elevation](https://github.com/gurpreetsing0098/Local-Design-Library/pull/331)
+**Verified implementation/test head:** `f597be30ed4f1e2d78a848b1c7583bd221846286`
+**State:** IMPLEMENTED — VERIFIED — NOT MERGED.
+
+- Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
+- `client/image-reveal.ts` uses one shared `IntersectionObserver` with a 180px root margin, decode-before-reveal, stable-ID one-time tracking, one rAF geometry batch, visual-row/left-to-right stagger at 24ms per item capped at 120ms, and bounded load/error/decode/animation fallbacks.
+- Reveal CSS animates opacity, approximately 4px blur and 6px vertical offset over 320ms for near-viewport decoded images. Without JavaScript or IntersectionObserver, thumbnails remain visible; reduced motion bypasses the hidden/reveal state.
+- Neutral two-layer `card-raised`, `floating-surface` and `dialog` tokens are documented in `DESIGN.md` and CSS. Resting cards remain flat; raised cards use subtle hover/focus elevation. Dark mode uses low-opacity tonal shadows.
+- Chromium coverage verifies animation start/timing/blur/stagger, stable identity through HTMX replacement, reduced motion, missing IntersectionObserver, decode rejection and JavaScript-disabled visibility. Cross-surface evidence covers Gallery, Project Collection and suggestions in both themes.
+- Generated `static/js/app.js` and `static/js/image-reveal.js` are committed; the new client module is part of performance-asset measurement.
+
+**Latest exact-head verification — all passed on `f597be30ed4f1e2d78a848b1c7583bd221846286`:**
+
+| Required workflow | Run | Result |
+|---|---:|---|
+| Application CI / Verify application | [#47878012805](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878012805) | PASS |
+| MariaDB / Chromium + Docker Compose runtime | [#47878013104](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878013104) | PASS |
+| Full-history secret scan | [#47878012960](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878012960) | PASS |
+| Migration backup/restore recovery | [#47878013541](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878013541) | PASS |
+| Advisory Biome TypeScript lint | [#47878012966](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878012966) | PASS |
+
+Generated frontend asset build/synchronization passed on implementation source head `f11363efaa19f5ca43229e6006f673930e0aea8db` in [run #47864845693](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47864845693). Client source did not change after that generated build; the final application CI passed the asset build and shipped-payload checks.
+
+**Visual evidence:** Runtime artifact [#16086746224](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878013104) contains 12 PNGs plus a README: Gallery, Project Collection and project suggestions in light/dark themes, and category-rail start/middle/end in light/dark themes. The artifact was downloaded and inspected; representative light/dark Gallery cards and category-rail states were visually reviewed. The README correctly limits the evidence to desktop CI screenshots. Physical touch-device and live screen-reader sessions were not run; both remain optional and non-blocking.
+
+**Limitations:** No local checkout or interactive browser session was available; the user's local checkout remains untouched. No physical-device or live assistive-technology session is claimed.
+
+---
 
 ## Goal
 

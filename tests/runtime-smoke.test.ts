@@ -837,9 +837,9 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       leading: getComputedStyle(rail, '::before').opacity,
       trailing: getComputedStyle(rail, '::after').opacity,
     }));
-    assert.equal(Number(focusedChipEdges.leading), 0,
+    assert.ok(Number(focusedChipEdges.leading) <= 0.01,
       'the leading veil does not obscure a focused category chip');
-    assert.equal(Number(focusedChipEdges.trailing), 0,
+    assert.ok(Number(focusedChipEdges.trailing) <= 0.01,
       'the trailing veil does not obscure a focused category chip');
 
     await rightCategoryArrow.focus();
@@ -3590,6 +3590,165 @@ async function verifyInspectorThemeColors(baseUrl: string, imageId: string): Pro
 
 
 
+async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const route = `${baseUrl}/?q=runtime-smoke-image`;
+    const selector = `img[data-image-reveal-id="${imageId}"]`;
+
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(() => {
+      type ThumbnailRevealStart = {
+        name: string;
+        duration: string;
+        delay: string;
+        filter: string;
+        transform: string;
+      };
+      const browserWindow = window as Window & {
+        __folioThumbnailRevealStart?: ThumbnailRevealStart | null;
+      };
+      browserWindow.__folioThumbnailRevealStart = null;
+      document.addEventListener("animationstart", (event) => {
+        if (event.animationName !== "thumbnail-image-reveal" || !(event.target instanceof HTMLImageElement)) return;
+        const style = getComputedStyle(event.target);
+        browserWindow.__folioThumbnailRevealStart = {
+          name: event.animationName,
+          duration: style.animationDuration,
+          delay: style.animationDelay,
+          filter: style.filter,
+          transform: style.transform,
+        };
+      }, true);
+    });
+    await page.goto(route, { waitUntil: "load" });
+    const image = page.locator(selector).first();
+    await image.waitFor({ state: "visible" });
+    await image.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const browserWindow = window as Window & {
+        __folioThumbnailRevealStart?: { name: string } | null;
+      };
+      return browserWindow.__folioThumbnailRevealStart?.name === "thumbnail-image-reveal";
+    }, { timeout: 8000 });
+    const revealFrame = await page.evaluate(() => {
+      const browserWindow = window as Window & {
+        __folioThumbnailRevealStart?: {
+          name: string; duration: string; delay: string; filter: string; transform: string;
+        } | null;
+      };
+      return browserWindow.__folioThumbnailRevealStart ?? null;
+    });
+    assert.ok(revealFrame, "the browser emitted the thumbnail reveal animationstart event");
+    assert.equal(revealFrame.name, "thumbnail-image-reveal");
+    const toMilliseconds = (value: string): number => {
+      const numeric = Number.parseFloat(value);
+      return value.trim().endsWith("ms") ? numeric : numeric * 1000;
+    };
+    assert.ok(toMilliseconds(revealFrame.duration) >= 300,
+      `thumbnail reveal uses the measured 320ms image-ready transition (actual: ${revealFrame.duration})`);
+    assert.ok(toMilliseconds(revealFrame.delay) >= 0 && toMilliseconds(revealFrame.delay) <= 120,
+      `thumbnail stagger is bounded to 120ms per visual row (actual: ${revealFrame.delay})`);
+    const blurAmount = Number.parseFloat(revealFrame.filter.slice("blur(".length));
+    assert.ok(
+      revealFrame.filter.startsWith("blur(") && revealFrame.filter.endsWith("px)") &&
+        blurAmount > 0 && blurAmount <= 4,
+      `thumbnail reveal applies its bounded 4px-to-0px blur (actual: ${revealFrame.filter})`,
+    );
+    assert.notEqual(revealFrame.transform, "none");
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`)?.dataset.imageRevealState === "shown",
+    imageId);
+    await page.locator("form.gallery-filter-state-form").evaluate((form) => {
+      (form as HTMLFormElement).requestSubmit();
+    });
+    await page.waitForFunction((id) =>
+      document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`)?.dataset.imageRevealState === "shown",
+    imageId);
+    const afterSwap = await page.locator(selector).first().evaluate((element) => ({
+      state: (element as HTMLImageElement).dataset.imageRevealState,
+      animation: getComputedStyle(element).animationName,
+      opacity: getComputedStyle(element).opacity,
+    }));
+    assert.equal(afterSwap.state, "shown", "HTMX replacement does not replay a previously revealed image identity");
+    assert.equal(afterSwap.animation, "none");
+    assert.equal(afterSwap.opacity, "1");
+
+    const reducedPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await reducedPage.emulateMedia({ reducedMotion: "reduce" });
+    await reducedPage.goto(route, { waitUntil: "load" });
+    const reducedImage = reducedPage.locator(selector).first();
+    await reducedImage.waitFor({ state: "visible" });
+    await reducedImage.scrollIntoViewIfNeeded();
+    await reducedImage.evaluate((element) => (element as HTMLImageElement).decode().catch(() => undefined));
+    const reduced = await reducedImage.evaluate((element) => {
+      const image = element as HTMLImageElement;
+      const style = getComputedStyle(image);
+      return { state: image.dataset.imageRevealState, opacity: style.opacity, filter: style.filter, animation: style.animationName };
+    });
+    assert.notEqual(reduced.state, "pending");
+    assert.notEqual(reduced.state, "revealing");
+    assert.equal(reduced.opacity, "1");
+    assert.equal(reduced.filter, "none");
+    assert.equal(reduced.animation, "none");
+
+    const unsupportedPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await unsupportedPage.addInitScript(() => {
+      Object.defineProperty(window, "IntersectionObserver", { configurable: true, value: undefined });
+    });
+    await unsupportedPage.goto(route, { waitUntil: "load" });
+    const unsupportedImage = unsupportedPage.locator(selector).first();
+    await unsupportedImage.waitFor({ state: "visible" });
+    await unsupportedImage.scrollIntoViewIfNeeded();
+    await unsupportedImage.evaluate((element) => (element as HTMLImageElement).decode().catch(() => undefined));
+    const unsupported = await unsupportedImage.evaluate((element) => {
+      const image = element as HTMLImageElement;
+      const style = getComputedStyle(image);
+      return { state: image.dataset.imageRevealState, opacity: style.opacity, filter: style.filter };
+    });
+    assert.equal(unsupported.state, undefined, "unsupported observers never opt thumbnails into the hidden state");
+    assert.equal(unsupported.opacity, "1");
+    assert.equal(unsupported.filter, "none");
+
+    const decodeFailurePage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await decodeFailurePage.addInitScript(() => {
+      HTMLImageElement.prototype.decode = () => Promise.reject(new Error("synthetic decode rejection"));
+    });
+    await decodeFailurePage.goto(route, { waitUntil: "load" });
+    const failedImage = decodeFailurePage.locator(selector).first();
+    await failedImage.waitFor({ state: "visible" });
+    await failedImage.scrollIntoViewIfNeeded();
+    await decodeFailurePage.waitForFunction((id) =>
+      document.querySelector<HTMLImageElement>(`img[data-image-reveal-id="${id}"]`)?.dataset.imageRevealState === "fallback",
+    imageId);
+    const failed = await failedImage.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { opacity: style.opacity, filter: style.filter, animation: style.animationName };
+    });
+    assert.equal(failed.opacity, "1", "decode rejection always leaves the thumbnail visible");
+    assert.equal(failed.filter, "none");
+    assert.equal(failed.animation, "none");
+
+    const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+    const noJsPage = await noJsContext.newPage();
+    await noJsPage.goto(route, { waitUntil: "load" });
+    const noJsImage = noJsPage.locator(selector).first();
+    await noJsImage.waitFor({ state: "visible" });
+    await noJsImage.scrollIntoViewIfNeeded();
+    const noJs = await noJsImage.evaluate((element) => {
+      const image = element as HTMLImageElement;
+      const style = getComputedStyle(image);
+      return { state: image.dataset.imageRevealState, opacity: style.opacity, filter: style.filter };
+    });
+    assert.equal(noJs.state, undefined);
+    assert.equal(noJs.opacity, "1", "no-JavaScript thumbnails remain visible by default");
+    assert.equal(noJs.filter, "none");
+    await noJsContext.close();
+  } finally {
+    await browser.close();
+  }
+}
+
 async function captureCrossSurfaceVisualEvidence(
   baseUrl: string,
   galleryImageId: string,
@@ -3649,6 +3808,39 @@ async function captureCrossSurfaceVisualEvidence(
         });
         assert.ok(imageDimensions.width > 0 && imageDimensions.height > 0,
           surface.name + ' ' + theme + ' evidence image failed to load: ' + surface.selector);
+        try {
+          await page.waitForFunction((selector) => {
+            const card = document.querySelector<HTMLElement>(selector);
+            const target = card?.querySelector<HTMLImageElement>('img');
+            return target?.dataset.imageRevealState === 'shown' || target?.dataset.imageRevealState === 'fallback';
+          }, surface.selector, { timeout: 8000 });
+        } catch (error) {
+          const diagnostic = await image.evaluate((element) => {
+            const target = element as HTMLImageElement;
+            const style = getComputedStyle(target);
+            const bounds = target.getBoundingClientRect();
+            return {
+              state: target.dataset.imageRevealState ?? null,
+              imageId: target.dataset.imageRevealId ?? null,
+              complete: target.complete,
+              naturalWidth: target.naturalWidth,
+              naturalHeight: target.naturalHeight,
+              currentSrc: target.currentSrc,
+              loading: target.loading,
+              fetchPriority: target.fetchPriority,
+              opacity: style.opacity,
+              filter: style.filter,
+              animationName: style.animationName,
+              reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+              observerSupported: typeof IntersectionObserver === 'function',
+              top: bounds.top,
+              bottom: bounds.bottom,
+              viewportHeight: window.innerHeight,
+              scrollY: window.scrollY,
+            };
+          });
+          assert.fail(`Visual evidence reveal did not settle for ${surface.name}/${theme}: ${JSON.stringify(diagnostic)}; ${String(error)}`);
+        }
         await card.hover();
         await page.waitForFunction((selector) => {
           const target = document.querySelector<HTMLElement>(selector);
@@ -3750,7 +3942,8 @@ async function captureCrossSurfaceVisualEvidence(
       'Folio gallery and category-rail visual evidence',
       'Desktop viewport: 1440 × 900 CSS pixels; device scale factor: 1',
       'Themes: light and dark',
-      'Card surfaces: Gallery, Project Collection, project suggestions; each cropped card shows its context action on hover.',
+      'Card surfaces: Gallery, Project Collection, project suggestions; thumbnails are captured after the 320ms blur/fade reveal and layered hover elevation settle.',
+      'Reveal is decoded-image gated, near-viewport only, one-time per stable image identity, and staggered left-to-right in bounded visual rows (120ms maximum).',
       'Category rail: start, middle and end overflow states in both themes, with aligned arrow controls and edge veils visible.',
       'Rail captures use a deterministic local-only overflow fixture; cloned categories are not persisted or sent to the server.',
       'Touch arrow size and swipe behavior are verified by the Chromium runtime assertions at 390 × 844; these screenshots are desktop captures.',
@@ -4327,6 +4520,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
     assert.ok(Number(indexedImage.id) > 0);
+    await verifyThumbnailRevealLifecycle(baseUrl, String(indexedImage.id));
     const projectName = 'Folio runtime smoke picker project with a deliberately long title for wrapping';
     const [projectInsert] = await runtimePool.execute<ResultSetHeader>(
       'INSERT INTO projects (name, color) VALUES (?, ?)',

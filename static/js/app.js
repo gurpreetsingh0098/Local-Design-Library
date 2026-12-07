@@ -4,6 +4,7 @@ import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
 import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from './popover-motion.js';
+import { setupThumbnailImageReveal } from './image-reveal.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
     if (!initialShell)
@@ -2075,6 +2076,7 @@ import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from '
         }
         const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
         setupGalleryCategoryRails(sourceRoot);
+        setupThumbnailImageReveal(sourceRoot);
         notifications.processSources(sourceRoot);
         if (target?.id === "settings-panel-content") {
             const sourceActionFocus = pendingSourceActionFocus;
@@ -2153,6 +2155,7 @@ import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from '
         // so image loads and responsive resizes recalculate their masonry spans.
         setupGalleryMasonry(document.querySelector("#gallery-grid"));
         setupGalleryCategoryRails(document);
+        setupThumbnailImageReveal(document);
         restoreProjectEditor();
         syncFiltersFromLocation();
         syncSettingsNavigation();
@@ -2553,5 +2556,6 @@ import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from '
     }
     setupGalleryMasonry(document.querySelector("#gallery-grid"));
     setupGalleryCategoryRails(document);
+    setupThumbnailImageReveal(document);
     scheduleGalleryRefresh();
 })();

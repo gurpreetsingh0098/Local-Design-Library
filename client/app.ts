@@ -4,6 +4,7 @@ import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
 import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from './popover-motion.js';
+import { setupThumbnailImageReveal } from './image-reveal.js';
 
 type InspectorPoint = { x: number; y: number };
 type InspectorZoomAction = number | "in" | "out" | "reset";
@@ -2142,6 +2143,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
     const sourceRoot = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || document;
     setupGalleryCategoryRails(sourceRoot);
+    setupThumbnailImageReveal(sourceRoot);
     notifications.processSources(sourceRoot);
     if (target?.id === "settings-panel-content") {
       const sourceActionFocus = pendingSourceActionFocus;
@@ -2217,6 +2219,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     // so image loads and responsive resizes recalculate their masonry spans.
     setupGalleryMasonry(document.querySelector("#gallery-grid"));
     setupGalleryCategoryRails(document);
+    setupThumbnailImageReveal(document);
     restoreProjectEditor();
     syncFiltersFromLocation();
     syncSettingsNavigation();
@@ -2577,5 +2580,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   setupGalleryMasonry(document.querySelector("#gallery-grid"));
   setupGalleryCategoryRails(document);
+  setupThumbnailImageReveal(document);
   scheduleGalleryRefresh();
 })();

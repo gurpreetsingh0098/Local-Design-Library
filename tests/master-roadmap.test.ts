@@ -41,7 +41,7 @@ test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign
 
   assert.ok(roadmap.includes('Master redesign Phase 5:** implementation slices merged; use existing automated Chromium'));
   assert.match(roadmap, /Master redesign Phase 6:\*\* in progress — the first three approved visual slices are merged and verified/);
-  assert.match(roadmap, /Proceed to the fourth slice, thumbnail reveal\/elevation/);
+  assert.ok(roadmap.includes('The fourth slice, decoded-thumbnail Blur Fade and layered elevation, is **VERIFIED — NOT MERGED**'));
   assert.match(roadmap, /Phase 6 can proceed now, one visual slice at a time/);
   assert.match(roadmap, /circular colour swatches and inline selection state/);
   assert.match(acceptance, /REFERENCE ONLY — automated PR gates are authoritative/);
@@ -67,7 +67,8 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   assert.ok(roadmap.includes("PR #329"));
   assert.match(roadmap, /category-chip carousel alignment and edge treatment/);
   assert.match(carousel, /\*\*Status:\*\* MERGED — VERIFIED/);
-  assert.match(imageReveal, /\*\*Status:\*\* APPROVED FOR PLANNING — NOT STARTED/);
+  assert.match(imageReveal, /^\*\*Status:\*\* IMPLEMENTED — VERIFIED — NOT MERGED — PR #331/m);
+  assert.ok(roadmap.includes("PR #331"));
   assert.match(radio, /\*\*Status:\*\* MERGED — VERIFIED/);
   assert.match(checkbox, /\*\*Status:\*\* MERGED — VERIFIED/);
   assert.ok(roadmap.includes('1. Circular colour swatches'));
