@@ -3736,7 +3736,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-filter-check-fill {
     transform: none;
   }
-  .project-color-option .project-color-selection-check,
+  .project-color-option .project-color-selection-check {
+    transition: opacity 120ms ease-out;
+  }
   .gallery-filter-check-fill,
   .gallery-filter-check-indicator .gallery-filter-check-tick,
   .gallery-filter-check-indicator .gallery-filter-check-dash {
