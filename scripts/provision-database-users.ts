@@ -88,12 +88,12 @@ async function grantMigratorBootstrap(
 ): Promise<void> {
   await grantMigratorDdl(connection, database, user);
   await grantTable(connection, database, user, 'SELECT, INSERT, UPDATE', 'folio_schema_migrations');
-  await grantTable(connection, database, user, 'SELECT', 'sources').catch(() => {});
   const [rows] = await connection.execute<Array<RowDataPacket & { TABLE_NAME: string }>>(
-    'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = ? AND TABLE_NAME IN (?, ?)',
-    [database, 'BASE TABLE', 'scan_state', 'project_images'],
+    'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = ? AND TABLE_NAME IN (?, ?, ?)',
+    [database, 'BASE TABLE', 'sources', 'scan_state', 'project_images'],
   );
   const existing = new Set(rows.map((row) => row.TABLE_NAME));
+  if (existing.has('sources')) await grantTable(connection, database, user, 'SELECT', 'sources');
   if (existing.has('scan_state')) await grantTable(connection, database, user, 'SELECT, UPDATE', 'scan_state');
   if (existing.has('project_images')) await grantTable(connection, database, user, 'SELECT, UPDATE', 'project_images');
 }
