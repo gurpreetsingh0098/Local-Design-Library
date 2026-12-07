@@ -3658,19 +3658,83 @@ async function captureCrossSurfaceVisualEvidence(
         screenshots.push(fileName);
       }
     }
+      await page.goto(baseUrl + '/', { waitUntil: 'load' });
+      await page.evaluate(async (selectedTheme) => {
+        document.documentElement.dataset.theme = selectedTheme;
+        await document.fonts.ready;
+      }, theme);
+      const rail = page.locator('.gallery-category-rail');
+      await rail.waitFor({ state: 'visible' });
+      await rail.evaluate((element) => {
+        const track = element.querySelector<HTMLElement>('.gallery-category-track');
+        const source = track?.querySelector<HTMLAnchorElement>('.gallery-category-chip');
+        if (!track || !source) throw new Error('Category rail needs a source chip for visual evidence');
+        for (let index = 0; index < 12; index += 1) {
+          const clone = source.cloneNode(true) as HTMLAnchorElement;
+          const label = 'Visual evidence category ' + (index + 1);
+          clone.classList.remove('is-active');
+          clone.removeAttribute('aria-current');
+          clone.href = '#visual-evidence-category-' + index;
+          clone.title = label;
+          clone.setAttribute('aria-label', label);
+          const text = clone.querySelector<HTMLElement>('.gallery-category-label');
+          if (!text) throw new Error('Category chip needs a visible label element');
+          text.textContent = label;
+          track.append(clone);
+        }
+      });
+      await page.waitForFunction(() =>
+        document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'true',
+      );
+      await rail.hover();
+      const railScroll = rail.locator('.gallery-category-scroll');
+      const maximumScroll = await railScroll.evaluate((element) => element.scrollWidth - element.clientWidth);
+      assert.ok(maximumScroll > 0, 'category rail visual fixture must overflow');
+      const railStates = [
+        { name: 'start', position: 0, canStart: 'false', canEnd: 'true', leading: false, trailing: true },
+        { name: 'middle', position: Math.round(maximumScroll / 2), canStart: 'true', canEnd: 'true', leading: true, trailing: true },
+        { name: 'end', position: maximumScroll, canStart: 'true', canEnd: 'false', leading: true, trailing: false },
+      ];
+      for (const state of railStates) {
+        await railScroll.evaluate((element, position) => {
+          element.scrollLeft = position;
+          element.dispatchEvent(new Event('scroll'));
+        }, state.position);
+        await page.waitForFunction((expected) => {
+          const element = document.querySelector<HTMLElement>('.gallery-category-rail');
+          if (!element) return false;
+          const leading = Number.parseFloat(getComputedStyle(element, '::before').opacity);
+          const trailing = Number.parseFloat(getComputedStyle(element, '::after').opacity);
+          const leadingReady = expected.leading ? leading >= 0.99 : leading <= 0.01;
+          const trailingReady = expected.trailing ? trailing >= 0.99 : trailing <= 0.01;
+          return element.dataset.canScrollStart === expected.canStart &&
+            element.dataset.canScrollEnd === expected.canEnd &&
+            leadingReady && trailingReady;
+        }, state);
+        const fileName = 'category-rail-' + state.name + '-' + theme + '.png';
+        await rail.screenshot({
+          path: path.join(evidenceDirectory, fileName),
+          animations: 'disabled',
+          caret: 'hide',
+          scale: 'css',
+        });
+        screenshots.push(fileName);
+      }
   } finally {
     await browser.close();
   }
-  assert.equal(screenshots.length, 6, 'all three image-card surfaces must be captured in both themes');
+  assert.equal(screenshots.length, 12, 'six image-card and six category-rail captures must cover both themes');
   await fs.writeFile(
     path.join(evidenceDirectory, 'README.txt'),
     [
-      'Folio cross-surface image-card visual evidence',
-      'Viewport: 1440 × 900 CSS pixels; device scale factor: 1',
+      'Folio gallery and category-rail visual evidence',
+      'Desktop viewport: 1440 × 900 CSS pixels; device scale factor: 1',
       'Themes: light and dark',
-      'Surfaces: Gallery, Project Collection, project suggestions',
-      'Each PNG is a cropped card capture with its context action visible on hover.',
-      'These CI captures support visual comparison; they do not constitute owner visual, physical-touch, keyboard or screen-reader acceptance.',
+      'Card surfaces: Gallery, Project Collection, project suggestions; each cropped card shows its context action on hover.',
+      'Category rail: start, middle and end overflow states in both themes, with aligned arrow controls and edge veils visible.',
+      'Rail captures use a deterministic local-only overflow fixture; cloned categories are not persisted or sent to the server.',
+      'Touch arrow size and swipe behavior are verified by the Chromium runtime assertions at 390 × 844; these screenshots are desktop captures.',
+      'These CI captures support visual comparison; they do not constitute owner visual, physical-touch, keyboard-only or screen-reader acceptance.',
       '',
       ...screenshots,
     ].join('\n'),
