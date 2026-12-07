@@ -254,10 +254,10 @@ The following tasks are deliberately incremental. Every code task must be test-f
 
 ### Workstream C — architecture seams
 
-9. [ ] **C1: modularize server routes.** Extract route groups into focused Express routers; move only shared HTTP middleware/request parsing to HTTP modules. Keep handlers thin and data/business code in the owning domain modules. **Progress (2026-12-07):** The first vertical slice—login/logout routes plus shared session/flash/CSRF middleware—is MERGED — VERIFIED in [PR #321](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/321), squash commit `c5e2623b2c56d3a45322970488d0b1da6e7495f6` from exact head `6602e49694bd367b4d71be50ee14c5e29564fefb`. C1 remains in progress; continue with the next route group only after syncing the local checkout.
-10. [ ] **C2: modularize the browser coordinator.** Split feature lifecycle controllers from the main IIFE; add explicit init/cleanup and HTMX swap/history tests. Keep the single entrypoint as an orchestrator and do not add a client router.
-11. [ ] **C3: separate project HTTP/service responsibilities.** Refactor the project module only where route/service/query responsibilities currently overlap; retain transactions, sorting, membership and reorder contracts.
-12. [ ] **C4: expand strict TypeScript coverage.** Bring remaining server modules into explicit strict projects; remove transitional relaxed compiler settings when no longer needed. Avoid a mass rewrite of unrelated source.
+9. [ ] **C1: further server-route modularization — DEFERRED by product priority.** The login/logout route and shared session/flash/CSRF middleware slice is MERGED — VERIFIED in [PR #321](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/321), squash commit `c5e2623b2c56d3a45322970488d0b1da6e7495f6`. Preserve that implementation. Do not continue extracting routes until the user reprioritizes modularization; current focus is UI/UX and animation work.
+10. [ ] **C2: modularize the browser coordinator — DEFERRED.** Retain the current controller architecture until UI/UX priorities are complete or the user reprioritizes this work.
+11. [ ] **C3: separate project HTTP/service responsibilities — DEFERRED.** Preserve existing transaction, sorting, membership and reorder contracts; defer module-boundary refactoring.
+12. [ ] **C4: expand strict TypeScript coverage — DEFERRED behind UI/UX work.** Do not broaden backend modularization or strict-project coverage until the user reprioritizes the architecture workstream.
 13. [ ] **C5: split runtime-smoke test suites.** Extract named fixtures/helpers and feature suites without weakening the full MariaDB/Chromium/Docker integration journey.
 
 ### Workstream D — shared UI and interaction
@@ -271,7 +271,7 @@ The following tasks are deliberately incremental. Every code task must be test-f
 17. [ ] **E1: enable static analysis and release checks.** Add CodeQL for TS/JS and Actions or enable supported default setup; retain Dependabot/history scan; add production dependency/container image scanning and SBOM/provenance at release.
 18. [ ] **E2: measured image/search/worker optimization.** Tune font, JS, SQL indexes, thumbnail processing and queue polling only against recorded benchmark bottlenecks.
 19. [ ] **E3: run service resource acceptance.** Set worker/app CPU and memory budgets, file/Sharp processing bounds, request timeouts and route-specific limits based on fixture load and malformed-file tests.
-20. [ ] **E4: complete visual/manual acceptance.** Finish the existing master redesign Phase 5 owner run sheet before its Phase 6 work. Architecture improvements do not replace physical touch, screen-reader or visual acceptance.
+20. [x] **E4: replace owner sign-off with AI-led automated acceptance — POLICY RECONCILED (2026-12-07).** The master redesign Phase 5 uses automated Node/Chromium, responsive, keyboard/focus, touch-target contract and exact-head CI coverage. Physical-device and live screen-reader behavior remain not automatically verified and are non-blocking; no routine owner sign-off is required.
 21. [ ] **E5: review ADR-001.** Explicitly accept or revise the ingress and secrets proposal for the actual public-domain target. No host ports, DNS or public ingress are enabled merely because this plan exists.
 22. [ ] **E6: finish Docker readiness Phases 3–6.** Complete ingress/TLS/identity, encrypted durability/recovery, immutable release images and operational runbooks. Pass a clean-host restore and public-readiness review before exposing the app.
 
@@ -290,9 +290,9 @@ The following tasks are deliberately incremental. Every code task must be test-f
 
 This audit inspected the live recursive GitHub tree (632 tracked entries), repository guidance, roadmap/checkpoint, framework/dependency manifests and lockfile, Compose/Docker/workflows, server and worker entrypoints, security/session/path handling, schema initialization, key client/UI entrypoints, templates, static asset sizes and current test structure. It also compared official documentation for Node release support, Express, Fastify, HTMX, Next.js, TanStack Start, SvelteKit, Biome, database query tooling and GitHub CodeQL.
 
-The following checks were **not** performed in this environment: running Folio, installing dependencies, executing tests/builds, browser interaction, Lighthouse, DB EXPLAIN/load testing, image fuzzing, dynamic security scanning, a full pen test or owner-device acceptance. The code-execution sandbox required by the security-audit workflow was unavailable. All items depending on runtime evidence remain planned/not run until their exact tests run in the repository's isolated GitHub Actions environment or the owner's authorized device.
+The following checks were **not** performed in the original source-audit environment: running Folio, installing dependencies, executing tests/builds, browser interaction, Lighthouse, DB EXPLAIN/load testing, image fuzzing, dynamic security scanning or a full pen test. Treat those as unverified until the relevant isolated GitHub Actions workflow or authorized test environment provides evidence. Owner-device acceptance is optional, not a delivery gate.
 
-The audit is complete when the recommended architecture and decision rationale are clear. Implementation tasks are complete only when their own tests and required exact-head PR gates pass. Public production readiness remains governed by the Docker readiness and owner acceptance plans, not this document.
+The audit is complete when the recommended architecture and decision rationale are clear. Implementation tasks are complete only when their own tests and required exact-head PR gates pass. Public production readiness remains governed by the Docker readiness security, host-network and data-safety gates; this AI-led development policy does not bypass those objective requirements.
 
 ## 12. Official references reviewed
 
