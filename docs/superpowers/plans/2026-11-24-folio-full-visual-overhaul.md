@@ -1,10 +1,10 @@
 # Folio full visual overhaul implementation plan
 
-**Status (reconciled 2026-12-07):** Phases 0–5 implementation merged; automated Chromium coverage expanded through PRs #158 and #160–#172; Phase 6 is unblocked under the AI-led acceptance policy. Optional owner observations do not gate progress.
+**Status (reconciled 2026-12-07):** Phases 0–5 implementation merged. Phase 6's five approved cross-phase visual refinements are implemented and verified in PRs #325, #328, #329 and #331; broader responsive, accessibility and performance hardening remains in progress under the AI-led acceptance policy. Optional owner observations do not gate progress.
 **Specification:** [Folio full visual overhaul](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
-**Baseline:** main at d125469b24b267d70e2a0333ef3f14a838ddd803
+**Baseline:** main at `601b7d53ec6e0e78bfaef19a5b73b0411489374e` (PR #331 thumbnail reveal/elevation merged).
 
-**Current execution:** Begin the next approved UI/UX refinement: unify Project Editor and Gallery Filters colour swatches as one circular system with selection shown directly on each swatch. AI agents own source/diff/design review and CI verification; optional human visual/device observations do not gate.
+**Current execution:** The approved Phase 6 visual-refinement sequence is complete: circular colour swatches (PR #325), native radio/checkbox motion (PR #328), category-rail alignment/edge treatment (PR #329), and thumbnail Blur Fade/layered elevation (PR #331). Continue remaining Phase 6 responsive, accessibility and performance hardening from the canonical [master roadmap](../../roadmap/MASTER-ROADMAP.md). AI agents own source/diff/design review and CI verification; optional human visual/device observations do not gate.
 
 **Latest Phase 5 implementation slice:** PR #110 (`832de69`) restored keyboard focus to the empty-history message after notification history is cleared. Later browser coverage was added in PRs #158 and #160–#171. The latest cross-phase shell/sidebar correction is PR #172 (`d96879d`), merged on 2026-12-02.
 
@@ -235,7 +235,7 @@ Phase 6 is unblocked. Record any discovered defect as a focused issue, add a reg
 
 **Goal:** Remove inconsistencies and prove the new system is not slower or less accessible.
 
-**Approved supporting refinements (2026-12-07; execution priority):** (1) [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md); (2) [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md) and [native checkbox-selection motion](2026-12-07-folio-checkbox-selection-motion.md); (3) [category-chip carousel alignment and edge treatment](2026-12-07-folio-category-carousel-refinement.md); (4) [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md). They are cross-phase refinements, not new master phases. Each remains NOT STARTED until its place in this sequence is reached and focused automated coverage is ready.
+**Approved supporting refinements (2026-12-07; sequence complete):** (1) [circular colour swatches with inline selection](2026-12-07-folio-circular-color-swatch-system.md) — MERGED/VERIFIED in PR #325; (2) [consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md) and [native checkbox-selection motion](2026-12-07-folio-checkbox-selection-motion.md) — MERGED/VERIFIED in PR #328; (3) [category-chip carousel alignment and edge treatment](2026-12-07-folio-category-carousel-refinement.md) — MERGED/VERIFIED in PR #329; (4) [thumbnail Blur Fade and layered elevation](2026-12-07-folio-image-reveal-and-elevation.md) — MERGED/VERIFIED in PR #331 as `601b7d53ec6e0e78bfaef19a5b73b0411489374e`. These are cross-phase refinements, not new master phases. Their five-item visual sequence is complete; remaining Phase 6 hardening continues separately.
 
 ### Tasks
 
