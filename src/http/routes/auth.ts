@@ -47,8 +47,8 @@ export function createAuthRouter(dependencies: AuthRouteDependencies): Router {
     res.redirect('/');
   });
 
-  router.post('/logout', requireCsrf, (_req, res) => {
-    res.clearCookie('ldl_session');
+  router.post('/logout', requireCsrf, (req, res) => {
+    req.session = null;
     res.redirect('/login');
   });
 
