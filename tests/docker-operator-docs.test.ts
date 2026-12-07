@@ -16,6 +16,8 @@ test('Docker operator guide explains all six file-backed secrets and their host 
   assert.match(deployment, /chmod 640.*db_root_password/);
   assert.match(deployment, /root secret needed by the non-root one-shot provisioners/);
   assert.match(deployment, /NTFS ACL/i);
+  assert.match(deployment, /### Worker and migrator database passwords/);
+  assert.match(deployment, /--force-recreate provision-db-users migrate grant-db-users app worker/);
   assert.match(deployment, /Docker Desktop/i);
   assert.match(deployment, /does not.*NTFS ACL|not.*audit.*NTFS ACL|does not.*audit.*NTFS/i);
 });

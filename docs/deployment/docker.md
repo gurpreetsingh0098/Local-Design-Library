@@ -109,7 +109,7 @@ Use the values already in your current `.env`; do not generate a new database or
 
 7. Open `http://127.0.0.1:5057` (or the configured `FOLIO_PORT`) and sign in with `AUTH_PASSWORD`.
 
-On startup, the one-shot migration service creates the current schema in an empty database. When it finds an already complete current Folio schema with no migration ledger, it records an adoption marker only; it does not re-run DDL or modify catalog rows. The migration also recognises the known additive legacy schema variants previously upgraded during app startup: it adds the existing preview/project/scan columns, restores project-image ordering, creates the later scan/analysis tables, and preserves the prior visible-source re-scan behavior when preview metadata is introduced. Unknown or unrelated schema differences are rejected with an actionable error, and the app and worker remain stopped. Once migrations complete, the app registers `/library` as the initial source only when the sources table is empty, seeds missing scan state, and starts normally. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
+On startup, the bootstrap provisioner first reconciles the three database identities and grants the migrator only the temporary schema and legacy-backfill permissions it needs. The one-shot migration service then creates the current schema in an empty database. When it finds an already complete current Folio schema with no migration ledger, it records an adoption marker only; it does not re-run DDL or modify catalog rows. The migration also recognises the known additive legacy schema variants previously upgraded during app startup: it adds the existing preview/project/scan columns, restores project-image ordering, creates the later scan/analysis tables, and preserves the prior visible-source re-scan behavior when preview metadata is introduced. Unknown or unrelated schema differences are rejected with an actionable error, and the app and worker remain stopped. After migration, the final grant reconciler verifies the migration ledger and installs the app/worker table-level permissions while removing temporary backfill access. The app starts only after this finalizer succeeds; it registers `/library` as the initial source only when the sources table is empty and seeds missing scan state. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
 
 ## Secret rotation
 
@@ -126,6 +126,23 @@ Changing `secrets/db_password` by itself does **not** change the password alread
 5. Keep the previous database password and file pair protected until the new stack is verified. If authentication fails, stop the dependents, restore the previous SQL account password and matching secret file as a pair, then recreate `app` and `worker`. Do not delete or reinitialize the database volume as a rollback method.
 
 The MariaDB root password is separate. Changing `db_root_password` does not rotate the root account in an initialized volume; update that account explicitly through a restricted administrative session before replacing its file and recreating the services that use it.
+
+### Worker and migrator database passwords
+
+The `db_worker_password` and `db_migrator_password` files must stay aligned with the matching database accounts. The one-shot bootstrap provisioner reconciles both accounts from these files on each deployment start; do not rotate either file by itself while the app or worker is using the database.
+
+1. Keep a protected recovery copy of the current six secret files and create new random, single-line values for the role password(s) being rotated.
+2. Stop the app and worker so no runtime process continues using the old account password:
+   ```sh
+   docker compose stop worker app
+   ```
+3. Replace only the relevant file(s): `secrets/db_worker_password` and/or `secrets/db_migrator_password`. Keep the other database, root, sign-in and session values unchanged.
+4. Recreate the one-shot startup chain and runtime services without recreating MariaDB or its named data volume:
+   ```sh
+   docker compose up -d --force-recreate provision-db-users migrate grant-db-users app worker
+   ```
+   Bootstrap updates the account passwords, migration rechecks the schema ledger, the finalizer restores the least-privilege grants, and the app/worker restart only after the chain succeeds.
+5. Verify `docker compose ps`, the app health endpoint and the worker logs before retiring the protected old role-password copy. If a role cannot authenticate, restore its previous secret file and rerun the same service chain. Never remove or reinitialize the MariaDB volume as a credential rollback method.
 
 ### Sign-in password
 
