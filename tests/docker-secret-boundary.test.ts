@@ -45,7 +45,15 @@ test('the one-shot provisioner receives all four database files and no user-faci
   assert.deepEqual(mountedSecrets(provision), [
     'db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password',
   ]);
-  assert.doesNotMatch(provision, /docker\\.sock|\\/library|ports:/);
+  assert.doesNotMatch(provision, /docker\.sock|\/library|ports:/);
+});
+
+
+test('the Docker runtime fixture makes the root secret readable to its non-root provisioner', () => {
+  const setupLines = runtimeSmoke.split('\n');
+  assert.ok(setupLines.some((line) => line.includes('sudo chgrp "$node_gid"') && line.includes('db_root_password')));
+  assert.ok(setupLines.some((line) => line.includes('chmod 640') && line.includes('db_root_password')));
+  assert.ok(runtimeSmoke.includes('--user node'));
 });
 
 test('the one-shot migrator receives only its own migration credential', () => {
