@@ -857,45 +857,67 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     assert.ok(Number(middleEdges.leading) > 0 && Number(middleEdges.trailing) > 0,
       'both edge veils appear while the rail is between its start and end');
 
-    for (let index = 0; index < 12 && await rightCategoryArrow.isEnabled(); index += 1) {
-      await rightCategoryArrow.click();
-      await page.waitForFunction(() => {
-        const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
-        const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
-        if (!rail || !scroll) return false;
-        const canScrollEnd = scroll.scrollLeft < scroll.scrollWidth - scroll.clientWidth - 1;
-        return rail.dataset.canScrollEnd === String(canScrollEnd);
-      });
-    }
-    await page.waitForFunction(() =>
-      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollEnd === 'false',
-    );
+    await leftCategoryArrow.click();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      return Boolean(scroll && scroll.scrollLeft <= 1 && rail?.dataset.canScrollStart === 'false');
+    });
+
+    // Set the rail directly to its physical end/start for deterministic state coverage;
+    // the adjacent tests above already verify that the native arrow scroll action works.
+    await page.evaluate(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      if (!rail || !scroll) return;
+      scroll.scrollLeft = scroll.scrollWidth;
+      scroll.dispatchEvent(new Event('scroll'));
+    });
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      return Boolean(scroll && rail?.dataset.canScrollStart === 'true' &&
+        rail.dataset.canScrollEnd === 'false');
+    });
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      return Boolean(rail &&
+        Number.parseFloat(getComputedStyle(rail, '::before').opacity) >= 0.99 &&
+        Number.parseFloat(getComputedStyle(rail, '::after').opacity) <= 0.01);
+    });
     const endEdges = await categoryRail.evaluate((rail) => ({
       leading: getComputedStyle(rail, '::before').opacity,
       trailing: getComputedStyle(rail, '::after').opacity,
     }));
-    assert.ok(Number(endEdges.leading) > 0 && Number(endEdges.trailing) === 0,
+    assert.ok(Number(endEdges.leading) >= 0.99 && Number(endEdges.trailing) <= 0.01,
       'only the leading veil remains at the scroll end');
 
-    for (let index = 0; index < 12 && await leftCategoryArrow.isEnabled(); index += 1) {
-      await leftCategoryArrow.click();
-      await page.waitForFunction(() => {
-        const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
-        const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
-        if (!rail || !scroll) return false;
-        const canScrollStart = scroll.scrollLeft > 1;
-        return rail.dataset.canScrollStart === String(canScrollStart);
-      });
-    }
-    await page.waitForFunction(() =>
-      document.querySelector<HTMLElement>('.gallery-category-rail')?.dataset.canScrollStart === 'false',
-    );
+    await page.evaluate(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      if (!rail || !scroll) return;
+      scroll.scrollLeft = 0;
+      scroll.dispatchEvent(new Event('scroll'));
+    });
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
+      return Boolean(scroll && scroll.scrollLeft <= 1 &&
+        rail?.dataset.canScrollStart === 'false' &&
+        rail.dataset.canScrollEnd === 'true');
+    });
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      return Boolean(rail &&
+        Number.parseFloat(getComputedStyle(rail, '::before').opacity) <= 0.01 &&
+        Number.parseFloat(getComputedStyle(rail, '::after').opacity) >= 0.99);
+    });
     const startEdges = await categoryRail.evaluate((rail) => ({
       leading: getComputedStyle(rail, '::before').opacity,
       trailing: getComputedStyle(rail, '::after').opacity,
     }));
-    assert.equal(Number(startEdges.leading), 0);
-    assert.ok(Number(startEdges.trailing) > 0,
+    assert.ok(Number(startEdges.leading) <= 0.01);
+    assert.ok(Number(startEdges.trailing) >= 0.99,
       'only the trailing veil remains at the scroll start');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
