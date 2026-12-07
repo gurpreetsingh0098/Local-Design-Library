@@ -32,14 +32,14 @@ Fill in the result and link for the latest PR head. Do not mark a gate successfu
 
 ## AI-led review and limitations
 
-| Manual check | Status (`Run`, `Not run`, `Not applicable`) | Notes / evidence |
-|---|---|---|
-| Local Docker visual review | Not run | |
-| Physical touch-device review | Not run | |
-| Keyboard / screen-reader review | Not run | |
-| Other task-specific acceptance | Not applicable | |
+| Review area | Result / evidence |
+|---|---|
+| AI-led complete-diff, design-system and regression review | Pending |
+| Automated browser, responsive, theme, keyboard/focus and accessibility-DOM coverage | Pending / N/A |
+| Physical touch / live screen-reader observations | Not automatically verified; optional and non-blocking |
+| CI artifacts (screenshots/traces), when produced and retrievable | Pending / N/A |
 
-<!-- CI browser automation is not a substitute for checks requiring a human, physical device, or the owner's local deployment. -->
+<!-- Do not solicit routine owner review or manual sign-off. Never imply automation verified physical touch hardware or a live screen-reader session. -->
 
 ## Risk and rollback
 
