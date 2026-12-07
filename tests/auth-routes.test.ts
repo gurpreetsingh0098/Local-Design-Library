@@ -70,7 +70,8 @@ async function startAuthServer(authRequired = true): Promise<RunningAuthServer> 
 }
 
 function cookieFrom(response: globalThis.Response, fallback = ''): string {
-  return response.headers.get('set-cookie')?.split(';', 1)[0] ?? fallback;
+  const cookies = response.headers.getSetCookie().map((value) => value.split(';', 1)[0]);
+  return cookies.length ? cookies.join('; ') : fallback;
 }
 
 async function postForm(
