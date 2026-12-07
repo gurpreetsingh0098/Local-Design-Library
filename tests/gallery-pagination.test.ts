@@ -66,6 +66,7 @@ test("pagination uses Folio's neutral pill capsule with circular page and direct
   assert.match(css, /\.gallery-pagination\s*\{[^}]*padding:\s*4px;[^}]*border:\s*1px solid var\(--line\);[^}]*border-radius:\s*999px;[^}]*background:\s*var\(--canvas\);/s);
   assert.match(css, /\.gallery-pagination-link,\s*\.gallery-pagination-direction\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%;/s);
   assert.match(css, /\.gallery-pagination-indicator\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%;/s);
+  assert.match(css, /\.gallery-pagination-indicator\s*\{[^}]*top:\s*-1px;[^}]*left:\s*-1px;/s);
   assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-pagination-link,\s*\.gallery-pagination-direction\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s);
   assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-pagination-indicator\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.gallery-pagination/);
