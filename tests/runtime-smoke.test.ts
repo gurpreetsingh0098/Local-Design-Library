@@ -1317,7 +1317,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       return Boolean(input?.checked && fill && tick &&
         Number(getComputedStyle(fill).opacity) >= 0.99 &&
         Number(getComputedStyle(tick).opacity) >= 0.99 &&
-        Number(getComputedStyle(tick).strokeDashoffset) <= 0.001);
+        Number.parseFloat(getComputedStyle(tick).strokeDashoffset) <= 0.001);
     });
     const checkboxAppearance = await rasterCheckbox.evaluate((input) => {
       const fill = input.parentElement?.querySelector<HTMLElement>('.gallery-filter-check-fill');
