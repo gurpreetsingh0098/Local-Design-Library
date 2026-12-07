@@ -108,6 +108,33 @@ try {
     assert.equal(data._csrf, "folio-poc-only-csrf-token");
   });
 
+  await record("wa-button type=reset resets associated form controls", async () => {
+    await page.getByRole("textbox", { name: "Display name" }).fill("Changed before reset");
+    await page.locator("#form-reset").click();
+    await page.waitForFunction(() => document.querySelector("#poc-input").value === "");
+    const state = await page.locator("#poc-form").evaluate((form) => ({
+      value: form.querySelector("#poc-input").value,
+      valid: form.checkValidity(),
+    }));
+    assert.deepEqual(state, { value: "", valid: false }, "reset returns the required form-associated input to its initial empty value");
+    await page.getByRole("textbox", { name: "Display name" }).fill("Folio POC");
+  });
+
+  await record("wa-button inside a disabled fieldset is disabled and cannot activate", async () => {
+    const state = await page.locator("#disabled-fieldset-button").evaluate((element) => ({
+      disabled: element.disabled,
+      matchesDisabled: element.matches(":disabled"),
+    }));
+    assert.deepEqual(state, { disabled: true, matchesDisabled: true });
+    const activations = await page.locator("#disabled-fieldset-button").evaluate((element) => {
+      let count = 0;
+      element.addEventListener("click", () => { count += 1; });
+      element.click();
+      return count;
+    });
+    assert.equal(activations, 0, "disabled fieldset descendants cannot activate through HTMLElement.click()");
+  });
+
   await record("HTMX submits form-associated wa-input through the fixture POST/CSRF contract", async () => {
     await page.locator("#form-submit").click();
     await page.locator("#posted-name").waitFor({ state: "visible" });

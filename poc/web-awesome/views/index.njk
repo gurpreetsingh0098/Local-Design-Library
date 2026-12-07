@@ -84,6 +84,10 @@
       <form id="poc-form" action="/poc/form-submit" method="post" hx-post="/poc/form-submit" hx-target="#form-result" hx-swap="innerHTML">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <wa-input id="poc-input" name="displayName" label="Display name" placeholder="Use a readable placeholder" required minlength="2"></wa-input>
+        <wa-button id="form-reset" appearance="outlined" type="reset">Reset test form</wa-button>
+        <fieldset id="disabled-fieldset" disabled>
+          <wa-button id="disabled-fieldset-button" appearance="outlined" type="button">Disabled fieldset action</wa-button>
+        </fieldset>
         <wa-button id="form-submit" class="folio-button" appearance="filled" variant="brand" type="submit">Submit test form</wa-button>
       </form>
       <div id="form-result" role="status" aria-live="polite"></div>
