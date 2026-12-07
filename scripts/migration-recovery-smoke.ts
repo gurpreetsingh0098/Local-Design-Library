@@ -314,7 +314,7 @@ async function verifyCurrentSchema(): Promise<void> {
   assert.equal(await scalar(
     "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() " +
     "AND TABLE_NAME = 'project_images' AND INDEX_NAME = 'project_images_order'",
-  ), '1');
+  ), '2');
   assert.equal(await scalar(
     "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() " +
     "AND TABLE_NAME IN ('folio_schema_migrations', 'scan_queue', 'image_visual_analysis', 'image_palette_colors')",
