@@ -527,6 +527,9 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
       document.querySelector<HTMLInputElement>(selector)?.value === expectedPath,
     { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
     await assertConfirmationPulse(page, saveButtonSelector);
+    await page.waitForFunction((selector) =>
+      document.querySelector<HTMLElement>(selector)?.classList.contains("is-confirmation-pulsing") === false,
+    saveButtonSelector);
 
     const invalidSourcePath = "/outside/folio-confirmation-pulse";
     await page.locator('.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]').fill(invalidSourcePath);
