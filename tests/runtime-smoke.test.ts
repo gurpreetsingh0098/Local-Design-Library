@@ -3808,10 +3808,38 @@ async function captureCrossSurfaceVisualEvidence(
         });
         assert.ok(imageDimensions.width > 0 && imageDimensions.height > 0,
           surface.name + ' ' + theme + ' evidence image failed to load: ' + surface.selector);
-        await page.waitForFunction((selector) => {
-          const target = document.querySelector<HTMLImageElement>(selector);
-          return target?.dataset.imageRevealState === 'shown' || target?.dataset.imageRevealState === 'fallback';
-        }, surface.selector);
+        try {
+          await page.waitForFunction((selector) => {
+            const target = document.querySelector<HTMLImageElement>(selector);
+            return target?.dataset.imageRevealState === 'shown' || target?.dataset.imageRevealState === 'fallback';
+          }, surface.selector, { timeout: 8000 });
+        } catch (error) {
+          const diagnostic = await image.evaluate((element) => {
+            const target = element as HTMLImageElement;
+            const style = getComputedStyle(target);
+            const bounds = target.getBoundingClientRect();
+            return {
+              state: target.dataset.imageRevealState ?? null,
+              imageId: target.dataset.imageRevealId ?? null,
+              complete: target.complete,
+              naturalWidth: target.naturalWidth,
+              naturalHeight: target.naturalHeight,
+              currentSrc: target.currentSrc,
+              loading: target.loading,
+              fetchPriority: target.fetchPriority,
+              opacity: style.opacity,
+              filter: style.filter,
+              animationName: style.animationName,
+              reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+              observerSupported: typeof IntersectionObserver === 'function',
+              top: bounds.top,
+              bottom: bounds.bottom,
+              viewportHeight: window.innerHeight,
+              scrollY: window.scrollY,
+            };
+          });
+          assert.fail(`Visual evidence reveal did not settle for ${surface.name}/${theme}: ${JSON.stringify(diagnostic)}; ${String(error)}`);
+        }
         await card.hover();
         await page.waitForFunction((selector) => {
           const target = document.querySelector<HTMLElement>(selector);
