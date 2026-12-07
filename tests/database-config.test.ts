@@ -37,7 +37,7 @@ test('rejects a blank production database password file', (t) => {
       DB_USER: 'folio_app',
       DB_PASSWORD_FILE: file,
     }),
-    /Set DB_PASSWORD_FILE/,
+    /DB_APP_PASSWORD_FILE.*legacy DB_PASSWORD_FILE/,
   );
 });
 

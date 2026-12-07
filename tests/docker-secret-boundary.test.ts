@@ -156,6 +156,6 @@ test('maintenance uses a temporary private MariaDB option file, not MYSQL_PWD', 
   assert.ok(runtimeSmoke.includes('secret="${secret//\\\\/\\\\\\\\}"'));
   assert.ok(runtimeSmoke.includes('secret="${secret//\\"/\\\\\\"}"'));
   assert.match(runtimeSmoke, /chmod 750 "\$RUNNER_TEMP\/folio-secrets"/);
-  assert.match(runtimeSmoke, /chmod 640/);
-  assert.match(runtimeSmoke, /chmod 600 "\$RUNNER_TEMP\/folio-secrets\/db_root_password"/);
+  assert.match(runtimeSmoke, /chmod 640 .*db_root_password/);
+  assert.match(runtimeSmoke, /--user node .*db_root_password/);
 });
