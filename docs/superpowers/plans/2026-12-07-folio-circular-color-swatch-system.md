@@ -9,7 +9,7 @@
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Related motion contract:** [Consistent native radio-selection motion](2026-12-07-folio-radio-selection-motion.md)
 
-This is a supporting plan, not a new numbered master phase. It does not change the Phase 5 acceptance gate or authorize implementation before that gate is complete and the automated prerequisites are ready.
+This is a supporting plan, not a new numbered master phase. Phase 5's existing automated baseline remains in force; implement this as the first Phase 6 UI slice with focused tests and exact-head automated checks.
 
 ## Goal
 
