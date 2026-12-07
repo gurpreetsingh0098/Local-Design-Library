@@ -3631,12 +3631,12 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const thumbnailRequests: string[] = [];
     page.on("request", (request) => thumbnailRequests.push(request.url()));
-    let releaseController: (() => void) | null = null;
-    let notifyControllerRequested: (() => void) | null = null;
+    let releaseController!: () => void;
+    let notifyControllerRequested!: () => void;
     const controllerGate = new Promise<void>((resolve) => { releaseController = resolve; });
     const controllerRequested = new Promise<void>((resolve) => { notifyControllerRequested = resolve; });
     await page.route("**/static/js/app.js*", async (route) => {
-      notifyControllerRequested?.();
+      notifyControllerRequested();
       await controllerGate;
       await route.continue();
     });
@@ -3699,7 +3699,7 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
       assert.equal(thumbnailRequests.filter((url) => url === beforeController.currentSrc).length, 1,
         "the thumbnail has been requested once before decode/reveal starts");
     } finally {
-      releaseController?.();
+      releaseController();
     }
     await page.waitForLoadState("load");
     const image = page.locator(selector).first();
