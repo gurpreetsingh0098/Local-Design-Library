@@ -9,6 +9,8 @@ Browser (this computer)
         |
 127.0.0.1:<FOLIO_PORT>
         |
+One-shot schema migrator (Node.js 26.14.0)
+        |
 Folio app container (Node.js 26.14.0)
         |
         +-------------------------+
@@ -29,8 +31,8 @@ Host backup folder
 Maintenance-only MariaDB client container
 ```
 
-- The web app, indexing worker and MariaDB are separate services on a private Compose network.
-- The worker continuously processes pending folder scans and visual palette analysis. It starts after the app has initialized the schema and seeded initial scan state; no host cron job or host-installed Node.js runtime is required.
+- The one-shot `migrate` service waits for MariaDB health, applies the versioned schema baseline, and exits before the web app is allowed to start. The app seeds the configured image source and initial scan state only after migrations complete.
+- The web app, indexing worker, migrator and MariaDB are separate services on a private Compose network. The worker starts after the app is healthy; no host cron job or host-installed Node.js runtime is required.
 - MariaDB has no published host port.
 - The app and indexing worker run as the unprivileged `node` user with read-only container filesystems, dropped Linux capabilities and `no-new-privileges`. The app's `/app/data` is a writable named volume; `/tmp` is a size-limited temporary filesystem.
 - The host image folder is mounted at `/library` read-only. Folio does not modify original images.
@@ -102,7 +104,7 @@ Use the values already in your current `.env`; do not generate a new database or
 
 7. Open `http://127.0.0.1:5057` (or the configured `FOLIO_PORT`) and sign in with `AUTH_PASSWORD`.
 
-The first app startup initializes the MariaDB schema and, if the database is empty, registers `/library` as the initial image source. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
+On startup, the one-shot migration service creates the current schema in an empty database. When it finds an already complete current Folio schema with no migration ledger, it records an adoption marker only; it does not re-run DDL or modify catalog rows. A partial or unknown schema is rejected with an actionable error, and the app and worker remain stopped. Once migrations complete, the app registers `/library` as the initial source only when the sources table is empty, seeds missing scan state, and starts normally. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
 
 ## Secret rotation
 

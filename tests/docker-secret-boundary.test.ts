@@ -36,6 +36,13 @@ test('MariaDB receives only the database and root password files', () => {
   assert.deepEqual(mountedSecrets(db), ['db_password', 'db_root_password']);
 });
 
+test('the one-shot migrator receives only the application database credential', () => {
+  const migrate = serviceBlock('migrate');
+  assert.match(migrate, /^      DB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
+  assert.doesNotMatch(migrate, /^      (?:DB_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET):/m);
+  assert.deepEqual(mountedSecrets(migrate), ['db_password']);
+});
+
 test('the web app receives database, sign-in and session files but never the root secret', () => {
   const app = serviceBlock('app');
   assert.match(app, /^      DB_PASSWORD_FILE: \/run\/secrets\/db_password$/m);
