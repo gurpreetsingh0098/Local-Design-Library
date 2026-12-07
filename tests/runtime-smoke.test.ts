@@ -483,6 +483,7 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     await fs.mkdir(addedSourcePath, { recursive: true });
     await fs.mkdir(savedSourcePath, { recursive: true });
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(baseUrl + "/settings", { waitUntil: "domcontentloaded" });
     const sourceRow = page.locator(".source-row").first();
     await sourceRow.waitFor({ state: "visible" });
