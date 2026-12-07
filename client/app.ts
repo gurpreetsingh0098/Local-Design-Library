@@ -1332,6 +1332,23 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     window.setTimeout(() => button.classList.remove("is-toggling"), 320);
   }
 
+  const confirmationPulseTimers = new WeakMap<HTMLElement, number>();
+
+  function pulseConfirmation(button: HTMLElement | null | undefined): void {
+    if (!button?.isConnected || !button.hasAttribute("data-confirmation-pulse")) return;
+    const pendingTimer = confirmationPulseTimers.get(button);
+    if (pendingTimer !== undefined) window.clearTimeout(pendingTimer);
+    button.classList.remove("is-confirmation-pulsing");
+    void button.offsetWidth;
+    button.classList.add("is-confirmation-pulsing");
+    const timer = window.setTimeout(() => {
+      button.classList.remove("is-confirmation-pulsing");
+      confirmationPulseTimers.delete(button);
+    }, 520);
+    confirmationPulseTimers.set(button, timer);
+  }
+
+
   document.addEventListener("click", (event) => {
     const button = event.target instanceof Element
       ? event.target.closest(".gallery-density .density-button")
@@ -1381,6 +1398,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       const button = Array.from(sidebarRoot.querySelectorAll<HTMLElement>("[data-project-pin-toggle]"))
         .find((item) => item.dataset.projectId === pendingProjectPinId);
       animateProjectPin(button);
+      pulseConfirmation(button);
       pendingProjectPinId = null;
     }
 
@@ -1522,6 +1540,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
           .find((item) => item.dataset.projectId === options.focusProjectId);
         if (pinButton) {
           animateProjectPin(pinButton);
+          pulseConfirmation(pinButton);
           pinButton.focus({ preventScroll: true });
         }
       } else if (options.focusSearch !== false) {
@@ -1873,7 +1892,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
         const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
           .find((row) => row.dataset.projectId === projectId);
-        updatedRow?.querySelector("[data-inspector-project-picker-action]")?.focus({ preventScroll: true });
+        const updatedAction = updatedRow?.querySelector<HTMLElement>("[data-inspector-project-picker-action]");
+        pulseConfirmation(updatedAction);
+        updatedAction?.focus({ preventScroll: true });
       }
     } catch (error) {
       if (picker.isConnected && picker.dataset.imageId === imageId) {
@@ -2162,13 +2183,17 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (target?.id === "settings-panel-content") {
       const sourceActionFocus = pendingSourceActionFocus;
       const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");
-      const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");
+      const restoreAddFolderFocus = pendingAddFolderFocusReturn && !hasSourceFormError;
+      const sourceRequestStatus = event.detail.xhr?.status ?? 0;
+      const sourceRequestSucceeded = sourceRequestStatus >= 200 && sourceRequestStatus < 300;
       pendingSourceActionFocus = null;
       pendingAddFolderFocusReturn = false;
       restoreSourceFormFeedback(sourceRoot);
       if (restoreAddFolderFocus) {
         window.requestAnimationFrame(() => {
-          sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]")?.focus({ preventScroll: true });
+          const addFolderButton = sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]");
+          addFolderButton?.focus({ preventScroll: true });
+          if (sourceRequestSucceeded) pulseConfirmation(addFolderButton);
         });
       }
       if (sourceActionFocus && !hasSourceFormError) {
@@ -2176,16 +2201,20 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
           const sourceRows = Array.from(sourceRoot.querySelectorAll<HTMLElement>(".source-row"));
           const sourceRow = sourceRows.find((row) => row.dataset.sourceId === sourceActionFocus.sourceId);
           let focusTarget: HTMLElement | null = null;
+          let pulseTarget: HTMLElement | null = null;
           if (sourceActionFocus.action === "edit") {
             focusTarget = sourceRow?.querySelector<HTMLElement>(".source-edit-form input[name=path]") || null;
+            pulseTarget = sourceRow?.querySelector<HTMLElement>('.source-edit-form [data-confirmation-pulse]') || null;
           } else if (sourceActionFocus.action === "visibility") {
             focusTarget = sourceRow?.querySelector<HTMLElement>('[data-source-action="visibility"] button[type="submit"]') || null;
+            pulseTarget = focusTarget;
           } else {
             const adjacentRow = sourceRows[Math.min(sourceActionFocus.rowIndex, sourceRows.length - 1)];
             focusTarget = adjacentRow?.querySelector<HTMLElement>(".source-edit-form input[name=path]") ||
               sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]");
           }
           focusTarget?.focus({ preventScroll: true });
+          if (sourceRequestSucceeded && sourceActionFocus.action !== "remove") pulseConfirmation(pulseTarget);
         });
       }
     }
