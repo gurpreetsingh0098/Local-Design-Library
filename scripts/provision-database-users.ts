@@ -8,8 +8,6 @@ interface DatabaseRoleAccount {
   password: string;
 }
 
-type ProvisionPhase = 'bootstrap' | 'finalize';
-
 function requiredSecret(name: string, env: NodeJS.ProcessEnv): string {
   const value = readSecret(name, env);
   if (!value?.trim()) throw new Error('Set ' + name + '_FILE to a non-empty file-backed secret.');
@@ -20,7 +18,7 @@ function safeIdentifier(value: string, label: string): string {
   if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(value)) {
     throw new Error(label + ' must contain 1-64 ASCII letters, digits or underscores and begin with a letter.');
   }
-  return '\`' + value + '\`';
+  return '\u0060' + value + '\u0060';
 }
 
 function accountName(user: string): string {
