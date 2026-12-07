@@ -1248,6 +1248,9 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   transform: rotate(45deg);
 }
 .project-color-option input[type="radio"]:checked + .project-color-swatch-wrap .project-color-selection-check { opacity: 1; transform: scale(1); }
+.project-color-option .project-color-selection-check {
+  transition: opacity 120ms ease-out, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
 .project-color-option--custom { min-width: 60px; }
 .project-color-custom-control { position: relative; display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); }
 .project-color-option--custom .project-color-wheel { width: 22px; height: 22px; }
@@ -1566,11 +1569,107 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .gallery-filter-options--sources { grid-template-columns: minmax(0, 1fr); max-height: 150px; overflow: auto; overscroll-behavior: contain; }
 .gallery-filter-check { display: flex; min-width: 0; min-height: 40px; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--surface); color: var(--ink-soft); font-size: 13px; cursor: pointer; transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out; }
 .gallery-filter-check:hover { border-color: var(--line-strong); background: var(--canvas); color: var(--ink); }
-.gallery-filter-check:has(input:checked) { border-color: color-mix(in srgb, var(--accent-strong) 35%, var(--line)); background: var(--accent-wash); color: var(--ink); }
+.gallery-filter-check:has(input:checked),
+.gallery-filter-check:has(input:indeterminate) { border-color: color-mix(in srgb, var(--accent-strong) 35%, var(--line)); background: var(--accent-wash); color: var(--ink); }
 .gallery-filter-check:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
-.gallery-filter-check input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.gallery-filter-check span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-filter-check-control {
+  position: relative;
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  place-items: center;
+}
+.gallery-filter-check-control input[type="checkbox"] {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.gallery-filter-check-fill {
+  position: absolute;
+  z-index: 2;
+  inset: 1px;
+  border-radius: 3px;
+  background: var(--accent-strong);
+  opacity: 0;
+  transform: scale(.7);
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.gallery-filter-check-control input[type="checkbox"]:checked ~ .gallery-filter-check-fill,
+.gallery-filter-check-control input[type="checkbox"]:indeterminate ~ .gallery-filter-check-fill {
+  opacity: 1;
+  transform: scale(1);
+}
+.gallery-filter-check-control input[type="checkbox"]:not(:checked):not(:indeterminate) ~ .gallery-filter-check-fill {
+  transition-duration: 130ms;
+}
+.gallery-filter-check-indicator {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  pointer-events: none;
+}
+.gallery-filter-check-indicator path {
+  fill: none;
+  stroke: var(--accent-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gallery-filter-check-tick {
+  opacity: 0;
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset 200ms ease-out, opacity 120ms ease-out;
+}
+.gallery-filter-check-control input[type="checkbox"]:checked ~ .gallery-filter-check-indicator .gallery-filter-check-tick {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+.gallery-filter-check-control input[type="checkbox"]:not(:checked) ~ .gallery-filter-check-indicator .gallery-filter-check-tick {
+  transition-duration: 130ms;
+}
+.gallery-filter-check-dash {
+  opacity: 0;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  transition: stroke-dashoffset 180ms ease-out, opacity 120ms ease-out;
+}
+.gallery-filter-check-control input[type="checkbox"]:indeterminate ~ .gallery-filter-check-indicator .gallery-filter-check-dash {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+.gallery-filter-check-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gallery-filter-check small { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.gallery-filter-check:has(input:disabled) { cursor: not-allowed; opacity: .58; }
+.gallery-filter-check:has(input:disabled):hover { border-color: transparent; background: var(--surface); color: var(--ink-soft); }
+.gallery-filter-check-control input:disabled { cursor: not-allowed; }
+.gallery-filter-check-control input:disabled ~ .gallery-filter-check-fill,
+.gallery-filter-check-control input:disabled ~ .gallery-filter-check-indicator { transition: none; }
+@media (forced-colors: active) {
+  .gallery-filter-check-control input[type="checkbox"] {
+    appearance: auto;
+    -webkit-appearance: auto;
+    accent-color: auto;
+    forced-color-adjust: auto;
+  }
+  .gallery-filter-check-fill,
+  .gallery-filter-check-indicator { display: none; }
+}
 .gallery-filter-help { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .gallery-filter-errors { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--danger); border-radius: 8px; color: var(--ink-soft); font-size: 12px; }
 .gallery-filter-errors p { margin: 0; }
@@ -3633,9 +3732,19 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 @media (prefers-reduced-motion: reduce) {
   .project-color-selection-check,
   .gallery-color-swatch-check,
-  .gallery-color-swatch > .gallery-color-swatch-fill {
-    transition: none;
+  .gallery-color-swatch > .gallery-color-swatch-fill,
+  .gallery-filter-check-fill {
     transform: none;
+  }
+  .project-color-option .project-color-selection-check,
+  .gallery-filter-check-fill,
+  .gallery-filter-check-indicator .gallery-filter-check-tick,
+  .gallery-filter-check-indicator .gallery-filter-check-dash {
+    transition: opacity 120ms ease-out;
+  }
+  .gallery-filter-check-indicator .gallery-filter-check-tick,
+  .gallery-filter-check-indicator .gallery-filter-check-dash {
+    stroke-dashoffset: 0;
   }
   button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow),
   .folio-button:active:not(:disabled),
