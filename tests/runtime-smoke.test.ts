@@ -799,6 +799,12 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     const leftCategoryArrow = page.locator('[data-category-scroll="left"]');
     const firstCategoryChip = categoryRail.locator('.gallery-category-chip').first();
     await firstCategoryChip.focus();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      return Boolean(rail &&
+        Number(getComputedStyle(rail, '::before').opacity) <= 0.01 &&
+        Number(getComputedStyle(rail, '::after').opacity) <= 0.01);
+    });
     const focusedChipEdges = await categoryRail.evaluate((rail) => ({
       leading: getComputedStyle(rail, '::before').opacity,
       trailing: getComputedStyle(rail, '::after').opacity,
@@ -880,6 +886,29 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     assert.equal(Number.parseFloat(reducedRailMotion.arrowTransition), 0,
       'reduced motion removes arrow reveal transitions');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await categoryRail.evaluate((rail) => {
+      const chips = Array.from(rail.querySelectorAll('.gallery-category-chip'));
+      for (const chip of chips.slice(1)) chip.remove();
+      rail.querySelector<HTMLElement>('.gallery-category-scroll')!.scrollLeft = 0;
+    });
+    await page.waitForFunction(() => {
+      const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
+      return Boolean(rail && rail.dataset.hasOverflow === 'false' &&
+        rail.dataset.canScrollStart === 'false' && rail.dataset.canScrollEnd === 'false');
+    });
+    const noOverflowEdges = await categoryRail.evaluate((rail) => ({
+      leading: getComputedStyle(rail, '::before').opacity,
+      trailing: getComputedStyle(rail, '::after').opacity,
+      arrowsDisabled: Array.from(rail.querySelectorAll<HTMLButtonElement>('[data-category-scroll]'))
+        .every((button) => button.disabled),
+    }));
+    assert.equal(Number(noOverflowEdges.leading), 0,
+      'the leading veil is hidden when all categories fit');
+    assert.equal(Number(noOverflowEdges.trailing), 0,
+      'the trailing veil is hidden when all categories fit');
+    assert.equal(noOverflowEdges.arrowsDisabled, true,
+      'both navigation arrows are unavailable when all categories fit');
+
     await page.locator('#category-links').evaluate((container) => {
       const link = document.createElement('a');
       link.className = 'category-link is-active';

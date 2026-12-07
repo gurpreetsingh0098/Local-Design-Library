@@ -36,7 +36,7 @@ The source audit inspected:
 - The scroll viewport currently has 1px top and 5px bottom padding. The arrows use `top: 50%` relative to the outer rail and `translateY(-50%)`; their centre is therefore tied to the rail box, not explicitly to the chip-content centreline. With the current content-driven row height, the asymmetric padding creates a 2px centreline difference before any font-glyph optical offset is considered.
 - The arrow button uses grid centering, but its Material Symbols child only sets `font-size`; it has no explicit square icon box or line-height contract. The exact perceived icon offset should be confirmed with rendered geometry before finalizing the CSS correction.
 
-These are source-level findings, not a substitute for browser measurement. In particular, do not assume that every reported arrow offset comes from one CSS property: measure the button centre, icon box, and visible chip-row centreline in Chromium at desktop and coarse-pointer sizes.
+These findings were measured in Chromium on the tests-first branch. The regression asserts that the button and glyph centres stay within 1 CSS pixel of the chip-row centre at desktop size and checks 44px touch targets separately.
 
 ## 3. Approved design direction
 

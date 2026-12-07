@@ -2794,7 +2794,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   flex: 1 1 auto;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 1px 2px 5px;
+  padding: 3px 2px;
   scrollbar-width: none;
   overscroll-behavior-inline: contain;
   scroll-behavior: smooth;
@@ -2812,9 +2812,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .gallery-category-rail::after {
   position: absolute;
   z-index: 2;
-  top: 1px;
-  bottom: 5px;
-  width: 36px;
+  top: 3px;
+  bottom: 3px;
+  width: 38px;
   opacity: 0;
   pointer-events: none;
   content: "";
@@ -2827,6 +2827,35 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .gallery-category-rail::after {
   right: 0;
   background: linear-gradient(270deg, var(--canvas), transparent);
+}
+@supports (color: color-mix(in srgb, var(--canvas) 84%, transparent)) {
+  .gallery-category-rail::before {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--canvas) 84%, transparent),
+      color-mix(in srgb, var(--canvas) 48%, transparent) 58%,
+      transparent
+    );
+  }
+  .gallery-category-rail::after {
+    background: linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--canvas) 84%, transparent),
+      color-mix(in srgb, var(--canvas) 48%, transparent) 58%,
+      transparent
+    );
+  }
+}
+@supports ((backdrop-filter: blur(5px)) or (-webkit-backdrop-filter: blur(5px))) {
+  .gallery-category-rail::before,
+  .gallery-category-rail::after {
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+}
+.gallery-category-rail:has(.gallery-category-chip:focus)::before,
+.gallery-category-rail:has(.gallery-category-chip:focus)::after {
+  opacity: 0;
 }
 .gallery-category-rail[data-can-scroll-start="true"]::before,
 .gallery-category-rail[data-can-scroll-end="true"]::after { opacity: 1; }
@@ -2880,7 +2909,14 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .gallery-category-scroll-arrow--left { left: 3px; }
 .gallery-category-scroll-arrow--right { right: 3px; }
-.gallery-category-scroll-arrow .material-symbols-outlined { font-size: 18px; }
+.gallery-category-scroll-arrow .material-symbols-outlined {
+  display: block;
+  width: 20px;
+  height: 20px;
+  font-size: 18px;
+  line-height: 20px;
+  text-align: center;
+}
 .gallery-category-scroll-arrow:disabled { cursor: default; }
 .gallery-category-scroll-arrow:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
 @media (hover: hover) and (pointer: fine) {
