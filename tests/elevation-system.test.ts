@@ -99,6 +99,6 @@ test("design contract and Impeccable sidecar describe the same two-layer elevati
   }
 
   const elevationRules = designSidecar.narrative?.rules?.filter((rule) => rule.section === "elevation") ?? [];
-  assert.ok(elevationRules.some((rule) => /two soft neutral layers/.test(rule.body ?? "")));
+  assert.ok(elevationRules.some((rule) => /two-layer elevation roles/.test(rule.body ?? "")));
   assert.doesNotMatch(elevationRules.map((rule) => rule.body ?? "").join(" "), /single soft shadow/);
 });
