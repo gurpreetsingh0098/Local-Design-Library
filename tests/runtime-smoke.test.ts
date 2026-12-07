@@ -3657,7 +3657,7 @@ async function captureCrossSurfaceVisualEvidence(
         });
         screenshots.push(fileName);
       }
-    }
+
       await page.goto(baseUrl + '/', { waitUntil: 'load' });
       await page.evaluate(async (selectedTheme) => {
         document.documentElement.dataset.theme = selectedTheme;
@@ -3688,7 +3688,10 @@ async function captureCrossSurfaceVisualEvidence(
       );
       await rail.hover();
       const railScroll = rail.locator('.gallery-category-scroll');
-      const maximumScroll = await railScroll.evaluate((element) => element.scrollWidth - element.clientWidth);
+      const maximumScroll = await railScroll.evaluate((element) => {
+        const scroll = element as HTMLElement;
+        return scroll.scrollWidth - scroll.clientWidth;
+      });
       assert.ok(maximumScroll > 0, 'category rail visual fixture must overflow');
       const railStates = [
         { name: 'start', position: 0, canStart: 'false', canEnd: 'true', leading: false, trailing: true },
@@ -3697,19 +3700,28 @@ async function captureCrossSurfaceVisualEvidence(
       ];
       for (const state of railStates) {
         await railScroll.evaluate((element, position) => {
-          element.scrollLeft = position;
-          element.dispatchEvent(new Event('scroll'));
+          const scroll = element as HTMLElement;
+          scroll.scrollLeft = position as number;
+          scroll.dispatchEvent(new Event('scroll'));
         }, state.position);
         await page.waitForFunction((expected) => {
           const element = document.querySelector<HTMLElement>('.gallery-category-rail');
           if (!element) return false;
           const leading = Number.parseFloat(getComputedStyle(element, '::before').opacity);
           const trailing = Number.parseFloat(getComputedStyle(element, '::after').opacity);
+          const leftArrow = element.querySelector<HTMLButtonElement>('[data-category-scroll="left"]');
+          const rightArrow = element.querySelector<HTMLButtonElement>('[data-category-scroll="right"]');
           const leadingReady = expected.leading ? leading >= 0.99 : leading <= 0.01;
           const trailingReady = expected.trailing ? trailing >= 0.99 : trailing <= 0.01;
+          const leftReady = expected.canStart === 'true'
+            ? Boolean(leftArrow && !leftArrow.disabled && Number.parseFloat(getComputedStyle(leftArrow).opacity) >= 0.99)
+            : Boolean(leftArrow?.disabled);
+          const rightReady = expected.canEnd === 'true'
+            ? Boolean(rightArrow && !rightArrow.disabled && Number.parseFloat(getComputedStyle(rightArrow).opacity) >= 0.99)
+            : Boolean(rightArrow?.disabled);
           return element.dataset.canScrollStart === expected.canStart &&
             element.dataset.canScrollEnd === expected.canEnd &&
-            leadingReady && trailingReady;
+            leadingReady && trailingReady && leftReady && rightReady;
         }, state);
         const fileName = 'category-rail-' + state.name + '-' + theme + '.png';
         await rail.screenshot({
@@ -3720,6 +3732,7 @@ async function captureCrossSurfaceVisualEvidence(
         });
         screenshots.push(fileName);
       }
+    }
   } finally {
     await browser.close();
   }
@@ -3741,7 +3754,6 @@ async function captureCrossSurfaceVisualEvidence(
     'utf8',
   );
 }
-
 test('MariaDB runtime starts the app, indexes a source image and analyses its palette', {
   skip: !runWithMariaDb,
   timeout: 240_000,
