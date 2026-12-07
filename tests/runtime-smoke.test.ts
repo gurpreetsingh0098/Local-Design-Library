@@ -688,6 +688,7 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
         formMethod: form?.method.toLowerCase() || '',
         hxGet: form?.getAttribute('hx-get') || '',
         hxTarget: form?.getAttribute('hx-target') || '',
+        hxPushUrl: form?.getAttribute('hx-push-url') || '',
         widget: element.closest('[data-shadcn-widget]')?.getAttribute('data-shadcn-widget') || '',
       };
     });
@@ -698,6 +699,7 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
       formMethod: 'get',
       hxGet: '/gallery',
       hxTarget: '#content-region',
+      hxPushUrl: 'false',
       widget: 'search-submit',
     }, 'the React island preserves the canonical named-submit and owning-form contract');
 
@@ -743,7 +745,11 @@ async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> 
       assert.ok(submittedParams.getAll(name).includes(value),
         'the Search-submit request preserves form field ' + name + '=' + value);
     }
-    assert.equal(page.url(), originalUrl, 'hx-push-url=false keeps the current browser URL unchanged');
+    assert.equal(page.url(), originalUrl,
+      'hx-push-url=false keeps the current browser URL unchanged (request=' + response.url() +
+      ', HX-Push-Url=' + (response.headers()['hx-push-url'] || 'absent') +
+      ', HX-Redirect=' + (response.headers()['hx-redirect'] || 'absent') +
+      ', current=' + page.url() + ')');
     assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
       'the Search-submit island remains mounted after the HTMX content replacement');
   } finally {
