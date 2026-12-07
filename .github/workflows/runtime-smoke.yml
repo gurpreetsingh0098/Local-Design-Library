@@ -141,14 +141,14 @@ jobs:
           set -euo pipefail
           docker compose config --quiet
           docker compose up -d --no-build
+          cleanup() { docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true; docker compose down; }
+          trap cleanup EXIT
           migrate_id="$(docker compose ps -a -q migrate)"
           test -n "$migrate_id"
           test "$(docker inspect --format '{{.State.Status}}' "$migrate_id")" = "exited"
           test "$(docker inspect --format '{{.State.ExitCode}}' "$migrate_id")" = "0"
           test "$(docker inspect --format '{{.Config.User}}' "$migrate_id")" = "node"
           echo "One-shot schema migrator completed successfully before the app started."
-          cleanup() { docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true; docker compose down; }
-          trap cleanup EXIT
 
           for attempt in $(seq 1 60); do
             if curl --silent --fail http://127.0.0.1:5057/health >/dev/null; then
