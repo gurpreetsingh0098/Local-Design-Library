@@ -1360,6 +1360,11 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     let activeProjectPickerImageId = "";
     let projectPickerRequestId = 0;
     let projectPickerAbortController = null;
+    // The shared top-layer picker is outside gallery cards, so keep its invoker's hover state alive.
+    function setProjectPickerCardOpenState(trigger, open) {
+        const card = trigger?.closest(".image-tile");
+        card?.classList.toggle("is-project-picker-open", open);
+    }
     const projectPickerHomeMarker = document.createComment("project-picker-home");
     const initialProjectPicker = document.querySelector("[data-inspector-project-picker]");
     initialProjectPicker?.after(projectPickerHomeMarker);
@@ -1452,6 +1457,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             return;
         if (!open) {
             const focusTarget = activeProjectPickerTrigger;
+            setProjectPickerCardOpenState(focusTarget, false);
             if (picker.matches(":popover-open"))
                 picker.hidePopover();
             restoreProjectPickerHome(picker);
@@ -1473,8 +1479,10 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             return;
         const wasOpen = picker.matches(":popover-open");
         const previousTrigger = activeProjectPickerTrigger;
-        if (previousTrigger && previousTrigger !== nextTrigger)
+        if (previousTrigger && previousTrigger !== nextTrigger) {
             previousTrigger.setAttribute("aria-expanded", "false");
+            setProjectPickerCardOpenState(previousTrigger, false);
+        }
         activeProjectPickerTrigger = nextTrigger;
         activeProjectPickerImageId = imageId;
         picker.dataset.imageId = imageId;
@@ -1490,6 +1498,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                 return;
             placeProjectPickerForTrigger(picker, nextTrigger);
             showPopoverFromAnchor(picker, nextTrigger);
+            setProjectPickerCardOpenState(nextTrigger, true);
             nextTrigger.setAttribute("aria-expanded", "true");
             if (options.focusSearch && search) {
                 window.requestAnimationFrame(() => {
@@ -1801,7 +1810,9 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         const picker = event.target;
         if (!(picker instanceof HTMLElement) || !picker.matches("[data-inspector-project-picker]"))
             return;
-        activeProjectPickerTrigger?.setAttribute("aria-expanded", String(picker.matches(":popover-open")));
+        const open = picker.matches(":popover-open");
+        activeProjectPickerTrigger?.setAttribute("aria-expanded", String(open));
+        setProjectPickerCardOpenState(activeProjectPickerTrigger, open);
     }, true);
     document.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
