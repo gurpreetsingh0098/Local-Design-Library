@@ -2,10 +2,10 @@
   <li class="gallery-pagination-direction-item">
     {% if page.previous_page %}
     <a class="gallery-pagination-direction" href="{{ page.previous_page.href }}" hx-get="{{ page.previous_page.request_href }}" hx-target="#gallery-grid" hx-swap="innerHTML" hx-push-url="{{ page.previous_page.href }}" hx-sync="#gallery-grid:replace" data-gallery-page-destination="{{ page.previous_page.page }}" aria-label="Previous page">
-      <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span><span class="gallery-pagination-direction-label">Previous</span>
+      <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span><span class="gallery-pagination-direction-label visually-hidden">Previous page</span>
     </a>
     {% else %}
-    <span class="gallery-pagination-direction is-disabled" aria-disabled="true"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span><span class="gallery-pagination-direction-label">Previous</span></span>
+    <span class="gallery-pagination-direction is-disabled" aria-disabled="true"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span><span class="gallery-pagination-direction-label visually-hidden">Previous page</span></span>
     {% endif %}
   </li>
   {% for item in page.pagination_pages %}
@@ -20,10 +20,10 @@
   <li class="gallery-pagination-direction-item">
     {% if page.next_page %}
     <a class="gallery-pagination-direction" href="{{ page.next_page.href }}" hx-get="{{ page.next_page.request_href }}" hx-target="#gallery-grid" hx-swap="innerHTML" hx-push-url="{{ page.next_page.href }}" hx-sync="#gallery-grid:replace" data-gallery-page-destination="{{ page.next_page.page }}" aria-label="Next page">
-      <span class="gallery-pagination-direction-label">Next</span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      <span class="gallery-pagination-direction-label visually-hidden">Next page</span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
     </a>
     {% else %}
-    <span class="gallery-pagination-direction is-disabled" aria-disabled="true"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><span class="gallery-pagination-direction-label">Next</span></span>
+    <span class="gallery-pagination-direction is-disabled" aria-disabled="true"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><span class="gallery-pagination-direction-label visually-hidden">Next page</span></span>
     {% endif %}
   </li>
 </ol>
