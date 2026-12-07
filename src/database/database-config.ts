@@ -17,7 +17,7 @@ export interface DatabaseConnectionConfig {
   timezone: 'Z';
 }
 
-function requiredRoleValue(value: string | undefined, name: string, role: DatabaseRole, production: boolean): string {
+function requiredRoleValue(value: string | undefined, role: DatabaseRole, production: boolean): string {
   const resolved = value?.trim();
   if (resolved) return resolved;
   if (!production && role !== 'app') return '';
@@ -36,16 +36,16 @@ export function getDatabaseConnectionConfig(
   let password: string | undefined;
 
   if (role === 'app') {
-    user = requiredRoleValue(env.DB_APP_USER || env.DB_USER, 'DB_APP_USER', role, production);
+    user = requiredRoleValue(env.DB_APP_USER || env.DB_USER, role, production);
     if (!user && !production) user = 'root';
     password = readSecret('DB_APP_PASSWORD', env) ?? readSecret('DB_PASSWORD', env);
   } else if (role === 'worker') {
-    user = requiredRoleValue(env.DB_WORKER_USER || (production ? undefined : env.DB_USER), 'DB_WORKER_USER', role, production);
+    user = requiredRoleValue(env.DB_WORKER_USER || (production ? undefined : env.DB_USER), role, production);
     if (!user && !production) user = 'root';
     password = readSecret('DB_WORKER_PASSWORD', env);
     if (!production && password === undefined) password = readSecret('DB_PASSWORD', env);
   } else {
-    user = requiredRoleValue(env.DB_MIGRATOR_USER || (production ? undefined : env.DB_USER), 'DB_MIGRATOR_USER', role, production);
+    user = requiredRoleValue(env.DB_MIGRATOR_USER || (production ? undefined : env.DB_USER), role, production);
     if (!user && !production) user = 'root';
     password = readSecret('DB_MIGRATOR_PASSWORD', env);
     if (!production && password === undefined) password = readSecret('DB_PASSWORD', env);
