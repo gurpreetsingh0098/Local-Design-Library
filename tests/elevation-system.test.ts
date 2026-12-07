@@ -14,7 +14,7 @@ const designSidecar = JSON.parse(readFileSync(path.join(root, ".impeccable/desig
 
 function ruleBodies(selector: string): string[] {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return Array.from(css.matchAll(new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`, "g")), (match) => match[1] ?? "");
+  return Array.from(css.matchAll(new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\{([^}]*)\\}`, "g")), (match) => match[1] ?? "");
 }
 
 function assertUsesElevation(selector: string, token: string): void {
@@ -35,8 +35,8 @@ test("semantic elevation tokens pair a contact shadow with a softer ambient laye
     const token = `--shadow-${role}`;
     const lightValue = rootBlock.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1] ?? "";
     const darkValue = darkBlock.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1] ?? "";
-    assert.equal((lightValue.match(/rgb\\(/g) ?? []).length, 2, `${token} needs two light-theme layers`);
-    assert.equal((darkValue.match(/rgb\\(/g) ?? []).length, 2, `${token} needs two dark-theme layers`);
+    assert.equal((lightValue.match(/rgb\(/g) ?? []).length, 2, `${token} needs two light-theme layers`);
+    assert.equal((darkValue.match(/rgb\(/g) ?? []).length, 2, `${token} needs two dark-theme layers`);
   }
 });
 
@@ -69,14 +69,14 @@ test("directional drawer and image-preview shadows use dedicated two-layer roles
 });
 
 test("focus rings and selected-color halos remain independent of elevation", () => {
-  assert.match(css, /\.search-form:focus-within \\{[^}]*box-shadow:\\s*0 0 0 3px/s);
-  assert.match(css, /\.project-color-option input\\[type="radio"\\]:checked \\+ \.project-color-swatch-wrap[^{]*\\{[^}]*box-shadow:\\s*0 0 0 2px var\\(--surface\\), 0 0 0 4px var\\(--accent-strong\\)/s);
-  assert.match(css, /\.project-image-card\\.is-drop-target--before::after[^}]*box-shadow:\\s*0 0 0 3px/s);
-  assert.match(css, /\.source-empty \\{[^}]*box-shadow:\\s*none/s);
+  assert.match(css, /\.search-form:focus-within \{[^}]*box-shadow:\\s*0 0 0 3px/s);
+  assert.match(css, /\.project-color-option input\[type="radio"\\]:checked \\+ \.project-color-swatch-wrap[^{]*\{[^}]*box-shadow:\\s*0 0 0 2px var\\(--surface\\), 0 0 0 4px var\\(--accent-strong\\)/s);
+  assert.match(css, /\.project-image-card\.is-drop-target--before::after[^}]*box-shadow:\\s*0 0 0 3px/s);
+  assert.match(css, /\.source-empty \{[^}]*box-shadow:\\s*none/s);
 });
 
 test("design contract and Impeccable sidecar describe the same two-layer elevation model", () => {
-  const frontmatter = design.match(/^---\\n([\\s\\S]*?)\\n---/)?.[1] ?? "";
+  const frontmatter = design.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
   for (const role of ["card-raised", "floating-surface", "dialog", "drawer", "preview-image"]) {
     assert.ok(frontmatter.includes(`    ${role}:`), `DESIGN.md should document ${role}`);
     assert.ok(
