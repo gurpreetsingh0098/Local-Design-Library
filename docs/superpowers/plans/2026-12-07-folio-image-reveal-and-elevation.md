@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IMPLEMENTED — UNVERIFIED — planned PR #331
+**Status:** IMPLEMENTED — VERIFICATION BLOCKED — PR #331
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
@@ -13,7 +13,7 @@ This is a supporting plan, not a new numbered master phase. Phase 5 automated ac
 ## Current implementation progress
 
 **Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207` (stacked on the ready PR #330 documentation checkpoint).
-**State:** IMPLEMENTED — UNVERIFIED; no passing CI result is claimed yet.
+**State:** IMPLEMENTED — VERIFICATION BLOCKED; exact-head CI run #47864111638 failed at `git diff --check` because the added branch-description line was reported with trailing whitespace. The failure occurred before application tests/build; runtime and migration workflows were cancelled, not passed. The plan file is being normalized in this follow-up and all required checks must rerun on the resulting head.
 
 - Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its existing eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
 - `client/image-reveal.ts` provides one shared `IntersectionObserver` with a 180px root margin, decode-before-reveal, stable-ID one-time tracking, one bounded rAF geometry batch, 24ms row stagger capped at 120ms, load/error/decode timeouts, and a visible fallback. It reconnects after HTMX swaps and history restoration through the existing client entry point.
