@@ -35,22 +35,22 @@ function assertUsesElevation(selector: string, token: string): void {
   const bodies = ruleBodies(selector);
   assert.ok(bodies.length > 0, "expected CSS rule for " + selector);
   assert.ok(
-    bodies.some((body) => new RegExp("box-shadow:\\\\s*var\\\\(--" + token + "\\\\)").test(body)),
+    bodies.some((body) => new RegExp("box-shadow:\\s*var\\(--" + token + "\\)").test(body)),
     selector + " should use --" + token,
   );
 }
 
 test("semantic elevation tokens pair a contact shadow with a softer ambient layer in both themes", () => {
-  const rootBlock = ruleBodies(":root")[0] ?? "";
-  const darkBlock = ruleBodies(':root[data-theme="dark"]')[0] ?? "";
+  const lightBlock = css.match(/(?:^|\n):root\s*\{([^}]+)\}/)?.[1] ?? "";
+  const darkBlock = css.match(/(?:^|\n):root\[data-theme="dark"\]\s*\{([^}]+)\}/)?.[1] ?? "";
   const roles = ["card-raised", "floating-surface", "dialog", "drawer", "preview-image"];
 
   for (const role of roles) {
     const token = "--shadow-" + role;
-    const lightValue = rootBlock.match(new RegExp(token + ":\\\\s*([^;]+);"))?.[1] ?? "";
-    const darkValue = darkBlock.match(new RegExp(token + ":\\\\s*([^;]+);"))?.[1] ?? "";
-    assert.equal((lightValue.match(/rgb\\(/g) ?? []).length, 2, token + " needs two light-theme layers");
-    assert.equal((darkValue.match(/rgb\\(/g) ?? []).length, 2, token + " needs two dark-theme layers");
+    const lightValue = lightBlock.match(new RegExp(token + ":\\s*([^;]+);"))?.[1] ?? "";
+    const darkValue = darkBlock.match(new RegExp(token + ":\\s*([^;]+);"))?.[1] ?? "";
+    assert.equal(lightValue.split("rgb(").length - 1, 2, token + " needs two light-theme layers");
+    assert.equal(darkValue.split("rgb(").length - 1, 2, token + " needs two dark-theme layers");
   }
 });
 
@@ -65,7 +65,6 @@ test("login, dialogs, menus, notifications, and filters use shared semantic elev
   assertUsesElevation(".source-add-dialog", "dialog");
   assertUsesElevation(".app-dialog", "dialog");
   assertUsesElevation(".inspector-dialog", "dialog");
-
   assertUsesElevation(".project-actions-panel, .project-color-panel", "floating-surface");
   assertUsesElevation(".notification-panel", "floating-surface");
   assertUsesElevation(".notification-toast", "floating-surface");
