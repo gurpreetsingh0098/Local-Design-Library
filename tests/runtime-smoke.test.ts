@@ -3055,12 +3055,224 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
   const password = process.env.DB_PASSWORD || '';
   const admin = await createConnection({ host, port: dbPort, user, password });
   const runtimeDatabase = databaseName('runtime');
+  const additionalMigrationDatabases: string[] = [];
   const temporaryRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'folio-runtime-smoke-'));
   let server: ReturnType<typeof spawnCaptured> | null = null;
   const pools: Pool[] = [];
 
   try {
     await admin.query(`CREATE DATABASE \`${runtimeDatabase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+
+    const migrationEnv = childEnvironment(runtimeDatabase, { NODE_ENV: 'development' });
+    const concurrentMigrations = await Promise.all([
+      runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv),
+      runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv),
+    ]);
+    for (const result of concurrentMigrations) {
+      assert.equal(result.code, 0, result.stderr + result.stdout);
+    }
+
+    const migrationPool = createPool({
+      host,
+      port: dbPort,
+      user,
+      password,
+      database: runtimeDatabase,
+      supportBigNumbers: true,
+      bigNumberStrings: true,
+    });
+    pools.push(migrationPool);
+    const [initialLedger] = await migrationPool.execute<Array<RowDataPacket & {
+      version: string;
+      name: string;
+      checksum: string;
+      state: string;
+    }>>(
+      'SELECT version, name, checksum, state FROM folio_schema_migrations WHERE version = ?',
+      ['0001'],
+    );
+    assert.equal(initialLedger.length, 1, 'concurrent starts must apply one schema baseline');
+    assert.equal(initialLedger[0].name, 'current-schema-baseline');
+    assert.match(initialLedger[0].checksum, /^[a-f0-9]{64}$/);
+    assert.equal(initialLedger[0].state, 'applied');
+
+    const adoptionPath = '/folio-migration-adoption-sentinel';
+    const adoptionHash = createHash('sha256').update(adoptionPath).digest('hex');
+    const [adoptionInsert] = await migrationPool.execute<ResultSetHeader>(
+      'INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 0)',
+      [adoptionPath, adoptionHash],
+    );
+    await migrationPool.query('DROP TABLE folio_schema_migrations');
+    const adoptionRun = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv);
+    assert.equal(adoptionRun.code, 0, adoptionRun.stderr + adoptionRun.stdout);
+    const [adoptedSourceRows] = await migrationPool.execute<Array<RowDataPacket & { id: number }>>(
+      'SELECT id FROM sources WHERE id = ? AND path_hash = ?',
+      [adoptionInsert.insertId, adoptionHash],
+    );
+    assert.equal(adoptedSourceRows.length, 1, 'schema adoption must preserve existing catalog rows');
+    const [adoptedLedger] = await migrationPool.execute<Array<RowDataPacket & { state: string }>>(
+      'SELECT state FROM folio_schema_migrations WHERE version = ?',
+      ['0001'],
+    );
+    assert.equal(adoptedLedger[0]?.state, 'applied');
+
+    await migrationPool.execute('UPDATE folio_schema_migrations SET checksum = ? WHERE version = ?', [
+      '0'.repeat(64),
+      '0001',
+    ]);
+    const driftRun = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv);
+    assert.notEqual(driftRun.code, 0, 'modified migration checksum must stop startup');
+    await migrationPool.execute('UPDATE folio_schema_migrations SET checksum = ? WHERE version = ?', [
+      initialLedger[0].checksum,
+      '0001',
+    ]);
+
+    await migrationPool.execute("UPDATE folio_schema_migrations SET mode = 'fresh', state = 'applying', applied_at = NULL WHERE version = ?", ['0001']);
+    const resumedRun = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migrationEnv);
+    assert.equal(resumedRun.code, 0, resumedRun.stderr + resumedRun.stdout);
+    const [resumedLedger] = await migrationPool.execute<Array<RowDataPacket & { state: string }>>(
+      'SELECT state FROM folio_schema_migrations WHERE version = ?',
+      ['0001'],
+    );
+    assert.equal(resumedLedger[0]?.state, 'applied', 'an interrupted applying record must resume idempotently');
+    await migrationPool.execute('DELETE FROM sources WHERE id = ?', [adoptionInsert.insertId]);
+
+    const partialDatabase = databaseName('partial_schema');
+    additionalMigrationDatabases.push(partialDatabase);
+    await admin.query(`CREATE DATABASE \`${partialDatabase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    await admin.query('CREATE TABLE `' + partialDatabase + '`.sources (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB');
+    const partialRun = await runCommand(
+      process.execPath,
+      ['scripts/migrate-database.ts'],
+      childEnvironment(partialDatabase, { NODE_ENV: 'development' }),
+    );
+    assert.notEqual(partialRun.code, 0, 'partial legacy schemas must fail closed');
+    const [partialTables] = await admin.query<Array<RowDataPacket & { TABLE_NAME: string }>>(
+      'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = ?',
+      [partialDatabase, 'BASE TABLE'],
+    );
+    assert.deepEqual(
+      partialTables.map((row) => row.TABLE_NAME).sort(),
+      ['folio_schema_migrations', 'sources'],
+      'partial schemas must not receive new application tables',
+    );
+
+
+    const legacyDatabase = databaseName('legacy_schema');
+    additionalMigrationDatabases.push(legacyDatabase);
+    await admin.query(`CREATE DATABASE \`${legacyDatabase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    const legacyEnvironment = childEnvironment(legacyDatabase, { NODE_ENV: 'development' });
+    const initialLegacyBootstrap = await runCommand(process.execPath, ['scripts/migrate-database.ts'], legacyEnvironment);
+    assert.equal(initialLegacyBootstrap.code, 0, initialLegacyBootstrap.stderr + initialLegacyBootstrap.stdout);
+    const legacyPool = createPool({
+      host,
+      port: dbPort,
+      user,
+      password,
+      database: legacyDatabase,
+      supportBigNumbers: true,
+      bigNumberStrings: true,
+    });
+    pools.push(legacyPool);
+    const legacyPath = '/folio-known-legacy-source';
+    const legacyPathHash = createHash('sha256').update(legacyPath).digest('hex');
+    const [legacySource] = await legacyPool.execute<ResultSetHeader>(
+      'INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)',
+      [legacyPath, legacyPathHash],
+    );
+    const legacyImageIds: number[] = [];
+    for (const fileName of ['older.png', 'newer.png']) {
+      const [image] = await legacyPool.execute<ResultSetHeader>(
+        'INSERT INTO images (source_id, relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns, scan_id, width, height) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          legacySource.insertId,
+          fileName,
+          createHash('sha256').update(fileName).digest('hex'),
+          fileName,
+          'legacy',
+          'png',
+          128,
+          '1700000000000000000',
+          'legacy-scan',
+          10,
+          10,
+        ],
+      );
+      legacyImageIds.push(Number(image.insertId));
+    }
+    const [legacyProject] = await legacyPool.execute<ResultSetHeader>(
+      'INSERT INTO projects (name, color, sort_order) VALUES (?, ?, ?)',
+      ['Legacy project', '#aabbcc', 0],
+    );
+    await legacyPool.execute(
+      'INSERT INTO project_images (project_id, image_id, added_at) VALUES (?, ?, ?), (?, ?, ?)',
+      [
+        legacyProject.insertId,
+        legacyImageIds[0],
+        '2026-01-01 00:00:00',
+        legacyProject.insertId,
+        legacyImageIds[1],
+        '2026-01-02 00:00:00',
+      ],
+    );
+    await legacyPool.execute(
+      'INSERT INTO scan_state (source_id, scan_id, status, processed, warning, last_error) VALUES (?, ?, ?, ?, ?, ?)',
+      [legacySource.insertId, 'legacy-scan', 'complete', 12, 1, 'legacy preview state'],
+    );
+    await legacyPool.query('ALTER TABLE images DROP COLUMN preview_error');
+    await legacyPool.query('ALTER TABLE images DROP COLUMN preview_status');
+    await legacyPool.query('ALTER TABLE images DROP COLUMN mime_type');
+    await legacyPool.query('ALTER TABLE projects DROP COLUMN is_archived');
+    await legacyPool.query('ALTER TABLE projects DROP COLUMN is_pinned');
+    await legacyPool.query('ALTER TABLE projects DROP COLUMN description');
+    await legacyPool.query('ALTER TABLE project_images DROP INDEX project_images_order');
+    await legacyPool.query('ALTER TABLE project_images DROP COLUMN sort_order');
+    await legacyPool.query('ALTER TABLE scan_state DROP COLUMN queue_built');
+    await legacyPool.query('ALTER TABLE scan_state DROP COLUMN discovered');
+    await legacyPool.query('DROP TABLE image_palette_colors');
+    await legacyPool.query('DROP TABLE image_visual_analysis');
+    await legacyPool.query('DROP TABLE scan_queue');
+    await legacyPool.query('DROP TABLE folio_schema_migrations');
+
+    const legacyUpgrade = await runCommand(process.execPath, ['scripts/migrate-database.ts'], legacyEnvironment);
+    assert.equal(legacyUpgrade.code, 0, legacyUpgrade.stderr + legacyUpgrade.stdout);
+    const [restoredMembership] = await legacyPool.execute<Array<RowDataPacket & { image_id: string; sort_order: number }>>(
+      'SELECT image_id, sort_order FROM project_images WHERE project_id = ? ORDER BY sort_order',
+      [legacyProject.insertId],
+    );
+    assert.deepEqual(
+      restoredMembership.map((row) => [Number(row.image_id), Number(row.sort_order)]),
+      [[legacyImageIds[1], 0], [legacyImageIds[0], 1]],
+      'the known legacy project membership order is backfilled without losing rows',
+    );
+    const [restoredScanState] = await legacyPool.execute<Array<RowDataPacket & {
+      status: string;
+      processed: number;
+      discovered: number;
+      queue_built: number;
+      warning: number;
+      last_error: string;
+    }>>(
+      'SELECT status, processed, discovered, queue_built, warning, last_error FROM scan_state WHERE source_id = ?',
+      [legacySource.insertId],
+    );
+    assert.deepEqual(
+      {
+        status: restoredScanState[0]?.status,
+        processed: Number(restoredScanState[0]?.processed),
+        discovered: Number(restoredScanState[0]?.discovered),
+        queueBuilt: Number(restoredScanState[0]?.queue_built),
+        warning: Number(restoredScanState[0]?.warning),
+        lastError: restoredScanState[0]?.last_error,
+      },
+      { status: 'pending', processed: 0, discovered: 0, queueBuilt: 0, warning: 0, lastError: '' },
+      'legacy image-format metadata upgrades requeue visible sources as before',
+    );
+    const [legacyLedger] = await legacyPool.execute<Array<RowDataPacket & { state: string }>>(
+      'SELECT state FROM folio_schema_migrations WHERE version = ?',
+      ['0001'],
+    );
+    assert.equal(legacyLedger[0]?.state, 'applied');
 
     const sourceRoot = path.join(temporaryRoot, 'library');
     const appData = path.join(temporaryRoot, 'app-data');
@@ -3361,7 +3573,9 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     }
     await Promise.all(pools.map((pool) => pool.end().catch(() => {})));
     await fs.rm(temporaryRoot, { recursive: true, force: true }).catch(() => {});
-    await admin.query(`DROP DATABASE IF EXISTS \`${runtimeDatabase}\``).catch(() => {});
+    for (const database of [runtimeDatabase, ...additionalMigrationDatabases]) {
+      await admin.query('DROP DATABASE IF EXISTS `' + database + '`').catch(() => {});
+    }
     await admin.end();
   }
 });

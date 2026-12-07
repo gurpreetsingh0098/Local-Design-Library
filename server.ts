@@ -13,7 +13,7 @@ import type { AppSessionData, SessionFlashMessage } from './types/session.ts';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { readSecret } from './src/config/secrets.ts';
-import { pool, initializeDatabase, pathHash } from './src/database/database.ts';
+import { pool, seedDefaultSource, pathHash } from './src/database/database.ts';
 import { registerProjectRoutes, PROJECT_DISPLAY_ORDER, projectColorStylesheetRules } from './src/projects/projects.ts';
 import { requestScan, requestInitialScans, runOneBatch } from './src/catalog/scanner.ts';
 import { scanProgressPercent } from './src/catalog/scan-progress.ts';
@@ -1101,7 +1101,7 @@ app.use((error: NodeJS.ErrnoException, _req: Request, res: Response, _next: Next
 });
 
 async function start() {
-  await initializeDatabase();
+  await seedDefaultSource();
   await requestInitialScans({ forceVisible: !IS_PRODUCTION });
   await fs.mkdir(path.join(DATA_DIR, 'thumbnails'), { recursive: true });
   const host = IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1';

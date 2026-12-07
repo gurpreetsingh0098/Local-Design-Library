@@ -21,6 +21,35 @@ services:
     networks:
       - folio
 
+
+  migrate:
+    image: folio:local
+    restart: "no"
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["node", "scripts/migrate-database.ts"]
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: "${DB_NAME:-folio}"
+      DB_USER: "${DB_USER:-folio}"
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    networks:
+      - folio
+
   app:
     build:
       context: .
@@ -29,8 +58,8 @@ services:
     restart: unless-stopped
     init: true
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"
