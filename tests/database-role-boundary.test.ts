@@ -68,7 +68,9 @@ test('a root-only one-shot provisioner completes before migrations and app start
     'db_migrator_password',
   ]);
   assert.match(migrate, /provision-db-users:[\s\S]*service_completed_successfully/);
-  assert.match(app, /migrate:[\s\S]*service_completed_successfully/);
+  assert.match(finalize, /^      DB_PROVISION_PHASE: finalize$/m);
+  assert.match(finalize, /migrate:[\s\S]*service_completed_successfully/);
+  assert.match(app, /grant-db-users:[\s\S]*service_completed_successfully/);
   assert.match(provision, /condition: service_healthy/);
   assert.match(provision, /read_only: true/);
   assert.match(provision, /no-new-privileges:true/);
