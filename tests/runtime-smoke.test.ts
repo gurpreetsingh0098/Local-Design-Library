@@ -3062,6 +3062,288 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
 
   try {
     await admin.query(`CREATE DATABASE \`${runtimeDatabase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    const roleDatabase = databaseName('roles');
+    additionalMigrationDatabases.push(roleDatabase);
+    await admin.query(`CREATE DATABASE \`${roleDatabase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+
+    const rootSecretFile = path.join(temporaryRoot, 'db_root_password');
+    const appSecretFile = path.join(temporaryRoot, 'db_password');
+    const workerSecretFile = path.join(temporaryRoot, 'db_worker_password');
+    const migratorSecretFile = path.join(temporaryRoot, 'db_migrator_password');
+    const appRolePassword = 'folio-runtime-app-password';
+    const workerRolePassword = 'folio-runtime-worker-password';
+    const migratorRolePassword = 'folio-runtime-migrator-password';
+    await fs.writeFile(rootSecretFile, password, { mode: 0o600 });
+    await fs.writeFile(appSecretFile, appRolePassword, { mode: 0o600 });
+    await fs.writeFile(workerSecretFile, workerRolePassword, { mode: 0o600 });
+    await fs.writeFile(migratorSecretFile, migratorRolePassword, { mode: 0o600 });
+    const roleUsers = { app: 'folio_app_runtime', worker: 'folio_worker_runtime', migrator: 'folio_migrator_runtime' };
+    const provisionEnvironment = childEnvironment(roleDatabase, {
+      NODE_ENV: 'production',
+      DB_ROOT_PASSWORD_FILE: rootSecretFile,
+      DB_PROVISION_PHASE: 'bootstrap',
+      DB_APP_USER: roleUsers.app,
+      DB_APP_PASSWORD_FILE: appSecretFile,
+      DB_WORKER_USER: roleUsers.worker,
+      DB_WORKER_PASSWORD_FILE: workerSecretFile,
+      DB_MIGRATOR_USER: roleUsers.migrator,
+      DB_MIGRATOR_PASSWORD_FILE: migratorSecretFile,
+    });
+    delete provisionEnvironment.DB_USER;
+    delete provisionEnvironment.DB_PASSWORD;
+
+    const rootRoleResult = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_HOST: '127.0.0.1', DB_PORT: '1', DB_APP_USER: 'root' },
+    );
+    assert.equal(rootRoleResult.code, 1);
+    assert.match(rootRoleResult.stderr + rootRoleResult.stdout, /DB_APP_USER must not be root/);
+
+    const duplicateRoleResult = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      {
+        ...provisionEnvironment,
+        DB_HOST: '127.0.0.1',
+        DB_PORT: '1',
+        DB_APP_USER: 'folio_duplicate_runtime',
+        DB_WORKER_USER: 'folio_duplicate_runtime',
+      },
+    );
+    assert.equal(duplicateRoleResult.code, 1);
+    assert.match(duplicateRoleResult.stderr + duplicateRoleResult.stdout, /DB_WORKER_USER must be distinct from DB_APP_USER/);
+
+    const provisionResult = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      provisionEnvironment,
+    );
+    assert.equal(provisionResult.code, 0, provisionResult.stderr + provisionResult.stdout);
+
+    const migratorEnvironment = childEnvironment(roleDatabase, {
+      NODE_ENV: 'production',
+      FOLIO_DB_ROLE: 'migrator',
+      DB_MIGRATOR_USER: roleUsers.migrator,
+      DB_MIGRATOR_PASSWORD_FILE: migratorSecretFile,
+    });
+    delete migratorEnvironment.DB_USER;
+    delete migratorEnvironment.DB_PASSWORD;
+    const roleMigration = await runCommand(process.execPath, ['scripts/migrate-database.ts'], migratorEnvironment);
+    assert.equal(roleMigration.code, 0, roleMigration.stderr + roleMigration.stdout);
+
+    const appBeforeFinalize = createPool({
+      host,
+      port: dbPort,
+      user: roleUsers.app,
+      password: appRolePassword,
+      database: roleDatabase,
+    });
+    await assert.rejects(
+      appBeforeFinalize.query('SELECT 1 FROM sources'),
+      (error: unknown) => error instanceof Error && /denied|access denied/i.test(error.message),
+      'app role must remain unprivileged until the final grant phase',
+    );
+    await appBeforeFinalize.end();
+
+    const finalizeResult = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_PROVISION_PHASE: 'finalize' },
+    );
+    assert.equal(finalizeResult.code, 0, finalizeResult.stderr + finalizeResult.stdout);
+
+    const appRolePool = createPool({
+      host,
+      port: dbPort,
+      user: roleUsers.app,
+      password: appRolePassword,
+      database: roleDatabase,
+    });
+    const workerRolePool = createPool({
+      host,
+      port: dbPort,
+      user: roleUsers.worker,
+      password: workerRolePassword,
+      database: roleDatabase,
+    });
+    const migratorRolePool = createPool({
+      host,
+      port: dbPort,
+      user: roleUsers.migrator,
+      password: migratorRolePassword,
+      database: roleDatabase,
+    });
+    pools.push(appRolePool, workerRolePool, migratorRolePool);
+
+    const roleSourcePath = '/folio-role-boundary-source';
+    const roleSourceHash = createHash('sha256').update(roleSourcePath).digest('hex');
+    const [roleSource] = await appRolePool.execute<ResultSetHeader>(
+      'INSERT INTO sources (path, path_hash, visible) VALUES (?, ?, 1)',
+      [roleSourcePath, roleSourceHash],
+    );
+    const [roleProject] = await appRolePool.execute<ResultSetHeader>(
+      'INSERT INTO projects (name, description, color, sort_order) VALUES (?, ?, ?, ?)',
+      ['Role boundary project', '', '#aabbcc', 0],
+    );
+    await appRolePool.execute(
+      'INSERT INTO scan_state (source_id, scan_id, status) VALUES (?, ?, ?)',
+      [roleSource.insertId, randomUUID(), 'pending'],
+    );
+    await workerRolePool.execute(
+      "UPDATE scan_state SET status = 'running' WHERE source_id = ?",
+      [roleSource.insertId],
+    );
+    const [roleImage] = await workerRolePool.execute<ResultSetHeader>(
+      'INSERT INTO images (source_id, relative_path, relative_path_hash, file_name, category, extension, size_bytes, modified_ns, scan_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        roleSource.insertId,
+        'role-boundary.png',
+        createHash('sha256').update('role-boundary.png').digest('hex'),
+        'role-boundary.png',
+        'role-boundary',
+        'png',
+        128,
+        '1700000000000000000',
+        randomUUID(),
+      ],
+    );
+    await appRolePool.execute(
+      'INSERT INTO project_images (project_id, image_id) VALUES (?, ?)',
+      [roleProject.insertId, roleImage.insertId],
+    );
+    await workerRolePool.execute(
+      'INSERT INTO image_visual_analysis (image_id, source_modified_ns, source_size_bytes, analysis_version, status) VALUES (?, ?, ?, ?, ?)',
+      [roleImage.insertId, '1700000000000000000', 128, 1, 'running'],
+    );
+    await workerRolePool.execute(
+      'INSERT INTO image_palette_colors (image_id, color_rank, color_hex, ok_l, ok_a, ok_b, coverage_bp, bucket_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [roleImage.insertId, 0, '#aabbcc', 0.5, 0, 0, 10000, 1],
+    );
+    const [visibleRows] = await appRolePool.execute<Array<RowDataPacket & { id: number }>>(
+      'SELECT id FROM images WHERE id = ?',
+      [roleImage.insertId],
+    );
+    assert.equal(visibleRows.length, 1, 'app role retains gallery reads');
+
+    await assert.rejects(
+      appRolePool.query('SELECT * FROM scan_queue'),
+      (error: unknown) => error instanceof Error && /denied|command denied/i.test(error.message),
+      'app role must not read the worker queue',
+    );
+    await assert.rejects(
+      appRolePool.query('CREATE TABLE app_role_forbidden (id INT)'),
+      (error: unknown) => error instanceof Error && /denied|command denied/i.test(error.message),
+      'app role must not execute DDL',
+    );
+    await assert.rejects(
+      workerRolePool.query('SELECT * FROM projects'),
+      (error: unknown) => error instanceof Error && /denied|command denied/i.test(error.message),
+      'worker role must not read project data',
+    );
+    await assert.rejects(
+      workerRolePool.query("INSERT INTO projects (name, color) VALUES ('worker-forbidden', '#aabbcc')"),
+      (error: unknown) => error instanceof Error && /denied|command denied/i.test(error.message),
+      'worker role must not create or modify projects',
+    );
+    await assert.rejects(
+      workerRolePool.query('CREATE TABLE worker_role_forbidden (id INT)'),
+      (error: unknown) => error instanceof Error && /denied|command denied/i.test(error.message),
+      'worker role must not execute DDL',
+    );
+    await migratorRolePool.query('CREATE TABLE migrator_role_probe (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB');
+    await assert.rejects(
+      migratorRolePool.query('DROP TABLE migrator_role_probe'),
+      (error: unknown) => error instanceof Error && /denied|command denied/i.test(error.message),
+      'migrator role must not receive DROP privilege',
+    );
+    const [appGrants] = await admin.query<Array<RowDataPacket & { Privilege: string }>>(
+      "SHOW GRANTS FOR '" + roleUsers.app + "'@'%'",
+    );
+    const [workerGrants] = await admin.query<Array<RowDataPacket & { Privilege: string }>>(
+      "SHOW GRANTS FOR '" + roleUsers.worker + "'@'%'",
+    );
+    const [migratorGrants] = await admin.query<Array<RowDataPacket & { Privilege: string }>>(
+      "SHOW GRANTS FOR '" + roleUsers.migrator + "'@'%'",
+    );
+    const grantText = [...appGrants, ...workerGrants, ...migratorGrants].map((row) => JSON.stringify(row)).join('\n');
+    assert.doesNotMatch(grantText, /WITH GRANT OPTION|ALL PRIVILEGES ON \\*\\.\\*/i);
+    await admin.query('DROP TABLE `' + roleDatabase + '`.migrator_role_probe');
+
+    await admin.execute(
+      'UPDATE `' + roleDatabase + '`.scan_state SET status = ?, processed = ?, discovered = ?, queue_built = ?, warning = ?, last_error = ? WHERE source_id = ?',
+      ['complete', 12, 12, 1, 1, 'legacy role upgrade', roleSource.insertId],
+    );
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.images DROP COLUMN preview_error');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.images DROP COLUMN preview_status');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.images DROP COLUMN mime_type');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.projects DROP COLUMN is_archived');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.projects DROP COLUMN is_pinned');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.projects DROP COLUMN description');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.project_images DROP INDEX project_images_order');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.project_images DROP COLUMN sort_order');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.scan_state DROP COLUMN queue_built');
+    await admin.query('ALTER TABLE `' + roleDatabase + '`.scan_state DROP COLUMN discovered');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.image_palette_colors');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.image_visual_analysis');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.scan_queue');
+    await admin.query('DROP TABLE `' + roleDatabase + '`.folio_schema_migrations');
+
+    const legacyBootstrap = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_PROVISION_PHASE: 'bootstrap' },
+    );
+    assert.equal(legacyBootstrap.code, 0, legacyBootstrap.stderr + legacyBootstrap.stdout);
+    await assert.rejects(
+      appRolePool.query('SELECT 1 FROM sources'),
+      (error: unknown) => error instanceof Error && /denied|access denied/i.test(error.message),
+      'runtime roles must lose their grants while the legacy schema is being upgraded',
+    );
+
+    const legacyRoleMigration = await runCommand(
+      process.execPath,
+      ['scripts/migrate-database.ts'],
+      migratorEnvironment,
+    );
+    assert.equal(legacyRoleMigration.code, 0, legacyRoleMigration.stderr + legacyRoleMigration.stdout);
+
+    const legacyFinalize = await runCommand(
+      process.execPath,
+      ['scripts/provision-database-users.ts'],
+      { ...provisionEnvironment, DB_PROVISION_PHASE: 'finalize' },
+    );
+    assert.equal(legacyFinalize.code, 0, legacyFinalize.stderr + legacyFinalize.stdout);
+
+    const [restoredLegacyState] = await appRolePool.execute<Array<RowDataPacket & {
+      status: string;
+      processed: number;
+      discovered: number;
+      queue_built: number;
+      warning: number;
+      last_error: string;
+    }>>(
+      'SELECT status, processed, discovered, queue_built, warning, last_error FROM scan_state WHERE source_id = ?',
+      [roleSource.insertId],
+    );
+    assert.deepEqual(
+      {
+        status: restoredLegacyState[0]?.status,
+        processed: Number(restoredLegacyState[0]?.processed),
+        discovered: Number(restoredLegacyState[0]?.discovered),
+        queueBuilt: Number(restoredLegacyState[0]?.queue_built),
+        warning: Number(restoredLegacyState[0]?.warning),
+        lastError: restoredLegacyState[0]?.last_error,
+      },
+      { status: 'pending', processed: 0, discovered: 0, queueBuilt: 0, warning: 0, lastError: '' },
+      'migrator role retains only the temporary legacy backfill privileges it needs',
+    );
+    await assert.rejects(
+      migratorRolePool.query('SELECT id FROM sources'),
+      (error: unknown) => error instanceof Error && /denied|access denied/i.test(error.message),
+      'final migrator role must not retain temporary source/backfill access',
+    );
+
 
     const migrationEnv = childEnvironment(runtimeDatabase, { NODE_ENV: 'development' });
     const concurrentMigrations = await Promise.all([

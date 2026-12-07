@@ -36,8 +36,8 @@ Host backup folder
 Maintenance-only MariaDB client container
 ```
 
-- The one-shot `migrate` service waits for MariaDB health, applies the versioned schema baseline, and exits before the web app is allowed to start. The app seeds the configured image source and initial scan state only after migrations complete.
-- The web app, indexing worker, migrator and MariaDB are separate services on a private Compose network. Migration ordering is explicit: the migrator must complete before the app and worker services start. The worker starts after the app is healthy; no host cron job or host-installed Node.js runtime is required.
+- The first `provision-db-users` one-shot waits for MariaDB health, reconciles the app/worker/migrator accounts, creates the migration ledger, and grants the migrator only DDL plus ledger and known legacy-backfill access. The `migrate` one-shot then runs as the migrator and applies the versioned schema baseline. Finally, `grant-db-users` verifies migration 0001 is applied, resets the role grants and installs the final table-level permissions. The app is not allowed to start until this finalizer succeeds. The app seeds the configured image source and initial scan state only after migrations complete.
+- The web app, indexing worker, role provisioner, migrator and MariaDB are separate services on a private Compose network. Migration ordering is explicit: the migrator must complete before the app and worker services start. The worker starts after the app is healthy; no host cron job or host-installed Node.js runtime is required.
 - MariaDB has no published host port.
 - The app and indexing worker run as the unprivileged `node` user with read-only container filesystems, dropped Linux capabilities and `no-new-privileges`. The app's `/app/data` is a writable named volume; `/tmp` is a size-limited temporary filesystem.
 - The host image folder is mounted at `/library` read-only. Folio does not modify original images.
@@ -48,26 +48,26 @@ Maintenance-only MariaDB client container
 
 Folio uses the standard root `.env` file for non-secret Docker Compose settings. Copy the tracked `.env.example` template to `.env`. Compose automatically reads it from the repository root; it holds host paths, ports and non-secret application settings only.
 
-Credentials are stored as four separate host files under `FOLIO_SECRETS_PATH` (default `./secrets`): `db_password`, `db_root_password`, `auth_password` and `session_secret`. Compose mounts each file only into the services that need it at `/run/secrets/`. The app and worker never receive the MariaDB root secret. These local Compose secrets are read-only bind mounts, not encrypted storage; protect the host directory with restrictive permissions/ACLs and back it up separately using an encrypted, access-controlled destination. Each file is a plain UTF-8, single-line value with no file extension. The loader tolerates one final LF or CRLF but rejects empty files, embedded line breaks, malformed UTF-8 and multiple trailing lines. A Compose file secret is a read-only host-file bind mount, not an encrypted vault; host and Docker administrators remain trusted.
+Credentials are stored as six separate host files under `FOLIO_SECRETS_PATH` (default `./secrets`): `db_password`, `db_root_password`, `db_worker_password`, `db_migrator_password`, `auth_password` and `session_secret`. Compose mounts each file only into the services that need it at `/run/secrets/`. The root credential is available only to MariaDB, maintenance and the two short-lived role-provisioning services; the app, worker and schema migrator never receive it. These local Compose secrets are read-only bind mounts, not encrypted storage; protect the host directory with restrictive permissions/ACLs and back it up separately using an encrypted, access-controlled destination. Each file is a plain UTF-8, single-line value with no file extension. The loader tolerates one final LF or CRLF but rejects empty files, embedded line breaks, malformed UTF-8 and multiple trailing lines. A Compose file secret is a read-only host-file bind mount, not an encrypted vault; host and Docker administrators remain trusted.
 
 The `.env` file is ignored by Git and excluded from the Docker build context. The `secrets/` directory is also ignored and excluded. The tracked `.env.example` contains no credential values. Never commit the host secret files or include them in shared/public backups.
 
 ## Existing checkout previously using `docker.env`
 
-If this checkout already has a private `docker.env`, back up both `.env` and `docker.env` privately before changing anything. Do not overwrite the existing `.env` blindly: it may contain settings for a retired host-side database. Copy the **non-secret Docker settings** (`DB_NAME`, `DB_USER`, `FOLIO_LIBRARY_PATH`, port, backup path and any other non-secret options) into the new root `.env`. Move the existing credential values into the four files under `FOLIO_SECRETS_PATH`: `DB_PASSWORD` to `db_password`, `MARIADB_ROOT_PASSWORD` to `db_root_password`, `AUTH_PASSWORD` to `auth_password`, and `SESSION_SECRET` to `session_secret`. Preserve the existing database and root passwords when reusing an initialized named MariaDB volume; changing a file alone does not rotate an already-initialized MariaDB account.
+If this checkout already has a private `docker.env`, back up both `.env` and `docker.env` privately before changing anything. Do not overwrite the existing `.env` blindly: it may contain settings for a retired host-side database. Copy the **non-secret Docker settings** (`DB_NAME`, `DB_USER`, `FOLIO_LIBRARY_PATH`, port, backup path and any other non-secret options) into the new root `.env`. Move the existing credential values into their matching files under `FOLIO_SECRETS_PATH`: `DB_PASSWORD` to `db_password`, `MARIADB_ROOT_PASSWORD` to `db_root_password`, `AUTH_PASSWORD` to `auth_password`, and `SESSION_SECRET` to `session_secret`. Create new random values for `db_worker_password` and `db_migrator_password`; these credentials provision the new service accounts and must remain stable across restarts. Preserve the existing database and root passwords when reusing an initialized named MariaDB volume; changing a file alone does not rotate an already-initialized MariaDB account.
 
 Then validate with `docker compose config --quiet` from the repository root. Normal commands no longer need `--env-file`. Once the stack configuration is confirmed, remove old secret-bearing values from `.env` and retire the old private `docker.env`. The repository continues to ignore `docker.env*` defensively.
 
 ## Existing checkout with secret values in `.env`
 
-When updating an existing checkout, do not assume replacing `.env.example` changes your ignored local `.env`. Before starting the updated stack, migrate the four existing values from the current private `.env` into the matching files under `FOLIO_SECRETS_PATH`:
+When updating an existing checkout, do not assume replacing `.env.example` changes your ignored local `.env`. Before starting the updated stack, migrate the four existing values from the current private `.env` into the matching files under `FOLIO_SECRETS_PATH`, then create new random worker and migrator passwords:
 
 - `DB_PASSWORD` → `secrets/db_password`
 - `MARIADB_ROOT_PASSWORD` → `secrets/db_root_password`
 - `AUTH_PASSWORD` → `secrets/auth_password`
 - `SESSION_SECRET` → `secrets/session_secret`
 
-Use the values already in your current `.env`; do not generate a new database or root password when reusing an initialized MariaDB volume. Changing `db_password` alone does not rotate the password stored inside MariaDB. After securely writing and permissioning the files, remove those four assignments from `.env`, keep the other non-secret settings, and run the Compose validation and secret-access checks below. Do not echo secret contents into a terminal transcript or use them as command-line arguments. Keep a private recovery copy of the four files.
+Use the values already in your current `.env`; do not generate a new database or root password when reusing an initialized MariaDB volume. Changing `db_password` alone does not rotate the password stored inside MariaDB. After securely writing and permissioning all six files, remove the four old secret assignments from `.env`, keep the other non-secret settings, and run the Compose validation and secret-access checks below. Do not echo secret contents into a terminal transcript or use them as command-line arguments. Keep a private recovery copy of all six files.
 
 ## First installation
 
@@ -75,30 +75,30 @@ Use the values already in your current `.env`; do not generate a new database or
 2. From the repository root, copy `.env.example` to `.env`.
 3. Edit `.env`. Set:
    - `FOLIO_LIBRARY_PATH`: absolute path to the image folder on the Docker host. For Windows, use a forward-slash path such as `D:/D Drive`; for Linux, use a path such as `/mnt/storage/design-library`.
-   - `FOLIO_SECRETS_PATH`: host directory containing the four secret files; defaults to `./secrets`.
+   - `FOLIO_SECRETS_PATH`: host directory containing the six secret files; defaults to `./secrets`.
    - `DB_NAME` and `DB_USER`: database name and dedicated application account. Keep existing values when reusing a database volume.
    - `FOLIO_BACKUP_PATH`: optional host folder for database backups; defaults to `./backups`.
    - `FOLIO_PORT`: optional host port; defaults to `5057`.
-4. Create the four private secret files. With Node.js installed on the host, run this from the repository root (it refuses to overwrite existing files):
+4. Create the six private secret files. With Node.js installed on the host, run this from the repository root (it refuses to overwrite existing files):
 
    ```sh
-   node -e "const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const dir='./secrets';fs.mkdirSync(dir,{recursive:true,mode:0o700});const values={db_password:crypto.randomBytes(32).toString('hex'),db_root_password:crypto.randomBytes(32).toString('hex'),auth_password:crypto.randomBytes(24).toString('base64url'),session_secret:crypto.randomBytes(32).toString('hex')};for(const [name,value] of Object.entries(values))fs.writeFileSync(path.join(dir,name),value,{flag:'wx',mode:0o600});console.log('Created four secret files under '+dir+'.');"
+   node -e "const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const dir='./secrets';fs.mkdirSync(dir,{recursive:true,mode:0o700});const values={db_password:crypto.randomBytes(32).toString('hex'),db_root_password:crypto.randomBytes(32).toString('hex'),db_worker_password:crypto.randomBytes(32).toString('hex'),db_migrator_password:crypto.randomBytes(32).toString('hex'),auth_password:crypto.randomBytes(24).toString('base64url'),session_secret:crypto.randomBytes(32).toString('hex')};for(const [name,value] of Object.entries(values))fs.writeFileSync(path.join(dir,name),value,{flag:'wx',mode:0o600});console.log('Created six secret files under '+dir+'.');"
    ```
 
    The sign-in password is stored in `secrets/auth_password`; read it locally with `cat ./secrets/auth_password` on Linux/macOS or `Get-Content .\secrets\auth_password` in PowerShell, then save it in a password manager. Do not paste secret values into shared logs, issues or chat.
 
-   On Linux, `node` in the runtime image runs as an unprivileged user. After building the image, grant that user's group read access to the three app secrets while keeping the root credential private to the host maintenance user and MariaDB:
+   On Linux, `node` in the runtime image runs as an unprivileged user. After building the image, grant that user's group read access to the app secrets and the root secret needed by the non-root one-shot provisioners. The root credential remains unmounted from the app, worker and schema migrator:
    ```sh
    docker compose build app
    node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
    chgrp "$node_gid" ./secrets
    chmod 750 ./secrets
-   chmod 640 ./secrets/db_password ./secrets/auth_password ./secrets/session_secret
-   chmod 600 ./secrets/db_root_password
+   chgrp "$node_gid" ./secrets/db_password ./secrets/db_root_password ./secrets/db_worker_password ./secrets/db_migrator_password ./secrets/auth_password ./secrets/session_secret
+   chmod 640 ./secrets/db_password ./secrets/db_root_password ./secrets/db_worker_password ./secrets/db_migrator_password ./secrets/auth_password ./secrets/session_secret
    ```
    Set `FOLIO_BACKUP_UID` and `FOLIO_BACKUP_GID` in `.env` to the host user's `id -u` and `id -g` so the opt-in maintenance service can read the root secret and write backups. If you use a different host account, set an equivalent explicit ACL rather than making the secret directory world-readable.
 
-   On Windows Docker Desktop, restrict the folder and four files using NTFS ACLs. Grant read access only to the Windows account and Docker Desktop file-sharing context that must supply the files; do not grant broad `Everyone` access. Compose's local file-backed secrets are bind mounts. The owner-run Windows Docker Desktop verifier passed its service-scope checks on 2026-12-06: it confirmed required and forbidden mounts, read-only mount flags, and actual file readability from the app, worker, MariaDB and maintenance container identities. **That script does not inspect NTFS ACL entries** and is not proof that the Windows ACL grants themselves are correct. Review the folder and each file's Security tab or `Get-Acl` output separately; do not assume Linux UID/GID values or container `stat` output prove Windows ACL enforcement.
+   On Windows Docker Desktop, restrict the folder and six files using NTFS ACLs. Grant read access only to the Windows account and Docker Desktop file-sharing context that must supply the files; do not grant broad `Everyone` access. Compose's local file-backed secrets are bind mounts. The owner-run Windows Docker Desktop verifier passed its pre-B3 service-scope checks on 2026-12-06. The updated B3 verifier also checks the bootstrap provisioner, migrator and final grant reconciler, but it has **not yet been rerun after those service additions**. **That script does not inspect NTFS ACL entries** and is not proof that the Windows ACL grants themselves are correct. Review the folder and each file's Security tab or `Get-Acl` output separately; do not assume Linux UID/GID values or container `stat` output prove Windows ACL enforcement.
 5. Create the backup folder on the host before using backup commands. Windows PowerShell: `New-Item -ItemType Directory -Force .\backups | Out-Null`. Linux: `mkdir -p ./backups`.
 6. Validate the Compose file and start Folio:
 
@@ -109,11 +109,11 @@ Use the values already in your current `.env`; do not generate a new database or
 
 7. Open `http://127.0.0.1:5057` (or the configured `FOLIO_PORT`) and sign in with `AUTH_PASSWORD`.
 
-On startup, the one-shot migration service creates the current schema in an empty database. When it finds an already complete current Folio schema with no migration ledger, it records an adoption marker only; it does not re-run DDL or modify catalog rows. The migration also recognises the known additive legacy schema variants previously upgraded during app startup: it adds the existing preview/project/scan columns, restores project-image ordering, creates the later scan/analysis tables, and preserves the prior visible-source re-scan behavior when preview metadata is introduced. Unknown or unrelated schema differences are rejected with an actionable error, and the app and worker remain stopped. Once migrations complete, the app registers `/library` as the initial source only when the sources table is empty, seeds missing scan state, and starts normally. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
+On startup, the bootstrap provisioner first reconciles the three database identities and grants the migrator only the temporary schema and legacy-backfill permissions it needs. The one-shot migration service, implemented by the one-shot schema migrator, then creates the current schema in an empty database. When it finds an already complete current Folio schema with no migration ledger, it records an adoption marker only; it does not re-run DDL or modify catalog rows. The migration also recognises the known additive legacy schema variants previously upgraded during app startup: it adds the existing preview/project/scan columns, restores project-image ordering, creates the later scan/analysis tables, and preserves the prior visible-source re-scan behavior when preview metadata is introduced. Unknown or unrelated schema differences are rejected with an actionable error, and the app and worker remain stopped. After migration, the final grant reconciler verifies the migration ledger and installs the app/worker table-level permissions while removing temporary backfill access. The app starts only after this finalizer succeeds; it registers `/library` as the initial source only when the sources table is empty and seeds missing scan state. Once the app is healthy, the worker begins indexing the library and generating image palettes. It continuously checks for queued scans and visual-analysis work, including folders added later in Settings.
 
 ## Secret rotation
 
-Keep a protected recovery copy of the current four files before changing any credential. Never paste secret values into command arguments, environment variables, chat, issue comments or CI logs.
+Keep a protected recovery copy of all six files before changing any credential. Never paste secret values into command arguments, environment variables, chat, issue comments or CI logs.
 
 ### MariaDB application account password
 
@@ -126,6 +126,23 @@ Changing `secrets/db_password` by itself does **not** change the password alread
 5. Keep the previous database password and file pair protected until the new stack is verified. If authentication fails, stop the dependents, restore the previous SQL account password and matching secret file as a pair, then recreate `app` and `worker`. Do not delete or reinitialize the database volume as a rollback method.
 
 The MariaDB root password is separate. Changing `db_root_password` does not rotate the root account in an initialized volume; update that account explicitly through a restricted administrative session before replacing its file and recreating the services that use it.
+
+### Worker and migrator database passwords
+
+The `db_worker_password` and `db_migrator_password` files must stay aligned with the matching database accounts. The one-shot bootstrap provisioner reconciles both accounts from these files on each deployment start; do not rotate either file by itself while the app or worker is using the database.
+
+1. Keep a protected recovery copy of the current six secret files and create new random, single-line values for the role password(s) being rotated.
+2. Stop the app and worker so no runtime process continues using the old account password:
+   ```sh
+   docker compose stop worker app
+   ```
+3. Replace only the relevant file(s): `secrets/db_worker_password` and/or `secrets/db_migrator_password`. Keep the other database, root, sign-in and session values unchanged.
+4. Recreate the one-shot startup chain and runtime services without recreating MariaDB or its named data volume:
+   ```sh
+   docker compose up -d --force-recreate provision-db-users migrate grant-db-users app worker
+   ```
+   Bootstrap updates the account passwords, migration rechecks the schema ledger, the finalizer restores the least-privilege grants, and the app/worker restart only after the chain succeeds.
+5. Verify `docker compose ps`, the app health endpoint and the worker logs before retiring the protected old role-password copy. If a role cannot authenticate, restore its previous secret file and rerun the same service chain. Never remove or reinitialize the MariaDB volume as a credential rollback method.
 
 ### Sign-in password
 
@@ -366,3 +383,8 @@ Public ACME issuance requires a real domain with correct public DNS, inbound rea
 - Keep `.env` private because it contains host paths and deployment settings. Keep `secrets/` more tightly restricted: it contains credentials and must never be committed or included in shared/public backups.
 
 This Compose configuration is intentionally local-only. Do not expose the port to your LAN or the internet by changing the host binding until a separate network-access and HTTPS design has been reviewed.
+
+
+### Database account separation
+
+The `provision-db-users` and `grant-db-users` one-shot services receive the MariaDB root credential plus the three role password files. They reconcile `folio_app`, `folio_worker` and `folio_migrator` (configurable through `.env`) in two stages around the migration. The existing `db_password` remains the app account password file. The worker and migrator receive only their own role secrets; the app receives only its existing app/auth/session files. Do not delete the legacy app user or rotate these role files without coordinating the Compose environment and database user passwords. The app and worker have separate table-level grants; neither receives DDL, and only the migrator receives schema migration privileges. The bootstrap migrator temporarily receives read/update access to `scan_state` and `project_images` only when those legacy tables exist, and read-only `sources` access for the existing rescan backfill; the finalizer removes those backfill privileges.

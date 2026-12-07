@@ -95,20 +95,24 @@ function Assert-NodeSecretAccess {
   Write-Host "PASS: $Service can read only its assigned secret files as its configured user"
 }
 
-Assert-SecretMounts -Service 'app' -Required @('db_password', 'auth_password', 'session_secret') -Forbidden @('db_root_password')
-Assert-SecretMounts -Service 'worker' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret')
-Assert-SecretMounts -Service 'migrate' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret') -IncludeStopped $true
+Assert-SecretMounts -Service 'app' -Required @('db_password', 'auth_password', 'session_secret') -Forbidden @('db_root_password', 'db_worker_password', 'db_migrator_password')
+Assert-SecretMounts -Service 'worker' -Required @('db_worker_password') -Forbidden @('db_root_password', 'db_password', 'db_migrator_password', 'auth_password', 'session_secret')
+Assert-SecretMounts -Service 'provision-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret') -IncludeStopped $true
+Assert-SecretMounts -Service 'migrate' -Required @('db_migrator_password') -Forbidden @('db_root_password', 'db_password', 'db_worker_password', 'auth_password', 'session_secret') -IncludeStopped $true
+Assert-SecretMounts -Service 'grant-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret') -IncludeStopped $true
 Assert-SecretMounts -Service 'db' -Required @('db_password', 'db_root_password') -Forbidden @('auth_password', 'session_secret')
 
-Assert-NodeSecretAccess -Service 'app' -Required @('db_password', 'auth_password', 'session_secret') -Forbidden @('db_root_password')
-Assert-NodeSecretAccess -Service 'worker' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret')
-Assert-NodeSecretAccessOneShot -Service 'migrate' -Required @('db_password') -Forbidden @('db_root_password', 'auth_password', 'session_secret')
+Assert-NodeSecretAccess -Service 'app' -Required @('db_password', 'auth_password', 'session_secret') -Forbidden @('db_root_password', 'db_worker_password', 'db_migrator_password')
+Assert-NodeSecretAccess -Service 'worker' -Required @('db_worker_password') -Forbidden @('db_root_password', 'db_password', 'db_migrator_password', 'auth_password', 'session_secret')
+Assert-NodeSecretAccessOneShot -Service 'provision-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret')
+Assert-NodeSecretAccessOneShot -Service 'migrate' -Required @('db_migrator_password') -Forbidden @('db_root_password', 'db_password', 'db_worker_password', 'auth_password', 'session_secret')
+Assert-NodeSecretAccessOneShot -Service 'grant-db-users' -Required @('db_root_password', 'db_password', 'db_worker_password', 'db_migrator_password') -Forbidden @('auth_password', 'session_secret')
 
-$dbCheck = 'test -r /run/secrets/db_password && test -r /run/secrets/db_root_password && test ! -e /run/secrets/auth_password && test ! -e /run/secrets/session_secret && test ! -w /run/secrets/db_root_password'
+$dbCheck = 'test -r /run/secrets/db_password && test -r /run/secrets/db_root_password && test ! -e /run/secrets/db_worker_password && test ! -e /run/secrets/db_migrator_password && test ! -e /run/secrets/auth_password && test ! -e /run/secrets/session_secret && test ! -w /run/secrets/db_root_password'
 Invoke-Docker -Arguments @('compose', 'exec', '-T', 'db', 'sh', '-ec', $dbCheck) -Label 'Check database secret file access' | Out-Null
 Write-Host 'PASS: MariaDB can read its assigned files and cannot write to the root secret mount'
 
-$toolsCheck = 'test -r /run/secrets/db_root_password && test ! -e /run/secrets/db_password && test ! -e /run/secrets/auth_password && test ! -e /run/secrets/session_secret && test ! -w /run/secrets/db_root_password'
+$toolsCheck = 'test -r /run/secrets/db_root_password && test ! -e /run/secrets/db_password && test ! -e /run/secrets/db_worker_password && test ! -e /run/secrets/db_migrator_password && test ! -e /run/secrets/auth_password && test ! -e /run/secrets/session_secret && test ! -w /run/secrets/db_root_password'
 Invoke-Docker -Arguments @('compose', '--profile', 'maintenance', 'run', '--rm', '--no-deps', '--entrypoint', 'sh', 'db-tools', '-ec', $toolsCheck) -Label 'Check maintenance secret file access' | Out-Null
 Write-Host 'PASS: maintenance can read only the root secret through its read-only mount'
 Write-Host 'All Docker secret access checks passed.'

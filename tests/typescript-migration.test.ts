@@ -317,7 +317,8 @@ test("database contracts preserve exact BIGINT values as strings", () => {
   const databaseConfig = read("src/database/database-config.ts");
   const contracts = read("types/database.ts");
 
-  assert.match(database, /mysql\.createPool\(getDatabaseConnectionConfig\(\)\)/);
+  assert.match(database, /return mysql\.createPool\(getDatabaseConnectionConfig\(env, role\)\)/);
+  assert.match(database, /const pool = createDatabasePool\(\)/);
   assert.match(databaseConfig, /supportBigNumbers:\s*true/);
   assert.match(databaseConfig, /bigNumberStrings:\s*true/);
   assert.doesNotMatch(database, /as unknown as SqlPool/);

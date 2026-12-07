@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: "${DB_NAME:-folio}"
-      MARIADB_USER: "${DB_USER:-folio}"
+      MARIADB_USER: "${DB_APP_USER:-${DB_USER:-folio}}"
       MARIADB_PASSWORD_FILE: /run/secrets/db_password
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
     secrets:
@@ -22,23 +22,62 @@ services:
       - folio
 
 
-  migrate:
+
+  provision-db-users:
     image: folio:local
     restart: "no"
     init: true
     depends_on:
       db:
         condition: service_healthy
+    entrypoint: ["node", "scripts/provision-database-users.ts"]
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: "${DB_NAME:-folio}"
+      DB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      DB_APP_USER: "${DB_APP_USER:-${DB_USER:-folio}}"
+      DB_APP_PASSWORD_FILE: /run/secrets/db_password
+      DB_WORKER_USER: "${DB_WORKER_USER:-folio_worker}"
+      DB_WORKER_PASSWORD_FILE: /run/secrets/db_worker_password
+      DB_MIGRATOR_USER: "${DB_MIGRATOR_USER:-folio_migrator}"
+      DB_MIGRATOR_PASSWORD_FILE: /run/secrets/db_migrator_password
+    secrets:
+      - db_root_password
+      - db_password
+      - db_worker_password
+      - db_migrator_password
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    networks:
+      - folio
+
+
+  migrate:
+    image: folio:local
+    restart: "no"
+    init: true
+    depends_on:
+      provision-db-users:
+        condition: service_completed_successfully
     entrypoint: ["node", "scripts/migrate-database.ts"]
     environment:
       NODE_ENV: production
       DB_HOST: db
       DB_PORT: "3306"
       DB_NAME: "${DB_NAME:-folio}"
-      DB_USER: "${DB_USER:-folio}"
-      DB_PASSWORD_FILE: /run/secrets/db_password
+      FOLIO_DB_ROLE: migrator
+      DB_MIGRATOR_USER: "${DB_MIGRATOR_USER:-folio_migrator}"
+      DB_MIGRATOR_PASSWORD_FILE: /run/secrets/db_migrator_password
     secrets:
-      - db_password
+      - db_migrator_password
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=32m
@@ -50,6 +89,43 @@ services:
     networks:
       - folio
 
+  grant-db-users:
+    image: folio:local
+    restart: "no"
+    init: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    entrypoint: ["node", "scripts/provision-database-users.ts"]
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: "${DB_NAME:-folio}"
+      DB_PROVISION_PHASE: finalize
+      DB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      DB_APP_USER: "${DB_APP_USER:-${DB_USER:-folio}}"
+      DB_APP_PASSWORD_FILE: /run/secrets/db_password
+      DB_WORKER_USER: "${DB_WORKER_USER:-folio_worker}"
+      DB_WORKER_PASSWORD_FILE: /run/secrets/db_worker_password
+      DB_MIGRATOR_USER: "${DB_MIGRATOR_USER:-folio_migrator}"
+      DB_MIGRATOR_PASSWORD_FILE: /run/secrets/db_migrator_password
+    secrets:
+      - db_root_password
+      - db_password
+      - db_worker_password
+      - db_migrator_password
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    networks:
+      - folio
+
   app:
     build:
       context: .
@@ -58,7 +134,7 @@ services:
     restart: unless-stopped
     init: true
     depends_on:
-      migrate:
+      grant-db-users:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
@@ -67,8 +143,10 @@ services:
       DB_HOST: db
       DB_PORT: "3306"
       DB_NAME: "${DB_NAME:-folio}"
-      DB_USER: "${DB_USER:-folio}"
-      DB_PASSWORD_FILE: /run/secrets/db_password
+      FOLIO_DB_ROLE: app
+      FOLIO_USE_EXTERNAL_WORKER: "true"
+      DB_APP_USER: "${DB_APP_USER:-${DB_USER:-folio}}"
+      DB_APP_PASSWORD_FILE: /run/secrets/db_password
       IMAGE_ROOT: /library
       APP_DATA_DIR: /app/data
       AUTH_PASSWORD_FILE: /run/secrets/auth_password
@@ -130,12 +208,13 @@ services:
       DB_HOST: db
       DB_PORT: "3306"
       DB_NAME: "${DB_NAME:-folio}"
-      DB_USER: "${DB_USER:-folio}"
-      DB_PASSWORD_FILE: /run/secrets/db_password
+      FOLIO_DB_ROLE: worker
+      DB_WORKER_USER: "${DB_WORKER_USER:-folio_worker}"
+      DB_WORKER_PASSWORD_FILE: /run/secrets/db_worker_password
       IMAGE_ROOT: /library
       SCAN_BATCH_SIZE: "${SCAN_BATCH_SIZE:-250}"
     secrets:
-      - db_password
+      - db_worker_password
     volumes:
       - type: bind
         source: "${FOLIO_LIBRARY_PATH:?Set FOLIO_LIBRARY_PATH in .env}"
@@ -254,6 +333,10 @@ networks:
 secrets:
   db_password:
     file: ${FOLIO_SECRETS_PATH:-./secrets}/db_password
+  db_worker_password:
+    file: ${FOLIO_SECRETS_PATH:-./secrets}/db_worker_password
+  db_migrator_password:
+    file: ${FOLIO_SECRETS_PATH:-./secrets}/db_migrator_password
   db_root_password:
     file: ${FOLIO_SECRETS_PATH:-./secrets}/db_root_password
   auth_password:

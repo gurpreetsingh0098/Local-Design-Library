@@ -1,11 +1,27 @@
 import mysql from 'mysql2/promise';
+import type { Pool } from 'mysql2/promise';
 import type { SourceCountRow } from '../../types/database.ts';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { getDatabaseConnectionConfig } from './database-config.ts';
+import { getDatabaseConnectionConfig, type DatabaseRole } from './database-config.ts';
 
-const pool = mysql.createPool(getDatabaseConnectionConfig());
+function configuredRole(env: NodeJS.ProcessEnv): DatabaseRole {
+  const role = env.FOLIO_DB_ROLE?.trim() || 'app';
+  if (role !== 'app' && role !== 'worker' && role !== 'migrator') {
+    throw new Error('FOLIO_DB_ROLE must be app, worker or migrator.');
+  }
+  return role;
+}
+
+export function createDatabasePool(
+  role: DatabaseRole = configuredRole(process.env),
+  env: NodeJS.ProcessEnv = process.env,
+): Pool {
+  return mysql.createPool(getDatabaseConnectionConfig(env, role));
+}
+
+const pool = createDatabasePool();
 
 function pathHash(value: string): string {
   const normalized = path.normalize(value);
