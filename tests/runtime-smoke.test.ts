@@ -3143,6 +3143,12 @@ async function verifyInspectorProjectPickerInteractions(
       page,
       '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-project-picker-pin-toggle]',
     );
+    assert.equal(
+      await page.locator('#project-sidebar-list .sidebar-project-row[data-project-id="' + projectId + '"] .sidebar-project-pin')
+        .evaluate((button) => button.classList.contains("is-confirmation-pulsing")),
+      false,
+      "a picker pin action confirms on its invoking control, not the synchronized sidebar copy",
+    );
 
     const rowMetadata = await row.evaluate((element) => {
       const color = element.querySelector<HTMLElement>('.inspector-project-picker-color');
