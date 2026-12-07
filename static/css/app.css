@@ -2926,6 +2926,26 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     pointer-events: auto;
   }
 }
+@media (forced-colors: active) {
+  .gallery-category-rail::before,
+  .gallery-category-rail::after {
+    display: none;
+  }
+  .gallery-category-scroll-arrow {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+  .gallery-category-scroll-arrow:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .gallery-category-scroll-arrow:focus-visible {
+    outline-color: Highlight;
+  }
+}
 .gallery-toolbar-actions {
   display: flex;
   min-width: max-content;

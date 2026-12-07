@@ -844,7 +844,11 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     await page.waitForFunction(() => {
       const rail = document.querySelector<HTMLElement>('.gallery-category-rail');
       const scroll = rail?.querySelector<HTMLElement>('.gallery-category-scroll');
-      return Boolean(scroll && scroll.scrollLeft > 0 && rail?.dataset.canScrollStart === 'true');
+      return Boolean(scroll && scroll.scrollLeft > 0 &&
+        rail?.dataset.canScrollStart === 'true' &&
+        rail.dataset.canScrollEnd === 'true' &&
+        Number.parseFloat(getComputedStyle(rail, '::before').opacity) >= 0.99 &&
+        Number.parseFloat(getComputedStyle(rail, '::after').opacity) >= 0.99);
     });
     const middleEdges = await categoryRail.evaluate((rail) => ({
       leading: getComputedStyle(rail, '::before').opacity,
