@@ -2762,7 +2762,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 @media (prefers-reduced-motion: reduce) {
   [data-confirmation-pulse].is-confirmation-pulsing::after {
     animation: folio-confirmation-pulse-reduced 180ms ease-out both;
-    transform: none;
+    transform: none !important;
   }
   @keyframes folio-confirmation-pulse-reduced {
     from { opacity: .72; }
