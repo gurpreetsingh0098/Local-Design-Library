@@ -2,29 +2,43 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IMPLEMENTED — VERIFICATION BLOCKED — PR #331
+**Status:** IMPLEMENTED — VERIFIED — NOT MERGED — PR #331
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
 **Design contract:** [Folio Studio full visual overhaul specification](../specs/2026-11-24-folio-full-visual-overhaul-design.md)
 
-This is a supporting plan, not a new numbered master phase. Phase 5 automated acceptance is complete; Phase 6 Slice 4 is now implemented on a dedicated branch and awaits exact-head verification.
+This is a supporting plan, not a new numbered master phase. Phase 5 automated acceptance is complete; Phase 6 Slice 4 is implemented and verified on the dedicated PR #331 branch. It is ready for the repository's guarded squash-merge workflow.
 
 ## Current implementation progress
 
-**Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207` (stacked on the ready PR #330 documentation checkpoint).
-**State:** IMPLEMENTED — VERIFICATION IN PROGRESS. The previous whitespace-only blocker was corrected. On PR head `8e7e86ee8b7fec6a400bc047405d2935269611f5`, application CI [#47869847126](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869847126) failed because `tests/master-roadmap.test.ts` over-escaped literal parentheses and expected the obsolete `IMPLEMENTED — UNVERIFIED` plan status. MariaDB/Chromium [#47869846687](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869846687) failed because `tests/runtime-smoke.test.ts` compared computed opacity to exact zero (`4.44199e-8` was returned); its preceding wait already treats values up to `0.01` as hidden. The Docker Compose job within that runtime run passed. Full-history secret scan [#47869847002](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869847002), migration recovery [#47869847137](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869847137) and Biome [#47869846658](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869846658) passed. The assertion repairs and documentation reconciliation are now included in this PR update; all required gates must pass again on the new exact head.
+**Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207`  
+**PR:** [#331 — feat(ui): add thumbnail blur fade and layered elevation](https://github.com/gurpreetsing0098/Local-Design-Library/pull/331)  
+**Verified implementation/test head:** `f597be30ed4f1e2d78a848b1c7583bd221846286`  
+**State:** IMPLEMENTED — VERIFIED — NOT MERGED.
 
-- Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its existing eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
-- `client/image-reveal.ts` provides one shared `IntersectionObserver` with a 180px root margin, decode-before-reveal, stable-ID one-time tracking, one bounded rAF geometry batch, 24ms row stagger capped at 120ms, load/error/decode timeouts, and a visible fallback. It reconnects after HTMX swaps and history restoration through the existing client entry point.
-- Reveal styles animate opacity, 4px blur and 6px vertical offset over 320ms only for near-viewport decoded images. Pending off-screen images do not receive blur work. Without JavaScript or IntersectionObserver, thumbnails retain their visible default presentation; reduced motion bypasses the hidden/reveal state.
-- Named neutral two-layer `card-raised`, `floating-surface` and `dialog` tokens are recorded in `DESIGN.md` and CSS; dark mode uses low-opacity tonal shadows. Resting cards remain flat.
-- Focused tests cover visual row order, capped stagger, shared macro identity and progressive enhancement. Chromium coverage exercises the reveal keyframe, HTMX one-time identity, reduced motion, missing IntersectionObserver, decode rejection, and JavaScript-disabled visibility. The visual evidence captures wait for reveal completion.
-- Generated `static/js/app.js` and `static/js/image-reveal.js` are included, and the new client module is added to performance-asset measurement.
+- Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
+- `client/image-reveal.ts` uses one shared `IntersectionObserver` with a 180px root margin, decode-before-reveal, stable-ID one-time tracking, one rAF geometry batch, visual-row/left-to-right stagger at 24ms per item capped at 120ms, and bounded load/error/decode/animation fallbacks.
+- Reveal CSS animates opacity, approximately 4px blur and 6px vertical offset over 320ms for near-viewport decoded images. Without JavaScript or IntersectionObserver, thumbnails remain visible; reduced motion bypasses the hidden/reveal state.
+- Neutral two-layer `card-raised`, `floating-surface` and `dialog` tokens are documented in `DESIGN.md` and CSS. Resting cards remain flat; raised cards use subtle hover/focus elevation. Dark mode uses low-opacity tonal shadows.
+- Chromium coverage verifies animation start/timing/blur/stagger, stable identity through HTMX replacement, reduced motion, missing IntersectionObserver, decode rejection and JavaScript-disabled visibility. Cross-surface evidence covers Gallery, Project Collection and suggestions in both themes.
+- Generated `static/js/app.js` and `static/js/image-reveal.js` are committed; the new client module is part of performance-asset measurement.
 
-**Latest exact-head evidence:** PR head `003f39409618c0362e504014ac86afcc004ebf67` is an invalid intermediate recovery attempt: the Git write tool truncated `tests/runtime-smoke.test.ts` while trying to patch it, leading to TypeScript missing-symbol errors in application CI [#47874725550](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47874725550). Docker Compose in Runtime #47874725526 passed; Biome [#47874725662](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47874725662), full-history secret scan [#47874725461](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47874725461) and migration recovery [#47874725495](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47874725495) passed. The complete runtime test file is being restored by reusing its original Git blob from parent `a8ad5ed02f0e1fcf272f5985fa971055eb57e128`; this avoids transmitting the large file payload.
+**Latest exact-head verification — all passed on `f597be30ed4f1e2d78a848b1c7583bd221846286`:**
 
-**Verification still pending:** rerun exact-head application CI, MariaDB/Chromium + Docker runtime, full-history secret scan, migration recovery and Biome; inspect the reveal timeout diagnostic and visual evidence before claiming acceptance. Generated frontend asset synchronization last passed on implementation source commit `f11363efaa19f5ca43229e6006f673930a3b5d06` in [#47864845693](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47864845693); client source has not changed since that generated build. Local manual/device checks were not run and remain optional.
+| Required workflow | Run | Result |
+|---|---:|---|
+| Application CI / Verify application | [#47878012805](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878012805) | PASS |
+| MariaDB / Chromium + Docker Compose runtime | [#47878013104](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878013104) | PASS |
+| Full-history secret scan | [#47878012960](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878012960) | PASS |
+| Migration backup/restore recovery | [#47878013541](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878013541) | PASS |
+| Advisory Biome TypeScript lint | [#47878012966](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878012966) | PASS |
+
+Generated frontend asset build/synchronization passed on implementation source head `f11363efaa19f5ca43229e6006f673930e0aea8db` in [run #47864845693](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47864845693). Client source did not change after that generated build; the final application CI passed the asset build and shipped-payload checks.
+
+**Visual evidence:** Runtime artifact [#16086746224](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47878013104) contains 12 PNGs plus a README: Gallery, Project Collection and project suggestions in light/dark themes, and category-rail start/middle/end in light/dark themes. The artifact was downloaded and inspected; representative light/dark Gallery cards and category-rail states were visually reviewed. The README correctly limits the evidence to desktop CI screenshots. Physical touch-device and live screen-reader sessions were not run; both remain optional and non-blocking.
+
+**Limitations:** No local checkout or interactive browser session was available; the user's local checkout remains untouched. No physical-device or live assistive-technology session is claimed.
 
 ---
 
