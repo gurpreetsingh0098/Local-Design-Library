@@ -20,6 +20,19 @@ test('one canonical Folio product roadmap is linked from repository entry points
   assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
 });
 
+test('smart global search is registered as a separate planned feature', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const plan = read('docs/superpowers/plans/2026-12-07-folio-smart-search-combobox.md');
+
+  assert.match(roadmap, /Planned product enhancement — NOT STARTED.*smart global-search combobox/);
+  assert.match(plan, /\*\*Status:\*\* PLANNED — NOT STARTED/);
+  assert.match(plan, /separate from redesign Phase 6/);
+  assert.match(plan, /up to 20 saved searches/);
+  assert.match(plan, /up to 8 recent queries/);
+  assert.match(plan, /Only query text is saved/);
+  assert.match(plan, /Do not add AI\/LLM calls/);
+});
+
 test('implementation completion is kept separate from manual acceptance and gated phases', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const acceptance = read('docs/superpowers/acceptance/2026-11-25-folio-phase-5-manual-acceptance.md');
