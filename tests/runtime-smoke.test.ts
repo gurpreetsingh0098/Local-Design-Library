@@ -477,7 +477,7 @@ async function verifyScanNotificationInteractions(
 
 async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
-  const addedSourcePath = path.join(path.dirname(sourcePath), "folio-confirmation-pulse-" + randomUUID());
+  const addedSourcePath = path.join(sourcePath, "folio-confirmation-pulse-" + randomUUID());
   const savedSourcePath = addedSourcePath + "-saved";
   try {
     await fs.mkdir(addedSourcePath, { recursive: true });
