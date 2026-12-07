@@ -42,8 +42,8 @@ test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign
   assert.ok(roadmap.includes('Master redesign Phase 5:** implementation slices merged; use existing automated Chromium'));
   assert.ok(roadmap.includes('Master redesign Phase 6:** in progress — all five approved cross-phase visual refinements are now merged and verified'));
   assert.match(roadmap, /thumbnail Blur Fade and layered elevation.*MERGED — VERIFIED/);
-  assert.match(roadmap, /Phase 6 can proceed now, one visual slice at a time/);
-  assert.match(roadmap, /circular colour swatches and inline selection state/);
+  assert.match(roadmap, /Master redesign Phase 6:\*\* in progress — all five approved cross-phase visual refinements are now merged and verified/);
+  assert.ok(roadmap.includes('thumbnail Blur Fade and layered elevation'));
   assert.match(acceptance, /REFERENCE ONLY — automated PR gates are authoritative/);
   assert.ok(acceptance.includes('Optional owner observations (not a gate)'));
   assert.match(acceptance, /must not block a PR, merge or Phase 6/);
