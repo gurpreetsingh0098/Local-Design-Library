@@ -49,7 +49,7 @@ test("Gallery client selection remains native-button and hidden-form state witho
   assert.match(controller, /const selectedInputs = \(\): HTMLInputElement\[\] =>/);
   assert.match(controller, /existing\.remove\(\);[\s\S]*?renderSelectedColors\(\);/);
   assert.match(controller, /You can select up to five colours/);
-  assert.match(controller, /data\.gallerySelectedColor/);
+  assert.match(controller, /dataset\.gallerySelectedColor/);
   assert.match(controller, /data-gallery-remove-custom-swatch/);
   assert.doesNotMatch(controller, /data-gallery-selected-swatches|data-gallery-remove-selected-color|gallery-color-selected-list/);
   assert.match(controller, /createElementNS\(SVG_NS, "circle"\)/);

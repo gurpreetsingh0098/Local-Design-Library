@@ -3631,6 +3631,12 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .project-color-selection-check,
+  .gallery-color-swatch-check,
+  .gallery-color-swatch > .gallery-color-swatch-fill {
+    transition: none;
+    transform: none;
+  }
   button:active:not(:disabled):not(.gallery-filter-backdrop):not(.gallery-category-scroll-arrow),
   .folio-button:active:not(:disabled),
   .inspector-zoom-button:active:not(:disabled),
@@ -3777,14 +3783,4 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-filter-section .gallery-color-custom-entry .gallery-color-preview {
     width: 44px; min-width: 44px; height: 44px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .project-color-selection-check,
-  .gallery-color-swatch-check,
-  .gallery-color-swatch,
-  .gallery-color-swatch > .gallery-color-swatch-fill {
-    transition: none;
-    transform: none;
-  }
-  .gallery-color-swatch:active { opacity: .82; transform: none; }
 }
