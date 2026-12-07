@@ -3059,7 +3059,10 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .image-tile { position: relative; }
 .image-tile:hover .gallery-card-actions,
-.image-tile:focus-within .gallery-card-actions,
+.image-tile:focus-within .gallery-card-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
 .image-tile.is-project-picker-open .gallery-card-actions {
   opacity: 1;
   pointer-events: auto;
