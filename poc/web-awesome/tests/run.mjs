@@ -108,16 +108,43 @@ try {
     assert.equal(data._csrf, "folio-poc-only-csrf-token");
   });
 
-  await record("wa-button type=reset resets associated form controls", async () => {
-    await page.getByRole("textbox", { name: "Display name" }).fill("Changed before reset");
-    await page.locator("#form-reset").click();
-    await page.waitForFunction(() => document.querySelector("#poc-input").value === "");
-    const state = await page.locator("#poc-form").evaluate((form) => ({
-      value: form.querySelector("#poc-input").value,
-      valid: form.checkValidity(),
-    }));
-    assert.deepEqual(state, { value: "", valid: false }, "reset returns the required form-associated input to its initial empty value");
-    await page.getByRole("textbox", { name: "Display name" }).fill("Folio POC");
+  await record("wa-button type=reset restores associated form controls to their initial state", async () => {
+    const form = page.locator("#poc-form");
+    const input = page.getByRole("textbox", { name: "Display name" });
+    await form.evaluate((element) => {
+      element.dataset.resetEvents = "0";
+      element.addEventListener("reset", () => {
+        element.dataset.resetEvents = String(Number(element.dataset.resetEvents || "0") + 1);
+      }, { once: true });
+    });
+
+    try {
+      await input.fill("Changed before reset");
+      await page.locator("#form-reset").click();
+      await page.waitForFunction(() => {
+        const formElement = document.querySelector("#poc-form");
+        const control = document.querySelector("#poc-input");
+        return control.value === null && formElement.dataset.resetEvents === "1";
+      });
+
+      const state = await form.evaluate((element) => {
+        const control = element.querySelector("#poc-input");
+        return {
+          value: control.value,
+          formValue: new FormData(element).get("displayName"),
+          valid: element.checkValidity(),
+          resetEvents: Number(element.dataset.resetEvents),
+        };
+      });
+      assert.deepEqual(
+        state,
+        { value: null, formValue: "", valid: false, resetEvents: 1 },
+        "reset restores the nullable empty component value, submits an empty form value, and re-evaluates required validity",
+      );
+    } finally {
+      // Keep the following HTMX-submit assertion independent if this reset assertion regresses.
+      await input.fill("Folio POC");
+    }
   });
 
   await record("wa-button inside a disabled fieldset is disabled and cannot activate", async () => {

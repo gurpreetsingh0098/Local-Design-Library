@@ -1,6 +1,6 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** STOPPED AT FIRST RED GATE — no production adoption authorized
+**Status:** IN PROGRESS — isolating Web Awesome 3.15.0 native form-reset semantics; no production adoption authorized
 **Decision:** ADR-002 selects Web Awesome Core 3.15.0 as a candidate only; the native reset contract has not passed.
 **Branch:** `feat/phase4-web-awesome-button-pilot-20261207`
 **Base:** `main` at `689fe117b0ae2ea830cc5ea30611bc7b9efcd00a`
@@ -49,6 +49,14 @@ Stop before broadening if:
 - A11y, theme, reduced-motion, coarse-pointer, high-zoom, package provenance/license, or measured asset budget is unacceptable.
 
 A failed gate is evidence to keep that surface native and reconsider the candidate, not permission to relax acceptance.
+
+## Reassessment of the first red gate — 2026-12-08
+
+The initial POC reset assertion on PR head `0d1b570edf24d8bb9db80136b072d4146c80738d` expected `wa-input.value === ""` after resetting a control with no `value` attribute. Inspection of the pinned Web Awesome Core 3.15.0 source shows that this is the wrong public-property expectation for an unset default: `wa-input.formResetCallback()` sets its value to `null`, while the form-associated base normalizes that null to an empty string for `ElementInternals.setFormValue()`. The component also clears its interacted state and recalculates validity. Sources: [v3.15.0 input implementation](https://github.com/shoelace-style/webawesome/blob/v3.15.0/packages/webawesome/src/components/input/input.ts) and [form-associated base](https://github.com/shoelace-style/webawesome/blob/v3.15.0/packages/webawesome/src/internal/webawesome-form-associated-element.ts).
+
+The reset probe is corrected to assert all public behavior: the nullable component value, empty `FormData` value, invalid required state, and a dispatched form `reset` event. The fixture then refills the field in a `finally` block so a reset assertion failure cannot leave the next HTMX-submit probe invalid. This does not waive the reset gate; the exact 3.15.0 POC must now pass both reset and POST/CSRF submission independently.
+
+On the same head, application CI [#47894175986](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47894175986) also failed a stale `tests/master-roadmap.test.ts` expectation: the roadmap had moved from “Phase 4 real-app pilot ready” to “Phase 4 Button pilot in progress.” The regression expectation is updated to the canonical current status. POC [#47894176041](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47894176041) reported 22/24 checks passing; the disabled-fieldset behavior passed. Runtime [#47894176068](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47894176068), migration recovery [#47894176026](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47894176026), and full-history secret scan [#47894176020](https://github.com/gurpreetsing9/Local-Design-Library/actions/runs/47894176020) passed. The two failures are treated separately until the corrected POC proves the HTMX path.
 
 ## Required PR gates
 
