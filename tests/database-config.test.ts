@@ -80,3 +80,81 @@ test('rejects invalid database ports', () => {
     /DB_PORT must be a valid TCP port/,
   );
 });
+
+
+test('production app connections use the dedicated app account while retaining the existing app password file', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'folio-db-app-role-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, 'db_password');
+  writeFileSync(file, 'app-private-password\n');
+
+  const config = getDatabaseConnectionConfig({
+    NODE_ENV: 'production',
+    DB_NAME: 'folio',
+    DB_APP_USER: 'folio_app',
+    DB_APP_PASSWORD_FILE: file,
+  }, 'app');
+
+  assert.equal(config.user, 'folio_app');
+  assert.equal(config.password, 'app-private-password');
+});
+
+test('production worker and migrator connections require their own role-specific file-backed credentials', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'folio-db-service-roles-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const workerFile = path.join(directory, 'db_worker_password');
+  const migratorFile = path.join(directory, 'db_migrator_password');
+  writeFileSync(workerFile, 'worker-private-password\n');
+  writeFileSync(migratorFile, 'migrator-private-password\n');
+  const shared = {
+    NODE_ENV: 'production',
+    DB_NAME: 'folio',
+    DB_USER: 'legacy-shared-user',
+    DB_PASSWORD_FILE: path.join(directory, 'legacy-password'),
+  };
+
+  const worker = getDatabaseConnectionConfig({
+    ...shared,
+    DB_WORKER_USER: 'folio_worker',
+    DB_WORKER_PASSWORD_FILE: workerFile,
+  }, 'worker');
+  const migrator = getDatabaseConnectionConfig({
+    ...shared,
+    DB_MIGRATOR_USER: 'folio_migrator',
+    DB_MIGRATOR_PASSWORD_FILE: migratorFile,
+  }, 'migrator');
+
+  assert.equal(worker.user, 'folio_worker');
+  assert.equal(worker.password, 'worker-private-password');
+  assert.equal(migrator.user, 'folio_migrator');
+  assert.equal(migrator.password, 'migrator-private-password');
+});
+
+test('production service roles do not silently fall back to the legacy shared database account', () => {
+  const shared = {
+    NODE_ENV: 'production',
+    DB_NAME: 'folio',
+    DB_USER: 'legacy-shared-user',
+    DB_PASSWORD_FILE: '/does/not/need/to/exist',
+  };
+
+  assert.throws(
+    () => getDatabaseConnectionConfig(shared, 'worker'),
+    /DB_WORKER_USER|DB_WORKER_PASSWORD_FILE/,
+  );
+  assert.throws(
+    () => getDatabaseConnectionConfig(shared, 'migrator'),
+    /DB_MIGRATOR_USER|DB_MIGRATOR_PASSWORD_FILE/,
+  );
+});
+
+test('production app role rejects a root account even when the legacy DB_USER alias is configured', () => {
+  assert.throws(
+    () => getDatabaseConnectionConfig({
+      NODE_ENV: 'production',
+      DB_USER: 'root',
+      DB_APP_PASSWORD_FILE: '/does/not/need/to/exist',
+    }, 'app'),
+    /dedicated, least-privilege database account/,
+  );
+});
