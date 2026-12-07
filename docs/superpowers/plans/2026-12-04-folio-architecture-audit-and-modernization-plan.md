@@ -1,6 +1,6 @@
 # Folio architecture audit and streamlined development plan
 
-- **Status:** SOURCE / CONFIGURATION AUDIT COMPLETE — A1/A2/A3 COMPLETE (10K BASELINE) — A4 IN PROGRESS — B1/B2 IMPLEMENTED ON DRAFT PR #317 — B3/B4 NEXT
+- **Status:** SOURCE / CONFIGURATION AUDIT COMPLETE — A1/A2/A3 COMPLETE (10K BASELINE) — A4 IN PROGRESS — B1/B2 IMPLEMENTED AND EXACT-HEAD VERIFIED ON DRAFT PR #317 — MERGE PENDING — B3/B4 NEXT
 - **Requested:** 2026-12-04
 - **Audited baseline:** main at 0bcf927c1d8e90a1dfb490d43f284d0ba0805294 (PR #270; A1/A2 completion reconciled 2026-12-05)
 - **Scope:** Whole-application architecture, runtime/framework choices, browser/server boundaries, persistence, security, performance, deployment and contributor workflow.
@@ -47,8 +47,9 @@ This plan is an architecture decision proposal and implementation register. It d
 ### Persistence and background processing
 
 - MariaDB access uses mysql2 connection pools and parameterized queries. Dynamic sort expressions are selected from a fixed allowlist rather than accepted directly from user input.
-- The current schema now has a versioned SQL baseline, checksum ledger, advisory lock and one-shot Compose migration service in draft PR #317. `server.ts` no longer executes schema DDL during normal startup; after the migration service completes it only seeds the configured source and missing scan state.
-- An existing fully current Folio schema without a ledger is adopted by writing a migration marker only. Partial or unknown legacy schemas fail closed; the owner’s existing database volume has not been directly inspected by this session.
+- Draft PR #317 implements a versioned current-schema SQL baseline, checksum ledger, MariaDB advisory lock and one-shot Compose migration service. `server.ts` no longer executes schema DDL during normal startup; after the migration service completes it only seeds the configured source and missing scan state.
+- Empty databases receive the baseline. A fully current schema without a ledger is adopted by recording a marker only. Known legacy Folio schema variants are upgraded through an explicit additive allowlist that preserves the former preview-metadata rescan and project-image order backfill. Partial or unrelated schemas fail closed. The owner’s actual database volume has not been directly inspected.
+- Exact draft PR #317 head `3ee64da981ff738ccf318a8f725cb16e620a825a` passed application CI, MariaDB/Chromium, Docker Compose smoke, full-history secret scan and advisory TypeScript lint; merge remains pending.
 - The migrator, app and worker still use the existing shared application DB credential in this first B1/B2 slice. Separate least-privilege migrator/app/worker identities and grants remain B3; do not describe the database role boundary as complete yet.
 - Folder scans and visual-analysis work are persisted in MariaDB and processed by the separate worker. This is an appropriate amount of infrastructure for the current product.
 
@@ -246,8 +247,8 @@ The following tasks are deliberately incremental. Every code task must be test-f
 
 ### Workstream B — safe persistence boundary
 
-5. [ ] **B1: specify current schema and migration bootstrap.** Extract the existing database schema/conditional upgrades into a documented baseline and ordered forward migrations. Ensure an existing database is baselined without data conversion or destructive DDL.
-6. [ ] **B2: implement migration ledger and lock.** Add version/checksum tracking, a MariaDB advisory lock, ordered execution, clear logs and startup failure on pending migrations. Test fresh-install, upgrade, checksum drift, duplicate runner, interruption and rerun behavior.
+5. [ ] **B1: specify current schema and migration bootstrap — IMPLEMENTED ON DRAFT PR #317; MERGE PENDING.** The SQL baseline captures all eight existing application tables. Empty databases receive it; a fully current existing schema is adopted without rewriting tables or catalog rows; known prior Folio schema variants receive the same additive column/table upgrades as the former initializer; unrelated/partial schemas fail closed.
+6. [ ] **B2: implement migration ledger and lock — IMPLEMENTED ON DRAFT PR #317; MERGE PENDING.** A SHA-256 ledger, MariaDB `GET_LOCK`/`RELEASE_LOCK`, one-shot Compose service, DDL-free normal app startup, interrupted-run recovery and explicit startup dependency are covered by disposable MariaDB and Docker runtime checks. Current exact PR head `3ee64da981ff738ccf318a8f725cb16e620a825a` passed all five verification gates; preserve merge-pending status until GitHub confirms the squash merge.
 7. [ ] **B3: split database identities.** Introduce migrator/app/worker credentials with narrow grants; make the one-shot migration service complete before app and worker. Test denial of DDL from runtime identities and verify all real read/write flows still pass.
 8. [ ] **B4: preserve recoverability.** Run the existing backup/restore procedure against disposable pre/post-migration databases. No migration is complete until rollback/recovery behavior and a clean backup are verified. Do not rerun the retired legacy catalog import/export/remap.
 
@@ -403,7 +404,7 @@ Targets and guardrails:
 The following extends Workstreams A, B and E above; it does not replace the component-system plan or redesign/Docker-readiness phase gates.
 
 1. [x] **SP1 — private media caching and regression coverage (P0) — COMPLETE (PR #270).** Both WebP thumbnail response branches now use private, max-age=31536000, immutable; original-media revalidation and unavailable-preview no-store remain distinct. MariaDB/Chromium verifies anonymous redirect, login, fresh/warm thumbnail, ETag stability and conditional 304.
-2. [ ] **SP2 — database privilege matrix and migration service (P0).** Inventory actual app/worker SQL operations; baseline the live schema non-destructively; implement a dedicated migrator, app account and worker account; test positive and negative grants. This supersedes using one default DB identity for both processes.
+2. [ ] **SP2 — database privilege matrix and migration service (P0; B1/B2 implemented on PR #317, B3 remains).** PR #317 moves schema work to a checksummed one-shot migrator and preserves known legacy upgrades; it intentionally retains the existing shared DB account. Complete the remaining SP2 scope by inventorying actual app/worker SQL operations, introducing separate migrator/app/worker identities, verifying positive and negative grants, and testing all real read/write flows. Do not claim least-privilege DB identities until B3 passes.
 3. [ ] **SP3 — public identity/session decision (P0 before ingress).** Compare maintained OIDC/MFA/access-gateway choices against the intended Docker host and recovery model. Decide who authenticates, the trusted identity channel, whether app sessions become server-side/revocable, cookie expiry/rotation and account recovery. Keep public ingress disabled until the decision, tests and owner acceptance exist.
 4. [ ] **SP4 — exact-proxy and network boundary (P0 before ingress).** Implement ADR-001 only after explicit acceptance; test exact Caddy peer trust, Host/forwarded-header spoofing, Secure cookies, TLS/HSTS and the worker/DB internal backend boundary with disposable containers.
 5. [ ] **SP5 — hostile-file and resource envelope (P1).** Review Sharp \`failOn: 'none'\`, byte/pixel limits, SVG parsing, native work concurrency and shutdown handling. Test malformed files in an isolated environment; add worker CPU/memory and operation limits based on measured peak behavior.
