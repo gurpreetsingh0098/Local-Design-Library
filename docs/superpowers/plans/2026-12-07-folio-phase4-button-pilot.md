@@ -1,7 +1,7 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** IMPLEMENTED — AWAITING EXACT-HEAD VERIFICATION of the corrected 3.15.0 reset/HTMX POC; no production adoption authorized
-**Decision:** ADR-002 selects Web Awesome Core 3.15.0 as a candidate only; the native reset contract has not passed.
+**Status:** FIRST ISOLATED POC GATE VERIFIED — 24/24 Chromium checks on exact head `6bc8590cef0fb4ef8636f52ee3a5cca3e806a4f1`; real-app adapter pilot remains NOT STARTED
+**Decision:** ADR-002's isolated native reset, disabled-fieldset and HTMX form/CSRF compatibility gate passes. This does not prove the real Folio renderer seams or authorize a production dependency, adapter or screen migration.
 **Branch:** `feat/phase4-web-awesome-button-pilot-20261207`
 **Base:** `main` at `689fe117b0ae2ea830cc5ea30611bc7b9efcd00a`
 
@@ -75,3 +75,20 @@ The exact PR head `b3c73d69d672745c11caa9a0b750930402af1fe8` did not pass the is
 - Runtime run [#47892624437](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624437), migration recovery [#47892624530](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624530), and secret scan [#47892624513](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47892624513) passed.
 
 **Decision:** The reset assertion is an explicit ADR-002 / pilot stop condition. Keep the production dependency absent and do not implement either production adapter yet. Next investigation is limited to a clean, isolated reproduction and the exact pinned package's supported form-reset contract. Do not weaken the assertion or infer native reset parity from disabled-fieldset success.
+
+
+## Corrected first-gate verification — 2026-12-08
+
+The corrected isolated Web Awesome Core 3.15.0 fixture passed **24/24 Chromium checks** on exact PR head `6bc8590cef0fb4ef8636f52ee3a5cca3e806a4f1`.
+
+- POC workflow [#47904873013](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47904873013): PASS, 24 passed / 0 failed. This includes the nullable `wa-input.value`, empty FormData value, required validity, one reset event, disabled-fieldset non-activation, and an independent HTMX POST/CSRF submission after the reset probe.
+- Application CI [#47904872829](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47904872829): PASS.
+- MariaDB/Chromium and Docker Compose runtime [#47904873180](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47904873180): both jobs PASS.
+- Migration backup/restore recovery [#47904873166](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47904873166): PASS.
+- Full-history secret scan [#47904873319](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47904873319): PASS.
+- Advisory TypeScript lint [#47904873624](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47904873624): PASS.
+- POC artifact [16099295813](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47904873013) was downloaded and inspected. `results.json` confirms 24/24. Desktop light-theme and mobile project-action captures were inspected. The bundle report distinguishes the combined fixture from stand-alone component builds and explicitly warns that these figures are not an incremental production asset estimate.
+
+**Scope decision:** This PR remains a test-first compatibility slice. It adds no production dependency, adapter, route, generated asset or screen migration. The real Nunjucks project-actions and React Search-submit seams, actual production asset delta (`npm run perf:assets`), and package provenance/transitive-license/SBOM review remain required in the next implementation slice. Do not treat the combined POC bundle or the stand-alone button figure as the production delta. Keep all unrelated React Button consumers, native inspector/picker and single-owner notification lifecycle unchanged.
+
+The initial 22/24 failure on head `0d1b570edf24d8bb9db80136b072d4146c80738d` is historical and superseded by the corrected 24/24 result above. The test was corrected to assert the component's documented nullable reset property and the empty submitted FormData value; the native reset expectation was not weakened.
