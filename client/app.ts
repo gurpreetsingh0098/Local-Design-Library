@@ -1439,6 +1439,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   let projectPickerRequestId = 0;
   let projectPickerAbortController: AbortController | null = null;
 
+  // The shared top-layer picker is outside gallery cards, so keep its invoker's hover state alive.
   function setProjectPickerCardOpenState(trigger: HTMLElement | null, open: boolean): void {
     const card = trigger?.closest<HTMLElement>(".image-tile");
     card?.classList.toggle("is-project-picker-open", open);
