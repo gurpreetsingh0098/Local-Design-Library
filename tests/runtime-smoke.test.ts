@@ -1321,9 +1321,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       const check = document.querySelector<HTMLElement>('[data-gallery-color-swatch="#111827"] .gallery-color-swatch-check');
       return Boolean(check && Number(getComputedStyle(check).opacity) >= 0.99);
     });
-    assert.equal(
-      await paletteSwatch.locator('.gallery-color-swatch-check').evaluate((check) => getComputedStyle(check).opacity),
-      '1',
+    assert.ok(
+      Number(await paletteSwatch.locator('.gallery-color-swatch-check').evaluate((check) => getComputedStyle(check).opacity)) >= 0.99,
       'selected colour shows its inline check badge after its short opacity transition',
     );
 
