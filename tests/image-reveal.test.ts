@@ -65,15 +65,15 @@ test("thumbnail reveal is armed before first paint and preserves visible fallbac
     "the classic reveal bootstrap runs before the stylesheet can paint the thumbnail");
 
   assert.match(bootstrap, /typeof window\.IntersectionObserver === "function"/);
-  assert.match(bootstrap, /prefers-reduced-motion:\\s*reduce/);
+  assert.match(bootstrap, /prefers-reduced-motion:\s*reduce/);
   assert.match(bootstrap, /dataset\.thumbnailReveal = "pending"/);
   assert.match(bootstrap, /DOMContentLoaded/);
   assert.match(bootstrap, /data-image-reveal-state="pending"/);
   assert.match(source, /dataset\.thumbnailReveal === "pending"/);
   assert.match(source, /dataset\.thumbnailReveal = "ready"/);
   assert.match(source, /observedImages/);
-  assert.match(css, /html\\[data-thumbnail-reveal="pending"\\]/);
-  assert.match(css, /html\\[data-thumbnail-reveal="ready"\\]/);
-  assert.doesNotMatch(css, /\\.image-frame img\\[data-image-reveal-state="pending"\\]\\s*\\{\\s*opacity:\\s*0;/,
+  assert.match(css, /html\[data-thumbnail-reveal="pending"\\]/);
+  assert.match(css, /html\[data-thumbnail-reveal="ready"\\]/);
+  assert.doesNotMatch(css, /\.image-frame img\[data-image-reveal-state="pending"\\]\\s*\{\s*opacity:\s*0;/,
     "pending images stay visible unless the early bootstrap opted the page into reveal");
 });
