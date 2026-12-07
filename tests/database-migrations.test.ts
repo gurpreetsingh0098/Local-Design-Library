@@ -75,15 +75,22 @@ test('database startup performs data seeding only after the migration service co
 
 test('Compose runs migrations once before the app and worker services', () => {
   const compose = read('compose.yaml');
-  const migrate = compose.match(/  migrate:\\n([\\s\\S]*?)\\n  app:/);
-  const app = compose.match(/  app:\\n([\\s\\S]*?)\\n  worker:/);
+  const migrateStart = compose.indexOf('  migrate:');
+  const appStart = compose.indexOf('  app:');
+  const workerStart = compose.indexOf('  worker:');
+  const migrate = migrateStart >= 0 && appStart > migrateStart
+    ? compose.slice(migrateStart, appStart)
+    : '';
+  const app = appStart >= 0 && workerStart > appStart
+    ? compose.slice(appStart, workerStart)
+    : '';
 
   assert.ok(migrate, 'expected a dedicated one-shot migrate service before app');
   assert.ok(app, 'expected app service block');
-  assert.match(migrate[1], /scripts\\/migrate-database\\.ts/);
-  assert.match(migrate[1], /service_healthy/);
-  assert.match(app[1], /migrate:/);
-  assert.match(app[1], /service_completed_successfully/);
+  assert.ok(migrate.includes('scripts/migrate-database.ts'));
+  assert.ok(migrate.includes('service_healthy'));
+  assert.ok(app.includes('migrate:'));
+  assert.ok(app.includes('service_completed_successfully'));
 });
 
 test('Docker operator guide explains automatic schema migration and legacy database adoption', () => {
