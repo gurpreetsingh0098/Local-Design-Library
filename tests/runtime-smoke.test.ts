@@ -39,6 +39,44 @@ function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+async function assertConfirmationPulse(
+  page: Page,
+  selector: string,
+  animationName = "folio-confirmation-pulse",
+): Promise<void> {
+  await page.waitForFunction(
+    ({ targetSelector, expectedAnimation }) => {
+      const button = document.querySelector<HTMLElement>(targetSelector);
+      return button?.classList.contains("is-confirmation-pulsing") === true &&
+        getComputedStyle(button, "::after").animationName === expectedAnimation;
+    },
+    { targetSelector: selector, expectedAnimation: animationName },
+    { timeout: 3000 },
+  );
+
+  const pulse = await page.locator(selector).evaluate((button) => {
+    const pseudo = getComputedStyle(button, "::after");
+    const probe = document.createElement("span");
+    probe.style.borderTop = "1px solid var(--success)";
+    document.body.append(probe);
+    const expectedSuccess = getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    const rect = button.getBoundingClientRect();
+    return {
+      animationName: pseudo.animationName,
+      borderColor: pseudo.borderTopColor,
+      expectedSuccess,
+      width: rect.width,
+      height: rect.height,
+      pulsing: button.classList.contains("is-confirmation-pulsing"),
+    };
+  });
+  assert.equal(pulse.pulsing, true, selector + " keeps its confirmation state active");
+  assert.equal(pulse.animationName, animationName, selector + " uses the expected confirmation motion");
+  assert.equal(pulse.borderColor, pulse.expectedSuccess, selector + " uses the semantic success token");
+  assert.ok(pulse.width > 0 && pulse.height > 0, selector + " keeps its original button geometry");
+}
+
 async function assertPopoverOriginMatchesAnchor(
   page: Page,
   popoverSelector: string,
@@ -2813,6 +2851,10 @@ async function verifyInspectorProjectPickerInteractions(
         .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
       return row?.querySelector<HTMLElement>('[data-inspector-project-picker-action]')?.dataset.projectAction === 'remove';
     }, projectName);
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"] [data-inspector-project-picker-action]',
+    );
     const galleryRemoveAction = galleryRow.locator('[data-inspector-project-picker-action]');
     assert.equal(await galleryRemoveAction.getAttribute('data-project-action'), 'remove');
     await galleryRemoveAction.click();
@@ -2821,6 +2863,10 @@ async function verifyInspectorProjectPickerInteractions(
         .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
       return row?.querySelector<HTMLElement>('[data-inspector-project-picker-action]')?.dataset.projectAction === 'add';
     }, projectName);
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"] [data-inspector-project-picker-action]',
+    );
 
     // Duplicate-name validation stays visible in the project editor; successful
     // creation then adds this same image and reopens the same anchored picker.
@@ -3017,6 +3063,7 @@ async function verifyInspectorProjectPickerInteractions(
     const addAction = row.locator('[data-inspector-project-picker-action]');
     assert.equal(await addAction.getAttribute('data-project-action'), 'add');
     assert.equal(await addAction.getAttribute('aria-label'), `Add image to ${projectName}`);
+    const inspectorAddBounds = await addAction.boundingBox();
     await addAction.click();
     await page.waitForFunction((expectedProjectId) => {
       const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
@@ -3025,13 +3072,29 @@ async function verifyInspectorProjectPickerInteractions(
     }, projectId);
     const removeAction = row.locator('[data-inspector-project-picker-action]');
     assert.equal(await removeAction.getAttribute('aria-label'), `Remove image from ${projectName}`);
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-inspector-project-picker-action]',
+    );
+    const inspectorAddAfterBounds = await removeAction.boundingBox();
+    assert.ok(inspectorAddBounds && inspectorAddAfterBounds &&
+      Math.abs(inspectorAddBounds.width - inspectorAddAfterBounds.width) < 0.5 &&
+      Math.abs(inspectorAddBounds.height - inspectorAddAfterBounds.height) < 0.5,
+      'the membership confirmation ring does not change the button hitbox');
 
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await removeAction.click();
     await page.waitForFunction((expectedProjectId) => {
       const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
         .find((candidate) => candidate.dataset.projectId === expectedProjectId);
       return button?.dataset.projectAction === 'add';
     }, projectId);
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-inspector-project-picker-action]',
+      'folio-confirmation-pulse-reduced',
+    );
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => {
@@ -3296,6 +3359,10 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
       const targetRow = rows.find((row) => row.dataset.projectId === id);
       return targetRow?.dataset.projectPinned === "true" && pinnedRows.at(-1)?.dataset.projectId === id;
     }, pinProjectId, { timeout: 5000 });
+    await assertConfirmationPulse(
+      page,
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]',
+    );
     assert.ok(pinResponseStatuses.includes(200),
       "the server must confirm pinning before the list moves; received statuses: " + pinResponseStatuses.join(", "));
 
@@ -3334,6 +3401,10 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     await page.waitForFunction((id) =>
       document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
     pinProjectId);
+    await assertConfirmationPulse(
+      page,
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]',
+    );
     const afterUnpinRows = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => ({
         id: (row as HTMLElement).dataset.projectId || "",
