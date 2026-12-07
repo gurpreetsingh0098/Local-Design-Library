@@ -59,10 +59,6 @@ jobs:
         run: |
           recovery_root="$RUNNER_TEMP/folio-migration-recovery"
           if [[ -f "$recovery_root/.env" ]]; then
-            docker compose \
-              --project-name "$COMPOSE_PROJECT_NAME" \
-              --env-file "$recovery_root/.env" \
-              --file compose.yaml \
-              down --volumes --remove-orphans || true
+            docker compose --project-name "$COMPOSE_PROJECT_NAME" --env-file "$recovery_root/.env" --file compose.yaml down --volumes --remove-orphans || true
           fi
           rm -rf -- "$recovery_root"

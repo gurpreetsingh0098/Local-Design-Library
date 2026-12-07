@@ -354,7 +354,7 @@ async function backupPackage(fileName: string): Promise<BackupPackage> {
   assert.match(expectedDigest, /^[a-f0-9]{64}$/);
   assert.equal(createHash('sha256').update(archive).digest('hex'), expectedDigest);
   const metadataText = await readFile(metadataPath, 'utf8');
-  assert.ok(metadataText.startsWith('format=1\\n'), 'Backup metadata must declare format=1.');
+  assert.ok(metadataText.startsWith('format=1\n'), 'Backup metadata must declare format=1.');
   const metadata = new Map<string, string>();
   for (const line of metadataText.trim().split(/\r?\n/)) {
     const separator = line.indexOf('=');
