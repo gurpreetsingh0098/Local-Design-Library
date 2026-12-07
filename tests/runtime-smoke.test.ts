@@ -3826,8 +3826,17 @@ async function verifyThumbnailRevealLifecycle(baseUrl: string, imageId: string):
     }, imageId);
     const controllerFallback = await fallbackImage.evaluate((element) => {
       const style = getComputedStyle(element);
-      return { opacity: style.opacity, filter: style.filter, animation: style.animationName };
+      return {
+        opacity: style.opacity,
+        filter: style.filter,
+        animation: style.animationName,
+        pageState: document.documentElement.dataset.thumbnailReveal,
+        imageState: (element as HTMLImageElement).dataset.imageRevealState,
+      };
     });
+    assert.equal(controllerFallback.pageState, undefined,
+      "the DOM-ready rescue removes the global hidden-state opt-in");
+    assert.equal(controllerFallback.imageState, "fallback");
     assert.equal(controllerFallback.opacity, "1", "a failed deferred controller restores pending images at DOM ready");
     assert.equal(controllerFallback.filter, "none");
     assert.equal(controllerFallback.animation, "none");
