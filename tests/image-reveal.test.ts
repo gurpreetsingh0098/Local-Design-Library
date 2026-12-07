@@ -72,8 +72,8 @@ test("thumbnail reveal is armed before first paint and preserves visible fallbac
   assert.match(source, /dataset\.thumbnailReveal === "pending"/);
   assert.match(source, /dataset\.thumbnailReveal = "ready"/);
   assert.match(source, /observedImages/);
-  assert.match(css, /html\[data-thumbnail-reveal="pending"\]/);
-  assert.match(css, /html\[data-thumbnail-reveal="ready"\]/);
-  assert.doesNotMatch(css, /\.image-frame img\[data-image-reveal-state="pending"\]\s*\{\s*opacity:\s*0;/,
+  assert.match(css, /html\[data-thumbnail-reveal="pending"\][\\s\\S]*?\.image-frame img\[data-image-reveal-state="pending"\]\\s*\\{\\s*opacity:\\s*0;/);
+  assert.match(css, /html\[data-thumbnail-reveal="ready"\][\\s\\S]*?\.image-frame img\[data-image-reveal-state="pending"\]\\s*\\{\\s*opacity:\\s*0;/);
+  assert.doesNotMatch(css, /(^|\\n)\\s*\.image-frame img\[data-image-reveal-state="pending"\]\\s*\\{\\s*opacity:\\s*0;/,
     "pending images stay visible unless the early bootstrap opted the page into reveal");
 });
