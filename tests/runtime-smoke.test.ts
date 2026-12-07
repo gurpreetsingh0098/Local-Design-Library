@@ -837,9 +837,9 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       leading: getComputedStyle(rail, '::before').opacity,
       trailing: getComputedStyle(rail, '::after').opacity,
     }));
-    assert.equal(Number(focusedChipEdges.leading), 0,
+    assert.ok(Number(focusedChipEdges.leading) <= 0.01,
       'the leading veil does not obscure a focused category chip');
-    assert.equal(Number(focusedChipEdges.trailing), 0,
+    assert.ok(Number(focusedChipEdges.trailing) <= 0.01,
       'the trailing veil does not obscure a focused category chip');
 
     await rightCategoryArrow.focus();

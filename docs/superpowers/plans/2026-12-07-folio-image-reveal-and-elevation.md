@@ -2,7 +2,7 @@
 
 **Acceptance policy:** AI-led review and exact-head automated regression checks are the delivery gates. Human visual approval, physical touch-device review and live screen-reader sessions are optional and non-blocking; never claim they ran when they did not.
 
-**Status:** IMPLEMENTED — VERIFICATION BLOCKED — PR #331
+**Status:** IMPLEMENTED — VERIFICATION IN PROGRESS — PR #331
 **Approved:** 2026-12-07
 **Workstream:** Cross-phase visual refinement to the Gallery (master redesign Phase 3), Projects (Phase 5), and Phase 6 responsive/accessibility/performance hardening.
 **Master plan:** [Folio full visual overhaul](2026-11-24-folio-full-visual-overhaul.md)
@@ -13,7 +13,7 @@ This is a supporting plan, not a new numbered master phase. Phase 5 automated ac
 ## Current implementation progress
 
 **Branch:** `feat/phase-6-thumbnail-reveal-elevation-20261207` (stacked on the ready PR #330 documentation checkpoint).
-**State:** IMPLEMENTED — VERIFICATION BLOCKED; exact-head CI run #47864111638 failed at `git diff --check` because the added branch-description line was reported with trailing whitespace. The failure occurred before application tests/build; runtime and migration workflows were cancelled, not passed. The plan file is being normalized in this follow-up and all required checks must rerun on the resulting head.
+**State:** IMPLEMENTED — VERIFICATION IN PROGRESS. The previous whitespace-only blocker was corrected. On PR head `8e7e86ee8b7fec6a400bc047405d2935269611f5`, application CI [#47869847126](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869847126) failed because `tests/master-roadmap.test.ts` over-escaped literal parentheses and expected the obsolete `IMPLEMENTED — UNVERIFIED` plan status. MariaDB/Chromium [#47869846687](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869846687) failed because `tests/runtime-smoke.test.ts` compared computed opacity to exact zero (`4.44199e-8` was returned); its preceding wait already treats values up to `0.01` as hidden. The Docker Compose job within that runtime run passed. Full-history secret scan [#47869847002](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869847002), migration recovery [#47869847137](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869847137) and Biome [#47869846658](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47869846658) passed. The assertion repairs and documentation reconciliation are now included in this PR update; all required gates must pass again on the new exact head.
 
 - Shared `views/macros/image-card.html` adds a stable `data-image-reveal-id`; Gallery keeps its existing eager first image, Project Collection prioritizes only its first image, and suggestions prioritize a first image only when the collection is empty.
 - `client/image-reveal.ts` provides one shared `IntersectionObserver` with a 180px root margin, decode-before-reveal, stable-ID one-time tracking, one bounded rAF geometry batch, 24ms row stagger capped at 120ms, load/error/decode timeouts, and a visible fallback. It reconnects after HTMX swaps and history restoration through the existing client entry point.
@@ -22,7 +22,7 @@ This is a supporting plan, not a new numbered master phase. Phase 5 automated ac
 - Focused tests cover visual row order, capped stagger, shared macro identity and progressive enhancement. Chromium coverage exercises the reveal keyframe, HTMX one-time identity, reduced motion, missing IntersectionObserver, decode rejection, and JavaScript-disabled visibility. The visual evidence captures wait for reveal completion.
 - Generated `static/js/app.js` and `static/js/image-reveal.js` are included, and the new client module is added to performance-asset measurement.
 
-**Verification still pending:** exact-head Node/Biome/TypeScript checks, MariaDB/Chromium + Docker runtime, visual evidence artifact, full-history secret scan, migration backup/restore proof and advisory Biome lint. Local manual/device checks were not run and remain optional.
+**Verification still pending:** rerun exact-head application CI, MariaDB/Chromium + Docker runtime, full-history secret scan, migration backup/restore proof and advisory Biome lint; inspect the new cross-surface visual evidence artifact. The generated browser assets were synchronized on source commit `f11363efaa19f5ca43229e6006f673930a3b5d06` by run [#47864845693](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47864845693); no client source changed after that build. Local manual/device checks were not run and remain optional.
 
 ---
 
