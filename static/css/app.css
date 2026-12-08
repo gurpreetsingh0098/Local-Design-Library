@@ -3690,7 +3690,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 
-/* Shared anchored dropdown motion — one tokenized scale/fade reveal and reversible close. */
+/* Native Popover dropdown motion — shared anchored scale/fade reveal and reversible close. */
 .project-actions-panel { --popover-motion-origin: top right; }
 .project-color-panel { --popover-motion-origin: left bottom; }
 .gallery-sort-options { --popover-motion-origin: top right; }
