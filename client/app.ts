@@ -3,7 +3,7 @@ import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameter
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
-import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from './popover-motion.js';
+import { initializePopoverMotionOriginFromAnchor, restartPopoverMotionFromOrigin, showPopoverFromAnchor } from './popover-motion.js';
 import { setupThumbnailImageReveal } from './image-reveal.js';
 
 type InspectorPoint = { x: number; y: number };
@@ -100,7 +100,11 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (!disclosure.open) return;
     const trigger = disclosure.querySelector<HTMLElement>(":scope > .gallery-filter-trigger");
     const panel = disclosure.querySelector<HTMLElement>(":scope > .gallery-filter-form--panel");
-    if (!trigger || !panel || initializedGalleryFilterPanels.has(panel)) return;
+    if (!trigger || !panel) return;
+    if (initializedGalleryFilterPanels.has(panel)) {
+      restartPopoverMotionFromOrigin(panel);
+      return;
+    }
     initializePopoverMotionOriginFromAnchor(panel, trigger);
     initializedGalleryFilterPanels.add(panel);
   }
