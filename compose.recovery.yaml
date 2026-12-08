@@ -51,6 +51,60 @@ services:
     networks:
       - folio
 
+  db-backup-scheduler:
+    profiles: ["backup"]
+    image: folio-maintenance:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: maintenance
+    restart: unless-stopped
+    init: true
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-db-scheduler"]
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      MARIADB_DATABASE: "${DB_NAME:-folio}"
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      FOLIO_BACKUP_INTERVAL_HOURS: "${FOLIO_BACKUP_INTERVAL_HOURS:-}"
+    secrets:
+      - db_root_password
+      - age_recipients
+    volumes:
+      - type: bind
+        source: ./scripts/docker-db-scheduler.sh
+        target: /usr/local/bin/folio-db-scheduler
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./scripts/docker-db-maintenance.sh
+        target: /usr/local/bin/folio-db-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}"
+        target: /backups
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+    networks:
+      - folio
+
 secrets:
   age_recipients:
     file: ${FOLIO_AGE_RECIPIENTS_PATH:?Set FOLIO_AGE_RECIPIENTS_PATH in .env}
