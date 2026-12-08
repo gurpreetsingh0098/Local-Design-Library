@@ -182,6 +182,16 @@ test('runtime config secret scan permits path variables but rejects credential a
   assert.equal(secretAssignment.test('DB_PASSWORD=redacted'), true);
   assert.equal(secretAssignment.test('OAUTH_CLIENT_SECRET=redacted'), true);
   assert.equal(secretAssignment.test('THIRD_PARTY_API_KEY=redacted'), true);
+  assert.equal(secretAssignment.test('DB_PASSWORD = redacted'), true);
+  assert.equal(secretAssignment.test('OAUTH_CLIENT_SECRET    = redacted'), true);
+  assert.equal(secretAssignment.test('export THIRD_PARTY_API_KEY = redacted'), true);
+});
+
+test('Caddy data verification requires private keys to remain owner-only', () => {
+  const script = read('scripts/docker-component-maintenance.sh');
+  assert.match(script, /Caddy private-key files must be owner-only/);
+  assert.match(script, /member ~ \/\(\^\|\\\/\)\[\^\/\]\+\\\.key\$/);
+  assert.match(script, /group\/other permissions/);
 });
 
 test('component archives use post-quantum encryption and validate before replacing a Caddy volume', () => {
