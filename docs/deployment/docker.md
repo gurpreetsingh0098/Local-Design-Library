@@ -190,7 +190,7 @@ FOLIO_AGE_RECIPIENTS_PATH=./secrets/age-recipients.txt
 FOLIO_AGE_IDENTITY_PATH=./secrets/age-identity.txt
 ```
 
-The public recipient file is mounted read-only into the opt-in backup service. The private identity is mounted read-only only into the explicitly invoked restore helper. The application, worker, database and backup writer never receive the private identity. Keep the identity outside `backups/`, out of Git and out of any archive it encrypts. Multiple trusted PQ recipients may be configured as separate lines; never mix classic X25519 and PQ recipients in a new format-2 component.
+The public recipient file is mounted read-only into the opt-in backup service. The private age identity is mounted read-only only into the explicitly invoked restore helper. The application, worker, database and backup writer never receive the private identity. Keep the identity outside `backups/`, out of Git and out of any archive it encrypts. Multiple trusted PQ recipients may be configured as separate lines; never mix classic X25519 and PQ recipients in a new format-2 component.
 
 ### Create and verify a backup
 
