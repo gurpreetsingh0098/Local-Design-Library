@@ -101,7 +101,8 @@ test("desktop Filters panel keeps its existing anchor and viewport fallback", ()
   assert.ok(css.includes(".gallery-filter-form:not(.gallery-filter-form--panel) { position: fixed;"));
   assert.ok(css.includes(".gallery-filter-form:not(.gallery-filter-form--panel) {\n  display: flex;"));
   assert.ok(css.includes(".gallery-filter-disclosure--panel:not([open]) > .gallery-filter-form--panel { display: none; }"));
-  assert.ok(css.includes(".gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel { display: flex; flex-direction: column; opacity: 1; transform: scale(1); pointer-events: auto; }"));
+  assert.ok(css.includes(".gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel { display: flex; flex-direction: column; }"));
+  assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel\s*\{\s*opacity:\s*1;\s*transform:\s*scale\(1\);/);
   assert.ok(css.includes(".gallery-filter-form--panel {\n  position: absolute; z-index: 12;"));
   assert.match(css, /max-height: min\(80dvh, calc\(100dvh - 220px\), 790px\)/);
 });

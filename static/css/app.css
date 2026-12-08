@@ -2434,7 +2434,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 .gallery-filter-trigger > .material-symbols-outlined { font-size: 17px; }
 .gallery-filter-trigger .gallery-filter-chevron { margin-left: 4px; }
 .gallery-filter-disclosure--panel:not([open]) > .gallery-filter-form--panel { display: none; }
-.gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel { display: flex; flex-direction: column; opacity: 1; transform: scale(1); pointer-events: auto; }
+.gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel { display: flex; flex-direction: column; }
 .gallery-filter-form--panel {
   position: absolute; z-index: 12;
   top: calc(100% + 10px); left: 0;
@@ -2442,13 +2442,6 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   max-height: min(80dvh, calc(100dvh - 220px), 790px); padding: 0; overflow: hidden;
   border: 1px solid var(--line-strong); border-radius: 14px;
   background: var(--surface-raised); box-shadow: var(--shadow-floating-surface);
-  opacity: 0;
-  transform: scale(.8);
-  transform-origin: var(--popover-motion-origin, top left);
-  pointer-events: none;
-  transition:
-    opacity var(--motion-dropdown-duration) var(--ease-dropdown),
-    transform var(--motion-dropdown-duration) var(--ease-dropdown);
 }
 @supports (position-anchor: --gallery-filter-panel-anchor) {
   .gallery-filter-disclosure--panel[open] .gallery-filter-form--panel {
@@ -3697,117 +3690,130 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 
 
-/* Native Popover dropdown motion — anchored spring-like reveal and reversible close. */
+/* Native Popover dropdown motion — shared anchored scale/fade reveal and reversible close. */
 .project-actions-panel { --popover-motion-origin: top right; }
 .project-color-panel { --popover-motion-origin: left bottom; }
 .gallery-sort-options { --popover-motion-origin: top right; }
 .inspector-project-picker[popover] { --popover-motion-origin: top right; }
 .notification-panel { --popover-motion-origin: top right; }
+.gallery-filter-form--panel { --popover-motion-origin: top left; }
 @supports not (position-area: block-end) {
   .gallery-sort-options { --popover-motion-origin: bottom center; }
 }
 
 @supports selector(:popover-open) {
   :where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-origin-measuring] {
-  opacity: 0 !important;
-  transform: none !important;
-  transition: none !important;
-}
-
-[data-popover-origin-initializing] {
-  opacity: 0 !important;
-  transform: scale(.8) !important;
-  transition: none !important;
-}
-
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="left top"] { transform-origin: left top; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="center top"] { transform-origin: center top; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="right top"] { transform-origin: right top; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="left center"] { transform-origin: left center; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="center center"] { transform-origin: center center; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="right center"] { transform-origin: right center; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="left bottom"] { transform-origin: left bottom; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="center bottom"] { transform-origin: center bottom; }
-:where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-motion-origin="right bottom"] { transform-origin: right bottom; }
-
-@supports (transform-origin: attr(data-popover-origin-x px) attr(data-popover-origin-y px)) {
-  :where(
-  .project-actions-panel,
-  .project-color-panel,
-  .gallery-sort-options,
-  .inspector-project-picker[popover],
-  .notification-panel
-)[data-popover-origin-x] {
-    transform-origin: attr(data-popover-origin-x px, 0px) attr(data-popover-origin-y px, 0px);
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-origin-measuring] {
+    opacity: 0 !important;
+    transform: none !important;
+    transition: none !important;
   }
-}
+
+  [data-popover-origin-initializing] {
+    opacity: 0 !important;
+    transform: scale(.8) !important;
+    transition: none !important;
+  }
 
   :where(
     .project-actions-panel,
     .project-color-panel,
     .gallery-sort-options,
     .inspector-project-picker[popover],
-    .notification-panel
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="left top"] { transform-origin: left top; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="center top"] { transform-origin: center top; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="right top"] { transform-origin: right top; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="left center"] { transform-origin: left center; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="center center"] { transform-origin: center center; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="right center"] { transform-origin: right center; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="left bottom"] { transform-origin: left bottom; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="center bottom"] { transform-origin: center bottom; }
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
+  )[data-popover-motion-origin="right bottom"] { transform-origin: right bottom; }
+
+  @supports (transform-origin: attr(data-popover-origin-x px) attr(data-popover-origin-y px)) {
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel,
+      .gallery-filter-form--panel
+    )[data-popover-origin-x] {
+      transform-origin: attr(data-popover-origin-x px, 0px) attr(data-popover-origin-y px, 0px);
+    }
+  }
+
+  :where(
+    .project-actions-panel,
+    .project-color-panel,
+    .gallery-sort-options,
+    .inspector-project-picker[popover],
+    .notification-panel,
+    .gallery-filter-form--panel
   ) {
     opacity: 0;
     transform: scale(.8);
@@ -3817,17 +3823,29 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
       opacity var(--motion-dropdown-duration) var(--ease-dropdown),
       transform var(--motion-dropdown-duration) var(--ease-dropdown);
   }
+
   :where(
     .project-actions-panel,
     .project-color-panel,
     .gallery-sort-options,
     .inspector-project-picker[popover],
     .notification-panel
-  ):popover-open {
+  ):popover-open,
+  .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel {
     opacity: 1;
     transform: scale(1);
     pointer-events: auto;
   }
+
+  @supports (transition-behavior: allow-discrete) {
+    .gallery-filter-form--panel {
+      transition-property: opacity, transform, display;
+      transition-duration: var(--motion-dropdown-duration), var(--motion-dropdown-duration), var(--motion-dropdown-duration);
+      transition-timing-function: var(--ease-dropdown), var(--ease-dropdown), ease;
+      transition-behavior: allow-discrete;
+    }
+  }
+
   @supports (transition-behavior: allow-discrete) and (overlay: auto) {
     :where(
       .project-actions-panel,
@@ -3841,8 +3859,10 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
         transform var(--motion-dropdown-duration) var(--ease-dropdown),
         display var(--motion-dropdown-duration) allow-discrete,
         overlay var(--motion-dropdown-duration) allow-discrete;
+      transition-behavior: allow-discrete;
     }
   }
+
   @starting-style {
     :where(
       .project-actions-panel,
@@ -3850,69 +3870,88 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
       .gallery-sort-options,
       .inspector-project-picker[popover],
       .notification-panel
-    ):popover-open {
+    ):popover-open,
+    .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel {
       opacity: 0;
       transform: scale(.8);
     }
   }
 }
 
-/* The Filters disclosure stays native <details>, but shares measured-origin dropdown motion. */
-.gallery-filter-form--panel { --popover-motion-origin: top left; }
-.gallery-filter-form--panel[data-popover-origin-measuring] {
-  opacity: 0 !important; transform: none !important; transition: none !important;
-}
-.gallery-filter-form--panel[data-popover-origin-initializing] {
-  opacity: 0 !important; transform: scale(.8) !important; transition: none !important;
-}
-.gallery-filter-form--panel[data-popover-motion-restarting] {
-  opacity: 0 !important; transform: scale(.8) !important; transition: none !important;
-}
-.gallery-filter-form--panel[data-popover-motion-origin="left top"] { transform-origin: left top; }
-.gallery-filter-form--panel[data-popover-motion-origin="center top"] { transform-origin: center top; }
-.gallery-filter-form--panel[data-popover-motion-origin="right top"] { transform-origin: right top; }
-.gallery-filter-form--panel[data-popover-motion-origin="left center"] { transform-origin: left center; }
-.gallery-filter-form--panel[data-popover-motion-origin="center center"] { transform-origin: center center; }
-.gallery-filter-form--panel[data-popover-motion-origin="right center"] { transform-origin: right center; }
-.gallery-filter-form--panel[data-popover-motion-origin="left bottom"] { transform-origin: left bottom; }
-.gallery-filter-form--panel[data-popover-motion-origin="center bottom"] { transform-origin: center bottom; }
-.gallery-filter-form--panel[data-popover-motion-origin="right bottom"] { transform-origin: right bottom; }
-@supports (transform-origin: attr(data-popover-origin-x px) attr(data-popover-origin-y px)) {
-  .gallery-filter-form--panel[data-popover-origin-x] {
-    transform-origin: attr(data-popover-origin-x px, 0px) attr(data-popover-origin-y px, 0px);
-  }
-}
-@supports (transition-behavior: allow-discrete) {
-  .gallery-filter-form--panel {
-    transition-property: opacity, transform, display;
-    transition-duration: var(--motion-dropdown-duration), var(--motion-dropdown-duration), var(--motion-dropdown-duration);
-    transition-timing-function: var(--ease-dropdown), var(--ease-dropdown), ease;
-    transition-behavior: allow-discrete;
-  }
-}
-@starting-style {
-  .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel {
-    opacity: 0; transform: scale(.8);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .gallery-filter-form--panel { transform: none; transition: opacity 120ms ease-out; }
-  .gallery-filter-form--panel[data-popover-origin-initializing],
-  .gallery-filter-form--panel[data-popover-motion-restarting] { transform: none !important; }
-  .gallery-filter-form--panel[data-popover-motion-restarting] { opacity: 1 !important; }
-  .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel {
-    opacity: 1; transform: none; pointer-events: auto;
-  }
-  @supports (transition-behavior: allow-discrete) {
-    .gallery-filter-form--panel {
-      transition-property: opacity, display;
-      transition-duration: 120ms, 120ms;
-      transition-behavior: allow-discrete;
+  @supports selector(:popover-open) {
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel,
+      .gallery-filter-form--panel
+    ) {
+      transform: none;
+      transition: opacity 120ms ease-out;
     }
-  }
-  @starting-style {
+
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel,
+      .gallery-filter-form--panel
+    )[data-popover-origin-initializing] {
+      transform: none !important;
+    }
+
+    :where(
+      .project-actions-panel,
+      .project-color-panel,
+      .gallery-sort-options,
+      .inspector-project-picker[popover],
+      .notification-panel
+    ):popover-open,
     .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel {
-      opacity: 0; transform: none;
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    @supports (transition-behavior: allow-discrete) {
+      .gallery-filter-form--panel {
+        transition-property: opacity, display;
+        transition-duration: 120ms, 120ms;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    @supports (transition-behavior: allow-discrete) and (overlay: auto) {
+      :where(
+        .project-actions-panel,
+        .project-color-panel,
+        .gallery-sort-options,
+        .inspector-project-picker[popover],
+        .notification-panel
+      ) {
+        transition:
+          opacity 120ms ease-out,
+          display 120ms allow-discrete,
+          overlay 120ms allow-discrete;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    @starting-style {
+      :where(
+        .project-actions-panel,
+        .project-color-panel,
+        .gallery-sort-options,
+        .inspector-project-picker[popover],
+        .notification-panel
+      ):popover-open,
+      .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel {
+        opacity: 0;
+        transform: none;
+      }
     }
   }
 }

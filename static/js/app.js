@@ -3,7 +3,7 @@ import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameter
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
-import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from './popover-motion.js';
+import { initializePopoverMotionOriginFromAnchor, restartPopoverMotionFromOrigin, showPopoverFromAnchor } from './popover-motion.js';
 import { setupThumbnailImageReveal } from './image-reveal.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
@@ -40,19 +40,11 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     // Native auto popovers light-dismiss on pointerdown, before the click event.
     // Capture the pre-dismiss state so a second trigger click still toggles closed.
     // Also close ordinary auto-dismiss details menus on outside pointer presses.
-    // Origin setup temporarily hides and resets the panel to establish its first frame;
-    // repeating that work on every open interrupts the disclosure's CSS transition.
+    // Measure each panel once; re-prime the shared dropdown frame on native disclosure reopens.
     // A newly HTMX-rendered panel is a new element and receives its own initialization.
+    // Native details does not reliably replay @starting-style after its first open; re-prime the shared entry state on reopens.
     const initializedGalleryFilterPanels = new WeakSet();
-    function restartGalleryFilterPanelReveal(panel) {
-        // Reversing an in-flight CSS transition can shorten its next leg. Reset
-        // only the visual start frame so every opening receives the full 440ms
-        // reveal; the anchor origin remains measured once for this panel.
-        panel.setAttribute("data-popover-motion-restarting", "");
-        panel.getBoundingClientRect();
-        panel.removeAttribute("data-popover-motion-restarting");
-    }
-    function initializeGalleryFilterPanelMotion(disclosure, restartOnOpen = false) {
+    function initializeGalleryFilterPanelMotion(disclosure) {
         if (!disclosure.open)
             return;
         const trigger = disclosure.querySelector(":scope > .gallery-filter-trigger");
@@ -60,8 +52,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         if (!trigger || !panel)
             return;
         if (initializedGalleryFilterPanels.has(panel)) {
-            if (restartOnOpen)
-                restartGalleryFilterPanelReveal(panel);
+            restartPopoverMotionFromOrigin(panel);
             return;
         }
         initializePopoverMotionOriginFromAnchor(panel, trigger);
@@ -149,7 +140,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     document.addEventListener("toggle", (event) => {
         const target = event.target;
         if (target instanceof HTMLDetailsElement && target.matches("details.gallery-filter-disclosure--panel")) {
-            initializeGalleryFilterPanelMotion(target, true);
+            initializeGalleryFilterPanelMotion(target);
             return;
         }
         if (!(target instanceof HTMLElement) || !target.hasAttribute("data-project-popover"))
