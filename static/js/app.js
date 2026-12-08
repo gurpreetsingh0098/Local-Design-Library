@@ -18,7 +18,6 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     let inspectorViewerUrl = null;
     let pendingInspectorNavigationUrl = null;
     let inspectorSharedImageOrigin = null;
-    let inspectorTransitionRun = 0;
     let pendingAddFolderFocusReturn = false;
     let pendingSourceActionFocus = null;
     let inspectorNavPointer = null;
@@ -766,35 +765,58 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             window.requestAnimationFrame(() => field.focus({ preventScroll: true }));
     }
     const inspectorMotionReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let inspectorTransitionPromise = null;
     function supportsInspectorSharedTransition() {
         return !inspectorMotionReduced() && typeof document.startViewTransition === "function";
+    }
+    function clearInspectorTransitionNames() {
+        inspectorSharedImageOrigin?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
+        dialog?.querySelector("[data-inspector-image]")
+            ?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
+        document.documentElement.classList.remove("is-inspector-image-transitioning");
+    }
+    function runInspectorViewTransition(update) {
+        if (!supportsInspectorSharedTransition() || inspectorTransitionPromise)
+            return false;
+        let transition;
+        document.documentElement.classList.add("is-inspector-image-transitioning");
+        try {
+            transition = document.startViewTransition(update);
+        }
+        catch {
+            clearInspectorTransitionNames();
+            return false;
+        }
+        inspectorTransitionPromise = transition.finished
+            .catch(() => undefined)
+            .then(() => {
+            clearInspectorTransitionNames();
+            inspectorTransitionPromise = null;
+        });
+        return true;
     }
     function showInspectorDialog(sharedOrigin = null) {
         if (!dialog || dialog.open)
             return;
+        if (inspectorTransitionPromise) {
+            void inspectorTransitionPromise.then(() => showInspectorDialog(sharedOrigin));
+            return;
+        }
         const target = dialog.querySelector("[data-inspector-image]");
-        if (sharedOrigin?.isConnected && target && target.complete && target.naturalWidth > 0 &&
-            supportsInspectorSharedTransition()) {
-            const run = ++inspectorTransitionRun;
+        if (sharedOrigin?.isConnected && target && target.complete && target.naturalWidth > 0) {
+            // The pre-transition snapshot has exactly one named element: the clicked
+            // card image. Promote the inspector preview only inside the update callback.
             sharedOrigin.classList.add("inspector-shared-image-origin");
-            try {
-                const transition = document.startViewTransition(() => {
-                    if (run !== inspectorTransitionRun || !dialog || dialog.open)
-                        return;
-                    sharedOrigin.classList.remove("inspector-shared-image-origin");
-                    target.classList.add("inspector-shared-image-target");
-                    dialog.showModal();
-                    notifications.pauseForDialog();
-                });
-                void transition.finished.finally(() => {
-                    target.classList.remove("inspector-shared-image-target");
-                    sharedOrigin.classList.remove("inspector-shared-image-origin");
-                });
-                return;
-            }
-            catch {
+            const started = runInspectorViewTransition(() => {
                 sharedOrigin.classList.remove("inspector-shared-image-origin");
-            }
+                target.classList.add("inspector-shared-image-target");
+                dialog?.showModal();
+                notifications.pauseForDialog();
+            });
+            if (started)
+                return;
+            sharedOrigin.classList.remove("inspector-shared-image-origin");
+            target.classList.remove("inspector-shared-image-target");
         }
         dialog.showModal();
         notifications.pauseForDialog();
@@ -802,30 +824,26 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     function closeInspectorDialog() {
         if (!dialog?.open)
             return;
+        if (inspectorTransitionPromise) {
+            void inspectorTransitionPromise.then(closeInspectorDialog);
+            return;
+        }
         const origin = inspectorSharedImageOrigin;
         const target = dialog.querySelector("[data-inspector-image]");
-        const canReverse = Boolean(origin?.isConnected && target?.isConnected &&
-            target.complete && target.naturalWidth > 0 && supportsInspectorSharedTransition());
+        const canReverse = Boolean(origin?.isConnected && target?.complete && target.naturalWidth > 0);
         if (!canReverse || !origin || !target) {
             dialog.close();
             return;
         }
-        const run = ++inspectorTransitionRun;
+        // The pre-transition snapshot has exactly one named element: the visible
+        // inspector preview. Restore the card as the named element after closing.
         target.classList.add("inspector-shared-image-origin");
-        try {
-            const transition = document.startViewTransition(() => {
-                if (run !== inspectorTransitionRun || !dialog?.open)
-                    return;
-                target.classList.remove("inspector-shared-image-origin");
-                origin.classList.add("inspector-shared-image-target");
-                dialog.close();
-            });
-            void transition.finished.finally(() => {
-                origin.classList.remove("inspector-shared-image-target");
-                target.classList.remove("inspector-shared-image-origin");
-            });
-        }
-        catch {
+        const started = runInspectorViewTransition(() => {
+            target.classList.remove("inspector-shared-image-origin");
+            origin.classList.add("inspector-shared-image-target");
+            dialog?.close();
+        });
+        if (!started) {
             target.classList.remove("inspector-shared-image-origin");
             origin.classList.remove("inspector-shared-image-target");
             dialog.close();
