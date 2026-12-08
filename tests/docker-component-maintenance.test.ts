@@ -227,7 +227,7 @@ test('component archives use post-quantum encryption and validate before replaci
     /pre-restore/,
     /Caddy component restore failed/,
     /automatic rollback failed/,
-    /The Caddy destination volume is unavailable/,
+    /The Docker-managed Caddy storage directory is unavailable/,
     /return 1/,
     /secret entries must be regular files/,
     /runtime configuration entries must be regular files/,
