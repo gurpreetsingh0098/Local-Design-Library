@@ -149,14 +149,22 @@ async function armGalleryFilterTransformEnd(page: Page): Promise<void> {
   });
 }
 
-async function waitForGalleryFilterTransformEnd(page: Page, expectedScale = 1): Promise<void> {
-  await page.waitForFunction((scale) => {
+async function waitForGalleryFilterPanelClosed(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const disclosure = document.querySelector<HTMLDetailsElement>(".gallery-filter-disclosure--panel");
+    const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+    return disclosure?.open === false && Boolean(panel && Number(getComputedStyle(panel).opacity) <= 0.001);
+  });
+}
+
+async function waitForGalleryFilterTransformEnd(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
     const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
     if (!panel || panel.dataset.filterTransformFinished !== "true") return false;
     const transform = getComputedStyle(panel).transform;
     const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
-    return Math.abs(matrix.a - scale) < 0.0001 && Math.abs(matrix.d - scale) < 0.0001;
-  }, expectedScale);
+    return Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+  });
 }
 
 function databaseName(prefix: string): string {
@@ -1929,12 +1937,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     const initialTransitionCancelCount = initialFilterMotionAudit.transitionCancels;
 
     for (let reopen = 0; reopen < 2; reopen += 1) {
-      await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-panel-close').click();
-      await page.waitForFunction(() =>
-        document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
-      );
-      await waitForGalleryFilterTransformEnd(page, 0.8);
+      await waitForGalleryFilterPanelClosed(page);
 
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
