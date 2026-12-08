@@ -320,7 +320,7 @@ function validateComponent(value: unknown, index: number, issues: RecoveryManife
       || recipients.length < 1
       || recipients.length > 8
       || recipients.some((recipient) => !isAgeX25519Recipient(recipient))
-      || new Set(recipients).size !== recipients.length
+      || new Set(recipients.map((recipient) => recipient.toLowerCase())).size !== recipients.length
     ) {
       issues.push({ path: `${encryptionPath}.recipientIds`, code: 'invalid_public_recipients' });
     }
