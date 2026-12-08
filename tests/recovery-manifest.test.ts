@@ -93,7 +93,8 @@ test('accepts a one-character opaque mount ID and Caddy components when ingress 
 test('requires encrypted database and runtime recovery components with public age recipient IDs', () => {
   const value = manifest('recovery-set') as ReturnType<typeof manifest> & { components: Array<Record<string, unknown>> };
   value.components[0]!.encryption = { algorithm: 'none', recipientIds: [] };
-  const result = assertInvalid(value, '$.components[0].encryption');
+  const result = assertInvalid(value, '$.components[0].encryption.algorithm');
+  assert.ok(!result.ok && result.issues.some((issue) => issue.path === '$.components[0].encryption.recipientIds'));
   assert.ok(!JSON.stringify(result).includes(recipient));
 });
 

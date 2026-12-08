@@ -211,10 +211,6 @@ This gate is not permission to add a Docker socket, privileged container, broad 
 - Use a single-column information hierarchy with calm section separation, compact recovery-point rows and progressive disclosure for retention/details. Status must include text/icon semantics, not color alone. The native file picker is primary; drop is secondary. Keep form errors beside their fields and use the existing shared confirmation and notification systems.
 
 ## 9. Non-goals
-### 8.1 Retention preview and job-state design
-
-The preview is advisory only; final deletion eligibility is recomputed by the maintenance service under the global operation lock. The app must not make the deletion decision from a stale preview. Duplicate submissions reuse the original durable job through an idempotency key. A refreshed browser reconnects to the same job ID and does not create a new operation.
-
 
 - Folio does not write to or manage original image folders.
 - The web application does not control Docker, restart host services, run arbitrary host commands or expose container lifecycle controls.
