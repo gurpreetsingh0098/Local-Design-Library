@@ -1,6 +1,6 @@
 # Docker readiness Phase 4 — data durability and recovery
 
-**Status (2026-12-02):** Planning only. Runtime implementation remains blocked until Docker readiness Phase 3 is accepted and implemented, and its required security/runtime gates are verified. This plan does not accept ADR-001 or authorize Phase 4 code changes.
+**Status (2026-12-08):** Phase 4 engineering work is authorized and has started. The Phase 3 dependency is satisfied: ADR-001 was accepted on 2026-12-06; file-backed credentials (PR #299) and isolated Caddy ingress, proxy/cookie trust and the operator runbook (PR #301) are merged. PR #301's exact tested head passed application CI [#47664836379](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836379), runtime [#47664836438](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836438), full-history secret scan [#47664836413](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836413) and advisory Biome [#47664836363](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836363). The owner-run Windows service-scope verifier also passed. Phase 4 remains incomplete: draft PR #363 introduces the first bounded format-2 recovery-manifest validator and regression contract; it is not merged or yet verified by latest-head CI. Encrypted database archive writing, the scheduler, retention execution, volume recovery and the Settings management UI remain incomplete. Host NTFS ACL review and host/VPN route-overlap preflight remain owner-side production-ingress gates; they do not block this local recovery-foundation slice. Keep public/LAN ingress disabled until all owner-side and production-readiness gates pass.
 **Owner of phase numbering:** Docker-only production-readiness workstream. This is not a new Folio redesign phase.
 **Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [Docker-only readiness audit](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md), [Phase 3 network and secrets plan](./2026-12-02-folio-phase-3-network-and-secrets.md), [Docker operator guide](../../deployment/docker.md).
 
@@ -12,7 +12,7 @@ The phase must build on the existing logical MariaDB backup/restore command and 
 
 ## Dependency and safety gates
 
-- Do not implement this phase until ADR-001 is Accepted and Phase 3 is merged. Phase 3 changes service-scoped credentials, the maintenance credential path and the Caddy volumes that Phase 4 must protect. Until then, the only supported runtime remains loopback-only and no Caddy volume or ingress profile exists.
+- ADR-001 acceptance and Phase 3 implementation/verification are satisfied as recorded above. Continue using the Phase 3 service-scoped file-secret contract and isolated backend network; this does not authorize public/LAN ingress or relax the remaining owner-side host ACL and route checks.
 - Use the service-scoped file-secret contract created by Phase 3. The scheduled backup service may receive only the MariaDB root credential needed by the approved maintenance workflow; it must not receive the app sign-in password or session signing secret. The app and worker must not receive the database root credential.
 - The Docker daemon remains operator-controlled. No scheduled or one-shot backup container may mount the Docker socket, use host PID/network namespaces, or receive Docker daemon privileges.
 - Never write to the original image library. It remains mounted read-only at /library. Backing up original image folders is a separate host-storage responsibility, not a database or application-container copy operation.
@@ -34,26 +34,33 @@ Caddy /data contains managed certificate private keys and the local CA root priv
 
 ## Backup format and encryption design
 
+### Evidence labels are deliberately separate
+
+A valid checksum and authenticated age decryption prove **component integrity**, not that the backup has ever restored successfully or who created the manifest. Record independent `integrityState`, source-provenance and `restoreTest` evidence. A backup with intact components but no successful disposable restore drill must be described as **Integrity verified · Restore not tested**. A failed restore test remains visible with its timestamp and sanitized failure code, and does not invalidate the archive's cryptographic integrity. A checksum stored beside its component in the same unsigned manifest does not authenticate the manifest creator or its source claims. Treat uploaded metadata as untrusted, cross-check its database identity/version/schema against the decrypted payload and trusted operator configuration, and resolve a detached signature or equivalent tamper-evident provenance mechanism before cross-host/off-host restore is enabled.
+
 ### Recovery manifest
+
+Manifest validation is a structural preflight only; it does not validate archive bytes, decrypt components, authenticate the manifest author or prove restorability. Keep these checks separate in code and in operator-facing status.
 
 Create one machine-readable manifest per recovery point. It records only non-secret metadata:
 
 - unique backup-set ID and UTC creation time;
 - Folio source revision and deployed image digest when available;
 - MariaDB server version, database name, schema/migration version and backup format;
-- each component archive filename, byte size, SHA-256 checksum and encryption status;
-- age recipient fingerprints (public identifiers only), not private identities;
-- source-library mount identity/path reference and the operator-supplied backup-set reference, not the image content;
+- each component archive filename, exact encrypted byte size, SHA-256 checksum over the exact encrypted bytes and encryption status;
+- verify the ciphertext checksum before age decryption; after authenticated decryption, validate compression and independently inspect the payload's database identity, server version and schema version;
+- public age recipient IDs only; never private identities or secret key material;
+- opaque source-library mount identity and operator-supplied host backup/snapshot reference; never raw host paths or image contents;
 - whether optional app-data/Caddy components were captured and whether the set passed its verification step.
 
-The manifest must not contain passwords, session secrets, private keys, raw secret-file contents, or sensitive host environment dumps. A recovery set is incomplete if a required component is absent or its checksum/metadata does not validate.
+The manifest must not contain passwords, session secrets, private keys, raw secret-file contents, or sensitive host environment dumps. A recovery set is incomplete if a required component is absent or its checksum/metadata does not validate. A component checksum stored in the same unsigned manifest does not authenticate the manifest origin or author; source, origin, scope and version claims from an uploaded manifest remain untrusted until checked against the decrypted payload and trusted local configuration.
 
 ### Encryption and key custody
 
 Use age encryption in recipient-based mode for sensitive recovery archives. age supports streaming input/output, public recipients and offline private identities; see the [age command documentation](https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn) and [age project](https://github.com/FiloSottile/age).
 
 - Encrypt SQL dumps, secret/config archives and Caddy volume archives before they are published to the host backup directory or copied off-host. Use the recipient public key(s) for encryption; the corresponding private identity is kept separately from the backups and outside the Docker volumes being backed up.
-- Permit multiple recipients so the operator can configure an independent recovery identity/custodian when desired. Require at least one configured recipient before enabling encrypted backup; record only public recipient fingerprints in metadata.
+- Permit multiple recipients so the operator can configure an independent recovery identity/custodian when desired. Require at least one trusted, operator-configured recipient before enabling encrypted backup; record only public age recipient IDs as descriptive metadata, never as a command or key selector.
 - Pin the age tool version and verify its published checksum during image build. Do not download or install a moving latest version when a backup job starts.
 - Stream archive data directly into encryption where possible. Do not leave decrypted SQL, secrets, root.key, or Caddy volume contents as persistent plaintext files. If a bounded temporary file is unavoidable, create it with restrictive permissions in the existing size-limited tmpfs and remove it on every exit path.
 - For restore, mount the private age identity read-only only into the explicitly invoked restore helper. Do not mount it into app, worker, db or the scheduled backup service. A missing identity, wrong identity, failed authentication or corrupt ciphertext must abort before modifying the destination.
@@ -61,7 +68,7 @@ Use age encryption in recipient-based mode for sensitive recovery archives. age 
 
 ### Versioned database archive
 
-The existing db-tools backup currently writes a SQL gzip archive, SHA-256 sidecar and format=1 metadata. Preserve read compatibility for existing format=1 backups. New encrypted backups use a versioned format=2 metadata contract with an encrypted .age archive and checksum over the published ciphertext. Metadata records the compression/encryption format, database, UTC timestamp, MariaDB version, schema version, archive size and recipient fingerprints.
+The existing db-tools backup currently writes a SQL gzip archive, SHA-256 sidecar and format=1 metadata. Preserve read compatibility for existing format=1 backups. New encrypted backups use a versioned format=2 metadata contract with an encrypted .age archive and checksum over the published ciphertext. Metadata records the compression/encryption format, database, UTC timestamp, MariaDB version, schema version, exact ciphertext archive size and public age recipient IDs.
 
 Keep checksum validation, gzip validation after decryption, filename validation, database identity validation and pre-restore safety backup. Restore should stream authenticated decryption/decompression into the MariaDB client without persisting a plaintext SQL dump. A failed decrypt/checksum/metadata validation must not open the database for replacement. A failed SQL import must continue to trigger recovery from the pre-restore safety backup.
 
@@ -132,7 +139,7 @@ The Settings interface is a child deliverable of Phase 4. Follow the [product/te
 - When Caddy is deployed, restore /data and /config, verify the original CA fingerprint and managed certificates, and confirm client trust. If the CA was lost, record the re-trust procedure and fingerprint of the replacement.
 - Record pass/fail/not-run evidence, software versions, backup-set ID, target host type, and recovery steps. Keep original data and previous recovery sets untouched until the restore is accepted.
 
-## Ordered implementation tasks (after Phase 3 is accepted and merged)
+## Ordered Phase 4 implementation tasks
 
 1. [ ] Lock the recovery-set manifest, format=2 metadata and age recipient/identity configuration; preserve format=1 restore compatibility.
 2. [ ] Build a pinned maintenance image containing the MariaDB client, archive tools and checksum-verified age binary; do not install tools at runtime.
@@ -145,7 +152,7 @@ The Settings interface is a child deliverable of Phase 4. Follow the [product/te
 
 ## Explicit non-goals
 
-- No Phase 4 runtime implementation before ADR-001 is accepted and Phase 3 is merged.
+- Do not deploy or enable Phase 4 runtime services until their own implementation, security boundaries and recovery tests are verified; the ADR-001 and Phase 3 prerequisites are now satisfied.
 - No direct copy of MariaDB's raw data directory as a substitute for tested logical backup/restore.
 - No app-owned copy or modification of original image folders.
 - No cloud-provider integration, managed backup subscription, hosted secrets manager or remote control plane.
