@@ -1595,7 +1595,7 @@ async function verifyAccountMenuInteractions(baseUrl: string): Promise<void> {
     const popover = page.locator('[data-account-popover]');
     assert.equal(await trigger.isVisible(), true);
     assert.equal(await page.locator('#library-sidebar .sidebar-bottom, #library-sidebar .source-status').count(), 0);
-    assert.equal(await page.locator('.sidebar-bottom .source-manage[href="/settings"]').count(), 0);
+    assert.equal(await page.locator('#library-sidebar a[href="/settings"]').count(), 0);
     assert.equal(await page.locator('.topbar-utilities form[action="/logout"]').count(), 0);
     const triggerBox = await trigger.boundingBox();
     assert.ok(triggerBox);
