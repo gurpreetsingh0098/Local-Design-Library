@@ -106,6 +106,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     initializedGalleryFilterPanels.add(panel);
   }
 
+  // Capture before <summary>'s built-in activation: its later asynchronous
+  // toggle event is too late to seed the panel's entry frame without a flash.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const trigger = target?.closest<HTMLElement>(
