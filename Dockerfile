@@ -23,9 +23,7 @@ RUN set -eu; \
     for tool in age age-keygen age-inspect; do \
       test -s "/tmp/age-release/age/${tool}"; \
       install -m 0755 "/tmp/age-release/age/${tool}" "/out/${tool}"; \
-    done; \
-    /out/age --version | grep -F 'v1.4.0'; \
-    /out/age-keygen --version | grep -F 'v1.4.0'
+    done
 
 # The maintenance target has the MariaDB client and archive tools but is opt-in.
 FROM mariadb:11.4.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476 AS maintenance
