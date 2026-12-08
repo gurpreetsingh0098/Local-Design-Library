@@ -240,7 +240,7 @@ Start the scheduler with the recovery overlay and its dedicated profile:
 docker compose --file compose.yaml --file compose.recovery.yaml --profile backup up -d db-backup-scheduler
 ```
 
-When no successful encrypted database backup is recorded, the first run starts immediately. Thereafter, the interval is measured from completion of the latest successful format-2 database backup, including a manual or pre-restore safety backup. The schedule uses UTC. After host or container downtime, missed intervals are coalesced into one backup; missed runs are never replayed as a burst. A failed attempt is recorded and retried no sooner than one interval after the failure.
+When no successful encrypted database backup is recorded, the first run starts immediately. Thereafter, the interval is measured from the last successful backup: completion of the latest successful format-2 database backup, including a manual or pre-restore safety backup. The schedule uses UTC. After host or container downtime, missed intervals are coalesced into one backup; missed runs are never replayed as a burst. A failed attempt is recorded and retried no sooner than one interval after the failure.
 
 The scheduler and one-shot maintenance commands share an exclusive lock in `backups/.folio-state/`. A scheduled backup, manual backup, verification or restore cannot overlap another maintenance operation. A one-shot command that finds the lock busy exits with status 75 and can be retried after the current operation completes.
 
@@ -251,7 +251,7 @@ docker compose --file compose.yaml --file compose.recovery.yaml --profile backup
 docker compose --file compose.yaml --file compose.recovery.yaml --profile backup logs --tail=50 db-backup-scheduler
 ```
 
-The scheduler receives only the database maintenance credential and public age recipients. It never receives the private restore identity, the original `/library` mount, app data or the Docker socket. The schedule state, last-success marker and JSON status live outside MariaDB under `backups/.folio-state/`; keep this folder with the backup directory. **Automatic retention and pruning are not implemented; no archive is deleted automatically.**
+The scheduler receives only the database maintenance credential and public age recipients. It never receives the private age identity (the restore identity), the original `/library` mount, app data or the Docker socket. The schedule state, last-success marker and JSON status live outside MariaDB under `backups/.folio-state/`; keep this folder with the backup directory. **Automatic retention is disabled; pruning is not implemented and no archive is deleted automatically.**
 
 Stop and remove the scheduler container to disable future scheduled runs without deleting backups or state:
 
