@@ -2642,7 +2642,10 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
     assert.equal(openState.transitionCount, "1", "opening a gallery card runs one shared transition");
     assert.equal(openState.transitionReady, "true", "Chromium creates the named shared-element transition group");
     assert.notEqual(openState.transitionAnimationName, "none", "the shared-element group has a live CSS animation");
-    assert.equal(openState.transitionAnimationDuration, "420ms", "the image morph uses the authored 420ms motion");
+    const transitionDurationMs = openState.transitionAnimationDuration?.endsWith("ms")
+      ? Number.parseFloat(openState.transitionAnimationDuration)
+      : Number.parseFloat(openState.transitionAnimationDuration || "") * 1000;
+    assert.equal(transitionDurationMs, 420, "the image morph uses the authored 420ms motion");
 
     // The inspector close action follows its paired history entry back to the gallery.
     await page.locator("[data-close-inspector]").click();
