@@ -257,3 +257,8 @@ test('rejects duplicate post-quantum age recipients regardless of letter casing'
   value.components[0]!.encryption.recipientIds = [postQuantumRecipient, postQuantumRecipient.toUpperCase()];
   assertInvalid(value, '$.components[0].encryption.recipientIds');
 });
+
+test('accepts valid manifest JSON above the former 64 KiB cap within the new bounded ceiling', () => {
+  const paddedManifest = JSON.stringify(manifest()) + ' '.repeat(70 * 1024);
+  assert.equal(parseRecoveryManifestJson(paddedManifest).ok, true);
+});
