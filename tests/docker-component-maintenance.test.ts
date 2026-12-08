@@ -194,6 +194,8 @@ test('Caddy data verification requires private keys to remain owner-only', () =>
   assert.ok(script.includes('member ~ /(^|\\/)[^\\/]+\\.key$/'));
   assert.ok(script.includes('substr(mode, 5, 3) != "---"'));
   assert.ok(script.includes('substr(mode, 8, 3) != "---"'));
+  assert.ok(script.includes('group/other permissions are not allowed'));
+  assert.ok(script.includes('Caddy data extended ACLs are not supported'));
   assert.match(script, /group\\/other permissions/);
 });
 
@@ -253,6 +255,9 @@ test('component recovery workflow locates each archive in the matching folder', 
   assert.doesNotMatch(workflow, /manual-\*'\.tar\.age'/);
   assert.match(workflow, /folio-caddy-data-pre-restore-\*\.tar\.age/);
   assert.match(workflow, /folio-caddy-config-pre-restore-\*\.tar\.age/);
+  assert.match(workflow, /folio-recovery-rollback-marker/);
+  assert.match(workflow, /folio-recovery-partial-marker/);
+  assert.match(workflow, /folio-tar-fault\\/tar/);
 });
 
 test('component recovery instructions keep secrets and Caddy CA keys protected', () => {
@@ -269,4 +274,6 @@ test('component recovery instructions keep secrets and Caddy CA keys protected',
   assert.match(guide, /trap restore_caddy_state EXIT/);
   assert.match(guide, /Snapshot Caddy's mutable volumes only when ingress was already enabled/);
   assert.match(guide, /larger than 4 GiB.*larger than 8 GiB.*more than 20,000 members/);
+  assert.match(guide, /group\/other permissions/);
+  assert.match(guide, /rollback from the encrypted pre-restore archive/);
 });
