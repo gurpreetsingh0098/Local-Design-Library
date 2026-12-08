@@ -3912,7 +3912,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
       .account-popover,
       .notification-panel
     ):popover-open,
-    .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel {
+    .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel:not([data-popover-origin-initializing]) {
       opacity: 0;
       transform: scale(.8);
     }
