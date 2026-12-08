@@ -1,6 +1,6 @@
 # Docker readiness Phase 4 — data durability and recovery
 
-**Status (2026-12-02):** Planning only. Runtime implementation remains blocked until Docker readiness Phase 3 is accepted and implemented, and its required security/runtime gates are verified. This plan does not accept ADR-001 or authorize Phase 4 code changes.
+**Status (2026-12-08):** Phase 4 engineering work is authorized and has started. The Phase 3 dependency is satisfied: ADR-001 was accepted on 2026-12-06; file-backed credentials (PR #299) and isolated Caddy ingress, proxy/cookie trust and the operator runbook (PR #301) are merged. PR #301's exact tested head passed application CI [#47664836379](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836379), runtime [#47664836438](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836438), full-history secret scan [#47664836413](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836413) and advisory Biome [#47664836363](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836363). The owner-run Windows service-scope verifier also passed. Phase 4 remains incomplete: draft PR #363 introduces the first bounded format-2 recovery-manifest validator and regression contract; it is not merged or yet verified by latest-head CI. Encrypted database archive writing, the scheduler, retention execution, volume recovery and the Settings management UI remain incomplete. Host NTFS ACL review and host/VPN route-overlap preflight remain owner-side production-ingress gates; they do not block this local recovery-foundation slice. Keep public/LAN ingress disabled until all owner-side and production-readiness gates pass.
 **Owner of phase numbering:** Docker-only production-readiness workstream. This is not a new Folio redesign phase.
 **Prerequisites:** [Master roadmap](../../roadmap/MASTER-ROADMAP.md), [Docker-only readiness audit](../../roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md), [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md), [Phase 3 network and secrets plan](./2026-12-02-folio-phase-3-network-and-secrets.md), [Docker operator guide](../../deployment/docker.md).
 
@@ -12,7 +12,7 @@ The phase must build on the existing logical MariaDB backup/restore command and 
 
 ## Dependency and safety gates
 
-- Do not implement this phase until ADR-001 is Accepted and Phase 3 is merged. Phase 3 changes service-scoped credentials, the maintenance credential path and the Caddy volumes that Phase 4 must protect. Until then, the only supported runtime remains loopback-only and no Caddy volume or ingress profile exists.
+- ADR-001 acceptance and Phase 3 implementation/verification are satisfied as recorded above. Continue using the Phase 3 service-scoped file-secret contract and isolated backend network; this does not authorize public/LAN ingress or relax the remaining owner-side host ACL and route checks.
 - Use the service-scoped file-secret contract created by Phase 3. The scheduled backup service may receive only the MariaDB root credential needed by the approved maintenance workflow; it must not receive the app sign-in password or session signing secret. The app and worker must not receive the database root credential.
 - The Docker daemon remains operator-controlled. No scheduled or one-shot backup container may mount the Docker socket, use host PID/network namespaces, or receive Docker daemon privileges.
 - Never write to the original image library. It remains mounted read-only at /library. Backing up original image folders is a separate host-storage responsibility, not a database or application-container copy operation.
@@ -33,6 +33,10 @@ The phase must build on the existing logical MariaDB backup/restore command and 
 Caddy /data contains managed certificate private keys and the local CA root private key (root.key). It is not a disposable cache. Never put its decrypted contents in a normal SQL backup, CI artifact, logs, or an unencrypted off-host copy. Restore /data and /config before enabling ingress on a replacement host. If the local CA root key cannot be recovered, explicitly retire the old client trust and distribute a newly fingerprint-verified root.crt; never try to reconstruct or export root.key.
 
 ## Backup format and encryption design
+
+### Evidence labels are deliberately separate
+
+A valid checksum, authenticated age decryption and valid manifest prove **integrity**, not that the backup has ever restored successfully. Record independent `integrityState` and `restoreTest` fields. A backup with valid integrity but no successful disposable restore drill must be described as **Integrity verified · Restore not tested**; never label it restore-tested or fully recoverable. A failed restore test remains visible with its timestamp and sanitized failure code, and does not invalidate the original archive's cryptographic integrity.
 
 ### Recovery manifest
 
@@ -132,7 +136,7 @@ The Settings interface is a child deliverable of Phase 4. Follow the [product/te
 - When Caddy is deployed, restore /data and /config, verify the original CA fingerprint and managed certificates, and confirm client trust. If the CA was lost, record the re-trust procedure and fingerprint of the replacement.
 - Record pass/fail/not-run evidence, software versions, backup-set ID, target host type, and recovery steps. Keep original data and previous recovery sets untouched until the restore is accepted.
 
-## Ordered implementation tasks (after Phase 3 is accepted and merged)
+## Ordered Phase 4 implementation tasks
 
 1. [ ] Lock the recovery-set manifest, format=2 metadata and age recipient/identity configuration; preserve format=1 restore compatibility.
 2. [ ] Build a pinned maintenance image containing the MariaDB client, archive tools and checksum-verified age binary; do not install tools at runtime.
@@ -145,7 +149,7 @@ The Settings interface is a child deliverable of Phase 4. Follow the [product/te
 
 ## Explicit non-goals
 
-- No Phase 4 runtime implementation before ADR-001 is accepted and Phase 3 is merged.
+- Do not deploy or enable Phase 4 runtime services until their own implementation, security boundaries and recovery tests are verified; the ADR-001 and Phase 3 prerequisites are now satisfied.
 - No direct copy of MariaDB's raw data directory as a substitute for tested logical backup/restore.
 - No app-owned copy or modification of original image folders.
 - No cloud-provider integration, managed backup subscription, hosted secrets manager or remote control plane.

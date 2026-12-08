@@ -65,15 +65,6 @@ export type RecoveryManifestValidation =
 
 const COMPONENT_KIND_SET = new Set<string>(RECOVERY_COMPONENT_KINDS);
 const ORIGIN_SET = new Set<string>(['manual', 'scheduled', 'pre-update', 'imported']);
-const SENSITIVE_COMPONENTS = new Set<RecoveryComponentKind>([
-  'database',
-  'runtime-config',
-  'runtime-secrets',
-  'caddy-data',
-  'caddy-config',
-  'app-data',
-]);
-
 type UnknownRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -167,7 +158,7 @@ function validateSourceLibrary(value: unknown, issues: RecoveryManifestIssue[]):
   }
 
   hasExactKeys(value, ['mountId'], ['operatorBackupReference'], path, issues);
-  readString(value.mountId, `${path}.mountId`, /^[a-z0-9][a-z0-9_-]{1,63}$/, 64, issues);
+  readString(value.mountId, `${path}.mountId`, /^[a-z0-9][a-z0-9_-]{0,63}$/, 64, issues);
 
   if (Object.hasOwn(value, 'operatorBackupReference')) {
     const reference = readString(
@@ -253,10 +244,6 @@ function validateComponent(value: unknown, index: number, issues: RecoveryManife
     ) {
       issues.push({ path: `${encryptionPath}.recipientIds`, code: 'invalid_public_recipients' });
     }
-  }
-
-  if (kind && !SENSITIVE_COMPONENTS.has(kind)) {
-    issues.push({ path: `${path}.kind`, code: 'unsupported_component' });
   }
 
   return kind;
