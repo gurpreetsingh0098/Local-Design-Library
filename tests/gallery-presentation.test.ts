@@ -94,6 +94,7 @@ test("category edge veils fade both their tint and backdrop blur toward the chip
   assert.match(css, /color-mix\(in srgb, var\(--canvas\) 12%, transparent\)/);
   assert.match(css, /mask-image:\s*linear-gradient\(90deg, #000 0%, transparent 100%\)/);
   assert.match(css, /mask-image:\s*linear-gradient\(270deg, #000 0%, transparent 100%\)/);
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-category-scroll-arrow \{ width: 44px; height: 44px; \}/);
 });
 
 test("gallery cards provide separate Add and Open original actions with touch-sized targets", () => {
