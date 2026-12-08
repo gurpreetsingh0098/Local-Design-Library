@@ -1940,7 +1940,11 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
           measurements: Number(element.dataset.filterMotionMeasurementCount),
           initializations: Number(element.dataset.filterMotionInitializationCount),
           opacity: Number(getComputedStyle(element).opacity),
-          transform: getComputedStyle(element).transform,
+          isAtFullScale: (() => {
+            const transform = getComputedStyle(element).transform;
+            const matrix = new DOMMatrixReadOnly(transform === 'none' ? undefined : transform);
+            return Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
+          })(),
         };
       });
       assert.deepEqual(
@@ -1950,8 +1954,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       );
       assert.ok(repeatedOpenAudit.opacity > 0.99,
         'reopened Filters finishes fully visible after its reveal');
-      const matrix = new DOMMatrixReadOnly(repeatedOpenAudit.transform === 'none' ? undefined : repeatedOpenAudit.transform);
-      assert.ok(Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001,
+      assert.equal(repeatedOpenAudit.isAtFullScale, true,
         'reopened Filters finishes at its full unscaled size');
     }
 
