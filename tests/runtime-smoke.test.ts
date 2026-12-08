@@ -1929,8 +1929,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     const initialTransitionCancelCount = initialFilterMotionAudit.transitionCancels;
 
     for (let reopen = 0; reopen < 2; reopen += 1) {
-      // Use the same native summary toggle users use to close the disclosure.
-      await page.locator('.gallery-filter-trigger').click();
+      // The open panel overlays its summary; close through its dedicated close action.
+      await page.locator('.gallery-filter-panel-close').click();
       await page.waitForFunction(() =>
         document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
       );
