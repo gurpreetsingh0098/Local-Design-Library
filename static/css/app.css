@@ -3001,21 +3001,18 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     );
   }
 }
-@supports ((mask-image: linear-gradient(90deg, #000, transparent)) or (-webkit-mask-image: linear-gradient(90deg, #000, transparent))) {
+@supports ((backdrop-filter: blur(5px)) and (mask-image: linear-gradient(90deg, #000, transparent))) or ((-webkit-backdrop-filter: blur(5px)) and (-webkit-mask-image: linear-gradient(90deg, #000, transparent))) {
   .gallery-category-rail::before {
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
     -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 100%);
     mask-image: linear-gradient(90deg, #000 0%, transparent 100%);
   }
   .gallery-category-rail::after {
-    -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 100%);
-    mask-image: linear-gradient(270deg, #000 0%, transparent 100%);
-  }
-}
-@supports ((backdrop-filter: blur(5px)) or (-webkit-backdrop-filter: blur(5px))) {
-  .gallery-category-rail::before,
-  .gallery-category-rail::after {
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
+    -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 100%);
+    mask-image: linear-gradient(270deg, #000 0%, transparent 100%);
   }
 }
 .gallery-category-rail:has(.gallery-category-chip:focus)::before,
