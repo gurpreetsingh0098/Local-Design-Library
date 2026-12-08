@@ -26,11 +26,13 @@ test("dropdown popovers share one spring-like entrance and reverse exit", () => 
   assert.match(motion, /opacity:\s*0;/);
   assert.match(motion, /transform:\s*scale\(\.8\);/);
   assert.match(motion, /:popover-open\s*\{[^}]*opacity:\s*1;[^}]*transform:\s*scale\(1\);/s);
-  assert.match(motion, /opacity 440ms cubic-bezier\(\.2, 1\.25, \.35, 1\)/);
-  assert.match(motion, /transform 440ms cubic-bezier\(\.2, 1\.25, \.35, 1\)/);
+  assert.ok(css.includes("--motion-dropdown-duration: 440ms;"));
+  assert.ok(css.includes("--ease-dropdown: cubic-bezier(.2, 1.25, .35, 1);"));
+  assert.match(motion, /opacity var\(--motion-dropdown-duration\) var\(--ease-dropdown\)/);
+  assert.match(motion, /transform var\(--motion-dropdown-duration\) var\(--ease-dropdown\)/);
   assert.match(motion, /@starting-style[\s\S]*?:popover-open[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*scale\(\.8\);/);
-  assert.match(motion, /display 440ms allow-discrete/);
-  assert.match(motion, /overlay 440ms allow-discrete/);
+  assert.match(motion, /display var\(--motion-dropdown-duration\) allow-discrete/);
+  assert.match(motion, /overlay var\(--motion-dropdown-duration\) allow-discrete/);
 });
 
 test("auto-popover trigger clicks retain the pre-light-dismiss open state", () => {
@@ -86,6 +88,7 @@ test("reduced motion keeps an opacity fade and removes popover scaling", () => {
   assert.match(reduced, /opacity 120ms ease-out/);
   assert.match(reduced, /transform:\s*none;/);
   assert.match(reduced, /data-popover-origin-initializing[\s\S]*?transform:\s*none\s*!important/);
+  assert.match(reduced, /data-popover-motion-restarting[\s\S]*?opacity:\s*1\s*!important/);
   assert.match(reduced, /@starting-style[\s\S]*?:popover-open[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*none;/);
 });
 
