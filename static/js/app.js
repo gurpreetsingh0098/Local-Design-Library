@@ -3,7 +3,7 @@ import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameter
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
-import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from './popover-motion.js';
+import { initializePopoverMotionOriginFromAnchor, restartPopoverMotionFromOrigin, showPopoverFromAnchor } from './popover-motion.js';
 import { setupThumbnailImageReveal } from './image-reveal.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
@@ -40,16 +40,21 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     // Native auto popovers light-dismiss on pointerdown, before the click event.
     // Capture the pre-dismiss state so a second trigger click still toggles closed.
     // Also close ordinary auto-dismiss details menus on outside pointer presses.
-    // Measure each Filters panel once; CSS handles entry and reversible exit motion.
+    // Measure each panel once; re-prime the shared dropdown frame on native disclosure reopens.
     // A newly HTMX-rendered panel is a new element and receives its own initialization.
+    // Native details does not reliably replay @starting-style after its first open; re-prime the shared entry state on reopens.
     const initializedGalleryFilterPanels = new WeakSet();
     function initializeGalleryFilterPanelMotion(disclosure) {
         if (!disclosure.open)
             return;
         const trigger = disclosure.querySelector(":scope > .gallery-filter-trigger");
         const panel = disclosure.querySelector(":scope > .gallery-filter-form--panel");
-        if (!trigger || !panel || initializedGalleryFilterPanels.has(panel))
+        if (!trigger || !panel)
             return;
+        if (initializedGalleryFilterPanels.has(panel)) {
+            restartPopoverMotionFromOrigin(panel);
+            return;
+        }
         initializePopoverMotionOriginFromAnchor(panel, trigger);
         initializedGalleryFilterPanels.add(panel);
     }
