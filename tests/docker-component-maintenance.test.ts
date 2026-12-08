@@ -307,4 +307,8 @@ test('component recovery instructions keep secrets and Caddy CA keys protected',
   assert.match(guide, /larger than 4 GiB.*larger than 8 GiB.*more than 20,000 members/);
   assert.match(guide, /group\/other permissions/);
   assert.match(guide, /rollback from the encrypted pre-restore archive/);
+  assert.match(guide, /docker compose --profile ingress create --no-deps caddy/);
+  assert.match(guide, /verify it is not running before restoration/i);
+  assert.match(guide, /archive folder read-only/);
+  assert.match(guide, /shared lock file remains writable/);
 });
