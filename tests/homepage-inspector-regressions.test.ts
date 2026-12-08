@@ -48,7 +48,8 @@ test('image inspector shares the clicked gallery image on open and reverses to i
   const css = read('static/css/app.css');
   const product = read('PRODUCT.md');
   assert.match(app, /inspectorSharedImageOrigin/);
-  assert.match(app, /document\.startViewTransition\(\(\) =>/);
+  assert.match(app, /runInspectorViewTransition\(\(\) =>/);
+  assert.match(app, /document\.startViewTransition\(update\)/);
   assert.match(app, /showInspectorDialog\(inspectorSharedImageOrigin\)/);
   assert.match(app, /closeInspectorDialog\(\)/);
   assert.match(css, /::view-transition-group\(inspector-shared-image\)/);
