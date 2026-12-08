@@ -525,7 +525,7 @@ for arg in "$@"; do
     attempts=$((attempts + 1))
     printf '%s' "$attempts" > /tmp/folio-tar-extract-count
     if (( attempts == 1 )); then
-      printf '%s\\n' partial > /target/folio-recovery-partial-marker
+      printf partial > /target/folio-recovery-partial-marker
       cat >/dev/null
       exit 42
     fi
