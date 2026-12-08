@@ -118,6 +118,7 @@ The owner-stated future target (2026-12-03) is to deploy Folio on a server and a
 - Document version upgrades, schema migration, encryption-key custody, off-host copies and rollback boundaries.
 
 **Acceptance:** a documented clean-host recovery exercise restores the database, reconnects the read-only image library and restores Caddy certificate/CA state before ingress is enabled, without relying on the original host runtime. The sensitive Caddy storage backup is encrypted and access-restricted; loss of the local CA has an explicit client re-trust procedure. Linux Docker Engine and Windows Docker Desktop checks remain operator-owned; CI cannot mark these passed.
+
 ### Phase 5 — Reproducible image build and release
 
 **Planned**
