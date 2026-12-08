@@ -16,6 +16,7 @@
     "src/database/database.ts",
     "src/catalog/scanner.ts",
     "src/catalog/image-formats.ts",
-    "src/catalog/visual-analysis.ts"
+    "src/catalog/visual-analysis.ts",
+    "src/backups/recovery-manifest.ts"
   ]
 }
