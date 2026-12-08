@@ -846,6 +846,98 @@ async function verifyGlobalSearchShortcuts(baseUrl: string): Promise<void> {
 }
 
 
+async function verifySearchSubmitButtonContract(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+
+    const searchForm = page.locator('form.search-form');
+    const searchButton = page.getByRole('button', { name: 'Search', exact: true });
+    await searchButton.waitFor({ state: 'visible' });
+    assert.equal(await searchButton.count(), 1, 'the Search-submit island exposes exactly one named button');
+
+    const contract = await searchButton.evaluate((element) => {
+      const button = element as HTMLButtonElement;
+      const form = button.form;
+      return {
+        type: button.type,
+        accessibleName: button.getAttribute('aria-label'),
+        formOwned: Boolean(form && form.classList.contains('search-form')),
+        formMethod: form?.method.toLowerCase() || '',
+        hxGet: form?.getAttribute('hx-get') || '',
+        hxTarget: form?.getAttribute('hx-target') || '',
+        hxPushUrl: form?.getAttribute('hx-push-url') || '',
+        widget: element.closest('[data-shadcn-widget]')?.getAttribute('data-shadcn-widget') || '',
+      };
+    });
+    assert.deepEqual(contract, {
+      type: 'submit',
+      accessibleName: 'Search',
+      formOwned: true,
+      formMethod: 'get',
+      hxGet: '/gallery',
+      hxTarget: '#content-region',
+      hxPushUrl: 'false',
+      widget: 'search-submit',
+    }, 'the React island preserves the canonical named-submit and owning-form contract');
+
+    await page.locator('#global-search').evaluate((element) => {
+      (element as HTMLInputElement).value = 'folio-renderer-contract-query';
+    });
+    const expectedEntries = await searchForm.evaluate((form) =>
+      Array.from(new FormData(form as HTMLFormElement).entries()).map(([name, value]) => [name, String(value)] as [string, string]),
+    );
+    assert.ok(expectedEntries.some(([name, value]) =>
+      name === 'q' && value === 'folio-renderer-contract-query'),
+    'the actual search form includes the query before submit');
+
+    const originalUrl = page.url();
+    await page.evaluate(() => {
+      const body = document.body;
+      body.dataset.rendererContractSwap = 'pending';
+      const listener = (event: Event) => {
+        const detail = (event as unknown as CustomEvent<{ target?: Element }>).detail;
+        const eventTarget = event.target instanceof Element ? event.target : null;
+        if (detail?.target?.id !== 'content-region' && eventTarget?.id !== 'content-region') return;
+        body.dataset.rendererContractSwap = 'done';
+        body.removeEventListener('htmx:afterSwap', listener);
+      };
+      body.addEventListener('htmx:afterSwap', listener);
+    });
+    const responsePromise = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return response.request().method() === 'GET' &&
+        url.pathname === '/gallery' &&
+        url.searchParams.get('q') === 'folio-renderer-contract-query';
+    });
+
+    await searchButton.focus();
+    await page.keyboard.press('Enter');
+    const response = await responsePromise;
+    assert.equal(response.status(), 200, 'the Search-submit button receives a successful HTMX gallery response');
+    await page.waitForFunction(() => document.body.dataset.rendererContractSwap === 'done', null, { timeout: 10000 });
+
+    const submittedParams = new URL(response.url()).searchParams;
+    for (const [name, value] of expectedEntries) {
+      if (value === '') continue;
+      assert.ok(submittedParams.getAll(name).includes(value),
+        'the Search-submit request preserves form field ' + name + '=' + value);
+    }
+    const cleanUrl = await page.locator('#content-region').getAttribute('data-clean-url');
+    assert.ok(cleanUrl, 'the swapped gallery supplies its canonical clean URL');
+    const expectedCleanUrl = new URL(cleanUrl, originalUrl).toString();
+    await page.waitForFunction((expected) => window.location.href === expected, expectedCleanUrl, { timeout: 10000 });
+    assert.equal(page.url(), expectedCleanUrl,
+      'Folio applies the swapped gallery canonical URL after HTMX disables its own URL push');
+    assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
+      'the Search-submit island remains mounted after the HTMX content replacement');
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -3487,6 +3579,30 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     await menuRow.hover();
     const menuId = await menuTrigger.getAttribute("aria-controls");
     assert.ok(menuId, "the Projects More trigger identifies its controlled popover");
+    const menuAccessibleName = await menuTrigger.getAttribute("aria-label");
+    assert.match(menuAccessibleName || '', /^More options for .+$/,
+      'the Nunjucks More-options trigger exposes its project-specific accessible name');
+    assert.equal(await menuTrigger.getAttribute('type'), 'button',
+      'the More-options trigger is an explicit non-submit action');
+    assert.equal(await page.getByRole('button', { name: menuAccessibleName || '', exact: true }).count(), 1,
+      'the Nunjucks renderer exposes the More-options trigger as one named button');
+
+    await menuTrigger.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(':popover-open') === true, menuId);
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'true',
+      'keyboard activation opens the project action popover and announces the expanded state');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction((id) => {
+      const popover = document.getElementById(id);
+      const trigger = popover?.parentElement?.querySelector<HTMLElement>("[data-project-action-trigger]");
+      return popover?.matches(':popover-open') !== true && trigger?.getAttribute('aria-expanded') === 'false';
+    }, menuId);
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false',
+      'Escape closes the native project action popover and resets the expanded state');
+    assert.equal(await menuTrigger.evaluate((element) => element === document.activeElement), true,
+      'keyboard dismissal leaves focus on the More-options trigger');
+
     await menuTrigger.click();
     await page.waitForFunction((id) => document.getElementById(id)?.matches(":popover-open") === true, menuId);
     assert.equal(await menuTrigger.getAttribute("aria-expanded"), "true",
@@ -3549,6 +3665,33 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     }, pinProjectId, { timeout: 5000 });
     assert.ok(pinResponseStatuses.includes(200),
       "the server must confirm pinning before the list moves; received statuses: " + pinResponseStatuses.join(", "));
+
+    const refreshedProjectRow = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"]');
+    const refreshedMenuTrigger = refreshedProjectRow.locator('[data-project-action-trigger]');
+    await refreshedProjectRow.hover();
+    const refreshedMenuName = await refreshedMenuTrigger.getAttribute('aria-label');
+    assert.match(refreshedMenuName || '', /^More options for .+$/,
+      'the HTMX-replaced sidebar retains the accessible More-options button');
+    assert.equal(await refreshedMenuTrigger.getAttribute('type'), 'button');
+    const refreshedMenuId = await refreshedMenuTrigger.getAttribute('aria-controls');
+    assert.ok(refreshedMenuId, 'the HTMX-inserted trigger retains its controlled popover reference');
+    assert.equal(await page.locator('#' + refreshedMenuId).getAttribute('popover'), 'auto',
+      'the HTMX-inserted action panel retains native auto-popover behavior');
+    assert.equal(await refreshedProjectRow.getByRole('button', { name: refreshedMenuName || '', exact: true }).count(), 1,
+      'the replacement project row exposes one named More-options action button');
+
+    await refreshedMenuTrigger.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(':popover-open') === true, refreshedMenuId);
+    assert.equal(await refreshedMenuTrigger.getAttribute('aria-expanded'), 'true',
+      'the HTMX-inserted More-options button remains keyboard operable');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction((id) => {
+      const popover = document.getElementById(id);
+      const trigger = popover?.parentElement?.querySelector<HTMLElement>("[data-project-action-trigger]");
+      return popover?.matches(':popover-open') !== true && trigger?.getAttribute('aria-expanded') === 'false';
+    }, refreshedMenuId);
+    assert.equal(await refreshedMenuTrigger.getAttribute('aria-expanded'), 'false');
 
     const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
@@ -4879,6 +5022,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
 
     await verifyMobileSidebarInteractions(baseUrl);
     await verifyGlobalSearchShortcuts(baseUrl);
+    await verifySearchSubmitButtonContract(baseUrl);
     await verifyWorkspaceToolbar(baseUrl);
     await verifyDesktopShell(baseUrl);
 

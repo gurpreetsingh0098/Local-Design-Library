@@ -1,9 +1,9 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** FIRST ISOLATED POC GATE VERIFIED — 24/24 Chromium checks on exact head `6bc8590cef0fb4ef8636f52ee3a5cca3e806a4f1`; real-app adapter pilot remains NOT STARTED
+**Status:** ISOLATED POC GATE VERIFIED — 24/24 Chromium checks; real-app renderer-contract tests are in draft PR #341 and synchronized with current `main` at `f28108778ab9de4f0528cf2394fc54c608d7ea6b`; fresh exact-head verification pending; production adapter pilot remains NOT STARTED
 **Decision:** ADR-002's isolated native reset, disabled-fieldset and HTMX form/CSRF compatibility gate passes. This does not prove the real Folio renderer seams or authorize a production dependency, adapter or screen migration.
-**Branch:** `feat/phase4-web-awesome-button-pilot-20261207`
-**Base:** `main` at `689fe117b0ae2ea830cc5ea30611bc7b9efcd00a`
+**Branch:** current test-only baseline `test/phase4-button-real-app-contract-20261208` (draft PR #341); the stale 2026-12-07 implementation branch is not reused
+**Base:** `main` at `f28108778ab9de4f0528cf2394fc54c608d7ea6b` (after PR #342 success-pulse implementation and PR #343 continuity closeout)
 
 ## Goal
 
@@ -50,6 +50,17 @@ Stop before broadening if:
 
 A failed gate is evidence to keep that surface native and reconsider the candidate, not permission to relax acceptance.
 
+## Real-app renderer contract baseline — PR #341 (draft)
+
+The tests-only baseline adds production-runtime assertions before any Web Awesome production dependency or renderer adapter is installed.
+
+- The actual Nunjucks Projects More-options trigger is checked for its project-specific accessible name, button semantics, explicit `type="button"`, Enter/Escape activation, native auto-popover state, `aria-expanded` and focus retention.
+- The real project-pin HTMX sidebar replacement is checked to ensure the newly rendered More-options button still has its accessible name, controlled native popover and keyboard activation.
+- The React Search-submit island is checked for its accessible name, explicit submit type, ownership by the existing search form, the existing GET/HTMX target, query and non-empty hidden-field serialization, successful `#content-region` swap and unchanged browser URL.
+- The previous PR head `1113cf4bf73e8c22e708788db86bd3f83f268637` passed its application CI, MariaDB/Chromium + Docker, migration recovery, full-history secret scan and advisory Biome workflows. These runs used the previous `aff9247` base and are historical only. The branch is now synchronized with `main` at `f28108778ab9de4f0528cf2394fc54c608d7ea6b`; fresh exact-head workflows are required before acceptance. PR #341 remains draft.
+
+This baseline deliberately tests user-visible semantics rather than Web Awesome implementation class names. It is designed to be retained when the native buttons are later replaced by the thin Web Awesome adapters. It does not authorize installing the production dependency, changing Nunjucks/React markup, generating production assets or migrating any other control. Keep inspector/shared-picker, notifications, the measured production asset delta and package provenance/license/SBOM as separate acceptance gates.
+
 ## Reassessment of the first red gate — 2026-12-08
 
 The initial POC reset assertion on PR head `0d1b570edf24d8bb9db80136b072d4146c80738d` expected `wa-input.value === ""` after resetting a control with no `value` attribute. Inspection of the pinned Web Awesome Core 3.15.0 source shows that this is the wrong public-property expectation for an unset default: `wa-input.formResetCallback()` sets its value to `null`, while the form-associated base normalizes that null to an empty string for `ElementInternals.setFormValue()`. The component also clears its interacted state and recalculates validity. Sources: [v3.15.0 input implementation](https://github.com/shoelace-style/webawesome/blob/v3.15.0/packages/webawesome/src/components/input/input.ts) and [form-associated base](https://github.com/shoelace-style/webawesome/blob/v3.15.0/packages/webawesome/src/internal/webawesome-form-associated-element.ts).
@@ -92,3 +103,13 @@ The corrected isolated Web Awesome Core 3.15.0 fixture passed **24/24 Chromium c
 **Scope decision:** This PR remains a test-first compatibility slice. It adds no production dependency, adapter, route, generated asset or screen migration. The real Nunjucks project-actions and React Search-submit seams, actual production asset delta (`npm run perf:assets`), and package provenance/transitive-license/SBOM review remain required in the next implementation slice. Do not treat the combined POC bundle or the stand-alone button figure as the production delta. Keep all unrelated React Button consumers, native inspector/picker and single-owner notification lifecycle unchanged.
 
 The initial 22/24 failure on head `0d1b570edf24d8bb9db80136b072d4146c80738d` is historical and superseded by the corrected 24/24 result above. The test was corrected to assert the component's documented nullable reset property and the empty submitted FormData value; the native reset expectation was not weakened.
+
+
+## Runtime test synchronization follow-up — 2026-12-08
+
+The first real-app PR #341 runtime run failed at the Escape-dismissal assertion for the Nunjucks project More-options popover. The actual log recorded the native popover as closed while the trigger temporarily still exposed `aria-expanded="true"`. The application updates that state from the native popover `toggle` event; the test had observed the closed pseudo-state before that queued event was delivered. The regression assertion now waits for both conditions (popover closed and trigger `aria-expanded=false`) rather than reading the asynchronous state immediately. The same synchronization is asserted after the HTMX-replaced sidebar trigger. This changes tests only; it does not weaken the behavior contract or modify production code. Pre-fix head `a2f859ac006b74f5c66b44286c869e5f229afc1c`; exact-head CI run 47937101934 failed only in the MariaDB/Chromium runtime job at this assertion, while Verify application, Docker Compose deployment, migration recovery, secret scan and Biome passed. Fresh verification is required for the corrected head.
+
+
+## Second runtime regression follow-up — 2026-12-08
+
+The corrected exact-head runtime run [#47942263797](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942263797) passed the Docker Compose deployment job but failed the MariaDB/Chromium job in the existing project-pin layout scenario at the new HTMX replacement uniqueness assertion. The actual failure was `2 !== 1` for a page-wide role/name query after the sidebar replacement. The contract is uniqueness within the refreshed project row, not across every surface that may expose the same project-specific action name. The assertion is now scoped to `refreshedProjectRow`, retaining the accessible-name and single-trigger guarantees for the replaced component without imposing page-global uniqueness. This remains a tests-only correction; no production markup or behavior changed. On the same exact head, Verify application [#47942264047](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942264047), Docker Compose deployment (job in [#47942263797](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942263797)), migration recovery [#47942264282](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942264282), full-history secret scan [#47942264005](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942264005), and advisory Biome [#47942263842](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942263842) passed. Fresh exact-head CI is required; no tests are claimed locally.
