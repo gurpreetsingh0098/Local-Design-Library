@@ -497,7 +497,7 @@ async function createEncryptedMismatchedDatabaseBackup(): Promise<string> {
   ], compressed);
   const archive = await readFile(archivePath);
   const digest = createHash('sha256').update(archive).digest('hex');
-  const createdAt = new Date().toISOString().replace(/.\\d{3}Z$/, 'Z');
+  const createdAt = new Date().toISOString().slice(0, 19) + 'Z';
   const metadata = [
     'format=2',
     'database=' + databaseName(),
