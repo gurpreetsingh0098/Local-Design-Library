@@ -7,7 +7,7 @@ import {
   validateRecoveryManifest,
 } from '../src/backups/recovery-manifest.ts';
 
-const recipient = 'age1' + 'q'.repeat(58);
+const recipient = 'age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj';
 
 function component(kind: string, archiveFilename?: string) {
   return {
@@ -165,6 +165,17 @@ test('rejects unknown fields rather than accepting secret-bearing metadata exten
   value.databasePassword = 'never-echo-this-secret';
   const result = assertInvalid(value, '$');
   assert.ok(!JSON.stringify(result).includes(value.databasePassword));
+});
+
+test('rejects age recipients with an invalid Bech32 checksum or non-canonical length', () => {
+  const badChecksum = recipient.slice(0, -1) + (recipient.endsWith('q') ? 'p' : 'q');
+  const candidates = [badChecksum, recipient.slice(0, -1)];
+
+  for (const candidate of candidates) {
+    const value = manifest();
+    value.components[0]!.encryption.recipientIds = [candidate];
+    assertInvalid(value, '$.components[0].encryption.recipientIds');
+  }
 });
 
 test('parses bounded JSON and returns sanitized errors for malformed or oversized input', () => {
