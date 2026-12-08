@@ -18,6 +18,8 @@
 - The app must not receive the MariaDB root credential, offline decryption identity, Docker socket, host namespaces, arbitrary host command execution or writable access to the final backup directory.
 - Only the dedicated maintenance service may write final archives/manifests and execute database restore operations.
 - Preserve format-1 restore compatibility and implement the parent Phase 4 format-2 encrypted archive/manifest contract.
+- New format-2 backup creation is post-quantum-only: use native age X-Wing (**age1pq1…**) public recipients and set **AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT**. Validate classic X25519 (**age1…**) IDs only for legacy restore compatibility; never mix classic and PQ recipients in one component.
+- Read public recipients from trusted, operator-owned read-only configuration. Never accept recipient/key paths from the browser or manifest. Never mount a private age identity into app, worker or scheduler; supply it only to the explicitly invoked one-shot restore helper as a read-only mount.
 - Keep backup index, scheduler configuration and job state outside the database being restored.
 - Keep the normal Compose deployment unchanged unless a reviewed Phase 4 change explicitly adds the opt-in maintenance/scheduler components.
 - Use Express, TypeScript, Nunjucks and HTMX patterns already in Folio. Do not introduce a React rewrite or a new production UI framework for this page.

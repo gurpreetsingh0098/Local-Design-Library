@@ -124,7 +124,7 @@ A failed preflight must not change live data. If the requested restore fails, th
 
 ## 4. Backup-set model
 
-The recovery manifest is the source of truth for a backup set. It is stored independently of the database so database restore cannot erase the only index of backups or scheduler state.
+The recovery manifest is the immutable declaration of a backup set's non-secret contents. Store it independently of the database. A separate durable backup index holds scheduler/job state and mutable integrity, provenance, compatibility and restore-test evidence so database restore cannot erase those records.
 
 A manifest contains only non-secret metadata:
 
@@ -133,12 +133,12 @@ A manifest contains only non-secret metadata:
 - Folio source revision and deployed image digest when available.
 - MariaDB version, database identity, schema/migration version and format version.
 - For each component: safe relative filename, component type, byte size, SHA-256 checksum and encryption state.
-- Public age recipient IDs only; never private identities or secret key material. These identifiers are public encryption recipients, not private key fingerprints.
+- Public native age recipient IDs only; never private identities or secret key material. Support post-quantum X-Wing (**age1pq1…**) for new format-2 encryption and classic X25519 (**age1…**) only for restoration compatibility. A component must not mix those recipient types.
 - Reference to the host image-library snapshot/backup when supplied by the operator; never the image contents or arbitrary secret-bearing host paths.
 - Optional component flags for app-data cache and Caddy state.
-- Integrity-verification result, restore-test result, compatibility assessment and completion status as distinct fields. Integrity validation must not be presented as proof that a restore has been tested.
+- Declared component inventory only. Integrity verification, source provenance, restore-test outcome, compatibility assessment and job completion are separate durable evidence records, keyed by backup-set ID and the exact canonical manifest digest; never trust status claims inside an uploaded manifest. Integrity validation must not be presented as proof that a restore has been tested.
 
-Manifests must never contain passwords, session secrets, raw environment dumps, private keys, age identities or secret-file contents.
+Manifests must never contain passwords, session secrets, raw environment dumps, private keys, age identities or secret-file contents. New format-2 writes use only native post-quantum recipients from trusted operator configuration; classic X25519 recipient IDs are accepted for legacy restore validation only. The scheduled backup service gets a read-only public-recipient file and no decryption identity; only the explicitly invoked restore helper may receive the private identity as a read-only mount. See the [age format's native recipient contract](https://github.com/C2SP/C2SP/blob/main/age.md#native-recipient-types) and [age post-quantum guidance](https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn#post-quantum-security).
 
 The website downloads and uploads one portable package. The package must contain the manifest and every required component/sidecar. Existing format-1 three-file backups remain compatible through a package wrapper; format-2 encrypted components follow the parent Phase 4 format contract.
 
