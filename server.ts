@@ -110,7 +110,15 @@ app.use(cookieSession({
   sameSite: 'lax',
   secure: PROXY_SECURITY_SETTINGS.sessionCookieSecure,
 }));
-app.use('/static', express.static(path.join(BASE_DIR, 'static'), { maxAge: IS_PRODUCTION ? '7d' : 0, etag: true }));
+app.use('/static', express.static(path.join(BASE_DIR, 'static'), {
+  maxAge: IS_PRODUCTION ? '7d' : 0,
+  etag: true,
+  setHeaders: (res, filePath) => {
+    if (!filePath.endsWith('.js')) return;
+    // ES-module dependencies use stable sibling URLs, so each deployment must revalidate them.
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  },
+}));
 
 nunjucks.configure(VIEWS_DIR, { autoescape: true, express: app, noCache: !IS_PRODUCTION });
 
