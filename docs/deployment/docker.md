@@ -310,6 +310,23 @@ The helper prints the generated staging subfolder beneath FOLIO_RECOVERY_STAGING
 
 For a Caddy restore, first stop Caddy and keep public/LAN ingress disabled. The Caddy restore command requires the explicit --replace-component flag, validates the encrypted archive and all tar members before mutation, creates and validates an encrypted pre-restore safety archive, then replaces only its matching named volume. Restore both caddy-data and caddy-config before restarting Caddy. Review the Caddy certificate state and configuration before enabling ingress. Never export or distribute /data/caddy/pki/authorities/local/root.key in plaintext. If that key cannot be recovered, retire the old local CA trust and distribute a newly fingerprint-verified public root certificate; do not recreate the old private key.
 
+For an explicit Caddy recovery, record whether ingress was running, stop it, restore both matching volumes, verify the restored certificate/configuration state, and restart ingress only if it was running beforehand:
+
+```sh
+caddy_was_running="$(docker compose --profile ingress ps --status running -q caddy)"
+if [ -n "$caddy_was_running" ]; then
+  docker compose --profile ingress stop caddy
+fi
+
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-data-restore restore folio-caddy-data-manual-<timestamp>.tar.age --replace-component
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-config-restore restore folio-caddy-config-manual-<timestamp>.tar.age --replace-component
+
+# Review recovered state before enabling ingress.
+if [ -n "$caddy_was_running" ]; then
+  docker compose --profile ingress start caddy
+fi
+```
+
 Component restore rejects ciphertext archives larger than 4 GiB, expanded payloads larger than 8 GiB, and archives containing more than 20,000 members. Caddy source snapshots are checked against the same expanded-size and member-count bounds before encryption; an oversized component is rejected instead of producing an archive that the restore path cannot safely accept.
 
 Component archive sidecars provide ciphertext size, SHA-256 and component metadata. They do not yet constitute the canonical whole-recovery-set manifest, trusted archive provenance, or a restore-test evidence record. A component verify operation checks the encrypted payload and archive structure; it does not prove the archive publisher or a successful clean-host recovery. Whole-set packaging, provenance evidence, retention, Settings management and clean-host/off-host acceptance remain later Phase 4 work.

@@ -14,7 +14,7 @@ LOCK_FILE="$FOLIO_MAINTENANCE_LOCK_FILE"
 RECIPIENTS_FILE="$FOLIO_AGE_RECIPIENTS_FILE"
 IDENTITY_FILE="$AGE_IDENTITY_FILE"
 SOURCE_DIR="$FOLIO_COMPONENT_SOURCE_DIR"
-TEMP_FILES=""
+TEMP_FILES=()
 LAST_COMPONENT_ARCHIVE=""
 MAX_COMPONENT_ARCHIVE_BYTES=4294967296
 MAX_COMPONENT_MEMBER_COUNT=20000
@@ -27,7 +27,7 @@ esac
 
 cleanup() {
   local file
-  for file in $TEMP_FILES; do rm -f -- "$file"; done
+  for file in "${TEMP_FILES[@]}"; do rm -f -- "$file"; done
 }
 trap cleanup EXIT
 
@@ -145,6 +145,8 @@ validate_source_component() {
       done
       ;;
     runtime-config)
+      [[ -d "$SOURCE_DIR/caddy" && ! -L "$SOURCE_DIR/caddy" ]] \
+        || die "The Caddy configuration source must be a real directory."
       for file in .env compose.yaml compose.recovery.yaml caddy/Caddyfile caddy/entrypoint.sh; do
         assert_regular_file "$SOURCE_DIR/$file"
       done
@@ -187,7 +189,7 @@ create_component_backup() {
   partial_archive="$archive.partial.$$"
   partial_sha="$archive.sha256.partial.$$"
   partial_meta="$archive.meta.partial.$$"
-  TEMP_FILES="$TEMP_FILES $partial_archive $partial_sha $partial_meta"
+  TEMP_FILES+=("$partial_archive" "$partial_sha" "$partial_meta")
 
   [[ ! -e "$archive" && ! -e "$archive.sha256" && ! -e "$archive.meta" ]] \
     || die "A component archive with the generated identifier already exists."
@@ -315,10 +317,12 @@ validate_tar_members() {
             reject("unexpected secret filename")
           }
         } else if (component == "runtime-config") {
+          if (kind == "d" && member == "caddy") next
           if (kind != "-") reject("runtime configuration entries must be regular files")
           if (member !~ /^(\.env|compose\.yaml|compose\.recovery\.yaml|caddy\/Caddyfile|caddy\/entrypoint\.sh)$/) {
             reject("unexpected runtime configuration filename")
           }
+          file_count++
         }
       }
       END {
@@ -327,7 +331,7 @@ validate_tar_members() {
           print "Component archive does not contain the complete required secret set." > "/dev/stderr"
           exit 1
         }
-        if (component == "runtime-config" && count != 5) {
+        if (component == "runtime-config" && file_count != 5) {
           print "Component archive does not contain the complete required configuration set." > "/dev/stderr"
           exit 1
         }

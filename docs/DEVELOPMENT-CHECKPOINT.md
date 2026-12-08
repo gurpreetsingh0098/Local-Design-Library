@@ -1,5 +1,17 @@
 # Development checkpoint
 
+# Active execution — Docker readiness Phase 4, Task 5
+
+- **Status:** IN PROGRESS — service-scoped secret/config and Caddy volume backup/restore.
+- **Repository:** `gurpreetsingh0098/Local-Design-Library`; **default branch:** `main`.
+- **Working branch:** `feat/phase4-component-recovery-20261209`; base is the current stable `main`.
+- **Completed prerequisites:** Phase 4 Tasks 1–4 are merged (PRs #363, #365, #366 and #367). Task 4's scheduled database backup passed exact-head application, Docker runtime, recovery, full-history secret scan and Biome gates.
+- **Task 5 implementation:** post-quantum encrypted archives for runtime secrets, runtime config, Caddy `/data` and `/config`; isolated one-shot Compose helpers; per-component archive folders; single-file shared maintenance lock; encrypted Caddy pre-restore safety archives and rollback; secrets/config restore only to protected staging.
+- **Acceptance status:** source changes and regression tests are committed to the topic branch. Exact-head GitHub Actions gates are still pending. No local Docker runtime or Windows NTFS ACL verification has been performed.
+- **Next:** open a draft PR, review exact-head application/runtime/recovery/secret-scan/Biome checks and resolve failures. Do not mark Task 5 complete or expose Settings controls before all required gates pass.
+
+---
+
 - **Agent execution: COMPLETED — Docker readiness Phase 4, Task 4: scheduled encrypted database backups.** [PR #367](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/367) squash-merged to `main` as `4892392c20f33378a530b01e815bba337ade2692` from exact tested head `1192d7bb1aef49dcd063f8ce682a5c61cd1376c7`.
   - **Implementation:** Added `db-backup-scheduler` in the separate Compose `backup` profile; explicit 1–720-hour UTC interval with no default; immediate first backup where no success marker exists; cadence from last successful format-2 database archive; missed-run coalescing and interval-bounded retry; durable state and non-secret JSON status outside MariaDB; shared exclusive maintenance lock for scheduled/manual backup, verify and restore; least-privilege credentials and mounts; automatic retention/pruning disabled.
   - **Runtime safety:** Scheduler has no private age identity, original `/library`, app-data volume, published port, Docker socket or host namespace. The disposable runtime smoke verified its first scheduled encrypted backup, metadata/status, status persistence across restart without a duplicate run, secret/mount boundaries and lock-contention exit status 75.

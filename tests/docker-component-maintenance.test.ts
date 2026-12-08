@@ -172,6 +172,18 @@ test('runtime config export refuses known secret-bearing environment variable na
   assert.match(script, /grep_status == 1/);
 });
 
+test('runtime config secret scan permits path variables but rejects credential assignments', () => {
+  const script = read('scripts/docker-component-maintenance.sh');
+  const pattern = script.match(/grep -Eiq '([^']+)' "\$SOURCE_DIR\/\.env"/)?.[1];
+  assert.ok(pattern, 'runtime config backup must have an explicit secret assignment scan');
+  const secretAssignment = new RegExp(pattern);
+  assert.equal(secretAssignment.test('FOLIO_SECRETS_PATH=./secrets'), false);
+  assert.equal(secretAssignment.test('FOLIO_AGE_IDENTITY_PATH=./keys/age-identity.txt'), false);
+  assert.equal(secretAssignment.test('DB_PASSWORD=redacted'), true);
+  assert.equal(secretAssignment.test('OAUTH_CLIENT_SECRET=redacted'), true);
+  assert.equal(secretAssignment.test('THIRD_PARTY_API_KEY=redacted'), true);
+});
+
 test('component archives use post-quantum encryption and validate before replacing a Caddy volume', () => {
   const script = read('scripts/docker-component-maintenance.sh');
   for (const pattern of [
