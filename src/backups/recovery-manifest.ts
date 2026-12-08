@@ -93,40 +93,43 @@ function bech32Polymod(values: readonly number[]): number {
   return checksum >>> 0;
 }
 
-function isAgeX25519Recipient(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length !== 62) {
-    return false;
-  }
+type NativeAgeRecipientKind = 'classic' | 'post-quantum';
 
+function hasCanonicalBech32Payload(
+  value: string,
+  humanReadablePart: string,
+  expectedPayloadBytes: number,
+): boolean {
   const normalized = value.toLowerCase();
   if (value !== normalized && value !== value.toUpperCase()) {
     return false;
   }
 
-  if (!normalized.startsWith('age1')) {
+  const separatorIndex = normalized.lastIndexOf('1');
+  if (separatorIndex !== humanReadablePart.length) {
     return false;
   }
 
-  const words = Array.from(
-    normalized.slice(4),
-    (character) => BECH32_CHARSET.indexOf(character),
-  );
-  if (words.length !== 58 || words.some((word) => word < 0)) {
+  const dataPart = normalized.slice(separatorIndex + 1);
+  const expectedDataWordCount = Math.ceil((expectedPayloadBytes * 8) / 5);
+  if (dataPart.length !== expectedDataWordCount + 6) {
     return false;
   }
 
-  const humanReadablePart = 'age';
+  const words = Array.from(dataPart, (character) => BECH32_CHARSET.indexOf(character));
+  if (words.some((word) => word < 0)) {
+    return false;
+  }
+
   const expandedHumanReadablePart = [
     ...Array.from(humanReadablePart, (character) => character.charCodeAt(0) >>> 5),
     0,
     ...Array.from(humanReadablePart, (character) => character.charCodeAt(0) & 31),
   ];
-
   if (bech32Polymod([...expandedHumanReadablePart, ...words]) !== 1) {
     return false;
   }
 
-  // This manifest contract currently supports age's standard 32-byte X25519 recipient form.
   let accumulator = 0;
   let bits = 0;
   let decodedByteCount = 0;
@@ -141,9 +144,28 @@ function isAgeX25519Recipient(value: unknown): value is string {
     }
   }
 
-  return decodedByteCount === 32
-    && bits === 4
+  const expectedPaddingBits = (expectedDataWordCount * 5) - (expectedPayloadBytes * 8);
+  return decodedByteCount === expectedPayloadBytes
+    && bits === expectedPaddingBits
+    && bits <= 4
     && (accumulator & ((1 << bits) - 1)) === 0;
+}
+
+function nativeAgeRecipientKind(value: unknown): NativeAgeRecipientKind | null {
+  if (typeof value !== 'string' || value.length > 1959) {
+    return null;
+  }
+
+  const normalized = value.toLowerCase();
+  if (normalized.startsWith('age1pq1')) {
+    return hasCanonicalBech32Payload(value, 'age1pq', 1216) ? 'post-quantum' : null;
+  }
+
+  if (normalized.startsWith('age1')) {
+    return hasCanonicalBech32Payload(value, 'age', 32) ? 'classic' : null;
+  }
+
+  return null;
 }
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -315,12 +337,18 @@ function validateComponent(value: unknown, index: number, issues: RecoveryManife
     // Validate public recipient syntax only. The maintenance service must use trusted operator configuration;
     // manifest data must never select a private identity or become a command argument.
     const recipients = value.encryption.recipientIds;
+    const recipientKinds = Array.isArray(recipients)
+      ? recipients.map(nativeAgeRecipientKind)
+      : [];
     if (
       !Array.isArray(recipients)
       || recipients.length < 1
       || recipients.length > 8
-      || recipients.some((recipient) => !isAgeX25519Recipient(recipient))
-      || new Set(recipients.map((recipient) => recipient.toLowerCase())).size !== recipients.length
+      || recipientKinds.some((kind) => kind === null)
+      || new Set(recipientKinds).size !== 1
+      || new Set(recipients.map((recipient) => (
+        typeof recipient === 'string' ? recipient.toLowerCase() : null
+      ))).size !== recipients.length
     ) {
       issues.push({ path: `${encryptionPath}.recipientIds`, code: 'invalid_public_recipients' });
     }
