@@ -795,29 +795,44 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         });
         return true;
     }
-    function showInspectorDialog(sharedOrigin = null) {
+    async function showInspectorDialog(sharedOrigin = null) {
         if (!dialog || dialog.open)
             return;
         if (inspectorTransitionPromise) {
-            void inspectorTransitionPromise.then(() => showInspectorDialog(sharedOrigin));
-            return;
+            await inspectorTransitionPromise;
+            if (!dialog || dialog.open)
+                return;
         }
         const target = dialog.querySelector("[data-inspector-image]");
-        if (sharedOrigin?.isConnected && target && target.complete && target.naturalWidth > 0) {
-            // The pre-transition snapshot has exactly one named element: the clicked
-            // card image. Promote the inspector preview only inside the update callback.
-            sharedOrigin.classList.add("inspector-shared-image-origin");
-            const started = runInspectorViewTransition(() => {
-                sharedOrigin.classList.remove("inspector-shared-image-origin");
-                target.classList.add("inspector-shared-image-target");
-                dialog?.showModal();
-                notifications.pauseForDialog();
-            });
-            if (started)
+        if (sharedOrigin?.isConnected && target && supportsInspectorSharedTransition()) {
+            // HTMX swap completion is not image decode readiness; wait
+            // for the actual preview before asking the browser to snapshot the new view.
+            try {
+                await target.decode();
+            }
+            catch {
+                // Keep the existing native-dialog fallback when the preview cannot decode.
+            }
+            if (!dialog || dialog.open || !target.isConnected)
                 return;
-            sharedOrigin.classList.remove("inspector-shared-image-origin");
-            target.classList.remove("inspector-shared-image-target");
+            if (sharedOrigin.isConnected && target.complete && target.naturalWidth > 0) {
+                // The pre-transition snapshot has exactly one named element: the clicked
+                // card image. Promote the decoded inspector preview inside the update.
+                sharedOrigin.classList.add("inspector-shared-image-origin");
+                const started = runInspectorViewTransition(() => {
+                    sharedOrigin.classList.remove("inspector-shared-image-origin");
+                    target.classList.add("inspector-shared-image-target");
+                    dialog?.showModal();
+                    notifications.pauseForDialog();
+                });
+                if (started)
+                    return;
+                sharedOrigin.classList.remove("inspector-shared-image-origin");
+                target.classList.remove("inspector-shared-image-target");
+            }
         }
+        if (!dialog || dialog.open)
+            return;
         dialog.showModal();
         notifications.pauseForDialog();
     }
