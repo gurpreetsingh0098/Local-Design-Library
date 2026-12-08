@@ -59,7 +59,6 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   let inspectorViewerUrl: string | null = null;
   let pendingInspectorNavigationUrl: string | null = null;
   let inspectorSharedImageOrigin: HTMLImageElement | null = null;
-  let inspectorTransitionRun = 0;
   let pendingAddFolderFocusReturn = false;
   let pendingSourceActionFocus: SourceActionFocus | null = null;
   let inspectorNavPointer: InspectorPoint | null = null;
