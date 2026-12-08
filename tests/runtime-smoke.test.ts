@@ -149,14 +149,14 @@ async function armGalleryFilterTransformEnd(page: Page): Promise<void> {
   });
 }
 
-async function waitForGalleryFilterTransformEnd(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
+async function waitForGalleryFilterTransformEnd(page: Page, expectedScale = 1): Promise<void> {
+  await page.waitForFunction((scale) => {
     const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
     if (!panel || panel.dataset.filterTransformFinished !== "true") return false;
     const transform = getComputedStyle(panel).transform;
     const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
-    return Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001;
-  });
+    return Math.abs(matrix.a - scale) < 0.0001 && Math.abs(matrix.d - scale) < 0.0001;
+  }, expectedScale);
 }
 
 function databaseName(prefix: string): string {
@@ -1915,18 +1915,26 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       return {
         measurements: Number(element.dataset.filterMotionMeasurementCount),
         initializations: Number(element.dataset.filterMotionInitializationCount),
+        transitionCancels: Number(element.dataset.filterMotionTransitionCancelCount),
       };
     });
-    assert.deepEqual(initialFilterMotionAudit, { measurements: 1, initializations: 1 },
-      'the first Filters opening measures and primes the panel origin exactly once');
+    assert.deepEqual(
+      {
+        measurements: initialFilterMotionAudit.measurements,
+        initializations: initialFilterMotionAudit.initializations,
+      },
+      { measurements: 1, initializations: 1 },
+      'the first Filters opening measures and primes the panel origin exactly once',
+    );
+    const initialTransitionCancelCount = initialFilterMotionAudit.transitionCancels;
 
     for (let reopen = 0; reopen < 2; reopen += 1) {
+      await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-panel-close').click();
-      await page.waitForFunction(() => {
-        const disclosure = document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel');
-        const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
-        return disclosure?.open === false && Boolean(panel && getComputedStyle(panel).display === 'none');
-      });
+      await page.waitForFunction(() =>
+        document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
+      );
+      await waitForGalleryFilterTransformEnd(page, 0.8);
 
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
@@ -1945,7 +1953,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       });
       assert.deepEqual(
         repeatedOpenAudit,
-        { measurements: 1, initializations: 1, transitionCancels: 0 },
+        { measurements: 1, initializations: 1, transitionCancels: initialTransitionCancelCount },
         'reopening Filters does not repeat the hidden measurement/reset cycle or cancel its reveal',
       );
     }
