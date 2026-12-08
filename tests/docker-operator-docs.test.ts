@@ -22,6 +22,16 @@ test('Docker operator guide explains all six file-backed secrets and their host 
   assert.match(deployment, /does not.*NTFS ACL|not.*audit.*NTFS ACL|does not.*audit.*NTFS/i);
 });
 
+
+test('Docker operator guide documents the pinned Sigsum-verified maintenance image', () => {
+  assert.match(deployment, /docker compose --profile maintenance build db-tools/);
+  assert.match(deployment, /age v1\.4\.0/i);
+  assert.match(deployment, /Sigsum/i);
+  assert.match(deployment, /SHA-256/i);
+  assert.match(deployment, /AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT/);
+  assert.match(deployment, /private age identity.*restore helper|restore helper.*private age identity/i);
+});
+
 test('Docker operator guide documents safe database, sign-in and session-secret rotation', () => {
   assert.match(deployment, /## Secret rotation/);
   assert.match(deployment, /ALTER USER|update the MariaDB account/i);

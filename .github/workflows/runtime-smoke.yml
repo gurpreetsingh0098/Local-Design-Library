@@ -88,6 +88,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -139,6 +142,38 @@ jobs:
           DB_MIGRATOR_USER=folio_migrator_ci
           SCAN_BATCH_SIZE=25
           EOF
+
+      - name: Build and verify the pinned maintenance image
+        run: |
+          set -euo pipefail
+          docker compose --profile maintenance build db-tools
+          docker compose --profile maintenance run --rm --no-deps --entrypoint /bin/bash db-tools -ec '
+            age --version | grep -F "v1.4.0"
+            age-keygen --version | grep -F "v1.4.0"
+            age-inspect --help >/dev/null
+            mariadb --version
+            mariadb-dump --version
+            gzip --version
+            tar --version
+            sha256sum --version
+            test ! -e /run/secrets/age_identity
+          '
+
+      - name: Cross-build and execute the ARM64 maintenance image
+        run: |
+          set -euo pipefail
+          docker buildx build --platform linux/arm64 --target maintenance --tag folio-maintenance:arm64-smoke --load .
+          docker run --rm --platform linux/arm64 --entrypoint /bin/bash folio-maintenance:arm64-smoke -ec '
+            age --version | grep -F "v1.4.0"
+            age-keygen --version | grep -F "v1.4.0"
+            age-inspect --help >/dev/null
+            mariadb --version
+            mariadb-dump --version
+            gzip --version
+            tar --version
+            sha256sum --version
+            test ! -e /run/secrets/age_identity
+          '
 
       - name: Validate default stack and opt-in Caddy ingress
         shell: bash

@@ -161,7 +161,17 @@ Replace `secrets/session_secret` with a newly generated high-entropy value and r
 
 ## Database backup and restore
 
-The maintenance commands create and restore logical MariaDB backups without placing database credentials in command-line arguments. Create the backup folder on the host before using these commands. The folder defaults to `./backups` and can be changed with `FOLIO_BACKUP_PATH` in `.env`.
+The maintenance commands create and restore logical MariaDB backups without placing database credentials in command-line arguments. The opt-in maintenance image is built separately from the Folio app image and includes the pinned MariaDB 11.4.14 client, archive tools and age v1.4.0. The age Linux release archives and Sigsum proofs are pinned by SHA-256 for amd64 and arm64; the official Sigsum transparency proof is verified during the image build against the age project's published trust keys. No age executable or Sigsum verifier is added to the app/worker image.
+
+Build the maintenance image when first setting up the stack or after pulling an update that changes its Dockerfile:
+
+```sh
+docker compose --profile maintenance build db-tools
+```
+
+The existing format-1 SQL backup/restore commands below remain database-only and **are not encrypted by age yet**. The pinned age tools are the verified foundation for the later encrypted format-2 archive implementation. That future writer must set `AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT` for new format-2 encryption and use only trusted operator-configured post-quantum recipients. A private age identity is not mounted into this service at this stage; the later restore workflow must provide it only to an explicitly invoked restore helper as a read-only secret. Never put private identities in the manifest, app, worker or scheduled backup service.
+
+Create the backup folder on the host before using these commands. The folder defaults to `./backups` and can be changed with `FOLIO_BACKUP_PATH` in `.env`.
 
 Create a database backup:
 

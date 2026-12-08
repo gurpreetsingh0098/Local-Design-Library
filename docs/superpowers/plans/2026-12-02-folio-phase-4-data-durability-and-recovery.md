@@ -149,8 +149,8 @@ The Settings interface is a child deliverable of Phase 4. Follow the [product/te
 
 ## Ordered Phase 4 implementation tasks
 
-1. [ ] Lock the recovery-set manifest, format=2 metadata and age recipient/identity configuration; preserve format=1 restore compatibility.
-2. [ ] Build a pinned maintenance image containing the MariaDB client, archive tools and checksum-verified age binary; do not install tools at runtime.
+1. [x] Lock the recovery-set manifest, format=2 metadata and age recipient/identity configuration; preserve format=1 restore compatibility. **MERGED — VERIFIED** in PR #363 as `43de1876b392278ba67f57d070a815657fe0dab0`; bounded 128 KiB validation, classic/PQ native age recipient parsing and external integrity/provenance/restore-test evidence model.
+2. [ ] Build a pinned maintenance image containing the MariaDB client, archive tools and checksum-verified age binary; do not install tools at runtime. **IN PROGRESS** in draft PR #365: pinned MariaDB 11.4.14 target; age v1.4.0 amd64/arm64 archives + Sigsum proofs, pinned SHA-256 and official public trust keys; age binaries isolated from app/worker. The current manual format-1 SQL backup remains unencrypted.
 3. [ ] Extend db-tools to stream encrypted database backups and restore while retaining pre-restore safety backup and rollback behavior.
 4. [ ] Add the opt-in scheduled db-backup service with explicit UTC schedule, single-flight execution, status reporting and safe retention disabled by default.
 5. [ ] Add service-scoped secret/config recovery and the Caddy /data and /config volume export/restore helper; no Docker socket or broad volume access.

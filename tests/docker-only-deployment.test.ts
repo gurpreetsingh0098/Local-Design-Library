@@ -169,6 +169,66 @@ test("Caddyfile skips trust-store mutation, disables its admin API and proxies o
   assert.doesNotMatch(caddyfile, /root\.key|docker\.sock/);
 });
 
+
+test("the maintenance target verifies pinned age release assets before including them", () => {
+  const dockerfile = read("Dockerfile");
+  const sigsumKeys = read("docker/age-sigsum-keys.pub");
+
+  assert.match(dockerfile, /FROM --platform=\$BUILDPLATFORM golang:1\.27\.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS age-verification/);
+  assert.match(dockerfile, /go install sigsum\.org\/sigsum-go\/cmd\/sigsum-verify@v0\.13\.1/);
+  assert.match(dockerfile, /sigsum-verify -k .* -P sigsum-generic-2025-1/);
+  assert.match(dockerfile, /FROM mariadb:11\.4\.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476 AS maintenance/);
+  assert.match(dockerfile, /COPY --from=age-verification \/out\/age \/usr\/local\/bin\/age/);
+  assert.match(dockerfile, /COPY --from=age-verification \/out\/age-keygen \/usr\/local\/bin\/age-keygen/);
+  assert.match(dockerfile, /COPY --from=age-verification \/out\/age-inspect \/usr\/local\/bin\/age-inspect/);
+  assert.match(dockerfile, /age --version/);
+  assert.match(dockerfile, /mariadb-dump --version/);
+
+  for (const [name, digest] of [
+    ["age-v1.4.0-linux-amd64.tar.gz", "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"],
+    ["age-v1.4.0-linux-amd64.tar.gz.proof", "ceca6514c1e74e3e17de97e17736b0b1cfc59deab9a11bb9ac12ef4b2477f865"],
+    ["age-v1.4.0-linux-arm64.tar.gz", "2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436"],
+    ["age-v1.4.0-linux-arm64.tar.gz.proof", "a44288eeefa0fa2a03dcd2bab72ad44224964c9511aabbe02c56f64fce43df2e"],
+  ]) {
+    assert.ok(
+      dockerfile.includes("ADD --checksum=sha256:" + digest + " https://github.com/FiloSottile/age/releases/download/v1.4.0/" + name),
+      "pin the published SHA-256 for " + name,
+    );
+  }
+
+  assert.match(sigsumKeys, /^ssh-ed25519 [A-Za-z0-9+/]+$/m);
+  assert.equal(sigsumKeys.trim().split("\n").length, 2);
+  assert.doesNotMatch(sigsumKeys, /PRIVATE KEY|AGE-SECRET-KEY/);
+
+  const maintenanceStage = dockerfile.split("FROM mariadb:11.4.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476 AS maintenance")[1]?.split("\nFROM ")[0] ?? "";
+  assert.doesNotMatch(maintenanceStage, /apt-get (?:update|install)/);
+  const runtimeStage = dockerfile.slice(dockerfile.lastIndexOf("FROM node:26.14.0-bookworm-slim AS runtime"));
+  assert.doesNotMatch(runtimeStage, /age-verification|age-keygen|AGE-SECRET-KEY/);
+});
+
+test("db-tools uses the opt-in, hardened maintenance build and receives no age identity", () => {
+  const compose = read("compose.yaml");
+  const dbTools = composeService(compose, "db-tools");
+
+  assert.match(dbTools, /^    profiles: \["maintenance"\]$/m);
+  assert.match(dbTools, /image: folio-maintenance:local/);
+  assert.match(dbTools, /build:\n      context: \.\n      dockerfile: Dockerfile\n      target: maintenance/);
+  assert.match(dbTools, /user: "\$\{FOLIO_BACKUP_UID:-1000\}:\$\{FOLIO_BACKUP_GID:-1000\}"/);
+  assert.match(dbTools, /^    read_only: true$/m);
+  assert.match(dbTools, /cap_drop:\n      - ALL/);
+  assert.match(dbTools, /no-new-privileges:true/);
+  assert.match(dbTools, /- db_root_password/);
+  assert.doesNotMatch(dbTools, /age.*identity|AGE-SECRET-KEY|docker\.sock/);
+});
+
+test("Docker runtime smoke builds and executes the maintenance tools without starting the database", () => {
+  const workflow = read(".github/workflows/runtime-smoke.yml");
+
+  assert.match(workflow, /docker compose --profile maintenance build db-tools/);
+  assert.match(workflow, /docker compose --profile maintenance run --rm --no-deps --entrypoint \/bin\/bash db-tools/);
+  assert.match(workflow, /age-keygen --version/);
+  assert.match(workflow, /mariadb-dump --version/);
+});
 function composeService(compose: string, name: string): string {
   const marker = `  ${name}:\n`;
   const start = compose.indexOf(marker);
@@ -179,3 +239,33 @@ function composeService(compose: string, name: string): string {
     .sort((left, right) => left - right);
   return rest.slice(0, boundaries[0] ?? rest.length);
 }
+
+
+test("the age verification stage does not execute target-platform binaries", () => {
+  const dockerfile = read("Dockerfile");
+  const verificationStart = dockerfile.indexOf(" AS age-verification");
+  const maintenanceStart = dockerfile.indexOf("\n# The maintenance target");
+  const maintenanceStageStart = dockerfile.indexOf(" AS maintenance");
+  const appStagesStart = dockerfile.indexOf("\n# Keep the app stages");
+  const verificationStage = dockerfile.slice(verificationStart, maintenanceStart);
+  const maintenanceStage = dockerfile.slice(maintenanceStageStart, appStagesStart);
+
+  assert.equal(verificationStage.includes("/out/age --version"), false);
+  assert.equal(verificationStage.includes("/out/age-keygen --version"), false);
+  assert.ok(maintenanceStage.includes("age --version"));
+  assert.ok(maintenanceStage.includes("age-keygen --version"));
+});
+
+test("Docker smoke cross-builds the ARM64 maintenance image with QEMU", () => {
+  const workflow = read(".github/workflows/runtime-smoke.yml");
+  const qemuSetup = workflow.indexOf(
+    "docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1",
+  );
+  const buildxSetup = workflow.indexOf(
+    "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+  );
+
+  assert.ok(qemuSetup >= 0, "register the pinned QEMU action");
+  assert.ok(buildxSetup > qemuSetup, "register QEMU before creating the Buildx builder");
+  assert.ok(workflow.includes("docker buildx build --platform linux/arm64 --target maintenance"));
+});

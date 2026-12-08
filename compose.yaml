@@ -278,7 +278,11 @@ services:
 
   db-tools:
     profiles: ["maintenance"]
-    image: mariadb:11.4
+    image: folio-maintenance:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: maintenance
     restart: "no"
     user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
     entrypoint: ["/bin/bash", "/usr/local/bin/folio-db-maintenance"]
