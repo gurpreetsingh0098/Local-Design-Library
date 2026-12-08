@@ -76,6 +76,13 @@ export function initializePopoverMotionOriginFromAnchor(panel: HTMLElement, sour
   panel.removeAttribute("data-popover-origin-initializing");
 }
 
+/** Re-prime the same CSS entry frame for native disclosures that reopen. */
+export function restartPopoverMotionFromOrigin(panel: HTMLElement): void {
+  panel.setAttribute("data-popover-origin-initializing", "");
+  panel.getBoundingClientRect();
+  panel.removeAttribute("data-popover-origin-initializing");
+}
+
 /** Open a native popover with its implicit anchor and initialize its origin. */
 export function showPopoverFromAnchor(popover: HTMLElement, source: HTMLElement): void {
   const anchoredPopover = popover as HTMLElement & {
