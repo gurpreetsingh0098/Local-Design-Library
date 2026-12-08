@@ -118,25 +118,33 @@ validate_source_component() {
     caddy-data|caddy-config)
       [[ -d "$SOURCE_DIR" && ! -L "$SOURCE_DIR" && -r "$SOURCE_DIR" ]] \
         || die "The read-only Caddy source volume is unavailable."
-      [[ -z "$(find "$SOURCE_DIR" -mindepth 1 \( ! -type f -a ! -type d \) -print -quit)" ]] \
+      [[ -d "$SOURCE_DIR/caddy" && ! -L "$SOURCE_DIR/caddy" && -r "$SOURCE_DIR/caddy" ]] \
+        || die "The Caddy storage directory is unavailable or unsafe."
+      [[ -z "$(find "$SOURCE_DIR" -mindepth 1 -maxdepth 1 ! -name caddy -print -quit)" ]] \
+        || die "The Caddy volume contains an unexpected top-level entry."
+      local caddy_root_metadata
+      caddy_root_metadata="$(stat -c '%A %u:%g %a' -- "$SOURCE_DIR/caddy")"
+      [[ "$caddy_root_metadata" == "drwxrwxrwt 0:0 1777" ]] \
+        || die "The Docker-managed Caddy storage directory must remain root-owned mode 1777."
+      [[ -z "$(find "$SOURCE_DIR/caddy" -mindepth 1 \( ! -type f -a ! -type d \) -print -quit)" ]] \
         || die "Caddy state contains a link or special file; export is refused."
-      owner_ids="$(find "$SOURCE_DIR" -mindepth 1 -printf '%U:%G\n' | sort -u)"
+      owner_ids="$(find "$SOURCE_DIR/caddy" -mindepth 1 -printf '%U:%G\n' | sort -u)"
       [[ -z "$owner_ids" || "$owner_ids" == "$(id -u):$(id -g)" ]] \
-        || die "Caddy volume contents have unsupported numeric owners (observed UID:GID set: $owner_ids; expected $(id -u):$(id -g))."
+        || die "Caddy state below its Docker-managed root must be owned by the non-root maintenance user."
       local source_member_count source_payload_bytes
-      source_member_count="$(find "$SOURCE_DIR" -mindepth 1 -printf '.' | wc -c)"
+      source_member_count="$(find "$SOURCE_DIR/caddy" -mindepth 1 -printf '.' | wc -c)"
       [[ "$source_member_count" =~ ^[0-9]+$ ]] && (( source_member_count < MAX_COMPONENT_MEMBER_COUNT )) \
         || die "Caddy state exceeds the supported archive member count."
-      source_payload_bytes="$(find "$SOURCE_DIR" -type f -printf '%s\n' | awk '{ total += $1 } END { printf "%.0f\n", total }')"
+      source_payload_bytes="$(find "$SOURCE_DIR/caddy" -type f -printf '%s\n' | awk '{ total += $1 } END { printf "%.0f\n", total }')"
       [[ "$source_payload_bytes" =~ ^[0-9]+$ ]] && (( source_payload_bytes <= MAX_COMPONENT_PAYLOAD_BYTES )) \
         || die "Caddy state exceeds the supported uncompressed archive size."
       while IFS= read -r -d '' file; do
         name="$(printf '%s' "$file" | sed "s#^$SOURCE_DIR/##")"
-        [[ "$name" =~ ^[A-Za-z0-9._/@+-]+$ ]] \
+        [[ "$name" =~ ^caddy/[A-Za-z0-9._/@+-]+$ ]] \
           || die "Caddy state contains a path that the recovery format does not support."
         [[ "$name" != *"/../"* && "$name" != ../* && "$name" != */.. ]] \
           || die "Caddy state contains an unsafe relative path."
-      done < <(find "$SOURCE_DIR" -mindepth 1 -print0)
+      done < <(find "$SOURCE_DIR/caddy" -mindepth 1 -print0)
       ;;
     runtime-secrets)
       local secret_name
@@ -163,7 +171,7 @@ validate_source_component() {
 create_component_tar_stream() {
   case "$COMPONENT" in
     caddy-data|caddy-config)
-      find "$SOURCE_DIR" -mindepth 1 -printf '%P\0' \
+      find "$SOURCE_DIR/caddy" -mindepth 1 -printf 'caddy/%P\0' \
         | tar --create --file=- --directory="$SOURCE_DIR" --numeric-owner --acls --xattrs --xattrs-include='*' --format=posix --no-recursion --null --files-from=-
       ;;
     runtime-secrets)
@@ -311,7 +319,8 @@ validate_tar_listing() {
       if (seen[member]++) reject("duplicate archive member")
 
       if (component == "caddy-data" || component == "caddy-config") {
-        if (owner[1] != expected_uid || owner[2] != expected_gid) reject("Caddy owner differs from the non-root restore user")
+        if (member !~ /^caddy\//) reject("Caddy archive members must be beneath the preserved Docker-managed caddy directory")
+        if (owner[1] != expected_uid || owner[2] != expected_gid) reject("Caddy state entries beneath the Docker-managed root must match the non-root restore user")
       }
       if (component == "caddy-data") {
         if (mode ~ /\+/) reject("Caddy data extended ACLs are not supported because they can widen access to private-key material")
@@ -373,17 +382,29 @@ validate_source_tar_stream() {
     | validate_tar_listing
 }
 clear_caddy_target() {
-  if [[ ! -d /target || -L /target ]]; then
-    printf '%s\n' "The Caddy destination volume is unavailable." >&2
+  local state_dir=/target/caddy
+  if [[ ! -d "$state_dir" || -L "$state_dir" ]]; then
+    printf '%s\n' "The Docker-managed Caddy storage directory is unavailable." >&2
     return 1
   fi
-  find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+  local root_metadata owner_ids
+  root_metadata="$(stat -c '%A %u:%g %a' -- "$state_dir")"
+  [[ "$root_metadata" == "drwxrwxrwt 0:0 1777" ]] || {
+    printf '%s\n' "The Docker-managed Caddy storage directory must remain root-owned mode 1777." >&2
+    return 1
+  }
+  owner_ids="$(find "$state_dir" -mindepth 1 -printf '%U:%G\n' | sort -u)"
+  [[ -z "$owner_ids" || "$owner_ids" == "$(id -u):$(id -g)" ]] || {
+    printf '%s\n' "Caddy state entries beneath the storage root must match the non-root restore user." >&2
+    return 1
+  }
+  find "$state_dir" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 }
 
 extract_caddy_archive() {
   local archive="$1"
   AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" \
-    | tar --extract --file=- --directory=/target --numeric-owner --same-owner --same-permissions \
+    | tar --extract --file=- --directory=/target --no-same-owner --same-permissions \
       --acls --xattrs --xattrs-include='*' --delay-directory-restore
 }
 
