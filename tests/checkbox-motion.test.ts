@@ -60,7 +60,7 @@ test("Gallery checkbox fill and drawn tick follow native checked and indetermina
 
 test("Gallery checkbox rows retain their quiet selected surface and shared focus target", () => {
   assert.match(css, /\.gallery-filter-check:has\(input:checked\),\s*\.gallery-filter-check:has\(input:indeterminate\)\s*\{[^}]*background:\s*var\(--accent-wash\)/);
-  assert.match(css, /\.gallery-filter-check:hover\s*\{[^}]*background:\s*var\(--canvas\)/);
+  assert.match(css, /\.gallery-filter-check:hover\s*\{[^}]*border-color:\s*transparent;[^}]*background:\s*var\(--accent-wash\)/);
   assert.match(css, /\.gallery-filter-check:focus-within\s*\{[^}]*outline-offset:\s*1px/);
   assert.match(css, /\.gallery-filter-check:has\(input:disabled\)/);
 });
