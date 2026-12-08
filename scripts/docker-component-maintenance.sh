@@ -181,6 +181,7 @@ create_component_backup() {
   [[ "$origin" == "manual" || "$origin" == "pre-restore" ]] || die "The component archive origin is invalid."
   require_public_recipients
   validate_source_component
+  validate_source_tar_stream
 
   local timestamp base archive partial_archive partial_sha partial_meta digest created_at archive_size recipient_ids
   timestamp="$(date -u +%Y%m%dT%H%M%S%N)"
@@ -275,74 +276,101 @@ validate_archive_metadata() {
   [[ "$actual_digest" == "$expected_digest" ]] || die "The component archive checksum does not match."
 }
 
-validate_tar_members() {
-  local archive="$1"
+validate_tar_listing() {
   local expected_uid expected_gid
   expected_uid="$(id -u)"
   expected_gid="$(id -g)"
 
-  AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" \
-    | tar --list --verbose --numeric-owner --full-time --quoting-style=escape --file=- \
-    | awk -v component="$COMPONENT" -v expected_uid="$expected_uid" -v expected_gid="$expected_gid" '
-      function reject(message) {
-        print "Component archive member validation failed: " message > "/dev/stderr"
-        failed = 1
+  awk -v component="$COMPONENT" -v expected_uid="$expected_uid" -v expected_gid="$expected_gid" '
+    function reject(message) {
+      print "Component archive member validation failed: " message > "/dev/stderr"
+      failed = 1
+      exit 1
+    }
+    {
+      if (NF != 6) reject("unsupported or ambiguous member name")
+      if ($3 !~ /^[0-9]+$/) reject("member size is invalid")
+      total_bytes += $3
+      if (total_bytes > 8589934592) reject("expanded payload exceeds the supported size limit")
+      count++
+      if (count > 20000) reject("archive contains too many members")
+      kind = substr($1, 1, 1)
+      mode = $1
+      if (kind != "-" && kind != "d") reject("links and special files are not allowed")
+      owner_count = split($2, owner, "/")
+      if (owner_count != 2 || owner[1] !~ /^[0-9]+$/ || owner[2] !~ /^[0-9]+$/) {
+        reject("numeric owner metadata is invalid")
+      }
+      member = $6
+      sub(/^\.\/, "", member)
+      sub(/\/$/, "", member)
+      if (member == "") member = "."
+      if (member != "." && (member ~ /^\// || member ~ /(^|\/)\.\.?($|\/)/)) reject("absolute or traversal path")
+      if (member !~ /^[A-Za-z0-9._\/@+-]+$/ && member != ".") reject("unsupported path characters")
+      if (seen[member]++) reject("duplicate archive member")
+
+      if (component == "caddy-data" || component == "caddy-config") {
+        if (owner[1] != expected_uid || owner[2] != expected_gid) reject("Caddy owner differs from the non-root restore user")
+      }
+      if (component == "caddy-data") {
+        if (mode ~ /\+/) reject("Caddy data extended ACLs are not supported because they can widen access to private-key material")
+        if (substr(mode, 6, 1) == "w" || substr(mode, 7, 1) ~ /[sS]/ ||
+            substr(mode, 9, 1) == "w" || substr(mode, 10, 1) ~ /[tT]/) {
+          reject("Caddy data group/other permissions must not permit writes")
+        }
+        if (member ~ /(^|\/)[^\/]+\.key$/) {
+          if (kind != "-") reject("Caddy private keys must be regular files")
+          if (substr(mode, 5, 3) != "---" || substr(mode, 8, 3) != "---" || mode ~ /\+/) {
+            reject("Caddy private-key files must be owner-only; group/other permissions are not allowed")
+          }
+          if (substr(mode, 2, 3) !~ /^rw?-/) {
+            reject("Caddy private-key files must be owner-readable and non-executable")
+          }
+        }
+      } else if (component == "runtime-secrets") {
+        if (kind != "-") reject("secret entries must be regular files")
+        if (member !~ /^(db_password|db_worker_password|db_migrator_password|db_root_password|auth_password|session_secret)$/) {
+          reject("unexpected secret filename")
+        }
+      } else if (component == "runtime-config") {
+        if (kind == "d" && member == "caddy") next
+        if (kind != "-") reject("runtime configuration entries must be regular files")
+        if (member !~ /^(\.env|compose\.yaml|compose\.recovery\.yaml|caddy\/Caddyfile|caddy\/entrypoint\.sh)$/) {
+          reject("unexpected runtime configuration filename")
+        }
+        file_count++
+      }
+    }
+    END {
+      if (failed) exit 1
+      if (component == "runtime-secrets" && count != 6) {
+        print "Component archive does not contain the complete required secret set." > "/dev/stderr"
         exit 1
       }
-      {
-        if (NF != 6) reject("unsupported or ambiguous member name")
-        if ($3 !~ /^[0-9]+$/) reject("member size is invalid")
-        total_bytes += $3
-        if (total_bytes > 8589934592) reject("expanded payload exceeds the supported size limit")
-        count++
-        if (count > 20000) reject("archive contains too many members")
-        kind = substr($1, 1, 1)
-        if (kind != "-" && kind != "d") reject("links and special files are not allowed")
-        owner_count = split($2, owner, "/")
-        if (owner_count != 2 || owner[1] !~ /^[0-9]+$/ || owner[2] !~ /^[0-9]+$/) {
-          reject("numeric owner metadata is invalid")
-        }
-        member = $6
-        sub(/^\.\//, "", member)
-        sub(/\/$/, "", member)
-        if (member == "") member = "."
-        if (member != "." && (member ~ /^\// || member ~ /(^|\/)\.\.?($|\/)/)) reject("absolute or traversal path")
-        if (member !~ /^[A-Za-z0-9._\/@+-]+$/ && member != ".") reject("unsupported path characters")
-        if (seen[member]++) reject("duplicate archive member")
-        if (component == "caddy-data" || component == "caddy-config") {
-          if (owner[1] != expected_uid || owner[2] != expected_gid) reject("Caddy owner differs from the non-root restore user")
-        } else if (component == "runtime-secrets") {
-          if (kind != "-") reject("secret entries must be regular files")
-          if (member !~ /^(db_password|db_worker_password|db_migrator_password|db_root_password|auth_password|session_secret)$/) {
-            reject("unexpected secret filename")
-          }
-        } else if (component == "runtime-config") {
-          if (kind == "d" && member == "caddy") next
-          if (kind != "-") reject("runtime configuration entries must be regular files")
-          if (member !~ /^(\.env|compose\.yaml|compose\.recovery\.yaml|caddy\/Caddyfile|caddy\/entrypoint\.sh)$/) {
-            reject("unexpected runtime configuration filename")
-          }
-          file_count++
-        }
+      if (component == "runtime-config" && file_count != 5) {
+        print "Component archive does not contain the complete required configuration set." > "/dev/stderr"
+        exit 1
       }
-      END {
-        if (failed) exit 1
-        if (component == "runtime-secrets" && count != 6) {
-          print "Component archive does not contain the complete required secret set." > "/dev/stderr"
-          exit 1
-        }
-        if (component == "runtime-config" && file_count != 5) {
-          print "Component archive does not contain the complete required configuration set." > "/dev/stderr"
-          exit 1
-        }
-        if (count == 0) {
-          print "Component archive contains no members." > "/dev/stderr"
-          exit 1
-        }
+      if (count == 0) {
+        print "Component archive contains no members." > "/dev/stderr"
+        exit 1
       }
-    '
+    }
+  '
 }
 
+validate_tar_members() {
+  local archive="$1"
+  AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" \
+    | tar --list --verbose --numeric-owner --full-time --quoting-style=escape --file=- \
+    | validate_tar_listing
+}
+
+validate_source_tar_stream() {
+  create_component_tar_stream \
+    | tar --list --verbose --numeric-owner --full-time --quoting-style=escape --file=- \
+    | validate_tar_listing
+}
 clear_caddy_target() {
   if [[ ! -d /target || -L /target ]]; then
     printf '%s\n' "The Caddy destination volume is unavailable." >&2
