@@ -92,7 +92,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   // Native auto popovers light-dismiss on pointerdown, before the click event.
   // Capture the pre-dismiss state so a second trigger click still toggles closed.
   // Also close ordinary auto-dismiss details menus on outside pointer presses.
-  // Measure each Filters panel once; CSS handles entry and reversible exit motion.
+  // Measure each panel once; re-prime the shared dropdown frame on native disclosure reopens.
   // A newly HTMX-rendered panel is a new element and receives its own initialization.
   const initializedGalleryFilterPanels = new WeakSet<HTMLElement>();
 
