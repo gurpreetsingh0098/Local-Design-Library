@@ -40,7 +40,8 @@ function bindMounts(service: string): Array<{ source: string; target: string; re
   for (let index = 0; index < lines.length; index += 1) {
     if (lines[index]?.trim() !== '- type: bind') continue;
     const block = lines.slice(index, index + 7).join('\n');
-    const source = block.match(/^\s+source: (.+)$/m)?.[1];
+    const rawSource = block.match(/^\s+source: (.+)$/m)?.[1];
+    const source = rawSource?.replace(/^['"]|['"]$/g, '');
     const target = block.match(/^\s+target: (\/[^\s]+)$/m)?.[1];
     const readOnly = /^\s+read_only: true$/m.test(block);
     assert.ok(source && target, 'bind mounts must name a source and target');
@@ -176,7 +177,7 @@ test('runtime config secret scan permits path variables but rejects credential a
   const script = read('scripts/docker-component-maintenance.sh');
   const pattern = script.match(/grep -Eiq '([^']+)' "\$SOURCE_DIR\/\.env"/)?.[1];
   assert.ok(pattern, 'runtime config backup must have an explicit secret assignment scan');
-  const secretAssignment = new RegExp(pattern);
+  const secretAssignment = new RegExp(pattern.replaceAll('[[:space:]]', '\\s'));
   assert.equal(secretAssignment.test('FOLIO_SECRETS_PATH=./secrets'), false);
   assert.equal(secretAssignment.test('FOLIO_AGE_IDENTITY_PATH=./keys/age-identity.txt'), false);
   assert.equal(secretAssignment.test('DB_PASSWORD=redacted'), true);
@@ -190,8 +191,10 @@ test('runtime config secret scan permits path variables but rejects credential a
 test('Caddy data verification requires private keys to remain owner-only', () => {
   const script = read('scripts/docker-component-maintenance.sh');
   assert.match(script, /Caddy private-key files must be owner-only/);
-  assert.match(script, /member ~ \/\(\^\|\\\/\)\[\^\/\]\+\\\.key\$/);
-  assert.match(script, /group\/other permissions/);
+  assert.ok(script.includes('member ~ /(^|\\/)[^\\/]+\\.key$/'));
+  assert.ok(script.includes('substr(mode, 5, 3) != "---"'));
+  assert.ok(script.includes('substr(mode, 8, 3) != "---"'));
+  assert.match(script, /group\\/other permissions/);
 });
 
 test('component archives use post-quantum encryption and validate before replacing a Caddy volume', () => {
