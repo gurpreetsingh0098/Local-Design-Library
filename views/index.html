@@ -13,13 +13,13 @@
   <link rel="icon" type="image/svg+xml" href="/static/img/folio-symbol.svg">
   <link rel="stylesheet" href="/static/css/material-symbols.css">
   <link rel="stylesheet" href="/static/ui/app.css?v=20261201-1">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261208-8">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261208-9">
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
   <script type="module" src="/static/js/gallery-controls.js?v=20261207-1" defer></script>
   <script type="module" src="/static/js/gallery-pagination.js?v=20261206-1" defer></script>
   <script type="module" src="/static/js/grayscale-preview.js?v=20261124-1" defer></script>
-  <script type="module" src="/static/js/app.js?v=20261208-3" defer></script>
+  <script type="module" src="/static/js/app.js?v=20261208-4" defer></script>
   <script type="module" src="/static/ui/app.js?v=20261204-2"></script>
 </head>
 <body class="app-page">
@@ -78,10 +78,6 @@
             <span>{{ page.visible_source_count }} shown · {{ page.hidden_source_count }} hidden</span>
           </div>
         </div>
-        <a class="source-manage{% if settings_page %} is-active{% endif %}" data-slot="button" data-variant="ghost" href="/settings" aria-label="Settings" title="Settings"{% if settings_page %} aria-current="page"{% endif %}>
-          <span class="material-symbols-outlined" aria-hidden="true">settings</span>
-          <span class="source-manage-label">Settings</span>
-        </a>
       </div>
     </aside>
 
@@ -114,9 +110,35 @@
             <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
             <span class="notification-count" data-notification-count aria-hidden="true" hidden></span>
           </button>
-          {% if auth_required %}
-          <form class="logout-form" action="/logout" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button data-slot="button" data-variant="ghost" class="icon-button" type="submit" aria-label="Sign out" title="Sign out"><span class="material-symbols-outlined" aria-hidden="true">logout</span></button></form>
-          {% endif %}
+        </div>
+        <div class="topbar-account">
+          <button data-slot="button" data-variant="ghost" class="icon-button account-trigger" type="button" data-account-trigger aria-controls="account-menu" aria-expanded="false" aria-haspopup="true" aria-label="Account" title="Account">
+            <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+          </button>
+          <section class="account-popover" id="account-menu" popover="auto" data-account-popover role="region" aria-labelledby="account-menu-heading">
+            <div class="account-menu-identity">
+              <span class="account-menu-avatar" aria-hidden="true"><span class="material-symbols-outlined">person</span></span>
+              <div class="account-menu-copy">
+                <p class="account-menu-name" id="account-menu-heading">Local workspace</p>
+                <p class="account-menu-description">Your Folio workspace</p>
+              </div>
+            </div>
+            <nav class="account-menu-actions" aria-label="Account actions">
+              <a class="account-menu-item" href="/settings">
+                <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+                <span>Settings</span>
+              </a>
+              {% if auth_required %}
+              <form class="account-logout-form" action="/logout" method="post">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <button data-slot="button" data-variant="ghost" class="account-menu-item" type="submit" data-account-signout aria-label="Sign out" title="Sign out">
+                  <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+                  <span>Sign out</span>
+                </button>
+              </form>
+              {% endif %}
+            </nav>
+          </section>
         </div>
       </header>
       <section class="notification-panel" id="notification-region" popover="auto" role="region" aria-labelledby="notification-heading">

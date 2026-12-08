@@ -1586,6 +1586,77 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
 }
 
 
+async function verifyAccountMenuInteractions(baseUrl: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const trigger = page.locator('[data-account-trigger]');
+    const popover = page.locator('[data-account-popover]');
+    assert.equal(await trigger.isVisible(), true);
+    assert.equal(await page.locator('.sidebar-bottom .source-manage[href="/settings"]').count(), 0);
+    assert.equal(await page.locator('.topbar-utilities form[action="/logout"]').count(), 0);
+    const triggerBox = await trigger.boundingBox();
+    assert.ok(triggerBox);
+    assert.equal(triggerBox.width, 44);
+    assert.equal(triggerBox.height, 44);
+
+    await trigger.click();
+    await page.waitForFunction(() => document.querySelector('#account-menu')?.matches(':popover-open'));
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+    assert.match(await popover.innerText(), /Local workspace/);
+    assert.equal(await popover.locator('a[href="/settings"]').count(), 1);
+    assert.equal(await popover.locator('form[action="/logout"]').count(), 0);
+
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#account-menu')?.matches(':popover-open'));
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await trigger.evaluate((element) => document.activeElement === element), true,
+      'Escape returns focus to the Account trigger');
+
+    await trigger.click();
+    await trigger.click();
+    await page.waitForFunction(() => !document.querySelector('#account-menu')?.matches(':popover-open'));
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false',
+      'the Account trigger toggles an already-open popover closed');
+
+    await trigger.click();
+    await page.locator('#content-region').click({ position: { x: 16, y: 16 } });
+    await page.waitForFunction(() => !document.querySelector('#account-menu')?.matches(':popover-open'));
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false',
+      'outside interaction light-dismisses the account popover');
+
+    await trigger.click();
+    await popover.locator('a[href="/settings"]').click();
+    await page.waitForURL((url) => url.pathname === '/settings');
+    assert.match(await page.locator('body').innerText(), /Libraries/);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const mobileTrigger = page.locator('[data-account-trigger]');
+    const mobileBox = await mobileTrigger.boundingBox();
+    assert.ok(mobileBox);
+    assert.equal(mobileBox.width, 44);
+    assert.equal(mobileBox.height, 44);
+    await mobileTrigger.click();
+    const mobilePopover = page.locator('[data-account-popover]');
+    await page.waitForFunction(() => document.querySelector('#account-menu')?.matches(':popover-open'));
+    const bounds = await mobilePopover.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width };
+    });
+    assert.ok(bounds.left >= -1 && bounds.right <= 391, 'popover remains within mobile viewport width');
+    assert.ok(bounds.top >= 0 && bounds.bottom <= 844, 'popover remains within mobile viewport height');
+    assert.ok(bounds.width <= 366);
+    assert.ok(await mobilePopover.locator('.account-menu-item').first().evaluate((element) =>
+      element.getBoundingClientRect().height >= 44,
+    ), 'account actions retain 44px touch targets');
+  } finally {
+    await browser.close();
+  }
+}
+
+
 async function verifyDesktopShell(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -5368,6 +5439,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     await verifySearchSubmitButtonContract(baseUrl);
     await verifyWorkspaceToolbar(baseUrl);
     await verifyDesktopShell(baseUrl);
+    await verifyAccountMenuInteractions(baseUrl);
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
@@ -5546,6 +5618,20 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       });
       assert.equal(conditionalThumbnail.status(), 304);
       assert.equal(conditionalThumbnail.headers()['cache-control'], expectedThumbnailCachePolicy);
+
+      await authPage.goto(authenticatedBaseUrl + '/', { waitUntil: 'domcontentloaded' });
+      const accountTrigger = authPage.locator('[data-account-trigger]');
+      await accountTrigger.click();
+      const accountPopover = authPage.locator('[data-account-popover]');
+      await authPage.waitForFunction(() => document.querySelector('#account-menu')?.matches(':popover-open'));
+      const signOut = accountPopover.locator('[data-account-signout]');
+      assert.equal(await signOut.count(), 1, 'authenticated sessions expose Sign out in Account');
+      const csrf = await accountPopover.locator('input[name="_csrf"]').inputValue();
+      assert.match(csrf, /^[a-f0-9]{64}$/, 'Sign out retains the session CSRF token');
+      await signOut.click();
+      await authPage.waitForURL((url) => url.pathname === '/login');
+      assert.equal(await authPage.locator('input[type="password"]').count(), 1,
+        'the existing login screen is shown after signing out');
     } finally {
       await authBrowser.close();
     }
