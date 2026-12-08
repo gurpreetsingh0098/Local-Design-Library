@@ -56,16 +56,18 @@ function serviceSecrets(service: string): string[] {
 
 const recoveryCompose = read('compose.recovery.yaml');
 
-test('Caddy backup and restore use one exact named volume and a separate component archive folder', () => {
+test('Caddy backup and restore mount only the matching named volume and component archive folder', () => {
   for (const [component, volume] of [['data', 'caddy-data'], ['config', 'caddy-config']] as const) {
-    const backup = serviceBlock(recoveryCompose, 'caddy-' + component + '-backup');
-    const restore = serviceBlock(recoveryCompose, 'caddy-' + component + '-restore');
+    const folder = 'caddy-' + component;
+    const backup = serviceBlock(recoveryCompose, folder + '-backup');
+    const restore = serviceBlock(recoveryCompose, folder + '-restore');
 
     assert.deepEqual(namedVolumeMounts(backup), [{ source: volume, target: '/source', readOnly: true }]);
     assert.deepEqual(namedVolumeMounts(restore), [{ source: volume, target: '/target', readOnly: false }]);
     for (const service of [backup, restore]) {
       const binds = bindMounts(service);
-      assert.ok(binds.some((mount) => mount.target === '/backups' && mount.source.includes('FOLIO_COMPONENT_BACKUP_PATH')));
+      const archiveMount = binds.find((mount) => mount.target === '/backups');
+      assert.ok(archiveMount?.source.endsWith('/' + folder), 'service must mount only ' + folder + ' archives');
       assert.ok(binds.some((mount) => mount.target === '/maintenance.lock' && mount.source.includes('.folio-state/maintenance.lock')));
       assert.equal(binds.some((mount) => mount.target === '/backups' && mount.source.includes('FOLIO_BACKUP_PATH:-./backups}')), false);
       assert.match(service, /^    network_mode: none$/m);
@@ -82,10 +84,16 @@ test('Caddy backup and restore use one exact named volume and a separate compone
   }
 });
 
-test('runtime secret export and restore keep the private identity out of the exporter and live secret folder', () => {
+test('runtime secret exporter and restore are limited to their own archive family', () => {
   const backup = serviceBlock(recoveryCompose, 'runtime-secrets-backup');
   const restore = serviceBlock(recoveryCompose, 'runtime-secrets-restore');
+  const backupArchive = bindMounts(backup).find((mount) => mount.target === '/backups');
+  const restoreArchive = bindMounts(restore).find((mount) => mount.target === '/backups');
 
+  assert.ok(backupArchive?.source.endsWith('/runtime-secrets'));
+  assert.ok(restoreArchive?.source.endsWith('/runtime-secrets'));
+  assert.equal(backupArchive?.readOnly, false);
+  assert.equal(restoreArchive?.readOnly, true);
   assert.deepEqual(serviceSecrets(backup), [
     'db_password', 'db_worker_password', 'db_migrator_password',
     'db_root_password', 'auth_password', 'session_secret', 'age_recipients',
@@ -98,11 +106,17 @@ test('runtime secret export and restore keep the private identity out of the exp
   assert.doesNotMatch(backup, /age_identity|docker\.sock|network_mode: host/);
 });
 
-test('runtime configuration backup mounts only explicit non-secret deployment inputs', () => {
+test('runtime configuration helpers mount only their own archive family and explicit non-secret inputs', () => {
   const backup = serviceBlock(recoveryCompose, 'runtime-config-backup');
   const restore = serviceBlock(recoveryCompose, 'runtime-config-restore');
   const binds = bindMounts(backup);
+  const backupArchive = binds.find((mount) => mount.target === '/backups');
+  const restoreArchive = bindMounts(restore).find((mount) => mount.target === '/backups');
 
+  assert.ok(backupArchive?.source.endsWith('/runtime-config'));
+  assert.ok(restoreArchive?.source.endsWith('/runtime-config'));
+  assert.equal(backupArchive?.readOnly, false);
+  assert.equal(restoreArchive?.readOnly, true);
   for (const file of ['.env', 'compose.yaml', 'compose.recovery.yaml', 'caddy']) {
     assert.ok(binds.some((mount) => mount.source.includes(file)), 'configuration backup must mount ' + file);
   }
@@ -141,7 +155,19 @@ test('component helper uses a separate archive directory and a single shared loc
   assert.match(script, /member != "\." &&/);
   assert.match(script, /LAST_COMPONENT_ARCHIVE="\$archive"/);
   assert.match(script, /FOLIO_COMPONENT_SOURCE_DIR/);
+  assert.match(script, /MAX_COMPONENT_ARCHIVE_BYTES=4294967296/);
+  assert.match(script, /MAX_COMPONENT_MEMBER_COUNT=20000/);
+  assert.match(script, /MAX_COMPONENT_PAYLOAD_BYTES=8589934592/);
+  assert.ok(script.includes('[[ -z "${seen[$canonical]+present}" ]]'));
+  assert.equal(script.includes('\\${seen'), false);
   assert.doesNotMatch(script, /STATE_DIR|\.folio-state|docker\.sock|docker\s+(?:compose|run|exec)/);
+});
+
+test('runtime config export refuses known secret-bearing environment variable names', () => {
+  const script = read('scripts/docker-component-maintenance.sh');
+  assert.match(script, /PASSWORD\|PASSWD\|SECRET\|TOKEN\|API_KEY\|PRIVATE_KEY\|ACCESS_KEY\|CREDENTIAL\|BEARER/);
+  assert.match(script, /grep_status=\$\?/);
+  assert.match(script, /grep_status == 1/);
 });
 
 test('component archives use post-quantum encryption and validate before replacing a Caddy volume', () => {
@@ -186,6 +212,17 @@ test('plaintext recovery staging is ignored by Git and Docker build context', ()
   assert.match(read('.dockerignore'), /^\/recovery-staging\/$/m);
 });
 
+test('component recovery workflow locates each archive in the matching folder', () => {
+  const workflow = read('.github/workflows/runtime-smoke.yml');
+  assert.match(workflow, /find "\$caddy_data_dir".*-name 'folio-caddy-data-manual-\*\.tar\.age'/);
+  assert.match(workflow, /find "\$caddy_config_dir".*-name 'folio-caddy-config-manual-\*\.tar\.age'/);
+  assert.match(workflow, /find "\$secrets_dir".*-name 'folio-runtime-secrets-manual-\*\.tar\.age'/);
+  assert.match(workflow, /find "\$config_dir".*-name 'folio-runtime-config-manual-\*\.tar\.age'/);
+  assert.doesNotMatch(workflow, /manual-\*'\.tar\.age'/);
+  assert.match(workflow, /folio-caddy-data-pre-restore-\*\.tar\.age/);
+  assert.match(workflow, /folio-caddy-config-pre-restore-\*\.tar\.age/);
+});
+
 test('component recovery instructions keep secrets and Caddy CA keys protected', () => {
   const guide = read('docs/deployment/docker.md');
   assert.match(guide, /Caddy component backup and restore/);
@@ -194,4 +231,7 @@ test('component recovery instructions keep secrets and Caddy CA keys protected',
   assert.match(guide, /root\.key/);
   assert.match(guide, /FOLIO_RECOVERY_STAGING_PATH/);
   assert.match(guide, /public\/LAN ingress disabled/i);
+  assert.match(guide, /Preserve the user's opt-in state/);
+  assert.match(guide, /caddy_was_running/);
+  assert.match(guide, /larger than 4 GiB.*larger than 8 GiB.*more than 20,000 members/);
 });

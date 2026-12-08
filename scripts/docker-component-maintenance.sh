@@ -16,6 +16,9 @@ IDENTITY_FILE="$AGE_IDENTITY_FILE"
 SOURCE_DIR="$FOLIO_COMPONENT_SOURCE_DIR"
 TEMP_FILES=""
 LAST_COMPONENT_ARCHIVE=""
+MAX_COMPONENT_ARCHIVE_BYTES=4294967296
+MAX_COMPONENT_MEMBER_COUNT=20000
+MAX_COMPONENT_PAYLOAD_BYTES=8589934592
 
 case "$COMPONENT" in
   runtime-secrets|runtime-config|caddy-data|caddy-config) ;;
@@ -57,7 +60,7 @@ require_public_recipients() {
     [[ "$recipient" =~ ^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$ ]] \
       || die "Every new component archive must use a post-quantum age recipient."
     canonical="$(printf '%s' "$recipient" | tr '[:upper:]' '[:lower:]')"
-    [[ -z "\${seen[$canonical]+present}" ]] || die "The public recipient file contains a duplicate recipient."
+    [[ -z "${seen[$canonical]+present}" ]] || die "The public recipient file contains a duplicate recipient."
     seen["$canonical"]=1
     count=$((count + 1))
     (( count <= 8 )) || die "The public recipient file contains too many recipients."
@@ -110,7 +113,7 @@ assert_regular_file() {
 }
 
 validate_source_component() {
-  local file name owner_ids
+  local file name owner_ids grep_status
   case "$COMPONENT" in
     caddy-data|caddy-config)
       [[ -d "$SOURCE_DIR" && ! -L "$SOURCE_DIR" && -r "$SOURCE_DIR" ]] \
@@ -120,6 +123,13 @@ validate_source_component() {
       owner_ids="$(find "$SOURCE_DIR" -printf '%U:%G\n' | sort -u)"
       [[ "$owner_ids" == "$(id -u):$(id -g)" ]] \
         || die "Caddy volume ownership differs from the dedicated non-root maintenance user."
+      local source_member_count source_payload_bytes
+      source_member_count="$(find "$SOURCE_DIR" -mindepth 1 -printf '.' | wc -c)"
+      [[ "$source_member_count" =~ ^[0-9]+$ ]] && (( source_member_count < MAX_COMPONENT_MEMBER_COUNT )) \
+        || die "Caddy state exceeds the supported archive member count."
+      source_payload_bytes="$(find "$SOURCE_DIR" -type f -printf '%s\n' | awk '{ total += $1 } END { printf "%.0f\n", total }')"
+      [[ "$source_payload_bytes" =~ ^[0-9]+$ ]] && (( source_payload_bytes <= MAX_COMPONENT_PAYLOAD_BYTES )) \
+        || die "Caddy state exceeds the supported uncompressed archive size."
       while IFS= read -r -d '' file; do
         name="$(printf '%s' "$file" | sed "s#^$SOURCE_DIR/##")"
         [[ "$name" =~ ^[A-Za-z0-9._/@+-]+$ ]] \
@@ -138,8 +148,11 @@ validate_source_component() {
       for file in .env compose.yaml compose.recovery.yaml caddy/Caddyfile caddy/entrypoint.sh; do
         assert_regular_file "$SOURCE_DIR/$file"
       done
-      if grep -Eiq '^[[:space:]]*(export[[:space:]]+)?(DB_PASSWORD|DB_ROOT_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET|[A-Z0-9_]*_TOKEN|[A-Z0-9_]*_PASSWORD|[A-Z0-9_]*_SECRET)=' "$SOURCE_DIR/.env"; then
+      if grep -Eiq '^[[:space:]]*(export[[:space:]]+)?[A-Z][A-Z0-9_]*(PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|PRIVATE_KEY|ACCESS_KEY|CREDENTIAL|BEARER)[A-Z0-9_]*=' "$SOURCE_DIR/.env"; then
         die "The .env snapshot contains a raw secret value; remove credentials before creating a runtime-config archive."
+      else
+        grep_status=$?
+        (( grep_status == 1 )) || die "The .env secret scan could not complete."
       fi
       ;;
   esac
@@ -182,7 +195,8 @@ create_component_backup() {
     | AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -R "$RECIPIENTS_FILE" -o "$partial_archive"
 
   archive_size="$(stat -c '%s' -- "$partial_archive")"
-  [[ "$archive_size" =~ ^[1-9][0-9]{0,15}$ ]] || die "The encrypted component archive has an invalid size."
+  [[ "$archive_size" =~ ^[1-9][0-9]{0,15}$ ]] && (( archive_size <= MAX_COMPONENT_ARCHIVE_BYTES )) \
+    || die "The encrypted component archive exceeds the supported size limit."
   digest="$(sha256sum -- "$partial_archive" | awk '{print $1}')"
   created_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   recipient_ids="$(read_public_recipient_ids)"
@@ -242,7 +256,8 @@ validate_archive_metadata() {
   [[ "$created_at" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] \
     || die "The component creation timestamp is invalid."
   expected_size="$(sed -n 's/^archive_size_bytes=//p' "$metadata")"
-  [[ "$expected_size" =~ ^[1-9][0-9]{0,15}$ ]] || die "The component archive size metadata is invalid."
+  [[ "$expected_size" =~ ^[1-9][0-9]{0,15}$ ]] && (( expected_size <= MAX_COMPONENT_ARCHIVE_BYTES )) \
+    || die "The component archive size metadata is invalid or exceeds the supported size limit."
   recipient_ids="$(sed -n 's/^recipient_ids=//p' "$metadata")"
   [[ "$recipient_ids" =~ ^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+(,age1pq1[023456789acdefghjklmnpqrstuvwxyz]+){0,7}$ ]] \
     || die "The component recipient metadata is invalid."
@@ -274,6 +289,11 @@ validate_tar_members() {
       }
       {
         if (NF != 6) reject("unsupported or ambiguous member name")
+        if ($3 !~ /^[0-9]+$/) reject("member size is invalid")
+        total_bytes += $3
+        if (total_bytes > 8589934592) reject("expanded payload exceeds the supported size limit")
+        count++
+        if (count > 20000) reject("archive contains too many members")
         kind = substr($1, 1, 1)
         if (kind != "-" && kind != "d") reject("links and special files are not allowed")
         owner_count = split($2, owner, "/")
@@ -298,7 +318,6 @@ validate_tar_members() {
             reject("unexpected runtime configuration filename")
           }
         }
-        count++
       }
       END {
         if (failed) exit 1

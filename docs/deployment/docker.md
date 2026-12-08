@@ -244,21 +244,26 @@ A database dump is not a complete Folio recovery set. Keep each recovery compone
 
 The eight component services are opt-in one-shot maintenance jobs. They have no network, Docker socket, host PID namespace, published ports, library mount, database mount or app-data mount. Exporters mount their source read-only and receive only public recipients. Restore helpers mount only the exact Caddy destination volume they replace (or a protected staging directory for secrets/config) and receive the read-only private identity. All component jobs use the same exclusive maintenance lock as database backup, verification, restore and scheduling.
 
-Create the component archive folder and staging folder on the host. The component folder is separate from the SQL backup folder, so a Caddy helper cannot list, read or delete database archives. On Linux, the group ID configured by FOLIO_BACKUP_GID must be the dedicated backup group that can access the component archive folder and the private age identity/recipient files. Give the component folder mode 2770 and the key files mode 0640 with that group; the Caddy helper runs as UID/GID 10001:10001 with the backup group as a supplementary group. The shared database maintenance lock is mounted as a single file, not as the whole .folio-state directory. After the first database maintenance backup creates the lock, its mode is set to 0660. On Windows Docker Desktop, configure equivalent restrictive NTFS ACLs for the component folder, the lock file, and the key files; Linux UID/GID mode bits inside a container do not prove that the host ACLs are correct.
+Create four component archive subfolders (caddy-data, caddy-config, runtime-secrets and runtime-config) and the staging folder on the host. Each helper mounts only its matching component subfolder, separate from the SQL backup folder and the other component folders. A runtime-secrets restore helper therefore cannot list or read Caddy ciphertext, and a Caddy helper cannot list database or runtime-secret archives. On Linux, the group ID configured by FOLIO_BACKUP_GID must be the dedicated backup group that can access the component subfolders and the private age identity/recipient files. Give each component subfolder mode 2770 and the key files mode 0640 with that group; the Caddy helper runs as UID/GID 10001:10001 with the backup group as a supplementary group. The shared database maintenance lock is mounted as a single file, not as the whole .folio-state directory. After the first database maintenance backup creates the lock, its mode is set to 0660. On Windows Docker Desktop, configure equivalent restrictive NTFS ACLs for the component folder, the lock file, and the key files; Linux UID/GID mode bits inside a container do not prove that the host ACLs are correct.
 
 ~~~sh
-mkdir -p ./backups/components ./recovery-staging
+mkdir -p ./backups/components/caddy-data ./backups/components/caddy-config ./backups/components/runtime-secrets ./backups/components/runtime-config ./recovery-staging
 
 # Set FOLIO_BACKUP_GID in .env to the host backup group's numeric ID.
 # On Linux, apply that group to the separate component archive folder.
-chgrp "$(id -g)" ./backups/components
-chmod 2770 ./backups/components
+for component_dir in ./backups/components/caddy-data ./backups/components/caddy-config ./backups/components/runtime-secrets ./backups/components/runtime-config; do
+  chgrp "$(id -g)" "$component_dir"
+  chmod 2770 "$component_dir"
+done
 
 # Initialize the common lock by completing one database backup first.
 docker compose --file compose.yaml --file compose.recovery.yaml --profile maintenance run --rm --no-deps db-tools backup
 
-# If Caddy ingress is enabled, stop Caddy while its persistent state is snapshotted.
-docker compose --profile ingress stop caddy
+# Preserve the user's opt-in state: never start Caddy if ingress was previously disabled.
+caddy_was_running="$(docker compose --profile ingress ps --status running -q caddy)"
+if [ -n "$caddy_was_running" ]; then
+  docker compose --profile ingress stop caddy
+fi
 
 # Export encrypted component archives independently.
 docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup backup
@@ -266,8 +271,10 @@ docker compose --file compose.yaml --file compose.recovery.yaml --profile compon
 docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-secrets-backup backup
 docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-config-backup backup
 
-# Resume Caddy only if it was running before the snapshot.
-docker compose --profile ingress start caddy
+# Resume Caddy only when it was running before the snapshot.
+if [ -n "$caddy_was_running" ]; then
+  docker compose --profile ingress start caddy
+fi
 ~~~
 
 When ingress is disabled, skip the two Caddy volume commands. The recovery manifest rules do not permit Caddy components in a recovery set whose ingress setting is disabled. If ingress is enabled, both caddy-data and caddy-config must be backed up and restored together.
@@ -289,6 +296,8 @@ docker compose --file compose.yaml --file compose.recovery.yaml --profile compon
 The helper prints the generated staging subfolder beneath FOLIO_RECOVERY_STAGING_PATH. Secret files are staged with mode 0600 in a mode 0700 directory. Apply the target host's owner and ACL policy before copying them into FOLIO_SECRETS_PATH, then run the Docker secret-access verifier before starting app, worker or database. Review staged runtime configuration against the trusted Git revision and the target host's library/backup paths before applying it. Do not make the staging folder world-readable or copy it into shared/public storage.
 
 For a Caddy restore, first stop Caddy and keep public/LAN ingress disabled. The Caddy restore command requires the explicit --replace-component flag, validates the encrypted archive and all tar members before mutation, creates and validates an encrypted pre-restore safety archive, then replaces only its matching named volume. Restore both caddy-data and caddy-config before restarting Caddy. Review the Caddy certificate state and configuration before enabling ingress. Never export or distribute /data/caddy/pki/authorities/local/root.key in plaintext. If that key cannot be recovered, retire the old local CA trust and distribute a newly fingerprint-verified public root certificate; do not recreate the old private key.
+
+Component restore rejects ciphertext archives larger than 4 GiB, expanded payloads larger than 8 GiB, and archives containing more than 20,000 members. Caddy source snapshots are checked against the same expanded-size and member-count bounds before encryption; an oversized component is rejected instead of producing an archive that the restore path cannot safely accept.
 
 Component archive sidecars provide ciphertext size, SHA-256 and component metadata. They do not yet constitute the canonical whole-recovery-set manifest, trusted archive provenance, or a restore-test evidence record. A component verify operation checks the encrypted payload and archive structure; it does not prove the archive publisher or a successful clean-host recovery. Whole-set packaging, provenance evidence, retention, Settings management and clean-host/off-host acceptance remain later Phase 4 work.
 
