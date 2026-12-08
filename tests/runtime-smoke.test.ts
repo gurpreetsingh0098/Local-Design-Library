@@ -5444,6 +5444,22 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
 
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
+    const homeHtml = await home.text();
+    const appScriptPath = homeHtml.match(/src="([^"]*app\.js[^"]*)"/)?.[1];
+    assert.ok(appScriptPath, 'the application shell exposes its module entrypoint');
+    const appScriptUrl = new URL(appScriptPath, baseUrl);
+    const appScriptResponse = await fetch(appScriptUrl);
+    const popoverModuleResponse = await fetch(new URL('./popover-motion.js', appScriptUrl));
+    assert.equal(appScriptResponse.status, 200, 'the application module is served');
+    assert.equal(popoverModuleResponse.status, 200, 'the imported popover module is served');
+    for (const [label, response] of [
+      ['app.js', appScriptResponse],
+      ['popover-motion.js', popoverModuleResponse],
+    ] as const) {
+      const cacheControl = response.headers.get('cache-control') || '';
+      assert.match(cacheControl, /max-age=0/i, label + ' must be revalidated after a deployment');
+      assert.match(cacheControl, /must-revalidate/i, label + ' must not execute an older cached module graph');
+    }
     const runtimePool = createPool({ host, port: dbPort, user, password, database: runtimeDatabase, supportBigNumbers: true, bigNumberStrings: true });
     pools.push(runtimePool);
     const indexedImage = await waitForIndexedPalette(runtimePool, imageName);
