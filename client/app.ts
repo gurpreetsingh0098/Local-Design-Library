@@ -128,7 +128,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
     root.querySelectorAll<HTMLDetailsElement>("details.gallery-filter-disclosure--panel[open]")
       .forEach((disclosure) => disclosures.push(disclosure));
-    disclosures.forEach(initializeGalleryFilterPanelMotion);
+    disclosures.forEach((disclosure) => initializeGalleryFilterPanelMotion(disclosure));
   }
 
   document.addEventListener("pointerdown", (event) => {
