@@ -2598,12 +2598,18 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
       document.startViewTransition = instrumented;
 
       const originalDecode = HTMLImageElement.prototype.decode;
+      let holdFirstPreviewDecode = true;
       let releasePreviewDecode: (() => void) | null = null;
       HTMLImageElement.prototype.decode = function () {
-        if (!this.matches("[data-inspector-image]")) return originalDecode.call(this);
+        if (!this.matches("[data-inspector-image]") || !holdFirstPreviewDecode) {
+          return originalDecode.call(this);
+        }
+        // Hold only the initial open. History navigation must use native decode.
+        holdFirstPreviewDecode = false;
         root.dataset.inspectorPreviewDecodePending = "true";
         return new Promise<void>((resolve, reject) => {
           releasePreviewDecode = () => {
+            releasePreviewDecode = null;
             originalDecode.call(this).then(resolve, reject);
           };
         });
