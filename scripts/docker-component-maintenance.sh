@@ -122,7 +122,7 @@ validate_source_component() {
         || die "Caddy state contains a link or special file; export is refused."
       owner_ids="$(find "$SOURCE_DIR" -mindepth 1 -printf '%U:%G\n' | sort -u)"
       [[ -z "$owner_ids" || "$owner_ids" == "$(id -u):$(id -g)" ]] \
-        || die "Caddy volume contents must be owned by the dedicated non-root maintenance user."
+        || die "Caddy volume contents have unsupported numeric owners (observed UID:GID set: $owner_ids; expected $(id -u):$(id -g))."
       local source_member_count source_payload_bytes
       source_member_count="$(find "$SOURCE_DIR" -mindepth 1 -printf '.' | wc -c)"
       [[ "$source_member_count" =~ ^[0-9]+$ ]] && (( source_member_count < MAX_COMPONENT_MEMBER_COUNT )) \
