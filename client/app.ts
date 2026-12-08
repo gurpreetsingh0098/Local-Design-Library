@@ -58,6 +58,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   let inspectorBackgroundUrl: string | null = null;
   let inspectorViewerUrl: string | null = null;
   let pendingInspectorNavigationUrl: string | null = null;
+  let inspectorSharedImageOrigin: HTMLImageElement | null = null;
   let pendingAddFolderFocusReturn = false;
   let pendingSourceActionFocus: SourceActionFocus | null = null;
   let inspectorNavPointer: InspectorPoint | null = null;
@@ -806,6 +807,92 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (field) window.requestAnimationFrame(() => field.focus({ preventScroll: true }));
   }
 
+  const inspectorMotionReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let inspectorTransitionPromise: Promise<void> | null = null;
+
+  function supportsInspectorSharedTransition(): boolean {
+    return !inspectorMotionReduced() && typeof document.startViewTransition === "function";
+  }
+
+  function clearInspectorTransitionNames(): void {
+    inspectorSharedImageOrigin?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
+    dialog?.querySelector<HTMLImageElement>("[data-inspector-image]")
+      ?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
+    document.documentElement.classList.remove("is-inspector-image-transitioning");
+  }
+
+  function runInspectorViewTransition(update: () => void): boolean {
+    if (!supportsInspectorSharedTransition() || inspectorTransitionPromise) return false;
+    let transition: ViewTransition;
+    document.documentElement.classList.add("is-inspector-image-transitioning");
+    try {
+      transition = document.startViewTransition(update);
+    } catch {
+      clearInspectorTransitionNames();
+      return false;
+    }
+    inspectorTransitionPromise = transition.finished
+      .catch(() => undefined)
+      .then(() => {
+        clearInspectorTransitionNames();
+        inspectorTransitionPromise = null;
+      });
+    return true;
+  }
+
+  function showInspectorDialog(sharedOrigin: HTMLImageElement | null = null): void {
+    if (!dialog || dialog.open) return;
+    if (inspectorTransitionPromise) {
+      void inspectorTransitionPromise.then(() => showInspectorDialog(sharedOrigin));
+      return;
+    }
+    const target = dialog.querySelector<HTMLImageElement>("[data-inspector-image]");
+    if (sharedOrigin?.isConnected && target && target.complete && target.naturalWidth > 0) {
+      // The pre-transition snapshot has exactly one named element: the clicked
+      // card image. Promote the inspector preview only inside the update callback.
+      sharedOrigin.classList.add("inspector-shared-image-origin");
+      const started = runInspectorViewTransition(() => {
+        sharedOrigin.classList.remove("inspector-shared-image-origin");
+        target.classList.add("inspector-shared-image-target");
+        dialog?.showModal();
+        notifications.pauseForDialog();
+      });
+      if (started) return;
+      sharedOrigin.classList.remove("inspector-shared-image-origin");
+      target.classList.remove("inspector-shared-image-target");
+    }
+    dialog.showModal();
+    notifications.pauseForDialog();
+  }
+
+  function closeInspectorDialog(): void {
+    if (!dialog?.open) return;
+    if (inspectorTransitionPromise) {
+      void inspectorTransitionPromise.then(closeInspectorDialog);
+      return;
+    }
+    const origin = inspectorSharedImageOrigin;
+    const target = dialog.querySelector<HTMLImageElement>("[data-inspector-image]");
+    const canReverse = Boolean(origin?.isConnected && target?.complete && target.naturalWidth > 0);
+    if (!canReverse || !origin || !target) {
+      dialog.close();
+      return;
+    }
+    // The pre-transition snapshot has exactly one named element: the visible
+    // inspector preview. Restore the card as the named element after closing.
+    target.classList.add("inspector-shared-image-origin");
+    const started = runInspectorViewTransition(() => {
+      target.classList.remove("inspector-shared-image-origin");
+      origin.classList.add("inspector-shared-image-target");
+      dialog?.close();
+    });
+    if (!started) {
+      target.classList.remove("inspector-shared-image-origin");
+      origin.classList.remove("inspector-shared-image-target");
+      dialog.close();
+    }
+  }
+
   function bindCurrentPage(): void {
     const currentShell = document.getElementById("app-shell");
     if (currentShell && currentShell !== shell) {
@@ -853,7 +940,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       // Back from the viewer: keep the already-rendered gallery and just close
       // the dialog before HTMX can replace the body from its history cache.
       event.stopImmediatePropagation();
-      dialog.close();
+      closeInspectorDialog();
       syncFiltersFromLocation();
       syncSettingsNavigation();
       return;
@@ -862,8 +949,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       // Forward back into the same viewer entry while its gallery is still
       // mounted. The inspector content is retained in the dialog.
       event.stopImmediatePropagation();
-      dialog.showModal();
-      notifications.pauseForDialog();
+      showInspectorDialog(inspectorSharedImageOrigin);
       return;
     }
     if (inspectorOpenedViaHtmx && currentUrl !== inspectorBackgroundUrl && currentUrl !== inspectorViewerUrl) {
@@ -1206,7 +1292,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       else if (history.length > 1) history.back();
       else location.assign("/");
     } else if (dialog?.open) {
-      dialog.close();
+      closeInspectorDialog();
     }
   }
 
@@ -2179,6 +2265,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     pendingInspectorNavigationUrl = null;
     inspectorBackgroundUrl = location.href;
     inspectorViewerUrl = trigger instanceof HTMLAnchorElement ? trigger.href : null;
+    inspectorSharedImageOrigin = trigger instanceof HTMLAnchorElement
+      ? trigger.closest<HTMLElement>(".image-tile[data-image-id]")?.querySelector<HTMLImageElement>(".image-frame img[data-image-reveal-id]") || null
+      : null;
   });
 
   document.body.addEventListener("htmx:beforeSwap", (event) => {
@@ -2224,7 +2313,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       inspectorOpenedViaHtmx = true;
       formatInspectorDates(target);
       enableInspectorZoom(target);
-      if (dialog && !dialog.open) { dialog.showModal(); notifications.pauseForDialog(); }
+      if (dialog && !dialog.open) showInspectorDialog(inspectorSharedImageOrigin);
       if (dialog) dialog.scrollTop = 0;
       target.querySelector("[data-inspector-viewport]")?.scrollTo(0, 0);
       target.querySelector(".inspector-details")?.scrollTo(0, 0);

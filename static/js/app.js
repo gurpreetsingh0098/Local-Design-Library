@@ -17,6 +17,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     let inspectorBackgroundUrl = null;
     let inspectorViewerUrl = null;
     let pendingInspectorNavigationUrl = null;
+    let inspectorSharedImageOrigin = null;
     let pendingAddFolderFocusReturn = false;
     let pendingSourceActionFocus = null;
     let inspectorNavPointer = null;
@@ -763,6 +764,91 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         if (field)
             window.requestAnimationFrame(() => field.focus({ preventScroll: true }));
     }
+    const inspectorMotionReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let inspectorTransitionPromise = null;
+    function supportsInspectorSharedTransition() {
+        return !inspectorMotionReduced() && typeof document.startViewTransition === "function";
+    }
+    function clearInspectorTransitionNames() {
+        inspectorSharedImageOrigin?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
+        dialog?.querySelector("[data-inspector-image]")
+            ?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
+        document.documentElement.classList.remove("is-inspector-image-transitioning");
+    }
+    function runInspectorViewTransition(update) {
+        if (!supportsInspectorSharedTransition() || inspectorTransitionPromise)
+            return false;
+        let transition;
+        document.documentElement.classList.add("is-inspector-image-transitioning");
+        try {
+            transition = document.startViewTransition(update);
+        }
+        catch {
+            clearInspectorTransitionNames();
+            return false;
+        }
+        inspectorTransitionPromise = transition.finished
+            .catch(() => undefined)
+            .then(() => {
+            clearInspectorTransitionNames();
+            inspectorTransitionPromise = null;
+        });
+        return true;
+    }
+    function showInspectorDialog(sharedOrigin = null) {
+        if (!dialog || dialog.open)
+            return;
+        if (inspectorTransitionPromise) {
+            void inspectorTransitionPromise.then(() => showInspectorDialog(sharedOrigin));
+            return;
+        }
+        const target = dialog.querySelector("[data-inspector-image]");
+        if (sharedOrigin?.isConnected && target && target.complete && target.naturalWidth > 0) {
+            // The pre-transition snapshot has exactly one named element: the clicked
+            // card image. Promote the inspector preview only inside the update callback.
+            sharedOrigin.classList.add("inspector-shared-image-origin");
+            const started = runInspectorViewTransition(() => {
+                sharedOrigin.classList.remove("inspector-shared-image-origin");
+                target.classList.add("inspector-shared-image-target");
+                dialog?.showModal();
+                notifications.pauseForDialog();
+            });
+            if (started)
+                return;
+            sharedOrigin.classList.remove("inspector-shared-image-origin");
+            target.classList.remove("inspector-shared-image-target");
+        }
+        dialog.showModal();
+        notifications.pauseForDialog();
+    }
+    function closeInspectorDialog() {
+        if (!dialog?.open)
+            return;
+        if (inspectorTransitionPromise) {
+            void inspectorTransitionPromise.then(closeInspectorDialog);
+            return;
+        }
+        const origin = inspectorSharedImageOrigin;
+        const target = dialog.querySelector("[data-inspector-image]");
+        const canReverse = Boolean(origin?.isConnected && target?.complete && target.naturalWidth > 0);
+        if (!canReverse || !origin || !target) {
+            dialog.close();
+            return;
+        }
+        // The pre-transition snapshot has exactly one named element: the visible
+        // inspector preview. Restore the card as the named element after closing.
+        target.classList.add("inspector-shared-image-origin");
+        const started = runInspectorViewTransition(() => {
+            target.classList.remove("inspector-shared-image-origin");
+            origin.classList.add("inspector-shared-image-target");
+            dialog?.close();
+        });
+        if (!started) {
+            target.classList.remove("inspector-shared-image-origin");
+            origin.classList.remove("inspector-shared-image-target");
+            dialog.close();
+        }
+    }
     function bindCurrentPage() {
         const currentShell = document.getElementById("app-shell");
         if (currentShell && currentShell !== shell) {
@@ -806,7 +892,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             // Back from the viewer: keep the already-rendered gallery and just close
             // the dialog before HTMX can replace the body from its history cache.
             event.stopImmediatePropagation();
-            dialog.close();
+            closeInspectorDialog();
             syncFiltersFromLocation();
             syncSettingsNavigation();
             return;
@@ -815,8 +901,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             // Forward back into the same viewer entry while its gallery is still
             // mounted. The inspector content is retained in the dialog.
             event.stopImmediatePropagation();
-            dialog.showModal();
-            notifications.pauseForDialog();
+            showInspectorDialog(inspectorSharedImageOrigin);
             return;
         }
         if (inspectorOpenedViaHtmx && currentUrl !== inspectorBackgroundUrl && currentUrl !== inspectorViewerUrl) {
@@ -1122,7 +1207,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                 location.assign("/");
         }
         else if (dialog?.open) {
-            dialog.close();
+            closeInspectorDialog();
         }
     }
     document.addEventListener("keydown", (event) => {
@@ -2101,6 +2186,9 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         pendingInspectorNavigationUrl = null;
         inspectorBackgroundUrl = location.href;
         inspectorViewerUrl = trigger instanceof HTMLAnchorElement ? trigger.href : null;
+        inspectorSharedImageOrigin = trigger instanceof HTMLAnchorElement
+            ? trigger.closest(".image-tile[data-image-id]")?.querySelector(".image-frame img[data-image-reveal-id]") || null
+            : null;
     });
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const target = event.detail.target;
@@ -2144,10 +2232,8 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             inspectorOpenedViaHtmx = true;
             formatInspectorDates(target);
             enableInspectorZoom(target);
-            if (dialog && !dialog.open) {
-                dialog.showModal();
-                notifications.pauseForDialog();
-            }
+            if (dialog && !dialog.open)
+                showInspectorDialog(inspectorSharedImageOrigin);
             if (dialog)
                 dialog.scrollTop = 0;
             target.querySelector("[data-inspector-viewport]")?.scrollTo(0, 0);

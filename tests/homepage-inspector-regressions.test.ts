@@ -42,3 +42,25 @@ test('project picker suppresses success copy but retains actionable errors', () 
     /return renderInspectorPickerSwap\(\s*res, req, imageId, '', false, Boolean\(result\.affectedRows\),\s*result\.affectedRows \? projectId : null,\s*\);/,
   );
 });
+
+test('image inspector shares the clicked gallery image on open and reverses to it on close', () => {
+  const app = read('client/app.ts');
+  const css = read('static/css/app.css');
+  const product = read('PRODUCT.md');
+  assert.match(app, /inspectorSharedImageOrigin/);
+  assert.match(app, /runInspectorViewTransition\(\(\) =>/);
+  assert.match(app, /document\.startViewTransition\(update\)/);
+  assert.match(app, /showInspectorDialog\(inspectorSharedImageOrigin\)/);
+  assert.match(app, /closeInspectorDialog\(\)/);
+  assert.match(css, /::view-transition-group\(inspector-shared-image\)/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?view-transition-name:\s*none/);
+  assert.match(product, /transition the clicked gallery image into the inspector preview as one shared visual element/);
+});
+
+test('gallery card origin is not recaptured during previous/next inspector navigation', () => {
+  const app = read('client/app.ts');
+  const navBranch = app.indexOf('trigger instanceof HTMLAnchorElement && trigger.hasAttribute("data-inspector-nav")');
+  const originCapture = app.indexOf('inspectorSharedImageOrigin = trigger instanceof HTMLAnchorElement');
+  assert.ok(navBranch >= 0 && originCapture > navBranch);
+  assert.match(app, /trigger\.closest<HTMLElement>\("\.image-tile\[data-image-id\]"\)/);
+});
