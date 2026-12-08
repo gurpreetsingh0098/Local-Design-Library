@@ -159,6 +159,51 @@ async function waitForGalleryFilterTransformEnd(page: Page): Promise<void> {
   });
 }
 
+interface GalleryFilterMotionAuditEvent {
+  phase: string;
+  type: "transitionrun" | "transitionend" | "transitioncancel";
+  propertyName: string;
+  elapsedTimeMs: number;
+  timeStamp: number;
+}
+
+async function waitForGalleryFilterMotionPhaseEnd(page: Page, phase: string): Promise<void> {
+  await page.waitForFunction((phaseName) => {
+    const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+    if (!panel) return false;
+    const events = JSON.parse(panel.dataset.filterMotionAuditEvents || "[]") as GalleryFilterMotionAuditEvent[];
+    return ["opacity", "transform"].every((propertyName) =>
+      events.some((event) => event.phase === phaseName &&
+        event.type === "transitionend" && event.propertyName === propertyName),
+    );
+  }, phase);
+}
+
+function assertGalleryFilterMotionDuration(
+  events: GalleryFilterMotionAuditEvent[],
+  phase: string,
+  context: string,
+): void {
+  for (const propertyName of ["opacity", "transform"] as const) {
+    const completion = events.findLast((event) =>
+      event.phase === phase && event.type === "transitionend" && event.propertyName === propertyName,
+    );
+    assert.ok(completion, `${context} completes its ${propertyName} transition`);
+
+    const start = events.findLast((event) =>
+      event.phase === phase && event.type === "transitionrun" &&
+      event.propertyName === propertyName && event.timeStamp <= completion.timeStamp,
+    );
+    assert.ok(start, `${context} starts a fresh ${propertyName} transition`);
+
+    const wallDuration = completion.timeStamp - start.timeStamp;
+    assert.ok(Math.abs(completion.elapsedTimeMs - 440) <= 35,
+      `${context} ${propertyName} reports the full 440ms active duration (actual ${completion.elapsedTimeMs.toFixed(1)}ms)`);
+    assert.ok(Math.abs(wallDuration - 440) <= 75,
+      `${context} ${propertyName} runs for the full 440ms (actual ${wallDuration.toFixed(1)}ms)`);
+  }
+}
+
 function databaseName(prefix: string): string {
   return `folio_${prefix}_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
 }
@@ -483,7 +528,6 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     await fs.mkdir(addedSourcePath, { recursive: true });
     await fs.mkdir(savedSourcePath, { recursive: true });
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(baseUrl + "/settings", { waitUntil: "domcontentloaded" });
     const sourceRow = page.locator(".source-row").first();
     await sourceRow.waitFor({ state: "visible" });
@@ -1839,6 +1883,9 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    // Make the shared 440ms motion contract deterministic on CI hosts.
+    // Reduced-motion rendering is verified in its dedicated coverage below.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(
       `${baseUrl}/?q=runtime-smoke-image&category=Unsorted&sort=size`,
       { waitUntil: 'domcontentloaded' },
@@ -1894,6 +1941,30 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         attributeFilter: ['data-popover-origin-measuring', 'data-popover-origin-initializing'],
       });
       element.filterMotionAuditObserver = observer;
+
+      element.dataset.filterMotionAuditEvents = '[]';
+      element.dataset.filterMotionAuditPhase = 'first-open';
+      const listeners: Array<{ type: string; listener: EventListener }> = [];
+      for (const type of ['transitionrun', 'transitionend', 'transitioncancel'] as const) {
+        const listener: EventListener = (event) => {
+          if (!(event instanceof TransitionEvent) || event.target !== element ||
+              (event.propertyName !== 'opacity' && event.propertyName !== 'transform')) return;
+          const events = JSON.parse(element.dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[];
+          events.push({
+            phase: element.dataset.filterMotionAuditPhase || 'unassigned',
+            type,
+            propertyName: event.propertyName,
+            elapsedTimeMs: event.elapsedTime * 1000,
+            timeStamp: event.timeStamp,
+          });
+          element.dataset.filterMotionAuditEvents = JSON.stringify(events);
+        };
+        element.addEventListener(type, listener);
+        listeners.push({ type, listener });
+      }
+      (element as HTMLElement & {
+        filterMotionAuditListeners?: Array<{ type: string; listener: EventListener }>;
+      }).filterMotionAuditListeners = listeners;
     });
 
     await armGalleryFilterTransformEnd(page);
@@ -1903,6 +1974,12 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
     await waitForGalleryFilterTransformEnd(page);
+    await waitForGalleryFilterMotionPhaseEnd(page, 'first-open');
+    const firstOpenMotionEvents = await filterPanel.evaluate((panel) =>
+      JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
+    );
+    assertGalleryFilterMotionDuration(firstOpenMotionEvents, 'first-open', 'the first Filters opening');
+
     const initialFilterMotionAudit = await filterPanel.evaluate((panel) => {
       const element = panel as HTMLElement;
       return {
@@ -1920,6 +1997,9 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     );
     for (let reopen = 0; reopen < 2; reopen += 1) {
       // The open panel overlays its summary; close through its dedicated close action.
+      await filterPanel.evaluate((panel) => {
+        (panel as HTMLElement).dataset.filterMotionAuditPhase = 'settled-close';
+      });
       await page.locator('.gallery-filter-panel-close').click();
       await page.waitForFunction(() =>
         document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
@@ -1927,12 +2007,20 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       // The native details state changes immediately; give its 440ms discrete
       // display/opacity exit time to finish before starting the next reveal.
       await page.waitForTimeout(500);
+      await filterPanel.evaluate((panel) => {
+        (panel as HTMLElement).dataset.filterMotionAuditPhase = 'settled-reopen';
+      });
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
       await page.waitForFunction(() =>
         document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
       );
       await waitForGalleryFilterTransformEnd(page);
+      await waitForGalleryFilterMotionPhaseEnd(page, 'settled-reopen');
+      const settledReopenEvents = await filterPanel.evaluate((panel) =>
+        JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
+      );
+      assertGalleryFilterMotionDuration(settledReopenEvents, 'settled-reopen', 'a reopen after a completed close');
 
       const repeatedOpenAudit = await filterPanel.evaluate((panel) => {
         const element = panel as HTMLElement;
@@ -1958,11 +2046,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         'reopened Filters finishes at its full unscaled size');
     }
 
-    await filterPanel.evaluate((panel) => {
-      const element = panel as HTMLElement & { filterMotionAuditObserver?: MutationObserver };
-      element.filterMotionAuditObserver?.disconnect();
-      delete element.filterMotionAuditObserver;
-    });
     await page.evaluate(() => new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     ));
@@ -1972,6 +2055,36 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       "opening Filters does not steal focus into the Colour HEX editor",
     );
     await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('.gallery-filter-panel-close').click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
+    );
+    await page.locator('.gallery-filter-trigger').click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
+    );
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    const reducedFilterReveal = await filterPanel.evaluate((panel) => ({
+      opacity: Number(getComputedStyle(panel).opacity),
+      transform: getComputedStyle(panel).transform,
+    }));
+    assert.ok(reducedFilterReveal.opacity > 0.99,
+      'reopening Filters under reduced motion stays fully visible');
+    assert.equal(reducedFilterReveal.transform, 'none',
+      'reopening Filters under reduced motion never scales the panel');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+    await filterPanel.evaluate((panel) => {
+      const element = panel as HTMLElement & {
+        filterMotionAuditObserver?: MutationObserver;
+        filterMotionAuditListeners?: Array<{ type: string; listener: EventListener }>;
+      };
+      element.filterMotionAuditObserver?.disconnect();
+      delete element.filterMotionAuditObserver;
+      element.filterMotionAuditListeners?.forEach(({ type, listener }) => element.removeEventListener(type, listener));
+      delete element.filterMotionAuditListeners;
+    });
     const desktopFilterMotion = await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
       const style = getComputedStyle(panel);
       return { transitionProperty: style.transitionProperty, transitionDuration: style.transitionDuration };

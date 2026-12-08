@@ -43,13 +43,26 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     // repeating that work on every open interrupts the disclosure's CSS transition.
     // A newly HTMX-rendered panel is a new element and receives its own initialization.
     const initializedGalleryFilterPanels = new WeakSet();
-    function initializeGalleryFilterPanelMotion(disclosure) {
+    function restartGalleryFilterPanelReveal(panel) {
+        // Reversing an in-flight CSS transition can shorten its next leg. Reset
+        // only the visual start frame so every opening receives the full 440ms
+        // reveal; the anchor origin remains measured once for this panel.
+        panel.setAttribute("data-popover-motion-restarting", "");
+        panel.getBoundingClientRect();
+        panel.removeAttribute("data-popover-motion-restarting");
+    }
+    function initializeGalleryFilterPanelMotion(disclosure, restartOnOpen = false) {
         if (!disclosure.open)
             return;
         const trigger = disclosure.querySelector(":scope > .gallery-filter-trigger");
         const panel = disclosure.querySelector(":scope > .gallery-filter-form--panel");
-        if (!trigger || !panel || initializedGalleryFilterPanels.has(panel))
+        if (!trigger || !panel)
             return;
+        if (initializedGalleryFilterPanels.has(panel)) {
+            if (restartOnOpen)
+                restartGalleryFilterPanelReveal(panel);
+            return;
+        }
         initializePopoverMotionOriginFromAnchor(panel, trigger);
         initializedGalleryFilterPanels.add(panel);
     }
@@ -60,7 +73,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         }
         root.querySelectorAll("details.gallery-filter-disclosure--panel[open]")
             .forEach((disclosure) => disclosures.push(disclosure));
-        disclosures.forEach(initializeGalleryFilterPanelMotion);
+        disclosures.forEach((disclosure) => initializeGalleryFilterPanelMotion(disclosure));
     }
     document.addEventListener("pointerdown", (event) => {
         pendingNativePopoverToggle = null;
@@ -135,7 +148,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     document.addEventListener("toggle", (event) => {
         const target = event.target;
         if (target instanceof HTMLDetailsElement && target.matches("details.gallery-filter-disclosure--panel")) {
-            initializeGalleryFilterPanelMotion(target);
+            initializeGalleryFilterPanelMotion(target, true);
             return;
         }
         if (!(target instanceof HTMLElement) || !target.hasAttribute("data-project-popover"))

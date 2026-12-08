@@ -26,11 +26,13 @@ test("dropdown popovers share one spring-like entrance and reverse exit", () => 
   assert.match(motion, /opacity:\s*0;/);
   assert.match(motion, /transform:\s*scale\(\.8\);/);
   assert.match(motion, /:popover-open\s*\{[^}]*opacity:\s*1;[^}]*transform:\s*scale\(1\);/s);
-  assert.match(motion, /opacity 440ms cubic-bezier\(\.2, 1\.25, \.35, 1\)/);
-  assert.match(motion, /transform 440ms cubic-bezier\(\.2, 1\.25, \.35, 1\)/);
+  assert.ok(css.includes("--motion-dropdown-duration: 440ms;"));
+  assert.ok(css.includes("--ease-dropdown: cubic-bezier(.2, 1.25, .35, 1);"));
+  assert.match(motion, /opacity var\(--motion-dropdown-duration\) var\(--ease-dropdown\)/);
+  assert.match(motion, /transform var\(--motion-dropdown-duration\) var\(--ease-dropdown\)/);
   assert.match(motion, /@starting-style[\s\S]*?:popover-open[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*scale\(\.8\);/);
-  assert.match(motion, /display 440ms allow-discrete/);
-  assert.match(motion, /overlay 440ms allow-discrete/);
+  assert.match(motion, /display var\(--motion-dropdown-duration\) allow-discrete/);
+  assert.match(motion, /overlay var\(--motion-dropdown-duration\) allow-discrete/);
 });
 
 test("auto-popover trigger clicks retain the pre-light-dismiss open state", () => {
@@ -86,6 +88,7 @@ test("reduced motion keeps an opacity fade and removes popover scaling", () => {
   assert.match(reduced, /opacity 120ms ease-out/);
   assert.match(reduced, /transform:\s*none;/);
   assert.match(reduced, /data-popover-origin-initializing[\s\S]*?transform:\s*none\s*!important/);
+  assert.match(reduced, /data-popover-motion-restarting[\s\S]*?opacity:\s*1\s*!important/);
   assert.match(reduced, /@starting-style[\s\S]*?:popover-open[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*none;/);
 });
 
@@ -123,16 +126,30 @@ test("Projects More uses a fresh application bundle after its delegated opener c
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
 });
 
+test("reopening Filters resets the reveal frame without remeasuring its origin", () => {
+  assert.ok(app.includes("function restartGalleryFilterPanelReveal(panel: HTMLElement): void"));
+  assert.ok(app.includes("if (initializedGalleryFilterPanels.has(panel)) {"));
+  assert.ok(app.includes('panel.setAttribute("data-popover-motion-restarting", "")'));
+  assert.ok(app.includes("panel.getBoundingClientRect();"));
+  assert.ok(css.includes(".gallery-filter-form--panel[data-popover-motion-restarting]"));
+});
+
 test("the native Filters disclosure shares measured-origin dropdown motion", () => {
   assert.match(gallery, /gallery-filter-disclosure--panel/);
-  assert.match(app, /initializeGalleryFilterPanelMotion\(target\)/);
+  assert.match(app, /initializeGalleryFilterPanelMotion\(target, true\)/);
   assert.match(app, /initializePopoverMotionOriginFromAnchor\(panel, trigger\)/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-measuring\][\s\S]*?transform:\s*none\s*!important/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-initializing\][\s\S]*?transform:\s*scale\(\.8\)\s*!important/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-motion-origin="center top"\]/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-x\][\s\S]*?transform-origin:\s*attr\(data-popover-origin-x px/);
   assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel[\s\S]*?transform:\s*scale\(1\)/);
-  assert.match(css, /opacity 440ms cubic-bezier\(\.2, 1\.25, \.35, 1\)/);
+  assert.ok(css.includes("--motion-dropdown-duration: 440ms;"));
+  assert.ok(css.includes("--ease-dropdown: cubic-bezier(.2, 1.25, .35, 1);"));
+  assert.ok(css.includes("opacity var(--motion-dropdown-duration) var(--ease-dropdown)"));
+  assert.ok(css.includes("transform var(--motion-dropdown-duration) var(--ease-dropdown)"));
+  assert.ok(css.includes("display var(--motion-dropdown-duration) allow-discrete"));
+  assert.ok(css.includes("transition-duration: var(--motion-dropdown-duration), var(--motion-dropdown-duration), var(--motion-dropdown-duration);"));
+  assert.ok(css.includes("data-popover-motion-restarting] { opacity: 1 !important;"));
   assert.match(css, /transition-property:\s*opacity, transform, display[\s\S]*?transition-behavior:\s*allow-discrete/);
   assert.match(css, /\.gallery-filter-form--panel[\s\S]*?transition:\s*opacity 120ms ease-out/);
 });
