@@ -215,17 +215,52 @@ Verification checks the ciphertext size and SHA-256, bounded metadata, and the f
 Restore is an explicit operator operation. Stop both database writers first and keep them stopped until the restore has completed and the database has been checked:
 
 ```sh
+docker compose --file compose.yaml --file compose.recovery.yaml stop db-backup-scheduler
 docker compose stop worker app
 
 # Replace the database using the one-shot helper that alone receives the private identity.
 docker compose --file compose.yaml --file compose.recovery.yaml --profile restore run --rm --no-deps db-restore-tools restore folio-db-<timestamp>.sql.gz.age --replace-database
 
 docker compose up -d app worker
+# Re-enable scheduled backups only after the restored database is checked:
+docker compose --file compose.yaml --file compose.recovery.yaml --profile backup up -d db-backup-scheduler
 ```
 
 The helper verifies that the private identity matches the configured public recipients, checks the requested archive (including complete authenticated decryption and gzip validation) before writing a safety copy or replacing the database, then creates a new encrypted format-2 safety backup. Existing format-1 `.sql.gz` backups remain restorable; their restore still requires the configured PQ identity/recipient pair because the pre-restore safety copy and rollback path are encrypted format 2. If the SQL import fails, the helper attempts to recover from the encrypted safety backup and reports its location. If automatic recovery also fails, preserve that safety archive and perform operator-led recovery. Never restart app/worker until database health and the restored catalog have been checked.
 
-These are database-only components. They do not include original image files, generated thumbnails, `.env`, application secrets or Caddy `/data` and `/config` volumes. Back up the complete original image-library root independently; Folio keeps `/library` read-only. Protect `secrets/` and the private age identity separately with encrypted, access-controlled off-host copies. The current implementation remains manual: it does not schedule backups or prune archives, package the complete recovery set, recover Caddy state, or expose backup/restore controls in Settings.
+These are database-only components. They do not include original image files, generated thumbnails, `.env`, application secrets or Caddy `/data` and `/config` volumes. Back up the complete original image-library root independently; Folio keeps `/library` read-only. Protect `secrets/` and the private age identity separately with encrypted, access-controlled off-host copies. The scheduler below covers only the encrypted database component; it does not package the complete recovery set, recover Caddy state, or expose backup/restore controls in Settings.
+
+### Opt in to scheduled database backups
+
+Automatic scheduling is separate from the normal Folio stack and is **off unless explicitly enabled**. Choose a whole-hour interval from 1 to 720 in the private root `.env`; there is deliberately no built-in cadence. For example, set `FOLIO_BACKUP_INTERVAL_HOURS=24` only when a daily interval is the schedule you have chosen.
+
+Start the scheduler with the recovery overlay and its dedicated profile:
+
+```sh
+docker compose --file compose.yaml --file compose.recovery.yaml --profile backup up -d db-backup-scheduler
+```
+
+When no successful encrypted database backup is recorded, the first run starts immediately. Thereafter, the interval is measured from completion of the latest successful format-2 database backup, including a manual or pre-restore safety backup. The schedule uses UTC. After host or container downtime, missed intervals are coalesced into one backup; missed runs are never replayed as a burst. A failed attempt is recorded and retried no sooner than one interval after the failure.
+
+The scheduler and one-shot maintenance commands share an exclusive lock in `backups/.folio-state/`. A scheduled backup, manual backup, verification or restore cannot overlap another maintenance operation. A one-shot command that finds the lock busy exits with status 75 and can be retried after the current operation completes.
+
+Inspect durable, non-secret scheduler status and logs:
+
+```sh
+docker compose --file compose.yaml --file compose.recovery.yaml --profile backup exec -T db-backup-scheduler cat /backups/.folio-state/scheduler-status.json
+docker compose --file compose.yaml --file compose.recovery.yaml --profile backup logs --tail=50 db-backup-scheduler
+```
+
+The scheduler receives only the database maintenance credential and public age recipients. It never receives the private restore identity, the original `/library` mount, app data or the Docker socket. The schedule state, last-success marker and JSON status live outside MariaDB under `backups/.folio-state/`; keep this folder with the backup directory. **Automatic retention and pruning are not implemented; no archive is deleted automatically.**
+
+Stop and remove the scheduler container to disable future scheduled runs without deleting backups or state:
+
+```sh
+docker compose --file compose.yaml --file compose.recovery.yaml stop db-backup-scheduler
+docker compose --file compose.yaml --file compose.recovery.yaml rm -sf db-backup-scheduler
+```
+
+Before an operator restore, stop the scheduler so the maintenance window is explicit. The shared lock still prevents overlapping operations if a one-shot command is started concurrently.
 
 ## Original image-library backup and restore
 
