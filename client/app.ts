@@ -123,7 +123,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   document.addEventListener("pointerdown", (event) => {
     pendingNativePopoverToggle = null;
     const target = event.target instanceof Element ? event.target : null;
-    const trigger = target?.closest<HTMLElement>("[data-project-action-trigger], [data-gallery-sort-trigger]");
+    const trigger = target?.closest<HTMLElement>("[data-project-action-trigger], [data-gallery-sort-trigger], [data-account-trigger]");
     if (trigger) {
       const popoverId = trigger.getAttribute("aria-controls");
       const popover = popoverId ? document.getElementById(popoverId) : null;
@@ -141,6 +141,16 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    const accountPopover = document.querySelector<HTMLElement>("[data-account-popover]");
+    const accountTrigger = document.querySelector<HTMLElement>("[data-account-trigger]");
+    if (accountPopover?.matches(":popover-open") && accountTrigger) {
+      accountPopover.hidePopover();
+      accountTrigger.setAttribute("aria-expanded", "false");
+      accountTrigger.focus({ preventScroll: true });
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const openDropdowns = Array.from(document.querySelectorAll("details[data-auto-dismiss][open]"));
     if (!openDropdowns.length) return;
     const focusedDropdown = openDropdowns.find((dropdown) => dropdown.contains(document.activeElement));
@@ -153,6 +163,22 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    const accountTrigger = target?.closest<HTMLElement>("[data-account-trigger]");
+    if (accountTrigger) {
+      const popoverId = accountTrigger.getAttribute("aria-controls");
+      const popover = popoverId ? document.getElementById(popoverId) : null;
+      if (popover instanceof HTMLElement) {
+        const wasOpen = nativePopoverWasOpenBeforeTriggerClick(accountTrigger, popover, event);
+        if (wasOpen) {
+          if (popover.matches(":popover-open")) popover.hidePopover();
+        } else if (!popover.matches(":popover-open")) {
+          showPopoverFromAnchor(popover, accountTrigger);
+        }
+        accountTrigger.setAttribute("aria-expanded", String(popover.matches(":popover-open")));
+      }
+      return;
+    }
+
     const actionTrigger = target?.closest<HTMLElement>("[data-project-action-trigger]");
     if (actionTrigger) {
       const popoverId = actionTrigger.getAttribute("aria-controls");
@@ -194,7 +220,13 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       initializeGalleryFilterPanelMotion(target);
       return;
     }
-    if (!(target instanceof HTMLElement) || !target.hasAttribute("data-project-popover")) return;
+    if (!(target instanceof HTMLElement)) return;
+    if (target.hasAttribute("data-account-popover")) {
+      document.querySelector<HTMLElement>("[data-account-trigger]")
+        ?.setAttribute("aria-expanded", String(target.matches(":popover-open")));
+      return;
+    }
+    if (!target.hasAttribute("data-project-popover")) return;
     const trigger = target.hasAttribute("data-project-color-popover")
       ? target.parentElement?.querySelector<HTMLElement>(".project-change-color-trigger")
       : target.parentElement?.querySelector<HTMLElement>("[data-project-action-trigger]");

@@ -23,7 +23,7 @@ const motion = motionStart >= 0 ? css.slice(motionStart) : "";
 
 test("dropdown popovers share one spring-like entrance and reverse exit", () => {
   assert.notEqual(motionStart, -1, "shared popover motion contract is missing");
-  assert.match(motion, /\.project-actions-panel,\s*\.project-color-panel,\s*\.gallery-sort-options,\s*\.inspector-project-picker\[popover\],\s*\.notification-panel,\s*\.gallery-filter-form--panel/);
+  assert.match(motion, /\.project-actions-panel,\s*\.project-color-panel,\s*\.gallery-sort-options,\s*\.inspector-project-picker\[popover\],\s*\.account-popover,\s*\.notification-panel,\s*\.gallery-filter-form--panel/);
   assert.match(motion, /opacity:\s*0;/);
   assert.match(motion, /transform:\s*scale\(\.8\);/);
   assert.match(motion, /:popover-open,\s*\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel\s*\{[^}]*opacity:\s*1;[^}]*transform:\s*scale\(1\);/s);
@@ -123,7 +123,7 @@ test("the popover work does not replace native APIs or add an animation runtime"
 });
 
 test("Projects More uses a fresh application bundle after its delegated opener changes", () => {
-  assert.match(index, /\/static\/js\/app\.js\?v=20261208-3/);
+  assert.match(index, /\/static\/js\/app\.js\?v=20261208-4/);
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
 });
 
