@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+**Current Phase 4 dependency status (2026-12-08):** Manifest contract Task 1 is merged in PR #363. Maintenance-image Task 2 is in progress in draft PR #365. Do not expose website backup/restore controls until archive creation, scheduler, restore orchestration and the remaining Phase 4 gates are implemented and verified.
+
 - Do not begin runtime implementation until ADR-001 is accepted and Docker readiness Phase 3 is merged with its required security/runtime checks passing.
 - Complete or explicitly depend on the core Phase 4 archive, encryption, maintenance image, scheduler and recovery-manifest tasks before exposing website management operations.
 - Keep original image folders read-only at /library; the app and maintenance services never copy, move, rename, overwrite or delete original images.
