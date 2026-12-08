@@ -75,10 +75,10 @@ test('sidebar keeps project and category navigation while Settings stays in Acco
   assert.match(projectRow, /data-project-pin-toggle/);
 });
 
-test('sidebar footer keeps its stacked layout in the mobile drawer and touch controls remain visible', () => {
+test('mobile drawer retains its full navigation and visible touch controls', () => {
   const css = read('static/css/app.css');
 
-  assert.match(css, /\.sidebar-bottom\s*\{[^}]*flex-direction:\s*column;/s);
+  assert.match(css, /\.sidebar\s*\{[^}]*flex-direction:\s*column;/s);
   const mobileBlocks = Array.from(css.matchAll(/@media \(max-width: 760px\) \{/g), (match) => {
     const start = match.index;
     const opening = css.indexOf("{", start);
