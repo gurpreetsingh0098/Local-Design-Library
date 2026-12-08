@@ -120,9 +120,9 @@ validate_source_component() {
         || die "The read-only Caddy source volume is unavailable."
       [[ -z "$(find "$SOURCE_DIR" -mindepth 1 \( ! -type f -a ! -type d \) -print -quit)" ]] \
         || die "Caddy state contains a link or special file; export is refused."
-      owner_ids="$(find "$SOURCE_DIR" -printf '%U:%G\n' | sort -u)"
-      [[ "$owner_ids" == "$(id -u):$(id -g)" ]] \
-        || die "Caddy volume ownership differs from the dedicated non-root maintenance user."
+      owner_ids="$(find "$SOURCE_DIR" -mindepth 1 -printf '%U:%G\n' | sort -u)"
+      [[ -z "$owner_ids" || "$owner_ids" == "$(id -u):$(id -g)" ]] \
+        || die "Caddy volume contents must be owned by the dedicated non-root maintenance user."
       local source_member_count source_payload_bytes
       source_member_count="$(find "$SOURCE_DIR" -mindepth 1 -printf '.' | wc -c)"
       [[ "$source_member_count" =~ ^[0-9]+$ ]] && (( source_member_count < MAX_COMPONENT_MEMBER_COUNT )) \
@@ -310,7 +310,7 @@ validate_tar_listing() {
       if (seen[member]++) reject("duplicate archive member")
 
       if (component == "caddy-data" || component == "caddy-config") {
-        if (owner[1] != expected_uid || owner[2] != expected_gid) reject("Caddy owner differs from the non-root restore user")
+        if (member != "." && (owner[1] != expected_uid || owner[2] != expected_gid)) reject("Caddy owner differs from the non-root restore user")
       }
       if (component == "caddy-data") {
         if (mode ~ /\+/) reject("Caddy data extended ACLs are not supported because they can widen access to private-key material")
