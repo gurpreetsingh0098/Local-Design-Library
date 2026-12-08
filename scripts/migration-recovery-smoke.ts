@@ -528,7 +528,10 @@ async function createEncryptedImportFailureBackup(): Promise<string> {
   );
   const recipients = (await readFile(path.join(recoveryEnvironment.secretsDirectory, 'age-recipients.txt'), 'utf8')).trim();
   const sql = [
-    'USE ' + databaseName() + ';',
+    '-- Host: localhost    Database: ' + databaseName(),
+    '-- Server version 11.4.14-MariaDB',
+    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ \`' + databaseName() + '\`;',
+    'USE \`' + databaseName() + '\`;',
     "UPDATE projects SET name = 'B4 Import Failure Mutation' WHERE name = '" + PROJECT_NAME + "';",
     'THIS IS INTENTIONALLY INVALID SQL;',
     '',
