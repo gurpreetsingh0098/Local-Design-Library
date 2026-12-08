@@ -131,6 +131,7 @@ jobs:
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
+          FOLIO_BACKUP_INTERVAL_HOURS=1
           FOLIO_BACKUP_UID=$(id -u)
           FOLIO_BACKUP_GID=$(id -g)
           FOLIO_SECRETS_PATH=$RUNNER_TEMP/folio-secrets
@@ -201,7 +202,7 @@ jobs:
               docker compose logs --no-color provision-db-users migrate grant-db-users >&2 || true
             fi
             docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true
-            docker compose down --remove-orphans || true
+            docker compose --file compose.yaml --file compose.recovery.yaml --profile backup down --remove-orphans || docker compose down --remove-orphans || true
             return "$exit_code"
           }
           trap cleanup EXIT
@@ -374,6 +375,9 @@ jobs:
           test "$restored_marker" = "1"
 
 
+          # This disposable fixture already exercised a manual backup and restore.
+          # Clear only its marker to test the scheduler first-run path immediately.
+          rm -f -- "$RUNNER_TEMP/folio-backups/.folio-state/last-success"
           # The scheduler is opt-in and must preserve state across a restart.
           docker compose --file compose.yaml --file compose.recovery.yaml --profile backup up -d db-backup-scheduler
           scheduler_id="$(docker compose --file compose.yaml --file compose.recovery.yaml --profile backup ps -q db-backup-scheduler)"
@@ -416,6 +420,15 @@ jobs:
           test -s "$scheduled_backup.meta"
           grep -Fxq 'format=2' "$scheduled_backup.meta"
           grep -Fq "\"lastBackupFilename\":\"$(basename "$scheduled_backup")\"" "$scheduler_status_file"
+          # Hold the shared host-mounted lock and prove one-shot manual backup refuses overlap.
+          exec 9>>"$RUNNER_TEMP/folio-backups/.folio-state/maintenance.lock"
+          flock 9
+          set +e
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile maintenance run --rm db-tools backup
+          lock_status=$?
+          set -e
+          test "$lock_status" -eq 75
+          exec 9>&-
           scheduled_count_before="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' | wc -l)"
           docker compose --file compose.yaml --file compose.recovery.yaml --profile backup restart db-backup-scheduler
           sleep 5
