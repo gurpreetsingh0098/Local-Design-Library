@@ -37,37 +37,48 @@ test('sidebar navigation leaves breathing room between content and its scrollbar
   assert.match(css, /\.sidebar-nav\s*\{[^}]*padding-inline-end:\s*8px;/s);
 });
 
-test('sidebar footer stacks library status and Settings without a card container', () => {
+test('sidebar does not repeat source connection and visibility totals', () => {
+  const index = read('views/index.html');
   const css = read('static/css/app.css');
+  const sidebarStart = index.indexOf('<aside class="sidebar"');
+  const sidebarEnd = index.indexOf('</aside>', sidebarStart);
+  const sidebar = index.slice(sidebarStart, sidebarEnd);
 
-  assert.match(
-    css,
-    /\.sidebar-bottom\s*\{[^}]*flex-direction:\s*column;[^}]*border-top:\s*1px solid var\(--line\);[^}]*border-radius:\s*0;[^}]*background:\s*transparent;/s,
-  );
+  assert.ok(sidebarStart >= 0 && sidebarEnd > sidebarStart);
+  assert.doesNotMatch(sidebar, /sidebar-bottom|source-status|source-copy|available_source_count|visible_source_count|hidden_source_count/);
+  assert.doesNotMatch(css, /\.sidebar-bottom\s*\{|\.source-status\s*\{|\.source-copy\b/);
 });
 
-test('sidebar retains project, category search, and settings navigation contracts', () => {
+test('sidebar keeps project and category navigation while Settings stays in Account', () => {
   const index = read('views/index.html');
   const projects = read('views/project-sidebar-list.html');
   const projectRow = read('views/project-sidebar-row.html');
   const projectSection = index.indexOf('class="sidebar-projects"');
   const categorySection = index.indexOf('class="sidebar-categories"');
-  const footer = index.indexOf('class="sidebar-bottom"');
+  const sidebarStart = index.indexOf('<aside class="sidebar"');
+  const sidebarEnd = index.indexOf('</aside>', sidebarStart);
+  const sidebar = index.slice(sidebarStart, sidebarEnd);
+  const accountStart = index.indexOf('class="account-popover"');
+  const accountEnd = index.indexOf('</section>', accountStart);
+  const account = index.slice(accountStart, accountEnd);
 
-  assert.ok(projectSection >= 0 && categorySection > projectSection && footer > categorySection);
+  assert.ok(projectSection >= 0 && categorySection > projectSection);
+  assert.ok(sidebarStart >= 0 && sidebarEnd > sidebarStart);
+  assert.ok(accountStart >= 0 && accountEnd > accountStart);
+  assert.doesNotMatch(sidebar, /href="\/settings"/);
+  assert.match(account, /href="\/settings"/);
   assert.match(index, /data-projects-toggle/);
   assert.match(index, /data-open-project-create/);
   assert.match(index, /data-shadcn-widget="category-filter"/);
-  assert.match(index, /href="\/settings"/);
   assert.match(projects, /sidebar-archived-projects/);
   assert.match(projects, /include "project-sidebar-row.html"/);
   assert.match(projectRow, /data-project-pin-toggle/);
 });
 
-test('sidebar footer keeps its stacked layout in the mobile drawer and touch controls remain visible', () => {
+test('mobile drawer retains its full navigation and visible touch controls', () => {
   const css = read('static/css/app.css');
 
-  assert.match(css, /\.sidebar-bottom\s*\{[^}]*flex-direction:\s*column;/s);
+  assert.match(css, /\.sidebar\s*\{[^}]*flex-direction:\s*column;/s);
   const mobileBlocks = Array.from(css.matchAll(/@media \(max-width: 760px\) \{/g), (match) => {
     const start = match.index;
     const opening = css.indexOf("{", start);
