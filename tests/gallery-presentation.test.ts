@@ -111,6 +111,24 @@ test("gallery cards provide separate Add and Open original actions with touch-si
   assert.ok(css.includes("  .gallery-card-action { width: 44px; height: 44px; }"));
 });
 
+test("Filters choices use the shared borderless dropdown item treatment", () => {
+  const checkStart = css.indexOf(".gallery-filter-check {");
+  const checkEnd = css.indexOf(".gallery-filter-check-control {", checkStart);
+  const checkStyle = css.slice(checkStart, checkEnd);
+  assert.match(checkStyle, /border-radius: 7px;/);
+  assert.match(checkStyle, /border: 1px solid transparent;/);
+  assert.match(checkStyle, /background: transparent;/);
+  assert.match(checkStyle, /\\.gallery-filter-check:hover\\s*\\{[^}]*border-color: transparent;[^}]*background: var\\(--accent-wash\\)/s);
+  assert.match(checkStyle, /:has\\(input:checked\\)[\\s\\S]*?border-color: transparent;[^}]*background: var\\(--accent-wash\\);[^}]*color: var\\(--accent-strong\\)/);
+
+  const orientationStart = css.indexOf(".gallery-orientation-option {");
+  const orientationEnd = css.indexOf(".gallery-orientation-option:has(input:checked)", orientationStart);
+  const orientationStyle = css.slice(orientationStart, orientationEnd);
+  assert.match(orientationStyle, /border-radius: 7px;/);
+  assert.match(orientationStyle, /border: 1px solid transparent;/);
+  assert.match(orientationStyle, /background: transparent;/);
+});
+
 test("desktop Filters panel keeps its existing anchor and viewport fallback", () => {
   assert.match(css, /\.gallery-filter-trigger \{[^}]*anchor-name: --gallery-filter-panel-anchor;/);
   assert.match(css, /@supports \(position-anchor: --gallery-filter-panel-anchor\)/);
