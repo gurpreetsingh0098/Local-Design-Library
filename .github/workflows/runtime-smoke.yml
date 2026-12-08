@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - 'feat/phase4-*'
   workflow_dispatch:
 
 permissions:
