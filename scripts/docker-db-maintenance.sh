@@ -17,6 +17,10 @@ CLIENT_SECRET_DIR=""
 CLIENT_OPTION_FILE=""
 TEMP_FILES=()
 LAST_BACKUP_FILE=""
+RECIPIENTS_FILE="${FOLIO_AGE_RECIPIENTS_FILE:-}"
+IDENTITY_FILE="${AGE_IDENTITY_FILE:-}"
+PUBLIC_RECIPIENT_IDS=""
+VALIDATED_FORMAT=""
 
 cleanup() {
   local file
@@ -83,103 +87,274 @@ unset root_password extra_line
 MYSQL_ARGS=(--defaults-file="$CLIENT_OPTION_FILE" --protocol=TCP --host="$DB_HOST" --port="$DB_PORT" --user=root)
 
 prepare_backup_dir() {
+  [[ ! -L "$BACKUP_DIR" ]] || die "Backup directory must not be a symbolic link."
   mkdir -p -- "$BACKUP_DIR"
-  [[ -d "$BACKUP_DIR" && -w "$BACKUP_DIR" ]] || die "Backup directory is not writable: $BACKUP_DIR"
+  [[ -d "$BACKUP_DIR" && -w "$BACKUP_DIR" && ! -L "$BACKUP_DIR" ]] || die "Backup directory is not a writable real directory: $BACKUP_DIR"
 }
 
-create_backup() {
+require_public_recipients() {
+  [[ -n "$RECIPIENTS_FILE" && -f "$RECIPIENTS_FILE" && ! -L "$RECIPIENTS_FILE" && -r "$RECIPIENTS_FILE" ]] \
+    || die "FOLIO_AGE_RECIPIENTS_FILE must reference a readable regular public-recipient file."
+
+  local size recipient canonical count=0 recipient_ids=""
+  size="$(stat -c '%s' -- "$RECIPIENTS_FILE")"
+  [[ "$size" =~ ^[0-9]+$ ]] && (( size > 0 && size <= 32768 )) \
+    || die "The public age recipient file must be between 1 and 32768 bytes."
+
+  local -A seen=()
+  while IFS= read -r recipient || [[ -n "$recipient" ]]; do
+    [[ "$recipient" =~ ^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$ ]] \
+      || die "Every new-backup recipient must be a canonical post-quantum age1pq1 recipient."
+    canonical="${recipient,,}"
+    [[ -z "${seen[$canonical]+present}" ]] || die "The public age recipient file contains a duplicate recipient."
+    seen["$canonical"]=1
+    count=$((count + 1))
+    (( count <= 8 )) || die "The public age recipient file may contain at most 8 recipients."
+    if [[ -n "$recipient_ids" ]]; then recipient_ids+=",";
+    fi
+    recipient_ids+="$recipient"
+  done < "$RECIPIENTS_FILE"
+
+  (( count >= 1 )) || die "The public age recipient file contains no recipients."
+
+  local probe_dir
+  probe_dir="$(mktemp -d /tmp/folio-age-recipient-check.XXXXXX)" || die "Could not create the age recipient validation directory."
+  if ! AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -R "$RECIPIENTS_FILE" -o "$probe_dir/probe.age" </dev/null; then
+    rm -rf -- "$probe_dir"
+    die "The configured public age recipient file could not be used for post-quantum encryption."
+  fi
+  rm -rf -- "$probe_dir"
+  PUBLIC_RECIPIENT_IDS="$recipient_ids"
+}
+
+validate_identity_file() {
+  [[ -n "$IDENTITY_FILE" && -f "$IDENTITY_FILE" && ! -L "$IDENTITY_FILE" && -r "$IDENTITY_FILE" ]] \
+    || die "AGE_IDENTITY_FILE must reference a readable regular identity file mounted only for an explicit restore."
+  local size
+  size="$(stat -c '%s' -- "$IDENTITY_FILE")"
+  [[ "$size" =~ ^[0-9]+$ ]] && (( size > 0 && size <= 65536 )) \
+    || die "The age identity file must be between 1 and 65536 bytes."
+}
+
+require_restore_key_pair() {
+  validate_identity_file
+  require_public_recipients
+
+  local probe_dir
+  probe_dir="$(mktemp -d /tmp/folio-age-key-pair-check.XXXXXX)" || die "Could not create the age key-pair validation directory."
+  chmod 700 -- "$probe_dir"
+  printf 'Folio restore key-pair validation\n' > "$probe_dir/challenge"
+  chmod 600 -- "$probe_dir/challenge"
+
+  if ! AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -R "$RECIPIENTS_FILE" -o "$probe_dir/challenge.age" < "$probe_dir/challenge"; then
+    rm -rf -- "$probe_dir"
+    die "Could not create the age restore key-pair challenge."
+  fi
+  if ! AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$probe_dir/challenge.age" | cmp -s - "$probe_dir/challenge"; then
+    rm -rf -- "$probe_dir"
+    die "The configured restore identity cannot decrypt a safety backup encrypted to the configured public recipients."
+  fi
+  rm -rf -- "$probe_dir"
+}
+
+database_metadata() {
+  local server_version table_count schema_version
+  server_version="$(mariadb "${MYSQL_ARGS[@]}" --batch --skip-column-names --execute='SELECT VERSION()' | tr -d '\r')"
+  [[ "$server_version" =~ ^[A-Za-z0-9._:+~()-]{1,128}$ ]] || die "MariaDB returned an unsupported server-version value."
+
+  table_count="$(mariadb "${MYSQL_ARGS[@]}" --batch --skip-column-names --execute="SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '${MARIADB_DATABASE}' AND TABLE_NAME = 'folio_schema_migrations'" | tr -d '\r')"
+  [[ "$table_count" =~ ^[0-9]+$ ]] || die "Could not determine the current schema version."
+  if [[ "$table_count" == "0" ]]; then
+    schema_version="legacy"
+  else
+    schema_version="$(mariadb "${MYSQL_ARGS[@]}" --batch --skip-column-names --execute="SELECT COALESCE(MAX(version), 'legacy') FROM ${MARIADB_DATABASE}.folio_schema_migrations WHERE state = 'applied'" | tr -d '\r')"
+  fi
+  [[ "$schema_version" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "MariaDB returned an unsupported schema-version value."
+
+  printf '%s\n%s\n' "$server_version" "$schema_version"
+}
+
+create_encrypted_backup() {
+  require_public_recipients
   prepare_backup_dir
 
-  local timestamp base archive partial_archive partial_sha partial_meta digest created_at
+  local timestamp base archive partial_archive partial_sha partial_meta digest created_at server_version schema_version archive_size db_meta
   timestamp="$(date -u +%Y%m%dT%H%M%S%N)"
-  base="folio-db-$timestamp.sql.gz"
+  base="folio-db-$timestamp.sql.gz.age"
   archive="$BACKUP_DIR/$base"
   partial_archive="$archive.partial.$$"
   partial_sha="$archive.sha256.partial.$$"
   partial_meta="$archive.meta.partial.$$"
   created_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  [[ ! -e "$archive" && ! -e "$archive.sha256" && ! -e "$archive.meta" ]] || die "A backup with this timestamp already exists."
+  [[ ! -e "$archive" && ! -L "$archive" && ! -e "$archive.sha256" && ! -e "$archive.meta" ]] || die "A backup with this timestamp already exists."
   TEMP_FILES+=("$partial_archive" "$partial_sha" "$partial_meta")
+
+  db_meta="$(database_metadata)" || die "Could not read database version metadata."
+  server_version="${db_meta%%$'\n'*}"
+  schema_version="${db_meta#*$'\n'}"
 
   mariadb-dump "${MYSQL_ARGS[@]}" \
     --single-transaction --quick --routines --events --triggers --hex-blob \
-    --add-drop-database --databases "$MARIADB_DATABASE" | gzip -c > "$partial_archive"
-  gzip -t -- "$partial_archive"
+    --add-drop-database --databases "$MARIADB_DATABASE" \
+    | gzip -c \
+    | AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -R "$RECIPIENTS_FILE" -o "$partial_archive"
 
+  [[ -f "$partial_archive" && ! -L "$partial_archive" && -s "$partial_archive" ]] || die "Encrypted backup output is missing or empty."
+  archive_size="$(stat -c '%s' -- "$partial_archive")"
   digest="$(sha256sum -- "$partial_archive" | awk '{print $1}')"
   printf '%s\n' "$digest" > "$partial_sha"
   {
-    printf 'format=1\n'
+    printf 'format=2\n'
     printf 'database=%s\n' "$MARIADB_DATABASE"
     printf 'created_at_utc=%s\n' "$created_at"
+    printf 'server_version=%s\n' "$server_version"
+    printf 'schema_version=%s\n' "$schema_version"
+    printf 'compression=gzip\n'
+    printf 'encryption=age\n'
+    printf 'archive_size_bytes=%s\n' "$archive_size"
+    printf 'recipient_ids=%s\n' "$PUBLIC_RECIPIENT_IDS"
   } > "$partial_meta"
 
-  chmod 600 "$partial_archive" "$partial_sha" "$partial_meta"
+  chmod 600 -- "$partial_archive" "$partial_sha" "$partial_meta"
   mv -- "$partial_meta" "$archive.meta"
   mv -- "$partial_sha" "$archive.sha256"
   mv -- "$partial_archive" "$archive"
 
   LAST_BACKUP_FILE="$archive"
-  printf 'Database backup created: %s\n' "$archive"
+  printf 'Encrypted database backup created: %s\n' "$archive"
 }
 
-validate_backup() {
+read_and_validate_digest() {
+  local digest_file="$1" archive="$2" expected_digest actual_digest line_count
+  [[ -f "$archive" && ! -L "$archive" ]] || die "Backup archive not found or not a regular file."
+  [[ -f "$digest_file" && ! -L "$digest_file" && -r "$digest_file" ]] || die "Backup checksum file is missing or unreadable."
+  line_count="$(wc -l < "$digest_file")"
+  [[ "$line_count" == "1" ]] || die "Backup checksum file must contain exactly one line."
+  IFS= read -r expected_digest < "$digest_file" || true
+  [[ "$expected_digest" =~ ^[a-fA-F0-9]{64}$ ]] || die "Backup checksum file is invalid."
+  actual_digest="$(sha256sum -- "$archive" | awk '{print $1}')"
+  [[ "$actual_digest" == "$expected_digest" ]] || die "Backup checksum does not match; refusing to restore."
+}
+
+validate_legacy_backup() {
   local name="$1"
   local archive="$BACKUP_DIR/$name"
-  local digest_file="$archive.sha256"
   local metadata_file="$archive.meta"
-  local expected_digest actual_digest
 
-  [[ "$name" =~ ^folio-db-[A-Za-z0-9._-]+\.sql\.gz$ ]] || die "Use a backup filename beginning with folio-db- and ending in .sql.gz."
-  [[ -f "$archive" && ! -L "$archive" ]] || die "Backup archive not found or not a regular file: $name"
-  [[ -f "$digest_file" && ! -L "$digest_file" ]] || die "Backup checksum file is missing: $name.sha256"
-  [[ -f "$metadata_file" && ! -L "$metadata_file" ]] || die "Backup metadata file is missing: $name.meta"
-
-  IFS= read -r expected_digest < "$digest_file" || true
-  [[ "$expected_digest" =~ ^[a-fA-F0-9]{64}$ ]] || die "Backup checksum file is invalid: $name.sha256"
-  actual_digest="$(sha256sum -- "$archive" | awk '{print $1}')"
-  [[ "$actual_digest" == "$expected_digest" ]] || die "Backup checksum does not match; refusing to restore: $name"
-  grep -Fxq 'format=1' "$metadata_file" || die "Backup format is unsupported: $name"
-  grep -Fxq "database=$MARIADB_DATABASE" "$metadata_file" || die "Backup belongs to a different database: $name"
-  gzip -t -- "$archive" || die "Backup gzip stream is invalid: $name"
+  [[ "$name" =~ ^folio-db-[A-Za-z0-9._-]+\.sql\.gz$ ]] || die "Use a legacy format-1 backup filename ending in .sql.gz."
+  [[ -f "$metadata_file" && ! -L "$metadata_file" && -r "$metadata_file" ]] || die "Backup metadata file is missing."
+  read_and_validate_digest "$archive.sha256" "$archive"
+  grep -Fxq 'format=1' "$metadata_file" || die "Legacy backup format is unsupported."
+  grep -Fxq "database=$MARIADB_DATABASE" "$metadata_file" || die "Backup belongs to a different database."
+  gzip -t -- "$archive" || die "Legacy backup gzip stream is invalid."
 
   VALIDATED_ARCHIVE="$archive"
+  VALIDATED_FORMAT="1"
+}
+
+validate_encrypted_backup() {
+  local name="$1"
+  local archive="$BACKUP_DIR/$name"
+  local metadata_file="$archive.meta"
+  local metadata_size actual_size key value line
+  local -A fields=()
+
+  [[ "$name" =~ ^folio-db-[A-Za-z0-9._-]+\.sql\.gz\.age$ ]] || die "Use a format-2 backup filename ending in .sql.gz.age."
+  [[ -f "$metadata_file" && ! -L "$metadata_file" && -r "$metadata_file" ]] || die "Encrypted backup metadata file is missing or unreadable."
+  metadata_size="$(stat -c '%s' -- "$metadata_file")"
+  [[ "$metadata_size" =~ ^[0-9]+$ ]] && (( metadata_size > 0 && metadata_size <= 32768 )) || die "Encrypted backup metadata exceeds its size limit."
+
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" == *=* && "$line" != *$'\r'* ]] || die "Encrypted backup metadata contains an invalid line."
+    key="${line%%=*}"
+    value="${line#*=}"
+    case "$key" in
+      format|database|created_at_utc|server_version|schema_version|compression|encryption|archive_size_bytes|recipient_ids) ;;
+      *) die "Encrypted backup metadata contains an unsupported field." ;;
+    esac
+    [[ -z "${fields[$key]+present}" ]] || die "Encrypted backup metadata contains a duplicate field."
+    fields["$key"]="$value"
+  done < "$metadata_file"
+
+  (( ${#fields[@]} == 9 )) || die "Encrypted backup metadata is incomplete."
+  [[ "${fields[format]}" == "2" ]] || die "Backup archive format is unsupported."
+  [[ "${fields[database]}" == "$MARIADB_DATABASE" ]] || die "Backup belongs to a different database."
+  [[ "${fields[created_at_utc]}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "Backup creation timestamp is invalid."
+  [[ "${fields[server_version]}" =~ ^[A-Za-z0-9._:+~()-]{1,128}$ ]] || die "Backup server-version metadata is invalid."
+  [[ "${fields[schema_version]}" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "Backup schema-version metadata is invalid."
+  [[ "${fields[compression]}" == "gzip" && "${fields[encryption]}" == "age" ]] || die "Backup compression or encryption metadata is unsupported."
+  [[ "${fields[archive_size_bytes]}" =~ ^[1-9][0-9]{0,15}$ ]] || die "Backup ciphertext size metadata is invalid."
+  [[ "${fields[recipient_ids]}" =~ ^age1[a-z0-9,]+$ ]] || die "Backup recipient metadata is invalid."
+
+  actual_size="$(stat -c '%s' -- "$archive")"
+  [[ "$actual_size" == "${fields[archive_size_bytes]}" ]] || die "Encrypted backup size does not match its metadata."
+  read_and_validate_digest "$archive.sha256" "$archive"
+
+  validate_identity_file
+  if ! AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" | gzip -dc >/dev/null; then
+    die "Encrypted backup authentication or gzip validation failed; refusing to restore."
+  fi
+
+  VALIDATED_ARCHIVE="$archive"
+  VALIDATED_FORMAT="2"
+}
+
+validate_requested_backup() {
+  local name="$1"
+  case "$name" in
+    *.sql.gz.age) validate_encrypted_backup "$name" ;;
+    *.sql.gz) validate_legacy_backup "$name" ;;
+    *) die "Backup filename must end in .sql.gz.age (format 2) or .sql.gz (legacy format 1)." ;;
+  esac
 }
 
 restore_archive() {
-  local archive="$1"
-  if gzip -dc -- "$archive" | mariadb "${MYSQL_ARGS[@]}"; then
-    return 0
+  local archive="$1" format="$2"
+  if [[ "$format" == "2" ]]; then
+    AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" \
+      | gzip -dc \
+      | mariadb "${MYSQL_ARGS[@]}"
+  else
+    gzip -dc -- "$archive" | mariadb "${MYSQL_ARGS[@]}"
   fi
-  return 1
 }
 
 backup_command() {
   [[ "$#" -eq 0 ]] || die "Usage: backup"
-  create_backup
+  create_encrypted_backup
+}
+
+verify_command() {
+  [[ "$#" -eq 1 ]] || die "Usage: verify <backup-filename>"
+  validate_requested_backup "$1"
+  printf 'Backup integrity and payload verification passed: %s\n' "$VALIDATED_ARCHIVE"
 }
 
 restore_command() {
   [[ "$#" -eq 2 && "$2" == "--replace-database" ]] \
-    || die "Usage: restore <backup-filename.sql.gz> --replace-database"
+    || die "Usage: restore <backup-filename.sql.gz.age|legacy.sql.gz> --replace-database"
 
-  validate_backup "$1"
+  require_restore_key_pair
+  validate_requested_backup "$1"
   local requested_archive="$VALIDATED_ARCHIVE"
+  local requested_format="$VALIDATED_FORMAT"
 
-  echo "Creating a safety backup before replacing database $MARIADB_DATABASE..."
-  create_backup
+  echo "Creating an encrypted safety backup before replacing database $MARIADB_DATABASE..."
+  create_encrypted_backup
   local safety_archive="$LAST_BACKUP_FILE"
-  validate_backup "$(basename -- "$safety_archive")"
+  local safety_name
+  safety_name="$(basename -- "$safety_archive")"
+  validate_encrypted_backup "$safety_name"
   safety_archive="$VALIDATED_ARCHIVE"
 
   echo "Restoring database $MARIADB_DATABASE from $1..."
-  if restore_archive "$requested_archive"; then
-    echo "Database restore completed. Safety backup retained at: $safety_archive"
+  if restore_archive "$requested_archive" "$requested_format"; then
+    echo "Database restore completed. Encrypted safety backup retained at: $safety_archive"
     return 0
   fi
 
   echo "Restore failed. Attempting to recover the pre-restore database..." >&2
-  if restore_archive "$safety_archive"; then
+  if restore_archive "$safety_archive" "2"; then
     echo "The pre-restore database was recovered from: $safety_archive" >&2
   else
     echo "CRITICAL: automatic recovery also failed. Preserve and manually restore: $safety_archive" >&2
@@ -192,11 +367,15 @@ case "${1:-}" in
     shift
     backup_command "$@"
     ;;
+  verify)
+    shift
+    verify_command "$@"
+    ;;
   restore)
     shift
     restore_command "$@"
     ;;
   *)
-    die "Usage: folio-db-maintenance {backup|restore ...}"
+    die "Usage: folio-db-maintenance {backup|verify|restore ...}"
     ;;
 esac

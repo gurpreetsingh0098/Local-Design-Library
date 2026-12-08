@@ -45,11 +45,15 @@ test('format-2 validation authenticates ciphertext and completes decryption befo
   assert.match(script, /age\s+-d\s+-i/);
   assert.match(script, /gzip\s+-dc/);
   assert.match(script, /verify_command/);
-  assert.match(script, /validate_backup/);
+  assert.match(script, /validate_legacy_backup/);
+  assert.match(script, /require_restore_key_pair/);
   assert.match(script, /format=1/);
   assert.match(script, /format=2/);
   assert.match(script, /create_encrypted_backup/);
   assert.match(script, /safety_archive/);
+  const restoreCommand = script.slice(script.indexOf('restore_command()'));
+  assert.ok(restoreCommand.indexOf('validate_requested_backup') < restoreCommand.indexOf('create_encrypted_backup'));
+  assert.ok(restoreCommand.indexOf('create_encrypted_backup') < restoreCommand.indexOf('restore_archive'));
   assert.match(script, /automatic recovery also failed/);
 });
 
