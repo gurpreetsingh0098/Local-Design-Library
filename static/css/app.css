@@ -2736,6 +2736,39 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent);
 }
 
+/* Success confirmation is opt-in and separate from the 0.97 press response. */
+[data-confirmation-pulse] {
+  position: relative;
+}
+[data-confirmation-pulse]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: 1;
+  border: 1.5px solid var(--success);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-confirmation-pulse].is-confirmation-pulsing::after {
+  animation: folio-confirmation-pulse 480ms var(--ease-standard) both;
+}
+@keyframes folio-confirmation-pulse {
+  0% { opacity: 0; transform: scale(.96); }
+  22% { opacity: .72; }
+  100% { opacity: 0; transform: scale(1.16); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-confirmation-pulse].is-confirmation-pulsing::after {
+    animation: folio-confirmation-pulse-reduced 180ms ease-out both;
+    transform: none !important;
+  }
+  @keyframes folio-confirmation-pulse-reduced {
+    from { opacity: .72; }
+    to { opacity: 0; }
+  }
+}
+
 .folio-input {
   display: block;
   width: 100%;

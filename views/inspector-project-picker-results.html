@@ -10,7 +10,7 @@
       <span class="inspector-project-picker-name" data-project-id="{{ project.id }}" title="{{ project.name }}">{{ project.name }}</span>
       <form class="inspector-project-picker-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-        <button class="inspector-project-picker-pin is-pinned" type="submit" data-project-pin-toggle data-project-picker-pin-toggle data-project-id="{{ project.id }}" aria-label="Unpin {{ project.name }}" title="Unpin project">
+        <button class="inspector-project-picker-pin is-pinned" type="submit" data-project-pin-toggle data-project-picker-pin-toggle data-confirmation-pulse data-project-id="{{ project.id }}" aria-label="Unpin {{ project.name }}" title="Unpin project">
           <span class="material-symbols-outlined" aria-hidden="true">push_pin</span>
         </button>
       </form>
@@ -22,6 +22,7 @@
       <button class="inspector-project-picker-action{% if project.already_added %} inspector-project-picker-action--remove{% else %} inspector-project-picker-action--add{% endif %}"
         type="button"
         data-inspector-project-picker-action
+        data-confirmation-pulse
         data-project-action="{% if project.already_added %}remove{% else %}add{% endif %}"
         data-action-url="{{ action_url }}"
         data-project-id="{{ project.id }}"
@@ -41,7 +42,7 @@
       <span class="inspector-project-picker-name" data-project-id="{{ project.id }}" title="{{ project.name }}">{{ project.name }}</span>
       <form class="inspector-project-picker-pin-form" action="/projects/{{ project.id }}/pin" method="post" hx-post="/projects/{{ project.id }}/pin" hx-target="#project-sidebar-list" hx-swap="outerHTML" data-project-sidebar-action="pin" data-project-id="{{ project.id }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-        <button class="inspector-project-picker-pin" type="submit" data-project-pin-toggle data-project-picker-pin-toggle data-project-id="{{ project.id }}" aria-label="Pin {{ project.name }} to the end of pinned projects" title="Pin to end of Pinned">
+        <button class="inspector-project-picker-pin" type="submit" data-project-pin-toggle data-project-picker-pin-toggle data-confirmation-pulse data-project-id="{{ project.id }}" aria-label="Pin {{ project.name }} to the end of pinned projects" title="Pin to end of Pinned">
           <span class="material-symbols-outlined" aria-hidden="true">keep_off</span>
         </button>
       </form>
@@ -53,6 +54,7 @@
       <button class="inspector-project-picker-action{% if project.already_added %} inspector-project-picker-action--remove{% else %} inspector-project-picker-action--add{% endif %}"
         type="button"
         data-inspector-project-picker-action
+        data-confirmation-pulse
         data-project-action="{% if project.already_added %}remove{% else %}add{% endif %}"
         data-action-url="{{ action_url }}"
         data-project-id="{{ project.id }}"

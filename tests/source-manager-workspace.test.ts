@@ -47,12 +47,28 @@ test("source form feedback restores the Add folder dialog and focuses the invali
 
 test("successful Add folder swaps restore focus to the replacement trigger", () => {
   assert.ok(client.includes("pendingAddFolderFocusReturn"));
+  assert.ok(client.includes('function htmxRequestForm(element: Element | null | undefined): HTMLFormElement | null'));
+  assert.equal(client.split('htmxRequestForm(event.detail.elt)').length - 1, 2);
+  assert.ok(client.includes('document.addEventListener("submit", (event) =>'));
   assert.ok(client.includes('form.matches(".source-add-form")'));
+  assert.ok(client.includes('const action = form.dataset.sourceAction;'));
+  assert.ok(client.includes('const sourceRow = form.closest<HTMLElement>(".source-row");'));
+  assert.ok(client.includes('pendingSourceActionFocus = sourceRow?.dataset.sourceId && rowIndex >= 0'));
+  assert.ok(client.includes('pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;'));
+  assert.ok(client.includes('pendingAddFolderFocusReturn = false;'));
+  assert.ok(client.includes('pendingSourceActionFocus = null;'));
+  assert.ok(client.includes('Otherwise preserve the intent recorded by the native submit listener.'));
+  assert.ok(client.includes('if (form?.matches(".source-add-form"))'));
   assert.ok(client.includes('document.getElementById("add-folder-dialog")?.open === true'));
-  assert.ok(client.includes('const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");'));
-  assert.ok(client.includes('sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]")?.focus({ preventScroll: true })'));
+  assert.ok(client.includes('const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");'));
+  assert.ok(client.includes('const restoreAddFolderFocus = pendingAddFolderFocusReturn && !hasSourceFormError;'));
+  assert.ok(client.includes('const addFolderButton = sourceRoot.querySelector<HTMLElement>("[data-open-add-folder]");'));
+  assert.ok(client.includes('addFolderButton?.focus({ preventScroll: true });'));
+  assert.ok(client.includes('if (sourceRequestSucceeded) pulseConfirmation(addFolderButton);'));
   assert.ok(client.includes('restoreSourceFormFeedback(sourceRoot);'));
-  assert.ok(client.includes('if (form instanceof HTMLFormElement && form.matches(".source-add-form")) pendingAddFolderFocusReturn = false;'));
+  assert.ok(client.includes('if (!event.detail.successful) {'));
+  assert.ok(client.includes('pendingAddFolderFocusReturn = false;'));
+  assert.ok(client.includes('pendingSourceActionFocus = null;'));
 });
 
 test("folder-management submissions disable each submit button while HTMX requests are pending", () => {

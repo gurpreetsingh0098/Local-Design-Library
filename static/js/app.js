@@ -1261,6 +1261,23 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         button.classList.add("is-toggling");
         window.setTimeout(() => button.classList.remove("is-toggling"), 320);
     }
+    // Repeated confirmations restart the same button's pulse instead of stacking timers.
+    const confirmationPulseTimers = new WeakMap();
+    function pulseConfirmation(button) {
+        if (!button?.isConnected || !button.hasAttribute("data-confirmation-pulse"))
+            return;
+        const pendingTimer = confirmationPulseTimers.get(button);
+        if (pendingTimer !== undefined)
+            window.clearTimeout(pendingTimer);
+        button.classList.remove("is-confirmation-pulsing");
+        void button.offsetWidth;
+        button.classList.add("is-confirmation-pulsing");
+        const timer = window.setTimeout(() => {
+            button.classList.remove("is-confirmation-pulsing");
+            confirmationPulseTimers.delete(button);
+        }, 520);
+        confirmationPulseTimers.set(button, timer);
+    }
     document.addEventListener("click", (event) => {
         const button = event.target instanceof Element
             ? event.target.closest(".gallery-density .density-button")
@@ -1307,10 +1324,13 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     function finishProjectPinMutation(sidebarRoot) {
         animateProjectListPositions(sidebarRoot, pendingProjectSidebarPositions);
         pendingProjectSidebarPositions = null;
+        const pickerPinAction = pendingProjectPickerPinId !== null;
         if (pendingProjectPinId) {
             const button = Array.from(sidebarRoot.querySelectorAll("[data-project-pin-toggle]"))
                 .find((item) => item.dataset.projectId === pendingProjectPinId);
             animateProjectPin(button);
+            if (!pickerPinAction)
+                pulseConfirmation(button);
             pendingProjectPinId = null;
         }
         const focusProjectId = pendingProjectPickerPinId;
@@ -1429,6 +1449,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                     .find((item) => item.dataset.projectId === options.focusProjectId);
                 if (pinButton) {
                     animateProjectPin(pinButton);
+                    pulseConfirmation(pinButton);
                     pinButton.focus({ preventScroll: true });
                 }
             }
@@ -1741,6 +1762,17 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             const incomingResults = responseTemplate.content.querySelector("#inspector-project-picker-results");
             if (!incomingResults)
                 throw new Error("The server did not return the updated project list.");
+            const membershipError = incomingResults.querySelector(".inspector-project-picker-message--error");
+            if (membershipError) {
+                throw new Error(membershipError.textContent.trim() || "The project could not be updated. Please try again.");
+            }
+            const incomingOption = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
+                .find((row) => row.dataset.projectId === projectId);
+            const incomingAction = incomingOption?.querySelector("[data-inspector-project-picker-action]");
+            const expectedAction = action === "add" ? "remove" : "add";
+            if (incomingAction?.dataset.projectAction !== expectedAction) {
+                throw new Error("The server did not confirm the requested project membership change.");
+            }
             // Never apply a response to a different image if the user navigated while
             // the request was in flight.
             const activePicker = document.querySelector("[data-inspector-project-picker]");
@@ -1775,11 +1807,10 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                     window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
                 }
             }
-            if (updateCurrentPicker) {
+            if (updateCurrentPicker && incomingAction) {
                 filterInspectorProjectPicker();
-                const updatedRow = Array.from(incomingResults.querySelectorAll("[data-inspector-project-option]"))
-                    .find((row) => row.dataset.projectId === projectId);
-                updatedRow?.querySelector("[data-inspector-project-picker-action]")?.focus({ preventScroll: true });
+                pulseConfirmation(incomingAction);
+                incomingAction.focus({ preventScroll: true });
             }
         }
         catch (error) {
@@ -1935,18 +1966,43 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     bindCurrentPage();
     restoreSourceFormFeedback(document);
     restoreProjectEditor();
+    function htmxRequestForm(element) {
+        if (element instanceof HTMLFormElement)
+            return element;
+        return element?.closest("form") || null;
+    }
+    // Capture source-action intent from the native form submit itself. HTMX swap
+    // events may identify the settings-panel DIV rather than the originating form.
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement))
+            return;
+        if (form.matches(".source-add-form")) {
+            pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
+            pendingSourceActionFocus = null;
+            return;
+        }
+        const action = form.dataset.sourceAction;
+        if (action !== "edit" && action !== "visibility" && action !== "remove")
+            return;
+        const sourceRow = form.closest(".source-row");
+        const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
+        pendingSourceActionFocus = sourceRow?.dataset.sourceId && rowIndex >= 0
+            ? { action, sourceId: sourceRow.dataset.sourceId, rowIndex }
+            : null;
+    }, true);
     document.body.addEventListener("htmx:afterRequest", (event) => {
         if (event.detail.target?.id === "inspector-content" && !event.detail.successful) {
             pendingInspectorNavigationUrl = null;
         }
-        const form = event.detail.elt;
-        if (form instanceof HTMLFormElement && form.dataset.projectSidebarAction)
+        const form = htmxRequestForm(event.detail.elt);
+        if (form?.dataset.projectSidebarAction)
             pendingProjectSidebarFocus = null;
-        if (form instanceof HTMLFormElement && form.matches(".source-add-form"))
+        if (!event.detail.successful) {
             pendingAddFolderFocusReturn = false;
-        if (form instanceof HTMLFormElement && form.dataset.sourceAction)
             pendingSourceActionFocus = null;
-        const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
+        }
+        const pinButton = form?.querySelector("[data-project-pin-toggle]") || null;
         if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
             pendingProjectPinId = null;
             pendingProjectSidebarPositions = null;
@@ -2029,18 +2085,22 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     });
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const target = event.detail.target;
-        const form = event.detail.elt;
+        const form = htmxRequestForm(event.detail.elt);
         if (target?.id === "settings-panel-content") {
-            const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;
-            const sourceRow = sourceActionForm?.closest(".source-row");
-            const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
-            const action = sourceActionForm?.dataset.sourceAction;
-            pendingSourceActionFocus = sourceRow?.dataset.sourceId && rowIndex >= 0 &&
-                (action === "edit" || action === "visibility" || action === "remove")
-                ? { action, sourceId: sourceRow.dataset.sourceId, rowIndex }
-                : null;
-            pendingAddFolderFocusReturn = form instanceof HTMLFormElement && form.matches(".source-add-form") &&
-                document.getElementById("add-folder-dialog")?.open === true;
+            // Fall back to the request element only when it is the actual source form.
+            // Otherwise preserve the intent recorded by the native submit listener.
+            if (form?.dataset.sourceAction) {
+                const sourceRow = form.closest(".source-row");
+                const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
+                const action = form.dataset.sourceAction;
+                if (sourceRow?.dataset.sourceId && rowIndex >= 0 &&
+                    (action === "edit" || action === "visibility" || action === "remove")) {
+                    pendingSourceActionFocus = { action, sourceId: sourceRow.dataset.sourceId, rowIndex };
+                }
+            }
+            if (form?.matches(".source-add-form")) {
+                pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
+            }
         }
         if (target?.id === "content-region") {
             // A different page is replacing the background. The previous viewer
@@ -2092,13 +2152,18 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         if (target?.id === "settings-panel-content") {
             const sourceActionFocus = pendingSourceActionFocus;
             const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");
-            const restoreAddFolderFocus = pendingAddFolderFocusReturn && !sourceRoot.querySelector("[data-source-form-error]");
+            const restoreAddFolderFocus = pendingAddFolderFocusReturn && !hasSourceFormError;
+            const sourceRequestStatus = event.detail.xhr?.status ?? 0;
+            const sourceRequestSucceeded = sourceRequestStatus >= 200 && sourceRequestStatus < 300;
             pendingSourceActionFocus = null;
             pendingAddFolderFocusReturn = false;
             restoreSourceFormFeedback(sourceRoot);
             if (restoreAddFolderFocus) {
                 window.requestAnimationFrame(() => {
-                    sourceRoot.querySelector("[data-open-add-folder]")?.focus({ preventScroll: true });
+                    const addFolderButton = sourceRoot.querySelector("[data-open-add-folder]");
+                    addFolderButton?.focus({ preventScroll: true });
+                    if (sourceRequestSucceeded)
+                        pulseConfirmation(addFolderButton);
                 });
             }
             if (sourceActionFocus && !hasSourceFormError) {
@@ -2106,11 +2171,14 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                     const sourceRows = Array.from(sourceRoot.querySelectorAll(".source-row"));
                     const sourceRow = sourceRows.find((row) => row.dataset.sourceId === sourceActionFocus.sourceId);
                     let focusTarget = null;
+                    let pulseTarget = null;
                     if (sourceActionFocus.action === "edit") {
                         focusTarget = sourceRow?.querySelector(".source-edit-form input[name=path]") || null;
+                        pulseTarget = sourceRow?.querySelector('.source-edit-form [data-confirmation-pulse]') || null;
                     }
                     else if (sourceActionFocus.action === "visibility") {
                         focusTarget = sourceRow?.querySelector('[data-source-action="visibility"] button[type="submit"]') || null;
+                        pulseTarget = focusTarget;
                     }
                     else {
                         const adjacentRow = sourceRows[Math.min(sourceActionFocus.rowIndex, sourceRows.length - 1)];
@@ -2118,6 +2186,8 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                             sourceRoot.querySelector("[data-open-add-folder]");
                     }
                     focusTarget?.focus({ preventScroll: true });
+                    if (sourceRequestSucceeded && sourceActionFocus.action !== "remove")
+                        pulseConfirmation(pulseTarget);
                 });
             }
         }

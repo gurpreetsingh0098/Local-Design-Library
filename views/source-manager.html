@@ -1,7 +1,7 @@
 <div class="source-manager">
       <div class="source-header-actions">
         <p class="result-count"><strong>{{ sources|length }}</strong><span>{% if sources|length == 1 %}folder{% else %}folders{% endif %} configured</span></p>
-        <button data-slot="button" data-variant="default" class="source-button source-button--primary source-add-trigger" type="button" data-open-add-folder aria-haspopup="dialog" aria-controls="add-folder-dialog">
+        <button data-slot="button" data-variant="default" class="source-button source-button--primary source-add-trigger" type="button" data-open-add-folder data-confirmation-pulse aria-haspopup="dialog" aria-controls="add-folder-dialog">
           <span class="material-symbols-outlined" aria-hidden="true">add</span><span>Add folder</span>
         </button>
       </div>
@@ -35,7 +35,7 @@
           <label class="visually-hidden" for="source-path-{{ source.id }}">Folder path for {{ source.path }}</label>
           <div class="source-path-control">
             <input id="source-path-{{ source.id }}" name="path" type="text" data-slot="input" value="{% if source_form_error and source_form_error.kind == 'edit' and source_form_error.source_id == source.id %}{{ source_form_error.path }}{% else %}{{ source.path }}{% endif %}" maxlength="4096" autocomplete="off" spellcheck="false" required{% if source_form_error and source_form_error.kind == 'edit' and source_form_error.source_id == source.id %} aria-invalid="true" aria-describedby="source-path-error-{{ source.id }}"{% endif %}>
-            <button data-slot="button" data-variant="default" class="source-button source-button--primary" type="submit"><span class="material-symbols-outlined" aria-hidden="true">save</span><span>Save path</span></button>
+            <button data-slot="button" data-variant="default" class="source-button source-button--primary" type="submit" data-confirmation-pulse><span class="material-symbols-outlined" aria-hidden="true">save</span><span>Save path</span></button>
           </div>
           {% if source_form_error and source_form_error.kind == 'edit' and source_form_error.source_id == source.id %}
           <p id="source-path-error-{{ source.id }}" class="source-form-error" role="alert" data-source-form-error>{{ source_form_error.message }}</p>
@@ -45,7 +45,7 @@
         <div class="source-row-actions">
           <form data-source-action="visibility" action="/sources/{{ source.id }}/visibility" method="post" hx-post="/sources/{{ source.id }}/visibility" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
             <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-            <button data-slot="button" data-variant="outline" class="source-button source-button--quiet" type="submit"><span class="material-symbols-outlined" aria-hidden="true">{{ 'visibility_off' if source.visible else 'visibility' }}</span><span>{{ 'Hide folder' if source.visible else 'Show folder' }}</span></button>
+            <button data-slot="button" data-variant="outline" class="source-button source-button--quiet" type="submit" data-confirmation-pulse><span class="material-symbols-outlined" aria-hidden="true">{{ 'visibility_off' if source.visible else 'visibility' }}</span><span>{{ 'Hide folder' if source.visible else 'Show folder' }}</span></button>
           </form>
           <form data-source-action="remove" action="/sources/{{ source.id }}/remove" method="post" hx-post="/sources/{{ source.id }}/remove" hx-target="#settings-panel-content" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']" data-app-confirm data-confirm-title="Remove this library?" data-confirm-message="This removes the folder and its indexed images from the library. Files on disk will remain untouched." data-confirm-label="Remove folder">
             <input type="hidden" name="_csrf" value="{{ csrf_token }}">

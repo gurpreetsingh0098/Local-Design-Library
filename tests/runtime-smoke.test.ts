@@ -39,6 +39,48 @@ function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+async function assertConfirmationPulse(
+  page: Page,
+  selector: string,
+  animationName = "folio-confirmation-pulse",
+): Promise<void> {
+  await page.waitForFunction(
+    ({ targetSelector, expectedAnimation }) => {
+      const button = document.querySelector<HTMLElement>(targetSelector);
+      return button?.classList.contains("is-confirmation-pulsing") === true &&
+        getComputedStyle(button, "::after").animationName === expectedAnimation;
+    },
+    { targetSelector: selector, expectedAnimation: animationName },
+    { timeout: 3000 },
+  );
+
+  const pulse = await page.locator(selector).evaluate((button) => {
+    const pseudo = getComputedStyle(button, "::after");
+    const probe = document.createElement("span");
+    probe.style.borderTop = "1px solid var(--success)";
+    document.body.append(probe);
+    const expectedSuccess = getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    const rect = button.getBoundingClientRect();
+    return {
+      animationName: pseudo.animationName,
+      borderColor: pseudo.borderTopColor,
+      transform: pseudo.transform,
+      expectedSuccess,
+      width: rect.width,
+      height: rect.height,
+      pulsing: button.classList.contains("is-confirmation-pulsing"),
+    };
+  });
+  assert.equal(pulse.pulsing, true, selector + " keeps its confirmation state active");
+  assert.equal(pulse.animationName, animationName, selector + " uses the expected confirmation motion");
+  assert.equal(pulse.borderColor, pulse.expectedSuccess, selector + " uses the semantic success token");
+  if (animationName === "folio-confirmation-pulse-reduced") {
+    assert.equal(pulse.transform, "none", selector + " keeps a fixed-size ring under reduced motion");
+  }
+  assert.ok(pulse.width > 0 && pulse.height > 0, selector + " keeps its original button geometry");
+}
+
 async function assertPopoverOriginMatchesAnchor(
   page: Page,
   popoverSelector: string,
@@ -432,6 +474,143 @@ async function verifyScanNotificationInteractions(
     scanConnection.release();
   }
 }
+
+async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  const addedSourcePath = path.join(path.dirname(sourcePath), "folio-confirmation-pulse-" + randomUUID());
+  const savedSourcePath = addedSourcePath + "-saved";
+  try {
+    await fs.mkdir(addedSourcePath, { recursive: true });
+    await fs.mkdir(savedSourcePath, { recursive: true });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(baseUrl + "/settings", { waitUntil: "domcontentloaded" });
+    const sourceRow = page.locator(".source-row").first();
+    await sourceRow.waitFor({ state: "visible" });
+    assert.equal(await sourceRow.locator('.source-edit-form input[name="path"]').inputValue(), sourcePath);
+    const sourceId = await sourceRow.getAttribute("data-source-id");
+    assert.ok(sourceId, "the Settings source row exposes its stable ID");
+    const visibilitySelector = '.source-row[data-source-id="' + sourceId + '"] [data-source-action="visibility"] button[type="submit"]';
+
+    const addFolderTrigger = page.locator("[data-open-add-folder]");
+    await addFolderTrigger.click();
+    const addFolderDialog = page.locator("#add-folder-dialog");
+    await addFolderDialog.waitFor({ state: "visible" });
+    await page.locator("#new-source-path").fill(addedSourcePath);
+    const addResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources" && response.request().method() === "POST",
+    );
+    await addFolderDialog.locator('button[type="submit"]').click();
+    const addResponse = await addResponsePromise;
+    assert.equal(addResponse.status(), 200, "a new library folder is accepted before the trigger pulses");
+    await assertConfirmationPulse(page, "[data-open-add-folder]");
+    await page.waitForFunction((expectedPath) =>
+      Array.from(document.querySelectorAll<HTMLElement>(".source-row")).some((row) =>
+        row.querySelector<HTMLInputElement>('.source-edit-form input[name="path"]')?.value === expectedPath,
+      ),
+    addedSourcePath);
+
+    const addedRow = page.locator(".source-row").filter({
+      has: page.locator('.source-edit-form input[name="path"][value="' + addedSourcePath + '"]'),
+    });
+    const addedSourceId = await addedRow.getAttribute("data-source-id");
+    assert.ok(addedSourceId, "the added source folder remains in the Settings list");
+    const saveButtonSelector = '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form button[type="submit"]';
+    await page.locator('.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]').fill(savedSourcePath);
+    const saveResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/edit" &&
+      response.request().method() === "POST",
+    );
+    await page.locator(saveButtonSelector).click();
+    const saveResponse = await saveResponsePromise;
+    assert.equal(saveResponse.status(), 200, "saving a valid source path succeeds before confirmation");
+    await assertConfirmationPulse(page, saveButtonSelector);
+    await page.waitForFunction(({ selector, expectedPath }) =>
+      document.querySelector<HTMLInputElement>(selector)?.value === expectedPath,
+    { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
+    await page.waitForFunction((selector) =>
+      document.querySelector<HTMLElement>(selector)?.classList.contains("is-confirmation-pulsing") === false,
+    saveButtonSelector);
+
+    const invalidSourcePath = "/outside/folio-confirmation-pulse";
+    await page.locator('.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]').fill(invalidSourcePath);
+    const invalidSaveResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/edit" &&
+      response.request().method() === "POST",
+    );
+    await page.locator(saveButtonSelector).click();
+    const invalidSaveResponse = await invalidSaveResponsePromise;
+    assert.equal(invalidSaveResponse.status(), 200, "path validation returns the form error fragment");
+    await page.waitForFunction(({ id, expectedPath }) => {
+      const row = document.querySelector<HTMLElement>('.source-row[data-source-id="' + id + '"]');
+      const input = row?.querySelector<HTMLInputElement>('.source-edit-form input[name="path"]');
+      const button = row?.querySelector<HTMLElement>('.source-edit-form [data-confirmation-pulse]');
+      return input?.value === expectedPath &&
+        row?.querySelector("[data-source-form-error]") !== null &&
+        button?.classList.contains("is-confirmation-pulsing") !== true;
+    }, { id: addedSourceId, expectedPath: invalidSourcePath });
+    assert.equal(await page.locator(saveButtonSelector).evaluate((button) =>
+      getComputedStyle(button, "::after").animationName,
+    ), "none", "a rejected path must not receive success confirmation");
+    await page.locator('.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]').fill(savedSourcePath);
+    const retrySaveResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/edit" &&
+      response.request().method() === "POST",
+    );
+    await page.locator(saveButtonSelector).click();
+    const retrySaveResponse = await retrySaveResponsePromise;
+    assert.equal(retrySaveResponse.status(), 200, "correcting the path restores the successful save action");
+    await assertConfirmationPulse(page, saveButtonSelector);
+    await page.waitForFunction(({ selector, sourceId, expectedPath }) =>
+      document.querySelector<HTMLInputElement>(selector)?.value === expectedPath &&
+      document.querySelector<HTMLElement>('.source-row[data-source-id="' + sourceId + '"] [data-source-form-error]') === null,
+    {
+      selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]',
+      sourceId: addedSourceId,
+      expectedPath: savedSourcePath,
+    });
+
+    for (let iteration = 0; iteration < 2; iteration++) {
+      const button = page.locator(visibilitySelector);
+      const previousLabel = (await button.innerText()).trim();
+      const responsePromise = page.waitForResponse((response) =>
+        new URL(response.url()).pathname === "/sources/" + sourceId + "/visibility" &&
+        response.request().method() === "POST",
+      );
+      await button.click();
+      const response = await responsePromise;
+      assert.equal(response.status(), 200, "the source visibility action succeeds before confirmation");
+      await assertConfirmationPulse(page, visibilitySelector);
+      await page.waitForFunction(({ selector, label }) => {
+        const current = document.querySelector<HTMLElement>(selector);
+        return current !== null && current.textContent?.trim() !== label;
+      }, { selector: visibilitySelector, label: previousLabel });
+    }
+
+    // Remove the temporary source through the real Settings flow so the
+    // disposable runtime database and scan queue do not retain test fixtures.
+    const sourceRowSelector = '.source-row[data-source-id="' + addedSourceId + '"]';
+    const removeButton = page.locator(sourceRowSelector + ' [data-source-action="remove"] button[type="submit"]');
+    const removeResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/remove" &&
+      response.request().method() === "POST",
+    );
+    await removeButton.click();
+    const confirmDialog = page.locator("#app-confirm-dialog");
+    await confirmDialog.waitFor({ state: "visible" });
+    await confirmDialog.locator("[data-confirm-submit]").click();
+    const removeResponse = await removeResponsePromise;
+    assert.equal(removeResponse.status(), 200, "the temporary source registration is removed after the pulse assertions");
+    await page.waitForFunction((sourceId) =>
+      document.querySelector('.source-row[data-source-id="' + sourceId + '"]') === null,
+    addedSourceId);
+  } finally {
+    await browser.close();
+    await fs.rm(addedSourcePath, { recursive: true, force: true });
+    await fs.rm(savedSourcePath, { recursive: true, force: true });
+  }
+}
+
 
 async function verifyMobileSidebarInteractions(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
@@ -2807,7 +2986,29 @@ async function verifyInspectorProjectPickerInteractions(
     const galleryRow = page.locator('[data-inspector-project-option]').filter({ hasText: projectName });
     const galleryAddAction = galleryRow.locator('[data-inspector-project-picker-action]');
     assert.equal(await galleryAddAction.getAttribute('data-project-action'), 'add');
+
+    // A 2xx response with an error fragment is not a successful membership mutation.
+    await page.route('**/projects/add-image', (route) => route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: '<div id="inspector-project-picker-results"><p class="inspector-project-picker-message inspector-project-picker-message--error" role="alert">The project could not be updated.</p></div>',
+    }));
     await galleryAddAction.click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLElement>('#inspector-project-picker-results .inspector-project-picker-message--error')?.textContent?.includes('could not be updated') === true,
+    );
+    assert.equal(await galleryAddAction.getAttribute('data-project-action'), 'add');
+    assert.equal(await galleryAddAction.evaluate((button) =>
+      button.classList.contains("is-confirmation-pulsing") ||
+      getComputedStyle(button, "::after").animationName !== "none",
+    ), false, "an HTTP 200 error fragment must not trigger a success pulse");
+    await page.unroute('**/projects/add-image');
+
+    await galleryAddAction.click();
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"] [data-inspector-project-picker-action]',
+    );
     await page.waitForFunction((expectedName) => {
       const row = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-option]'))
         .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
@@ -2816,6 +3017,10 @@ async function verifyInspectorProjectPickerInteractions(
     const galleryRemoveAction = galleryRow.locator('[data-inspector-project-picker-action]');
     assert.equal(await galleryRemoveAction.getAttribute('data-project-action'), 'remove');
     await galleryRemoveAction.click();
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-name="' + projectName.toLocaleLowerCase() + '"] [data-inspector-project-picker-action]',
+    );
     await page.waitForFunction((expectedName) => {
       const row = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-option]'))
         .find((candidate) => candidate.dataset.projectName === expectedName.toLocaleLowerCase());
@@ -2961,6 +3166,31 @@ async function verifyInspectorProjectPickerInteractions(
     const projectId = await row.getAttribute('data-project-id');
     assert.ok(projectId, 'the rendered project option exposes its database ID');
 
+    const pickerPin = row.locator('[data-project-picker-pin-toggle]');
+    const pinLabelBefore = await pickerPin.getAttribute('aria-label');
+    const pickerPinResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/projects/' + projectId + '/pin' &&
+      response.request().method() === 'POST',
+    );
+    await pickerPin.click();
+    const pickerPinResponse = await pickerPinResponsePromise;
+    assert.equal(pickerPinResponse.status(), 200, 'the shared picker pin action receives a server response');
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-project-picker-pin-toggle]',
+    );
+    await page.waitForFunction(({ expectedProjectId, previousLabel }) => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-project-picker-pin-toggle]'))
+        .find((candidate) => candidate.dataset.projectId === expectedProjectId);
+      return button?.getAttribute('aria-label') !== previousLabel;
+    }, { expectedProjectId: projectId, previousLabel: pinLabelBefore });
+    assert.equal(
+      await page.locator('#project-sidebar-list .sidebar-project-row[data-project-id="' + projectId + '"] .sidebar-project-pin')
+        .evaluate((button) => button.classList.contains("is-confirmation-pulsing")),
+      false,
+      "a picker pin action confirms on its invoking control, not the synchronized sidebar copy",
+    );
+
     const rowMetadata = await row.evaluate((element) => {
       const color = element.querySelector<HTMLElement>('.inspector-project-picker-color');
       const label = element.querySelector<HTMLElement>('.inspector-project-picker-name');
@@ -3017,6 +3247,7 @@ async function verifyInspectorProjectPickerInteractions(
     const addAction = row.locator('[data-inspector-project-picker-action]');
     assert.equal(await addAction.getAttribute('data-project-action'), 'add');
     assert.equal(await addAction.getAttribute('aria-label'), `Add image to ${projectName}`);
+    const inspectorAddBounds = await addAction.boundingBox();
     await addAction.click();
     await page.waitForFunction((expectedProjectId) => {
       const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
@@ -3025,13 +3256,29 @@ async function verifyInspectorProjectPickerInteractions(
     }, projectId);
     const removeAction = row.locator('[data-inspector-project-picker-action]');
     assert.equal(await removeAction.getAttribute('aria-label'), `Remove image from ${projectName}`);
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-inspector-project-picker-action]',
+    );
+    const inspectorAddAfterBounds = await removeAction.boundingBox();
+    assert.ok(inspectorAddBounds && inspectorAddAfterBounds &&
+      Math.abs(inspectorAddBounds.width - inspectorAddAfterBounds.width) < 0.5 &&
+      Math.abs(inspectorAddBounds.height - inspectorAddAfterBounds.height) < 0.5,
+      'the membership confirmation ring does not change the button hitbox');
 
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await removeAction.click();
     await page.waitForFunction((expectedProjectId) => {
       const button = Array.from(document.querySelectorAll<HTMLElement>('[data-inspector-project-picker-action]'))
         .find((candidate) => candidate.dataset.projectId === expectedProjectId);
       return button?.dataset.projectAction === 'add';
     }, projectId);
+    await assertConfirmationPulse(
+      page,
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-inspector-project-picker-action]',
+      'folio-confirmation-pulse-reduced',
+    );
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => {
@@ -3289,6 +3536,10 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
         ". Original error: " + (error instanceof Error ? error.message : String(error)),
       );
     }
+    await assertConfirmationPulse(
+      page,
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]',
+    );
     await page.waitForFunction((id) => {
       const root = document.querySelector<HTMLElement>("#project-sidebar-list");
       const rows = Array.from(root?.querySelectorAll<HTMLElement>(".sidebar-project-row") || []);
@@ -3331,6 +3582,10 @@ async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProjectId: 
     const unpinButton = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]');
     await page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"]').hover();
     await unpinButton.click();
+    await assertConfirmationPulse(
+      page,
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + pinProjectId + '"] .sidebar-project-pin-form [data-project-pin-toggle]',
+    );
     await page.waitForFunction((id) =>
       document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]')?.dataset.projectPinned === "false",
     pinProjectId);
@@ -4657,6 +4912,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.equal(scanProgressRows[0].discovered, 1);
     assert.equal(scanProgressRows[0].processed, 1);
     assert.equal(scanProgressRows[0].queue_built, 1);
+    await verifySourceActionConfirmationPulse(baseUrl, sourceRoot);
 
     const evidenceDirectory = process.env.FOLIO_VISUAL_EVIDENCE_DIR;
     if (evidenceDirectory) {
