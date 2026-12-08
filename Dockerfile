@@ -35,9 +35,6 @@ COPY --from=age-verification /out/age /usr/local/bin/age
 COPY --from=age-verification /out/age-keygen /usr/local/bin/age-keygen
 COPY --from=age-verification /out/age-inspect /usr/local/bin/age-inspect
 RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends gzip tar coreutils; \
-    rm -rf /var/lib/apt/lists/*; \
     for tool in bash mariadb mariadb-dump gzip tar sha256sum age age-keygen age-inspect; do command -v "${tool}"; done; \
     age --version | grep -F 'v1.4.0'; \
     age-keygen --version | grep -F 'v1.4.0'; \

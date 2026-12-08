@@ -180,6 +180,7 @@ test("the maintenance target verifies pinned age release assets before including
   assert.match(dockerfile, /FROM mariadb:11\.4\.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476 AS maintenance/);
   assert.match(dockerfile, /COPY --from=age-verification \/out\/age \/usr\/local\/bin\/age/);
   assert.match(dockerfile, /COPY --from=age-verification \/out\/age-keygen \/usr\/local\/bin\/age-keygen/);
+  assert.match(dockerfile, /COPY --from=age-verification \/out\/age-inspect \/usr\/local\/bin\/age-inspect/);
   assert.match(dockerfile, /age --version/);
   assert.match(dockerfile, /mariadb-dump --version/);
 
@@ -199,6 +200,8 @@ test("the maintenance target verifies pinned age release assets before including
   assert.equal(sigsumKeys.trim().split("\n").length, 2);
   assert.doesNotMatch(sigsumKeys, /PRIVATE KEY|AGE-SECRET-KEY/);
 
+  const maintenanceStage = dockerfile.split("FROM mariadb:11.4.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476 AS maintenance")[1]?.split("\nFROM ")[0] ?? "";
+  assert.doesNotMatch(maintenanceStage, /apt-get (?:update|install)/);
   const runtimeStage = dockerfile.slice(dockerfile.lastIndexOf("FROM node:26.14.0-bookworm-slim AS runtime"));
   assert.doesNotMatch(runtimeStage, /age-verification|age-keygen|AGE-SECRET-KEY/);
 });
