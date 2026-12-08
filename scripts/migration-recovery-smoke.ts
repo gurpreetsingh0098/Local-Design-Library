@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { chmod, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
-import { gunzipSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 
 interface CommandResult {
   stdout: string;
@@ -24,7 +24,6 @@ interface RecoveryEnvironment {
 
 interface BackupPackage {
   fileName: string;
-  sql: string;
   metadata: Map<string, string>;
 }
 
@@ -35,13 +34,13 @@ let composeArgs: string[] = [];
 let recoveryEnvironment: RecoveryEnvironment | null = null;
 let rootClientFile = '';
 
-function run(command: string, args: string[]): Promise<CommandResult> {
+function run(command: string, args: string[], input?: Buffer | string): Promise<CommandResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: process.cwd(),
       env: process.env,
       windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
     let stdout = '';
     let stderr = '';
@@ -49,6 +48,7 @@ function run(command: string, args: string[]): Promise<CommandResult> {
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => { stdout += chunk; });
     child.stderr.on('data', (chunk: string) => { stderr += chunk; });
+    child.stdin.end(input);
     child.once('error', reject);
     child.once('close', (code, signal) => {
       if (code === 0) {
@@ -126,6 +126,8 @@ async function prepareEnvironment(environment: RecoveryEnvironment): Promise<voi
     'FOLIO_BACKUP_UID=' + String(uid),
     'FOLIO_BACKUP_GID=' + String(gid),
     'FOLIO_SECRETS_PATH=' + environment.secretsDirectory,
+    'FOLIO_AGE_RECIPIENTS_PATH=' + path.join(environment.secretsDirectory, 'age-recipients.txt'),
+    'FOLIO_AGE_IDENTITY_PATH=' + path.join(environment.secretsDirectory, 'age-identity.txt'),
     'FOLIO_PORT=5057',
     'DB_NAME=' + environment.databaseName,
     'DB_USER=folio_recovery_app',
@@ -139,6 +141,25 @@ async function prepareEnvironment(environment: RecoveryEnvironment): Promise<voi
 
 
   rootClientFile = '/tmp/' + environment.projectName + '-client.cnf';
+}
+
+
+async function generateAgeKeyPair(environment: RecoveryEnvironment): Promise<void> {
+  const uid = process.getuid?.();
+  const gid = process.getgid?.();
+  assert.ok(uid !== undefined && gid !== undefined, 'A POSIX CI runner UID/GID is required.');
+  const shell = [
+    'set -euo pipefail',
+    'umask 077',
+    'age-keygen -o /age-keys/age-identity.txt >/dev/null 2>&1',
+    'age-keygen -y /age-keys/age-identity.txt > /age-keys/age-recipients.txt',
+    'chmod 600 /age-keys/age-identity.txt /age-keys/age-recipients.txt',
+  ].join('; ');
+  await run('docker', [
+    'run', '--rm', '--user', String(uid) + ':' + String(gid),
+    '--volume', environment.secretsDirectory + ':/age-keys',
+    '--entrypoint', '/bin/bash', 'folio-maintenance:local', '-ec', shell,
+  ]);
 }
 
 async function waitForMariaDb(): Promise<void> {
@@ -335,7 +356,7 @@ async function verifyCurrentFixture(): Promise<void> {
 }
 
 async function backupPackage(fileName: string): Promise<BackupPackage> {
-  assert.match(fileName, /^folio-db-[A-Za-z0-9._-]+\.sql\.gz$/);
+  assert.match(fileName, /^folio-db-[A-Za-z0-9._-]+\.sql\.gz\.age$/);
   assert.ok(recoveryEnvironment);
   const archivePath = path.join(recoveryEnvironment.backupDirectory, fileName);
   const checksumPath = archivePath + '.sha256';
@@ -346,23 +367,42 @@ async function backupPackage(fileName: string): Promise<BackupPackage> {
     assert.equal(info.mode & 0o777, 0o600, 'Backup package members must use mode 0600.');
   }
   const archive = await readFile(archivePath);
+  assert.ok(archive.subarray(0, 32).toString('ascii').startsWith('age-encryption.org/v1'));
+  assert.equal(archive.includes(Buffer.from('CREATE TABLE')), false, 'Backup ciphertext must not contain plaintext SQL.');
   const expectedDigest = (await readFile(checksumPath, 'utf8')).trim();
   assert.match(expectedDigest, /^[a-f0-9]{64}$/);
   assert.equal(createHash('sha256').update(archive).digest('hex'), expectedDigest);
   const metadataText = await readFile(metadataPath, 'utf8');
-  assert.ok(metadataText.startsWith('format=1\n'), 'Backup metadata must declare format=1.');
+  assert.ok(metadataText.startsWith('format=2\n'), 'New backups must declare format=2.');
   const metadata = new Map<string, string>();
   for (const line of metadataText.trim().split(/\r?\n/)) {
     const separator = line.indexOf('=');
     assert.ok(separator > 0, 'Backup metadata must contain key/value entries.');
-    metadata.set(line.slice(0, separator), line.slice(separator + 1));
+    const key = line.slice(0, separator);
+    assert.equal(metadata.has(key), false, 'Backup metadata keys must be unique.');
+    metadata.set(key, line.slice(separator + 1));
   }
-  assert.equal(metadata.get('format'), '1');
+  assert.equal(metadata.get('format'), '2');
   assert.equal(metadata.get('database'), databaseName());
   assert.match(metadata.get('created_at_utc') ?? '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-  const sql = gunzipSync(archive).toString('utf8');
-  assert.ok(sql.includes('CREATE TABLE'));
-  return { fileName, sql, metadata };
+  assert.ok(metadata.get('server_version'));
+  assert.ok(metadata.get('schema_version'));
+  assert.equal(metadata.get('compression'), 'gzip');
+  assert.equal(metadata.get('encryption'), 'age');
+  assert.equal(metadata.get('archive_size_bytes'), String(archive.byteLength));
+  assert.match(metadata.get('recipient_ids') ?? '', /^age1pq1[a-z0-9]+$/);
+  return { fileName, metadata };
+}
+
+async function verifyBackup(fileName: string): Promise<void> {
+  const output = await compose([
+    '--profile', 'restore', 'run', '--rm', '--no-deps',
+    'db-restore-tools', 'verify', fileName,
+  ]);
+  assert.ok(
+    (output.stdout + output.stderr).includes('Backup integrity and payload verification passed:'),
+    'The restore helper must authenticate/decompress the complete backup payload.',
+  );
 }
 
 async function createBackup(): Promise<string> {
@@ -370,25 +410,186 @@ async function createBackup(): Promise<string> {
     '--profile', 'maintenance', 'run', '--rm', '--no-deps', 'db-tools', 'backup',
   ]);
   const match = (output.stdout + output.stderr)
-    .match(/Database backup created: \/backups\/(folio-db-[A-Za-z0-9._-]+\.sql\.gz)/);
-  assert.ok(match, 'db-tools must report the immutable archive name.');
+    .match(/Encrypted database backup created: \/backups\/(folio-db-[A-Za-z0-9._-]+\.sql\.gz\.age)/);
+  assert.ok(match, 'db-tools must report the immutable encrypted archive name.');
   await backupPackage(match[1]);
-  console.info('PASS: db-tools created and validated ' + match[1]);
+  await verifyBackup(match[1]);
+  console.info('PASS: db-tools created, checksummed and authenticated ' + match[1]);
   return match[1];
 }
 
 async function restoreBackup(fileName: string): Promise<BackupPackage> {
   const output = await compose([
-    '--profile', 'maintenance', 'run', '--rm', '--no-deps',
-    'db-tools', 'restore', fileName, '--replace-database',
+    '--profile', 'restore', 'run', '--rm', '--no-deps',
+    'db-restore-tools', 'restore', fileName, '--replace-database',
   ]);
   const combined = output.stdout + output.stderr;
-  assert.ok(combined.includes('Database restore completed.'), 'db-tools must report successful restore.');
-  const match = combined.match(/Safety backup retained at: \/backups\/(folio-db-[A-Za-z0-9._-]+\.sql\.gz)/);
-  assert.ok(match, 'db-tools must report the retained safety backup.');
+  assert.ok(combined.includes('Database restore completed.'), 'db-restore-tools must report successful restore.');
+  const match = combined.match(/Encrypted safety backup retained at: \/backups\/(folio-db-[A-Za-z0-9._-]+\.sql\.gz\.age)/);
+  assert.ok(match, 'Restore must report the retained encrypted safety backup.');
   const safetyPackage = await backupPackage(match[1]);
-  console.info('PASS: restore retained and validated safety backup ' + match[1]);
+  await verifyBackup(match[1]);
+  console.info('PASS: restore retained and validated encrypted safety backup ' + match[1]);
   return safetyPackage;
+}
+
+async function createLegacyFormat1Backup(): Promise<string> {
+  assert.ok(recoveryEnvironment);
+  const dump = await compose([
+    'exec', '-T', 'db', 'mariadb-dump',
+    '--defaults-file=' + rootClientFile,
+    '--single-transaction', '--quick', '--routines', '--events', '--triggers', '--hex-blob',
+    '--add-drop-database', '--databases', databaseName(),
+  ]);
+  assert.ok(dump.stdout.includes('CREATE TABLE'), 'The legacy fixture must contain SQL dump statements.');
+  const archive = gzipSync(Buffer.from(dump.stdout, 'utf8'));
+  const fileName = 'folio-db-legacy-fixture-' + Date.now() + '-' + randomBytes(4).toString('hex') + '.sql.gz';
+  const archivePath = path.join(recoveryEnvironment.backupDirectory, fileName);
+  await writeFile(archivePath, archive, { flag: 'wx', mode: 0o600 });
+  const digest = createHash('sha256').update(archive).digest('hex');
+  await writeFile(archivePath + '.sha256', digest + '\n', { flag: 'wx', mode: 0o600 });
+  const createdAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  await writeFile(
+    archivePath + '.meta',
+    'format=1\n' + 'database=' + databaseName() + '\n' + 'created_at_utc=' + createdAt + '\n',
+    { flag: 'wx', mode: 0o600 },
+  );
+  console.info('PASS: synthetic historical format-1 SQL archive created in the disposable CI fixture');
+  return fileName;
+}
+
+async function restoreAttempt(fileName: string, overrides: string[] = []): Promise<CommandResult> {
+  return compose([
+    '--profile', 'restore', 'run', '--rm', '--no-deps', ...overrides,
+    'db-restore-tools', 'restore', fileName, '--replace-database',
+  ]);
+}
+
+
+async function createEncryptedMismatchedDatabaseBackup(): Promise<string> {
+  assert.ok(recoveryEnvironment);
+  const uid = process.getuid?.();
+  const gid = process.getgid?.();
+  assert.ok(uid !== undefined && gid !== undefined, 'A POSIX CI runner UID/GID is required.');
+  const fileName = 'folio-db-wrong-database-' + Date.now() + '-' + randomBytes(4).toString('hex') + '.sql.gz.age';
+  const archivePath = path.join(recoveryEnvironment.backupDirectory, fileName);
+  const serverVersion = await scalar('SELECT VERSION()');
+  const schemaVersion = await scalar(
+    "SELECT COALESCE(MAX(version), 'legacy') FROM folio_schema_migrations WHERE state = 'applied'",
+  );
+  const recipients = (await readFile(path.join(recoveryEnvironment.secretsDirectory, 'age-recipients.txt'), 'utf8')).trim();
+  // The untrusted component metadata claims the expected database, while the authenticated SQL says otherwise.
+  const sql = [
+    '-- Host: localhost    Database: not_folio',
+    '-- Server version 11.4.14-MariaDB',
+    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ `not_folio`;',
+    'USE `not_folio`;',
+    '',
+  ].join('\n');
+  const compressed = gzipSync(Buffer.from(sql, 'utf8'));
+  await run('docker', [
+    'run', '--rm', '--interactive', '--user', String(uid) + ':' + String(gid),
+    '--env', 'AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT',
+    '--volume', recoveryEnvironment.secretsDirectory + ':/age-keys:ro',
+    '--volume', recoveryEnvironment.backupDirectory + ':/backups',
+    '--entrypoint', '/usr/local/bin/age', 'folio-maintenance:local',
+    '-R', '/age-keys/age-recipients.txt', '-o', '/backups/' + fileName,
+  ], compressed);
+  const archive = await readFile(archivePath);
+  const digest = createHash('sha256').update(archive).digest('hex');
+  const createdAt = new Date().toISOString().slice(0, 19) + 'Z';
+  const metadata = [
+    'format=2',
+    'database=' + databaseName(),
+    'created_at_utc=' + createdAt,
+    'server_version=' + serverVersion,
+    'schema_version=' + schemaVersion,
+    'compression=gzip',
+    'encryption=age',
+    'archive_size_bytes=' + archive.byteLength,
+    'recipient_ids=' + recipients,
+    '',
+  ].join('\n');
+  await writeFile(archivePath + '.sha256', digest + '\n', { flag: 'wx', mode: 0o600 });
+  await writeFile(archivePath + '.meta', metadata, { flag: 'wx', mode: 0o600 });
+  return fileName;
+}
+
+async function createEncryptedImportFailureBackup(): Promise<string> {
+  assert.ok(recoveryEnvironment);
+  const uid = process.getuid?.();
+  const gid = process.getgid?.();
+  assert.ok(uid !== undefined && gid !== undefined, 'A POSIX CI runner UID/GID is required.');
+  const fileName = 'folio-db-import-failure-' + Date.now() + '-' + randomBytes(4).toString('hex') + '.sql.gz.age';
+  const archivePath = path.join(recoveryEnvironment.backupDirectory, fileName);
+  const serverVersion = await scalar('SELECT VERSION()');
+  const schemaVersion = await scalar(
+    "SELECT COALESCE(MAX(version), 'legacy') FROM folio_schema_migrations WHERE state = 'applied'",
+  );
+  const recipients = (await readFile(path.join(recoveryEnvironment.secretsDirectory, 'age-recipients.txt'), 'utf8')).trim();
+  const sql = [
+    '-- Host: localhost    Database: ' + databaseName(),
+    '-- Server version 11.4.14-MariaDB',
+    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ `' + databaseName() + '`;',
+    'USE `' + databaseName() + '`;',
+    "UPDATE projects SET name = 'B4 Import Failure Mutation' WHERE name = '" + PROJECT_NAME + "';",
+    'THIS IS INTENTIONALLY INVALID SQL;',
+    '',
+  ].join('\n');
+  const compressed = gzipSync(Buffer.from(sql, 'utf8'));
+  await run('docker', [
+    'run', '--rm', '--interactive', '--user', String(uid) + ':' + String(gid),
+    '--env', 'AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT',
+    '--volume', recoveryEnvironment.secretsDirectory + ':/age-keys:ro',
+    '--volume', recoveryEnvironment.backupDirectory + ':/backups',
+    '--entrypoint', '/usr/local/bin/age', 'folio-maintenance:local',
+    '-R', '/age-keys/age-recipients.txt', '-o', '/backups/' + fileName,
+  ], compressed);
+  const archive = await readFile(archivePath);
+  const digest = createHash('sha256').update(archive).digest('hex');
+  const createdAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const metadata = [
+    'format=2',
+    'database=' + databaseName(),
+    'created_at_utc=' + createdAt,
+    'server_version=' + serverVersion,
+    'schema_version=' + schemaVersion,
+    'compression=gzip',
+    'encryption=age',
+    'archive_size_bytes=' + archive.byteLength,
+    'recipient_ids=' + recipients,
+    '',
+  ].join('\n');
+  await writeFile(archivePath + '.sha256', digest + '\n', { flag: 'wx', mode: 0o600 });
+  await writeFile(archivePath + '.meta', metadata, { flag: 'wx', mode: 0o600 });
+  return fileName;
+}
+
+async function backupNames(): Promise<string[]> {
+  assert.ok(recoveryEnvironment);
+  return (await readdir(recoveryEnvironment.backupDirectory)).sort();
+}
+
+async function assertRestoreRejectedWithoutBackupMutation(
+  fileName: string,
+  overrides: string[],
+  expectedError: RegExp,
+): Promise<void> {
+  const before = await backupNames();
+  const beforeProject = await scalar("SELECT COUNT(*) FROM projects WHERE name = '" + PROJECT_NAME + "'");
+  let failure = '';
+  try {
+    await restoreAttempt(fileName, overrides);
+  } catch (error) {
+    failure = error instanceof Error ? error.message : String(error);
+  }
+  assert.match(failure, expectedError);
+  assert.deepEqual(await backupNames(), before, 'Preflight rejection must not create a safety backup or alter the archive set.');
+  assert.equal(
+    await scalar("SELECT COUNT(*) FROM projects WHERE name = '" + PROJECT_NAME + "'"),
+    beforeProject,
+    'Preflight rejection must leave the live database unchanged.',
+  );
 }
 
 async function runRecoveryProof(): Promise<void> {
@@ -400,19 +601,19 @@ async function runRecoveryProof(): Promise<void> {
 
   const preMigrationBackup = await createBackup();
   const preMigrationPackage = await backupPackage(preMigrationBackup);
-  assert.ok(!preMigrationPackage.sql.includes('folio_schema_migrations'));
-  console.info('PASS: pre-migration backup contains the recognized legacy schema');
+  assert.equal(preMigrationPackage.metadata.get('schema_version'), 'legacy');
+  console.info('PASS: encrypted pre-migration backup records the recognized legacy schema');
 
   await runStartupChain();
   await verifyCurrentFixture();
   console.info('PASS: legacy migration preserved catalog, reset scan state and backfilled project order');
 
   const preRestoreSafetyBackup = await restoreBackup(preMigrationBackup);
-  assert.ok(preRestoreSafetyBackup.sql.includes('folio_schema_migrations'));
-  assert.ok(preRestoreSafetyBackup.sql.includes('preview_status'));
+  assert.equal(preRestoreSafetyBackup.metadata.get('format'), '2');
+  assert.notEqual(preRestoreSafetyBackup.metadata.get('schema_version'), 'legacy');
   await verifyLegacySchema();
   await verifyLegacyFixture();
-  console.info('PASS: pre-migration backup restored legacy schema and sentinel rows');
+  console.info('PASS: encrypted format-2 archive restored legacy schema and sentinel rows');
 
   await runStartupChain();
   await verifyCurrentFixture();
@@ -420,8 +621,7 @@ async function runRecoveryProof(): Promise<void> {
 
   const postMigrationBackup = await createBackup();
   const postMigrationPackage = await backupPackage(postMigrationBackup);
-  assert.ok(postMigrationPackage.sql.includes('folio_schema_migrations'));
-  assert.ok(postMigrationPackage.sql.includes('preview_status'));
+  assert.notEqual(postMigrationPackage.metadata.get('schema_version'), 'legacy');
   await query(
     "UPDATE projects SET name = 'B4 Post Backup Mutation' WHERE name = '" + PROJECT_NAME + "'",
   );
@@ -431,11 +631,87 @@ async function runRecoveryProof(): Promise<void> {
   );
 
   const postRestoreSafetyBackup = await restoreBackup(postMigrationBackup);
-  assert.ok(postRestoreSafetyBackup.sql.includes('B4 Post Backup Mutation'));
-  assert.ok(postRestoreSafetyBackup.sql.includes('post-backup mutation sentinel'));
+  assert.equal(postRestoreSafetyBackup.metadata.get('format'), '2');
   await runStartupChain();
   await verifyCurrentFixture();
-  console.info('PASS: post-migration restore recovered pre-mutation state and idempotent startup');
+  console.info('PASS: encrypted format-2 restore recovered pre-mutation state and idempotent startup');
+
+  const legacyFormat1 = await createLegacyFormat1Backup();
+  await query("UPDATE projects SET name = 'B4 Format1 Mutation' WHERE name = '" + PROJECT_NAME + "'");
+  const format1SafetyBackup = await restoreBackup(legacyFormat1);
+  assert.equal(format1SafetyBackup.metadata.get('format'), '2');
+  await verifyCurrentFixture();
+  console.info('PASS: legacy unencrypted format-1 archive restored with an encrypted format-2 safety copy');
+
+  await assertRestoreRejectedWithoutBackupMutation(
+    postMigrationBackup,
+    ['-e', 'AGE_IDENTITY_FILE=/run/secrets/missing_age_identity'],
+    /AGE_IDENTITY_FILE must reference a readable regular identity file/,
+  );
+
+  assert.ok(recoveryEnvironment);
+  const wrongIdentity = path.join(recoveryEnvironment.secretsDirectory, 'wrong-age-identity.txt');
+  const uid = process.getuid?.();
+  const gid = process.getgid?.();
+  assert.ok(uid !== undefined && gid !== undefined);
+  await run('docker', [
+    'run', '--rm', '--user', String(uid) + ':' + String(gid),
+    '--volume', recoveryEnvironment.secretsDirectory + ':/age-keys',
+    '--entrypoint', '/bin/bash', 'folio-maintenance:local', '-ec',
+    'umask 077; age-keygen -o /age-keys/wrong-age-identity.txt >/dev/null 2>&1; chmod 600 /age-keys/wrong-age-identity.txt',
+  ]);
+  await assertRestoreRejectedWithoutBackupMutation(
+    postMigrationBackup,
+    ['--volume', wrongIdentity + ':/run/folio-wrong-identity:ro', '-e', 'AGE_IDENTITY_FILE=/run/folio-wrong-identity'],
+    /cannot decrypt a safety backup encrypted to the configured public recipients/,
+  );
+
+  const originalArchivePath = path.join(recoveryEnvironment.backupDirectory, postMigrationBackup);
+  const originalArchive = await readFile(originalArchivePath);
+  const tamperedArchive = Buffer.from(originalArchive);
+  tamperedArchive[tamperedArchive.length - 1] = tamperedArchive[tamperedArchive.length - 1]! ^ 1;
+  const tamperedName = postMigrationBackup.replace(/\.sql\.gz\.age$/, '-tampered.sql.gz.age');
+  const tamperedPath = path.join(recoveryEnvironment.backupDirectory, tamperedName);
+  await writeFile(tamperedPath, tamperedArchive, { flag: 'wx', mode: 0o600 });
+  await writeFile(
+    tamperedPath + '.sha256',
+    createHash('sha256').update(tamperedArchive).digest('hex') + '\n',
+    { flag: 'wx', mode: 0o600 },
+  );
+  await writeFile(
+    tamperedPath + '.meta',
+    await readFile(originalArchivePath + '.meta'),
+    { flag: 'wx', mode: 0o600 },
+  );
+  await assertRestoreRejectedWithoutBackupMutation(
+    tamperedName,
+    [],
+    /Encrypted backup authentication, gzip validation or database identity validation failed; refusing to restore/,
+  );
+  console.info('PASS: missing/wrong identities and authenticated-ciphertext tampering fail before database replacement');
+
+  const wrongDatabaseBackup = await createEncryptedMismatchedDatabaseBackup();
+  await assertRestoreRejectedWithoutBackupMutation(
+    wrongDatabaseBackup,
+    [],
+    /database header does not match the configured database/i,
+  );
+  console.info('PASS: authenticated SQL payload database identity is checked independently of editable component metadata');
+
+  const invalidSqlBackup = await createEncryptedImportFailureBackup();
+  const beforeImportFailure = await backupNames();
+  let importFailure = '';
+  try {
+    await restoreAttempt(invalidSqlBackup);
+  } catch (error) {
+    importFailure = error instanceof Error ? error.message : String(error);
+  }
+  assert.match(importFailure, /pre-restore database was recovered from/i);
+  assert.equal(await scalar("SELECT COUNT(*) FROM projects WHERE name = '" + PROJECT_NAME + "'"), '1');
+  assert.equal(await scalar("SELECT COUNT(*) FROM projects WHERE name = 'B4 Import Failure Mutation'"), '0');
+  assert.ok((await backupNames()).length > beforeImportFailure.length, 'A retained encrypted safety archive must remain after rollback.');
+  await verifyCurrentFixture();
+  console.info('PASS: SQL import failure rolled back through the encrypted safety backup');
 }
 
 async function main(): Promise<void> {
@@ -448,6 +724,10 @@ async function main(): Promise<void> {
   ];
   try {
     await prepareEnvironment(environment);
+    await compose(['config', '--quiet']);
+    await compose(['--profile', 'maintenance', 'build', 'db-tools']);
+    await generateAgeKeyPair(environment);
+    composeArgs.push('--file', path.join(process.cwd(), 'compose.recovery.yaml'));
     await compose(['config', '--quiet']);
     await compose(['up', '-d', 'db']);
     await waitForMariaDb();

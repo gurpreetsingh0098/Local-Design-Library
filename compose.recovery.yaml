@@ -1,0 +1,58 @@
+services:
+  db-tools:
+    environment:
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+    secrets:
+      - age_recipients
+
+  db-restore-tools:
+    profiles: ["restore"]
+    image: folio-maintenance:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: maintenance
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-db-maintenance"]
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      MARIADB_DATABASE: "${DB_NAME:-folio}"
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: /run/secrets/age_identity
+    secrets:
+      - db_root_password
+      - age_recipients
+      - age_identity
+    volumes:
+      - type: bind
+        source: ./scripts/docker-db-maintenance.sh
+        target: /usr/local/bin/folio-db-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}"
+        target: /backups
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - folio
+
+secrets:
+  age_recipients:
+    file: ${FOLIO_AGE_RECIPIENTS_PATH:?Set FOLIO_AGE_RECIPIENTS_PATH in .env}
+  age_identity:
+    file: ${FOLIO_AGE_IDENTITY_PATH:?Set FOLIO_AGE_IDENTITY_PATH in .env}

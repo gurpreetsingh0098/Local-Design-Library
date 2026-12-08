@@ -16,10 +16,10 @@ The interface must make it clear what is and is not protected. A MariaDB backup 
 
 - Folio runs only through Docker Compose. The Express/Nunjucks/HTMX application, MariaDB, indexing worker and maintenance utilities run in Linux containers.
 - The existing Settings page is a single-column Libraries surface. It lets the owner configure folders under the read-only /library mount.
-- The existing manual database utility writes a compressed SQL archive plus SHA-256 and metadata sidecars into the host directory mapped to /backups by FOLIO_BACKUP_PATH.
+- The manual database utility now writes format-2 `.sql.gz.age` ciphertext plus SHA-256 and component metadata sidecars into the host directory mapped to `/backups` by `FOLIO_BACKUP_PATH`; existing format-1 `.sql.gz` archives remain restore-compatible. The full recovery-set manifest/evidence index and website management layer remain separate work.
 - The backup directory is currently mounted into the opt-in db-tools maintenance service, not the web application. db-tools has the database-administration credential; the app and worker do not.
 - Existing format-1 backups must remain restorable.
-- ADR-001 was accepted on 2026-12-06, and Docker readiness Phase 3 Tasks 1–3 are merged and verified (PR #299 and PR #301). Phase 4 implementation is now unblocked. The manifest-validation slice merged in PR #363; the pinned Sigsum-verified maintenance image is being implemented in PR #365. Encrypted archive writing, scheduler, retention execution, volume recovery and the clean-host recovery drill remain incomplete.
+- ADR-001 was accepted on 2026-12-06, and Docker readiness Phase 3 Tasks 1–3 are merged and verified (PR #299 and PR #301). Phase 4 is underway: recovery-manifest validation Task 1 merged in PR #363; the pinned Sigsum-verified age maintenance image Task 2 merged in PR #365; encrypted database archive Task 3 is in draft PR #366. Scheduler, retention, full recovery-set packaging, service-secret/Caddy volume recovery, Settings management and clean-host acceptance remain incomplete.
 - The existing restore procedure requires the app and worker to remain stopped while MariaDB is replaced. The db-tools container has no Docker daemon access and must not gain it.
 - Original image folders remain mounted read-only at /library. Folio must never copy, overwrite, rename, move or delete those originals as part of database or application restore.
 - Generated thumbnails are derived cache data and may be regenerated. They are not a substitute for source-image backups.

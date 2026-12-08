@@ -161,42 +161,71 @@ Replace `secrets/session_secret` with a newly generated high-entropy value and r
 
 ## Database backup and restore
 
-The maintenance commands create and restore logical MariaDB backups without placing database credentials in command-line arguments. The opt-in maintenance image is built separately from the Folio app image and includes the pinned MariaDB 11.4.14 client, archive tools and age v1.4.0. The age Linux release archives and Sigsum proofs are pinned by SHA-256 for amd64 and arm64; the official Sigsum transparency proof is verified during the image build against the age project's published trust keys. No age executable or Sigsum verifier is added to the app/worker image.
+The maintenance commands create logical MariaDB backups without placing database credentials in command-line arguments. The pinned, opt-in maintenance image is separate from the Folio app/worker image and includes the MariaDB 11.4.14 client, archive tools and age v1.4.0. The amd64 and arm64 age assets are pinned by SHA-256 and verified using the official Sigsum release proofs and pinned trust keys. The app and worker images do not contain age tooling.
 
-Build the maintenance image when first setting up the stack or after pulling an update that changes its Dockerfile:
+Build the maintenance image:
 
 ```sh
 docker compose --profile maintenance build db-tools
 ```
 
-The existing format-1 SQL backup/restore commands below remain database-only and **are not encrypted by age yet**. The pinned age tools are the verified foundation for the later encrypted format-2 archive implementation. That future writer must set `AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT` for new format-2 encryption and use only trusted operator-configured post-quantum recipients. A private age identity is not mounted into this service at this stage; the later restore workflow must provide it only to an explicitly invoked restore helper as a read-only secret. Never put private identities in the manifest, app, worker or scheduled backup service.
+### Configure encryption keys once
 
-Create the backup folder on the host before using these commands. The folder defaults to `./backups` and can be changed with `FOLIO_BACKUP_PATH` in `.env`.
+New database backups use format 2: a gzip-compressed logical SQL stream encrypted directly with age using native post-quantum X-Wing recipients (`age1pq1…`). New writes require `AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT`. Keep the private identity separate from the backup directory and protect an offline copy: loss of every matching identity makes encrypted backups unrecoverable.
 
-Create a database backup:
+Create the host `secrets` folder and `backups` folder, then use the pinned maintenance image to generate a keypair. On Windows PowerShell:
 
-```sh
-docker compose --profile maintenance run --rm db-tools backup
+```powershell
+New-Item -ItemType Directory -Force .\secrets, .\backups | Out-Null
+$Secrets = (Resolve-Path .\secrets).Path
+docker run --rm --mount "type=bind,src=$Secrets,dst=/age-keys" --entrypoint /bin/bash folio-maintenance:local -ec 'umask 077; age-keygen -o /age-keys/age-identity.txt >/dev/null 2>&1; age-keygen -y /age-keys/age-identity.txt > /age-keys/age-recipients.txt; chmod 600 /age-keys/age-identity.txt /age-keys/age-recipients.txt'
+$Recipient = (Get-Content .\secrets\age-recipients.txt -Raw).Trim()
+if ($Recipient -notmatch '^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$') { throw 'The pinned age tool did not produce a post-quantum recipient.' }
 ```
 
-Each backup consists of three files in the host backup folder: a compressed SQL archive (`.sql.gz`), a SHA-256 checksum (`.sha256`) and metadata (`.meta`). Keep all three together. The archive and sidecars are written through temporary files, and the final archive is published only after the dump and checksum are complete. Backups are not included in the app image. Protect the folder like the database itself; it contains your catalog, projects and library metadata.
+Set these paths in the private root `.env` (the tracked `.env.example` includes the same non-secret path examples):
 
-Restore a backup only when you explicitly intend to replace the Docker database:
+```dotenv
+FOLIO_AGE_RECIPIENTS_PATH=./secrets/age-recipients.txt
+FOLIO_AGE_IDENTITY_PATH=./secrets/age-identity.txt
+```
+
+The public recipient file is mounted read-only into the opt-in backup service. The private age identity is mounted read-only only into the explicitly invoked restore helper. The application, worker, database and backup writer never receive the private identity. Keep the identity outside `backups/`, out of Git and out of any archive it encrypts. Multiple trusted PQ recipients may be configured as separate lines; never mix classic X25519 and PQ recipients in a new format-2 component. Keep each public-recipient/private-identity pairing available for as long as backups encrypted to it must remain recoverable. Do not replace the recipient file and identity independently. This phase has no key-rotation or backup re-encryption workflow; treat key rotation as a separate recovery migration.
+
+### Create and verify a backup
+
+The recovery overlay is intentionally opt-in; normal application startup does not require age key files:
 
 ```sh
-# Stop the indexing worker first, then the web app. Both can write to MariaDB.
+docker compose --file compose.yaml --file compose.recovery.yaml --profile maintenance run --rm db-tools backup
+```
+
+A format-2 database component contains three files in the host backup folder: `.sql.gz.age` ciphertext, a SHA-256 checksum over the encrypted bytes (`.sha256`), and bounded component metadata (`.meta`). The dump is streamed from MariaDB through gzip directly into age; plaintext SQL is not written as a persistent archive or temporary file. The archive is published last after its metadata and checksum are complete. Keep the three files together and protect the folder like the database itself.
+
+Verify the complete encrypted payload before planning a restore:
+
+```sh
+docker compose --file compose.yaml --file compose.recovery.yaml --profile restore run --rm --no-deps db-restore-tools verify folio-db-<timestamp>.sql.gz.age
+```
+
+Verification checks the ciphertext size and SHA-256, bounded metadata, and the full age decryption plus gzip validation. Age provides confidentiality and detects changes to an encrypted stream, but it does not prove who created the archive: anyone holding the public recipient can create a valid encrypted file. The SHA-256 sidecar is not a digital signature, and neither it nor the `.meta` sidecar authenticates the archive publisher. Restore only from an operator-controlled backup directory; do not restore files supplied by an untrusted source, even when `verify` succeeds. Before adding uploads, remote imports or web-triggered restore, bind the archive digest to a trusted provenance record and verify that record before decrypting or importing. The `.meta` sidecar is not the canonical Phase 4 recovery-set manifest/evidence index, and component verification is not a clean-host restore test.
+
+### Restore a backup
+
+Restore is an explicit operator operation. Stop both database writers first and keep them stopped until the restore has completed and the database has been checked:
+
+```sh
 docker compose stop worker app
 
-# Replace the database from a backup in the configured host folder.
-docker compose --profile maintenance run --rm db-tools restore folio-db-<timestamp>.sql.gz --replace-database
+# Replace the database using the one-shot helper that alone receives the private identity.
+docker compose --file compose.yaml --file compose.recovery.yaml --profile restore run --rm --no-deps db-restore-tools restore folio-db-<timestamp>.sql.gz.age --replace-database
 
-# Start the app and worker again after the restore completes.
 docker compose up -d app worker
 ```
 
-The restore command validates the filename, database metadata, SHA-256 checksum and gzip stream before changing the database. It then creates a fresh safety backup of the current database. If importing the requested archive fails, the maintenance command attempts to restore that safety backup automatically and reports its location. Keep the safety backup until the restored catalog has been checked. **Both the web app and indexing worker must remain stopped for the entire restore**, otherwise the worker can continue changing scan or palette tables while the database is being replaced. The maintenance container does not control the Docker daemon or stop application containers itself.
+The helper verifies that the private identity matches the configured public recipients, checks the requested archive (including complete authenticated decryption and gzip validation) before writing a safety copy or replacing the database, then creates a new encrypted format-2 safety backup. Existing format-1 `.sql.gz` backups remain restorable; their restore still requires the configured PQ identity/recipient pair because the pre-restore safety copy and rollback path are encrypted format 2. If the SQL import fails, the helper attempts to recover from the encrypted safety backup and reports its location. If automatic recovery also fails, preserve that safety archive and perform operator-led recovery. Never restart app/worker until database health and the restored catalog have been checked.
 
-These are database-only backups. They do not include the original image folders or the generated thumbnail cache. Back up original image folders independently; thumbnails can be regenerated. Back up the `secrets/` directory separately to encrypted, access-controlled storage; it contains the credentials needed to recover the database and sign-in boundary. The `.env` file contains host configuration, not the secret values. The current implementation is manual: it does not schedule backups or automatically prune older archives.
+These are database-only components. They do not include original image files, generated thumbnails, `.env`, application secrets or Caddy `/data` and `/config` volumes. Back up the complete original image-library root independently; Folio keeps `/library` read-only. Protect `secrets/` and the private age identity separately with encrypted, access-controlled off-host copies. The current implementation remains manual: it does not schedule backups or prune archives, package the complete recovery set, recover Caddy state, or expose backup/restore controls in Settings.
 
 ## Original image-library backup and restore
 
