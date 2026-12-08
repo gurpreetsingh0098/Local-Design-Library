@@ -118,8 +118,8 @@ test("Filters choices use the shared borderless dropdown item treatment", () => 
   assert.match(checkStyle, /border-radius: 7px;/);
   assert.match(checkStyle, /border: 1px solid transparent;/);
   assert.match(checkStyle, /background: transparent;/);
-  assert.match(checkStyle, /\\.gallery-filter-check:hover\\s*\\{[^}]*border-color: transparent;[^}]*background: var\\(--accent-wash\\)/s);
-  assert.match(checkStyle, /:has\\(input:checked\\)[\\s\\S]*?border-color: transparent;[^}]*background: var\\(--accent-wash\\);[^}]*color: var\\(--accent-strong\\)/);
+  assert.ok(checkStyle.includes(".gallery-filter-check:hover { border-color: transparent; background: var(--accent-wash); color: var(--ink); }"));
+  assert.ok(checkStyle.includes(".gallery-filter-check:has(input:checked),\\n.gallery-filter-check:has(input:indeterminate) { border-color: transparent; background: var(--accent-wash); color: var(--accent-strong); }"));
 
   const orientationStart = css.indexOf(".gallery-orientation-option {");
   const orientationEnd = css.indexOf(".gallery-orientation-option:has(input:checked)", orientationStart);
