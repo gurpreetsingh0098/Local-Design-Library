@@ -200,7 +200,8 @@ function assertGalleryFilterMotionDuration(
     if (expectSingleEntrance) {
       const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
       assert.equal(phaseEvents.filter((event) => event.type === "transitionrun").length, 1,
-        context + " starts exactly one " + propertyName + " entrance");
+        context + " starts exactly one " + propertyName + " entrance: " +
+        JSON.stringify(phaseEvents));
       const interruptedEntrance = phaseEvents.find((event) =>
         event.type === "transitioncancel" && event.timeStamp > start.timeStamp,
       );
