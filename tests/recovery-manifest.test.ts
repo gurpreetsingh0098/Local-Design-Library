@@ -184,3 +184,27 @@ test('parses bounded JSON and returns sanitized errors for malformed or oversize
   assert.equal(parseRecoveryManifestJson('{broken').ok, false);
   assert.equal(parseRecoveryManifestJson(' '.repeat(MAX_RECOVERY_MANIFEST_BYTES + 1)).ok, false);
 });
+
+test('rejects trailing line terminators in identifiers and archive filenames', () => {
+  const unsafeFilename = manifest();
+  unsafeFilename.components[0]!.archiveFilename = 'database.sql.gz.age\\n';
+  assertInvalid(unsafeFilename, '$.components[0].archiveFilename');
+
+  const unsafeDatabaseName = manifest();
+  unsafeDatabaseName.database.name = 'folio\\n';
+  assertInvalid(unsafeDatabaseName, '$.database.name');
+
+  const unsafeVersion = manifest();
+  unsafeVersion.folio.version = '0.1.0\\n';
+  assertInvalid(unsafeVersion, '$.folio.version');
+
+  const unsafeReference = manifest('recovery-set');
+  unsafeReference.sourceLibrary.operatorBackupReference = 'snapshot-2026-12-08-001\\n';
+  assertInvalid(unsafeReference, '$.sourceLibrary.operatorBackupReference');
+});
+
+test('rejects the same Bech32 age recipient expressed with different casing', () => {
+  const value = manifest();
+  value.components[0]!.encryption.recipientIds = [recipient, recipient.toUpperCase()];
+  assertInvalid(value, '$.components[0].encryption.recipientIds');
+});
