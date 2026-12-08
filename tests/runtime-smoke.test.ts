@@ -492,39 +492,6 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     assert.ok(sourceId, "the Settings source row exposes its stable ID");
     const visibilitySelector = '.source-row[data-source-id="' + sourceId + '"] [data-source-action="visibility"] button[type="submit"]';
 
-    await page.evaluate(() => {
-      const record = (message: string) => {
-        const current = JSON.parse(document.body.dataset.folioSourcePulseDebug || "[]") as string[];
-        current.push(message);
-        document.body.dataset.folioSourcePulseDebug = JSON.stringify(current);
-      };
-      document.body.addEventListener("htmx:beforeSwap", (event) => {
-        const detail = (event as unknown as CustomEvent<{ target?: Element; elt?: Element; xhr?: XMLHttpRequest }>).detail;
-        if (detail.target?.id !== "settings-panel-content") return;
-        const form = detail.elt as HTMLElement | undefined;
-        record("beforeSwap status=" + (detail.xhr?.status ?? "missing") +
-          " elt=" + (form?.tagName ?? "missing") +
-          " class=" + (form?.className ?? "missing") +
-          " addForm=" + Boolean(form?.matches(".source-add-form")) +
-          " dialogOpen=" + (document.getElementById("add-folder-dialog") as HTMLDialogElement | null)?.open);
-      }, true);
-      document.body.addEventListener("htmx:afterSwap", (event) => {
-        const detail = (event as unknown as CustomEvent<{ target?: Element; xhr?: XMLHttpRequest }>).detail;
-        if (detail.target?.id !== "settings-panel-content") return;
-        const trigger = document.querySelector<HTMLElement>("[data-open-add-folder]");
-        record("afterSwap status=" + (detail.xhr?.status ?? "missing") +
-          " targetConnected=" + detail.target.isConnected +
-          " trigger=" + Boolean(trigger) +
-          " marked=" + Boolean(trigger?.hasAttribute("data-confirmation-pulse")) +
-          " pulsing=" + Boolean(trigger?.classList.contains("is-confirmation-pulsing")));
-      }, true);
-      document.addEventListener("animationstart", (event) => {
-        const animation = event as AnimationEvent;
-        if (!animation.animationName.includes("folio-confirmation-pulse")) return;
-        record("animationStart name=" + animation.animationName +
-          " pseudo=" + (animation as AnimationEvent & { pseudoElement?: string }).pseudoElement);
-      }, true);
-    });
     const addFolderTrigger = page.locator("[data-open-add-folder]");
     await addFolderTrigger.click();
     const addFolderDialog = page.locator("#add-folder-dialog");
@@ -536,28 +503,7 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     await addFolderDialog.locator('button[type="submit"]').click();
     const addResponse = await addResponsePromise;
     assert.equal(addResponse.status(), 200, "a new library folder is accepted before the trigger pulses");
-    try {
-      await assertConfirmationPulse(page, "[data-open-add-folder]");
-    } catch (error) {
-      const diagnostic = await page.evaluate(() => {
-        const trigger = document.querySelector<HTMLElement>("[data-open-add-folder]");
-        const pseudo = trigger ? getComputedStyle(trigger, "::after") : null;
-        return {
-          events: document.body.dataset.folioSourcePulseDebug || "[]",
-          triggerExists: Boolean(trigger),
-          triggerConnected: Boolean(trigger?.isConnected),
-          triggerMarked: Boolean(trigger?.hasAttribute("data-confirmation-pulse")),
-          triggerClass: trigger?.className ?? null,
-          animationName: pseudo?.animationName ?? null,
-          borderColor: pseudo?.borderTopColor ?? null,
-          reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          focusedAddFolderTrigger: document.activeElement === trigger,
-          sourceRowCount: document.querySelectorAll(".source-row").length,
-        };
-      });
-      throw new Error("Add-folder success pulse diagnostics: " + JSON.stringify(diagnostic) +
-        "; " + (error instanceof Error ? error.message : String(error)));
-    }
+    await assertConfirmationPulse(page, "[data-open-add-folder]");
     await page.waitForFunction((expectedPath) =>
       Array.from(document.querySelectorAll<HTMLElement>(".source-row")).some((row) =>
         row.querySelector<HTMLInputElement>('.source-edit-form input[name="path"]')?.value === expectedPath,
