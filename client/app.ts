@@ -848,7 +848,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
     const target = dialog.querySelector<HTMLImageElement>("[data-inspector-image]");
     if (sharedOrigin?.isConnected && target && supportsInspectorSharedTransition()) {
-      // HTMX finishing its swap does not mean the new image has decoded. Wait
+      // HTMX swap completion is not image decode readiness; wait
       // for the actual preview before asking the browser to snapshot the new view.
       try {
         await target.decode();
