@@ -69,57 +69,106 @@ At the beginning of every new task, continuation prompt or new conversation:
 - Plan work as small, independently reviewable and verifiable units with explicit acceptance criteria.
 - Follow the repository's branch, pull-request, AI-review, direct-merge and branch-protection rules. Routine human review is not required; never bypass a check or approval that the live ruleset actually requires.
 
-## Single active task guard
+## Coordinated multi-agent execution and task guard
 
-The purpose of this guard is to prevent duplicate or overlapping repository work when a response is disconnected, a conversation is reopened, or a second session is started. It coordinates sessions that follow this repository protocol; it is not a server-enforced mutex and cannot inspect hidden ChatGPT execution state in another conversation.
+The purpose of this guard is to prevent duplicate or overlapping repository work while allowing genuinely independent workstreams to proceed concurrently. It coordinates agents and sessions that follow this repository protocol; it is not a server-enforced mutex and cannot inspect hidden ChatGPT execution state in another conversation.
 
-### Mandatory preflight before implementation
+### Capability-aware orchestration
 
-Before starting any new implementation or other mutating repository task:
+- Use a coordinating agent (the **coordinator**) plus isolated worker agents only when the active host exposes a real sub-agent or orchestration capability.
+- Default to at most **four concurrent worker workstreams plus one coordinator**. Use fewer when dependencies, review load, CI capacity or the amount of independent work warrants it. More workers are not automatically faster.
+- ChatGPT Web's connected GitHub tools can inspect and change repository state, but they do not by themselves spawn independent agents or invoke a local Ruflo MCP server. Never describe role-based planning, sequential work, or multiple branches as a running agent swarm.
+- Ruflo is an optional local MCP runtime. Use it only when the user's local agent host has explicitly configured it and the active environment exposes it. Do not install it, run its project initializer, add hooks/daemon, enable autonomous loops, or broaden permissions without explicit user approval and review. Follow `docs/development/agent-capabilities.md`.
+- When no real orchestration runtime is available, the coordinator may still divide the roadmap into bounded work packets and maintain the workstream register, but must execute them sequentially and report that no independent workers were spawned. Do not block useful work merely because orchestration is unavailable.
 
-1. Inspect the current conversation's visible generation state. If the original conversation still visibly shows generation in progress, do not launch another task for this repository. A disconnected stream alone does not prove that generation stopped.
-2. Read the **Active task guard** record in `docs/DEVELOPMENT-CHECKPOINT.md`. Also inspect all open PRs and their head branches, recent commits, related issues, and workflow runs/checks for the exact relevant heads. A task record on an open PR branch may be newer than the default-branch checkpoint.
-3. Reconcile any task marked `RUNNING` or `UNKNOWN — RECONCILE` against live GitHub evidence before writing. Determine whether a remote operation completed, failed, or remains uncertain.
-4. Classify open PRs and workflows correctly. An open PR awaiting Actions or a merge-queue dependency is external work, not an assistant actively implementing it. Do not wait for optional human review when the live ruleset requires zero approvals. A queued/running GitHub Actions job is external work; do not change that PR's head while its checks are being used as evidence.
+### When parallel work is allowed
 
-### Task states
+Parallelize only work that is independently reviewable and has:
+1. a distinct deliverable and acceptance criteria;
+2. disjoint owned paths (or a pre-agreed interface that avoids concurrent edits);
+3. satisfied prerequisites and a stable contract for every dependency;
+4. a separate topic branch and pull request; and
+5. tests that can be run without changing another worker's branch or shared state.
 
-The checkpoint's Active task guard record must identify the task, repository scope, affected paths, branch/PR, last verified commit, last confirmed activity, in-flight operation, and next action. Use one agent-owned implementation task per repository at a time.
+A task must not start in parallel merely because it appears in a different checklist row. Map the dependency graph first. Keep dependent work queued until its upstream contract or implementation is merged or otherwise pinned to an exact commit. A design/prototype-only slice may proceed early only when it cannot expose or imply unsupported runtime behavior.
 
-- **RUNNING** — an agent following this protocol is actively implementing or performing a mutating operation. Do not start another implementation or write task in this repository. Only continue this exact task or perform read-only reconciliation.
-- **UNKNOWN — RECONCILE** — a response/tool result was lost, an operation may still be running, or execution status cannot be established. Do not start a new implementation or repeat a write. Use read-only GitHub inspection until the operation and task state are reconciled.
-- **WAITING — EXTERNAL** — the agent has finished its current execution; the task is waiting on GitHub Actions, merge queue, an approval explicitly required by the live ruleset or another external dependency. Optional human feedback is not a dependency. Do not modify the same branch/scope or invalidate checks in progress. A genuinely unrelated task may proceed only after its paths, dependencies and PRs are confirmed not to overlap.
-- **COMPLETED** — the task's repository acceptance criteria are satisfied; record the final commit/PR state and release the active slot.
-- **STOPPED** — execution was explicitly stopped and every potentially in-flight side effect was reconciled. A timeout, missing response, old timestamp or quiet branch is not proof of STOPPED.
+### Coordinator responsibilities and authority
+
+The coordinator is the sole integration owner and remains accountable for the complete result. It:
+- reads and reconciles the checkpoint, roadmap, open PRs, branches and exact-head workflows before assigning work;
+- defines bounded task packets, dependency edges, contracts and path ownership;
+- reserves shared files (including the checkpoint, master roadmap, continuity protocol, project instructions, shared contracts, central workflow configuration and repository-wide manifests) for one named owner, normally the coordinator;
+- assigns unique worker branches from a verified base and records the base SHA;
+- reviews every worker's diff, test evidence, security/data boundaries and unresolved issues;
+- integrates changes in dependency order, resolves cross-branch conflicts and performs final system-level verification;
+- alone updates the canonical checkpoint/roadmap workstream register, marks PRs ready, merges them and releases workstream slots.
+
+Workers must not write directly to `main`, merge PRs, rewrite another worker's branch, change reserved shared files, claim unrun tests, or access production data, credentials, original image folders or live host volumes unless an explicitly approved task requires a narrowly scoped safe operation. A worker may update its own PR description and task-specific files.
+
+### Mandatory preflight before any mutating task
+
+Before starting a new implementation or repository write:
+
+1. Inspect the current conversation's visible generation state. Do not duplicate an active task in the same scope. A disconnected stream alone does not prove execution stopped.
+2. Read the **Active execution register** in `docs/DEVELOPMENT-CHECKPOINT.md`. Also inspect all relevant open PRs, branch heads, recent commits, issues, and exact-head Actions runs. A worker PR may contain newer status than the default-branch checkpoint.
+3. Reconcile every workstream marked `RUNNING` or `UNKNOWN — RECONCILE` using read-only GitHub evidence before retrying or reassigning it. Never repeat a write whose outcome is unknown.
+4. Treat a queued/running GitHub Actions job, an open PR awaiting checks, or a PR awaiting a merge-queue dependency as external work, not as proof that an agent is still implementing. Do not mutate a branch whose checks are being used as evidence.
+5. Check path ownership and dependency edges. Two workers must never own the same file concurrently. When a genuine shared-file change is unavoidable, serialize that change under the coordinator and rebase dependent workers afterward.
+6. Confirm that the assigned scope is not already being handled in another visible conversation or active worker. GitHub cannot reveal hidden generation state; if that status materially affects the same scope and cannot be checked, keep it `UNKNOWN — RECONCILE` rather than guessing.
+
+### Branch, contract and integration rules
+
+- Give every worker one task packet containing: task ID, goal, required outcomes, dependencies and pinned commits, explicit allowed/forbidden paths, API/data contracts, test commands or CI gates, branch name, and reporting format.
+- Give each worker a separate topic branch. Start from verified `main` unless the task intentionally depends on another unmerged PR; in that case, document the exact base branch/SHA and the integration order. Do not silently stack unrelated features.
+- Define shared interfaces before parallel implementation. Prefer a small stable contract and adapters over multiple workers editing the same central module.
+- Keep migrations, shared schemas, package manifests, global CSS/tokens, Compose files, workflows, lockfiles and shared docs single-owner unless a deliberate ordered handoff is recorded.
+- Limit active PRs to the concurrency budget. Avoid wasting CI capacity on redundant full-suite runs; use focused checks during development and the repository's complete exact-head gates for merge.
+- Integrate and merge in dependency order. After each merge, re-read `main`, rebase or recreate dependent work from the verified new head, and rerun required checks on the final PR head. Never treat individual green PRs as proof that the combined system works.
+- A worker's report is evidence to review, not authority to merge. The coordinator performs a complete integrated diff review and final verification before any phase or checklist item is declared complete.
+
+### Active execution register and task states
+
+The checkpoint must contain one **coordinator record** and a **workstream table** whenever multiple workstreams are active. Each row records the task ID, owner/agent, goal, path allowlist, dependencies, branch, PR, base SHA, latest verified SHA, status, last confirmed activity, in-flight operation, latest checks, blocker and next action.
+
+For compatibility, a single active task may continue to use the legacy `Active task guard` heading and its existing record shape. When concurrency is introduced, migrate that record into the coordinator/workstream format in the same checkpoint update; do not erase historical evidence.
+
+Use these states consistently:
+- **QUEUED** — assigned but prerequisites or a worker slot are not yet available.
+- **RUNNING** — a worker/coordinator is actively implementing or performing a mutating operation in the recorded scope.
+- **WAITING — EXTERNAL** — implementation is finished; the workstream awaits GitHub Actions, a required ruleset approval, merge-queue dependency or another external gate.
+- **BLOCKED — DEPENDENCY** — an identified upstream task or contract is incomplete.
+- **UNKNOWN — RECONCILE** — a response/tool result was lost or a side effect may still be in flight. Do not repeat writes until read-only reconciliation resolves it.
+- **COMPLETED** — the task's acceptance criteria are satisfied and its PR/merge/evidence state is recorded.
+- **STOPPED** — execution was explicitly stopped and every potentially in-flight side effect was reconciled.
+
+A coordinator may run several disjoint workstreams at once, but never more than one worker may own a given path or shared mutable resource. A worker slot is released only when its state and remote side effects are reconciled. Do not expire a `RUNNING` or `UNKNOWN` state based on elapsed time.
 
 ### Claim, update and release
 
-- Claim the task in the checkpoint before implementation writes. Keep the record current after coherent milestones and whenever the branch, commit, PR, in-flight operation or blocker changes.
-- Use the exact branch/PR and latest verified commit in the record. Create or update the PR as soon as the coherent unit is reviewable so other sessions can discover its state.
-- Update the record to `WAITING — EXTERNAL` when no agent implementation/write is still running but external gates remain; update it to `COMPLETED` or `STOPPED` only with evidence.
-- Do not auto-expire a `RUNNING` or `UNKNOWN` record based only on elapsed time. A later session must reconcile it. If the old conversation's visible status cannot be checked and GitHub cannot establish whether an operation is still in flight, keep the state UNKNOWN and ask the user to check that original conversation before starting another mutating task.
-- Update the checkpoint with its current blob SHA. If GitHub rejects an update because another session changed the checkpoint, re-read the checkpoint and reconcile the competing task; never overwrite another session's active record blindly.
+- Claim the coordinator/workstream record in the checkpoint before implementation writes. Record assignments and exact path ownership before starting workers.
+- Update the register after coherent milestones and whenever branch, PR, commit, dependency, in-flight operation, verification or blocker changes.
+- Mark a workstream `WAITING — EXTERNAL` when no agent implementation/write is still running but external gates remain; mark it `COMPLETED` or `STOPPED` only with evidence.
+- If GitHub rejects a checkpoint update because another session changed it, re-read and reconcile the competing register. Never overwrite another coordinator or worker's active record blindly.
+- Do not wait for optional human feedback when the live ruleset requires zero approvals. Do not merge with pending or failed required checks.
 
 ### Limits of visibility
 
-GitHub can establish whether commits, files, PRs and Actions jobs exist and what state they are in. It cannot prove that ChatGPT is no longer generating in a different browser tab or conversation. Never claim to have checked another conversation's hidden runtime state. When that distinction matters, use the original ChatGPT tab's visible generation/Stop state together with GitHub read-back.
+GitHub can establish whether commits, files, branches, PRs and Actions jobs exist and what state they are in. It cannot prove that ChatGPT is no longer generating in a different browser tab or conversation. Never claim to have checked another conversation's hidden runtime state. When that distinction matters, use the original tab's visible generation/Stop state together with GitHub read-back. If unavailable, preserve an `UNKNOWN — RECONCILE` status for the affected scope.
 
 ### Direct merge is the default
 
 - Keep every PR in draft until all required checks have completed successfully for its exact latest head, the complete diff has received AI-led review, any approvals explicitly required by the live repository ruleset are present, all required review threads are resolved, generated assets are synchronized when applicable, and the PR is conflict-free.
 - Before merging, inspect the live PR, exact head SHA, check runs, reviews, unresolved review threads, active branch rulesets, allowed merge methods and current default-branch head. Do not assume approval counts or required checks from an earlier PR.
 - Once eligible, mark the PR ready and use GitHub's **direct merge operation**. Supply the exact verified PR head SHA as the expected head so GitHub rejects the merge if the branch moved after verification.
-- Use a merge method allowed by the repository and its active ruleset. Prefer **squash** for Folio topic branches, consistent with the single-commit squash used for PR #232, unless the repository's configured convention or the specific change requires another allowed method.
+- Use a merge method allowed by the repository and its active ruleset. Prefer **squash** for Folio topic branches, consistent with repository convention.
 - Direct merging is subject to GitHub's required checks, approvals, review-thread resolution and branch protection. It is not an administrator bypass and does not weaken protections. Do not merge while any required check is failing, pending, cancelled or attached to a different head.
-- Prefer GitHub auto-merge when the repository has `allow_auto_merge=true`, the PR is ready, the selected merge method is allowed, and the active ruleset/permissions permit it. Enable it only after AI-led review, conflict checks, review-thread resolution and all non-pending gates are satisfied; then verify auto-merge is actually enabled and monitor the exact-head required checks until GitHub merges.
-- If auto-merge is unavailable, disabled by the repository/plan, or cannot be enabled with the available permission, do not block autonomous work waiting for it. Once all required checks are green for the exact latest head, use the documented direct merge operation with that expected head SHA. Never bypass branch protection, weaken required checks or use an administrator merge.
+- Prefer GitHub auto-merge only when the repository has `allow_auto_merge=true`, the PR is ready, the merge method is allowed, and permissions permit it. Auto-merge is not required; use the documented direct merge operation once all exact-head gates pass.
 - If GitHub rejects the direct merge, inspect the returned reason and live ruleset/check state. Leave the PR open, fix the unmet gate or report the permission blocker; never bypass branch protection or use an administrator merge.
-- After a successful merge response, re-read the PR and default branch. Verify `merged=true`, capture the merge commit SHA, confirm that commit is on the default branch, and update the checkpoint with the merge commit and exact-head verification evidence.
+- After a successful merge response, re-read the PR and default branch. Verify `merged=true`, capture the merge commit SHA, confirm that commit is on the default branch, and update the checkpoint with exact-head evidence.
 - Continue an existing issue/PR/branch when it is the correct home for the task. Use a new branch/PR only for a genuinely separate unit.
-- Make changes in coherent batches. Avoid commits that exist only to make activity visible; checkpoint documentation should normally be updated with the same coherent change.
 - Test the narrowest relevant behavior first, then required broader checks. Inspect actual CI logs and fix root causes. A successful build alone is not proof of runtime, accessibility or visual acceptance.
-- For every command or remote operation, distinguish requested, started, completed, failed and unknown. Verify outcomes using returned tool results or a subsequent read of GitHub state. A timeout or missing response is **unknown**, not success.
-- Never claim local commands, browser sessions, local Git hooks, tests or artifact inspection ran unless the environment actually executed them. Record physical-device and live screen-reader limitations as not automatically verified; they are optional observations, not acceptance gates.
+- For every command or remote operation, distinguish requested, started, completed, failed and unknown. A timeout or missing response is **unknown**, not success.
+- Never claim local commands, browser sessions, local Git hooks, tests or artifact inspection ran unless the environment actually executed them. Record physical-device and live screen-reader limitations as not automatically verified; these are optional observations, not acceptance gates.
 - Protect user data, credentials, production systems, original files and irreversible operations according to repository policy. Pause for material destructive/data-loss risks, missing permissions or a genuine product decision; do not pause for routine implementation choices already covered by the plan.
 
 ## Checkpoint requirements
