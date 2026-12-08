@@ -188,6 +188,11 @@ test('component archives use post-quantum encryption and validate before replaci
     /pre-restore/,
     /Caddy component restore failed/,
     /automatic rollback failed/,
+    /The Caddy destination volume is unavailable/,
+    /return 1/,
+    /secret entries must be regular files/,
+    /runtime configuration entries must be regular files/,
+    /The staged runtime configuration set is incomplete/,
   ]) assert.match(script, pattern);
   assert.doesNotMatch(script, /docker\.sock|docker\s+(?:compose|run|exec)|network_mode: host/);
 });
@@ -235,5 +240,8 @@ test('component recovery instructions keep secrets and Caddy CA keys protected',
   assert.match(guide, /public\/LAN ingress disabled/i);
   assert.match(guide, /Preserve the user's opt-in state/);
   assert.match(guide, /caddy_was_running/);
+  assert.match(guide, /BACKUP_GID=.*FOLIO_BACKUP_GID/);
+  assert.match(guide, /trap restore_caddy_state EXIT/);
+  assert.match(guide, /Snapshot Caddy's mutable volumes only when ingress was already enabled/);
   assert.match(guide, /larger than 4 GiB.*larger than 8 GiB.*more than 20,000 members/);
 });

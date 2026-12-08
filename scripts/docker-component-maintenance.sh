@@ -310,10 +310,12 @@ validate_tar_members() {
         if (component == "caddy-data" || component == "caddy-config") {
           if (owner[1] != expected_uid || owner[2] != expected_gid) reject("Caddy owner differs from the non-root restore user")
         } else if (component == "runtime-secrets") {
+          if (kind != "-") reject("secret entries must be regular files")
           if (member !~ /^(db_password|db_worker_password|db_migrator_password|db_root_password|auth_password|session_secret)$/) {
             reject("unexpected secret filename")
           }
         } else if (component == "runtime-config") {
+          if (kind != "-") reject("runtime configuration entries must be regular files")
           if (member !~ /^(\.env|compose\.yaml|compose\.recovery\.yaml|caddy\/Caddyfile|caddy\/entrypoint\.sh)$/) {
             reject("unexpected runtime configuration filename")
           }
@@ -338,7 +340,10 @@ validate_tar_members() {
 }
 
 clear_caddy_target() {
-  [[ -d /target && ! -L /target ]] || die "The Caddy destination volume is unavailable."
+  if [[ ! -d /target || -L /target ]]; then
+    printf '%s\n' "The Caddy destination volume is unavailable." >&2
+    return 1
+  fi
   find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 }
 
@@ -401,6 +406,11 @@ restore_to_staging() {
     done
     chmod 700 -- "$staging_path"
   else
+    local config_file
+    for config_file in .env compose.yaml compose.recovery.yaml caddy/Caddyfile caddy/entrypoint.sh; do
+      [[ -f "$staging_path/$config_file" && ! -L "$staging_path/$config_file" ]] \
+        || { rm -rf -- "$staging_path"; die "The staged runtime configuration set is incomplete."; }
+    done
     chmod 600 -- "$staging_path/.env"
     chmod 700 -- "$staging_path"
   fi
