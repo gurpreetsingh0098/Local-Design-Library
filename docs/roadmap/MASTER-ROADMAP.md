@@ -101,6 +101,9 @@ The durable task plan is [Gallery toolbar and sidebar-control refresh](../superp
 
 ### Cross-phase refinement: category-chip carousel alignment and edge treatment
 
+**Follow-up refinement — MERGED — VERIFIED:** [PR #357](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/357) squash-merged as `292c83a14dc4ac745bff9e8df64f613e0a795d1c` from exact tested head `6d2f8f7ac3f0df8b63f8c2c084a622487dbb2705`. Enabled arrows stay visible whenever their direction can scroll; unavailable directions stay hidden. The 38px theme-aware veils now use a low-opacity directional gradient/mask, with a 5px blur only when both masking and backdrop filtering are supported. Application CI, MariaDB/Chromium + Docker Compose, migration recovery, secret scan and advisory Biome all passed on the exact head.
+
+
 **Status: MERGED — VERIFIED — [PR #329](https://github.com/gurpreetsing0098/Local-Design-Library/pull/329), squash commit `f269d4bd3b11089b5c8e80b78050125a883f8d68`.** Exact tested head `24802c564f44df1be0d335e8218487284fb84118` passed application, MariaDB/Chromium + Docker runtime, full-history secret scan, migration recovery and Biome.
 
 The source audit confirms that the edge treatment currently uses only linear gradients; no backdrop blur is present. The arrow buttons are positioned at 50% of the outer rail while the chip viewport has asymmetric 1px/5px vertical padding, yielding a 2px difference between the rail centre and the visible chip-content centre before any icon-glyph optical offset. The Material Symbols child also has no explicit icon-box/line-height contract. The current controller already tracks overflow and scroll position, manages arrow disabled states, observes viewport/track resizing, and reconnects after HTMX/history updates; keep that behavior as the state authority.

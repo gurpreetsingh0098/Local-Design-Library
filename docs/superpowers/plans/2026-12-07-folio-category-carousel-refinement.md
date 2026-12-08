@@ -161,6 +161,8 @@ Do not:
 
 ## 7. Follow-up refinement — persistent arrows and fading edge veils (PR #357)
 
+**Status:** MERGED — VERIFIED. PR #357 squash-merged as `292c83a14dc4ac745bff9e8df64f613e0a795d1c` from exact tested head `6d2f8f7ac3f0df8b63f8c2c084a622487dbb2705`; all five exact-head automated gates passed.
+
 The first implementation deliberately kept fine-pointer arrows hidden until hover/focus and exposed them on coarse pointers. The follow-up keeps the same direction-aware disabled state but makes every enabled arrow continuously visible, so the available action is discoverable without hover. The unavailable direction remains visually hidden and cannot intercept pointer input.
 
 The edge veil keeps its narrow 38px footprint and 5px backdrop blur, but its theme-aware canvas tint is reduced to a low-opacity gradient. A directional CSS mask fades both the tint and the backdrop blur from the rail edge toward the chips. The arrow button stays above this veil, while a focused chip continues to suppress the veils. The gradient remains a graceful fallback when masking or backdrop filtering is unsupported.
