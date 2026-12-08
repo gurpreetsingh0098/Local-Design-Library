@@ -1093,8 +1093,11 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       const chip = rail.querySelector<HTMLElement>('.gallery-category-chip')!;
       const arrow = rail.querySelector<HTMLElement>('[data-category-scroll="right"]')!;
       const glyph = arrow.querySelector<HTMLElement>('.material-symbols-outlined')!;
+      const leftArrow = rail.querySelector<HTMLElement>('[data-category-scroll="left"]')!;
       const before = getComputedStyle(rail, '::before');
       const after = getComputedStyle(rail, '::after');
+      const rightArrowStyle = getComputedStyle(arrow);
+      const leftArrowStyle = getComputedStyle(leftArrow);
       const centerY = (element: Element) => {
         const box = element.getBoundingClientRect();
         return box.top + box.height / 2;
@@ -1112,6 +1115,12 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
         afterWidth: Number.parseFloat(after.width),
         afterBackdropFilter: after.backdropFilter,
         beforeBackground: before.backgroundImage,
+        beforeMaskImage: before.maskImage,
+        afterMaskImage: after.maskImage,
+        rightArrowOpacity: rightArrowStyle.opacity,
+        rightArrowPointerEvents: rightArrowStyle.pointerEvents,
+        leftArrowOpacity: leftArrowStyle.opacity,
+        leftArrowPointerEvents: leftArrowStyle.pointerEvents,
         beforePointerEvents: before.pointerEvents,
         afterPointerEvents: after.pointerEvents,
       };
@@ -1133,6 +1142,18 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       'the edge veil keeps a theme-aware gradient fallback');
     assert.equal(initialEdgeGeometry.beforePointerEvents, 'none');
     assert.equal(initialEdgeGeometry.afterPointerEvents, 'none');
+    assert.equal(initialEdgeGeometry.rightArrowOpacity, '1',
+      'the available next arrow is visible before hover or focus');
+    assert.equal(initialEdgeGeometry.rightArrowPointerEvents, 'auto',
+      'the available next arrow is immediately operable');
+    assert.equal(initialEdgeGeometry.leftArrowOpacity, '0',
+      'the unavailable previous arrow stays hidden at the scroll start');
+    assert.equal(initialEdgeGeometry.leftArrowPointerEvents, 'none',
+      'the unavailable previous arrow cannot intercept pointer input');
+    assert.match(initialEdgeGeometry.beforeMaskImage, /linear-gradient/,
+      'the leading veil fades its backdrop treatment with a directional mask');
+    assert.match(initialEdgeGeometry.afterMaskImage, /linear-gradient/,
+      'the trailing veil fades its backdrop treatment with a directional mask');
     assert.equal(Number(initialEdgeGeometry.beforeOpacity), 0,
       'the leading veil stays hidden at the scroll start');
     assert.ok(Number(initialEdgeGeometry.afterOpacity) > 0,
