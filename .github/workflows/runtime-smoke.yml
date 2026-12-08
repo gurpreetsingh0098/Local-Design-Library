@@ -463,6 +463,10 @@ jobs:
           config_volume="$(docker volume ls --filter label=com.docker.compose.volume=caddy-config --format '{{.Name}}' | head -n 1)"
           test -n "$data_volume" && test -n "$config_volume"
 
+          # Disposable fixture metadata only: inspect names, modes and numeric owners (never contents).
+          docker run --rm --network none --user 0:0 --volume "$data_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'find /source -mindepth 1 -printf "%y %M %U:%G %P\\n" | sort'
+          docker run --rm --network none --user 0:0 --volume "$config_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'find /source -mindepth 1 -printf "%y %M %U:%G %P\\n" | sort'
+
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-config-backup
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-secrets-backup
