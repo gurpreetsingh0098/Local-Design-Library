@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 
-export const MAX_RECOVERY_MANIFEST_BYTES = 64 * 1024;
+// Accommodates up to eight long native PQ recipients across each supported component while staying bounded.
+export const MAX_RECOVERY_MANIFEST_BYTES = 128 * 1024;
 export const MAX_RECOVERY_COMPONENTS = 8;
 
 export const RECOVERY_COMPONENT_KINDS = [
