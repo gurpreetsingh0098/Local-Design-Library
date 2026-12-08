@@ -464,6 +464,8 @@ jobs:
           test -n "$data_volume" && test -n "$config_volume"
 
           # Disposable fixture metadata only: inspect names, modes and numeric owners (never contents).
+          docker run --rm --network none --user 0:0 --volume "$data_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'stat -c "%A %a %U:%G %u:%g %n" /source'
+          docker run --rm --network none --user 0:0 --volume "$config_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'stat -c "%A %a %U:%G %u:%g %n" /source'
           docker run --rm --network none --user 0:0 --volume "$data_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'find /source -mindepth 1 -printf "%y %M %U:%G %P\\n" | sort'
           docker run --rm --network none --user 0:0 --volume "$config_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'find /source -mindepth 1 -printf "%y %M %U:%G %P\\n" | sort'
 
