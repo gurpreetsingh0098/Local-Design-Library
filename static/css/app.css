@@ -951,8 +951,8 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .inspector-shared-image-target { view-transition-name: inspector-shared-image; }
 
 /* The shared preview owns the one image geometry morph; keep the dialog backdrop steady. */
-html:active-view-transition-type(inspector-image) .inspector-dialog[open] { animation: none; }
-html:active-view-transition-type(inspector-image) .inspector-dialog[open]::backdrop { animation: none; }
+html.is-inspector-image-transitioning .inspector-dialog[open] { animation: none; }
+html.is-inspector-image-transitioning .inspector-dialog[open]::backdrop { animation: none; }
 ::view-transition-group(inspector-shared-image) {
   animation-duration: 420ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);

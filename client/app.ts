@@ -819,11 +819,13 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     inspectorSharedImageOrigin?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
     dialog?.querySelector<HTMLImageElement>("[data-inspector-image]")
       ?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
+    document.documentElement.classList.remove("is-inspector-image-transitioning");
   }
 
   function runInspectorViewTransition(update: () => void): boolean {
     if (!supportsInspectorSharedTransition() || inspectorTransitionPromise) return false;
     let transition: ViewTransition;
+    document.documentElement.classList.add("is-inspector-image-transitioning");
     try {
       transition = document.startViewTransition(update);
     } catch {
@@ -847,11 +849,12 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
     const target = dialog.querySelector<HTMLImageElement>("[data-inspector-image]");
     if (sharedOrigin?.isConnected && target && target.complete && target.naturalWidth > 0) {
+      // The pre-transition snapshot has exactly one named element: the clicked
+      // card image. Promote the inspector preview only inside the update callback.
       sharedOrigin.classList.add("inspector-shared-image-origin");
-      target.classList.add("inspector-shared-image-target");
       const started = runInspectorViewTransition(() => {
         sharedOrigin.classList.remove("inspector-shared-image-origin");
-        target.classList.remove("inspector-shared-image-target");
+        target.classList.add("inspector-shared-image-target");
         dialog?.showModal();
         notifications.pauseForDialog();
       });
@@ -876,11 +879,12 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       dialog.close();
       return;
     }
+    // The pre-transition snapshot has exactly one named element: the visible
+    // inspector preview. Restore the card as the named element after closing.
     target.classList.add("inspector-shared-image-origin");
-    origin.classList.add("inspector-shared-image-target");
     const started = runInspectorViewTransition(() => {
       target.classList.remove("inspector-shared-image-origin");
-      origin.classList.remove("inspector-shared-image-target");
+      origin.classList.add("inspector-shared-image-target");
       dialog?.close();
     });
     if (!started) {

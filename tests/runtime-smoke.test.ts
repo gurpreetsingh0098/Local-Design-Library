@@ -2552,6 +2552,74 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
   }
 }
 
+async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: string): Promise<void> {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
+    const csrf = await page.locator('input[name="_csrf"]').inputValue();
+    const login = await context.request.post(`${baseUrl}/login`, {
+      form: { _csrf: csrf, password: "folio-runtime-smoke-password" },
+    });
+    assert.equal(login.status(), 200, await login.text());
+    await page.goto(`${baseUrl}/?q=runtime-smoke-image`, { waitUntil: "domcontentloaded" });
+
+    const card = page.locator(`.image-tile[data-image-id="${imageId}"]`).first();
+    await card.waitFor({ state: "visible" });
+    const thumbnail = card.locator(".image-frame img");
+    await thumbnail.evaluate(async (node) => {
+      const image = node as HTMLImageElement;
+      if (!image.complete) await new Promise<void>((resolve) => {
+        image.addEventListener("load", () => resolve(), { once: true });
+        image.addEventListener("error", () => resolve(), { once: true });
+      });
+      if (image.naturalWidth > 0) await image.decode().catch(() => undefined);
+    });
+    assert.ok(await thumbnail.evaluate((node) => (node as HTMLImageElement).naturalWidth > 0),
+      "the clicked thumbnail must be decoded before opening the inspector");
+
+    await card.locator(".image-link").click();
+    const dialog = page.locator("#inspector");
+    await dialog.waitFor({ state: "visible" });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
+    const openState = await page.evaluate(() => ({
+      dialogOpen: (document.querySelector("#inspector") as HTMLDialogElement | null)?.open === true,
+      sourceName: getComputedStyle(document.querySelector(".image-tile[data-image-id] .image-frame img")!).viewTransitionName,
+      targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
+      sourceNameCleared: !document.querySelector(".image-tile[data-image-id] .image-frame img")?.classList.contains("inspector-shared-image-origin"),
+      targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
+    }));
+    assert.equal(openState.dialogOpen, true);
+    assert.equal(openState.sourceName, "none", "the source name is cleared after the open transition");
+    assert.equal(openState.targetName, "none", "the inspector name is cleared after the open transition");
+    assert.equal(openState.sourceNameCleared, true);
+    assert.equal(openState.targetNameCleared, true);
+
+    await page.locator("[data-close-inspector]").click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
+    assert.equal(await card.isVisible(), true, "the original gallery card remains mounted after closing");
+    assert.equal(await page.locator("#inspector").evaluate((node) => (node as HTMLDialogElement).open), false);
+
+    await page.goBack();
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await card.isVisible(), true, "browser Back preserves the originating card in the gallery");
+    
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await card.locator(".image-link").click();
+    await dialog.waitFor({ state: "visible" });
+    assert.equal(await page.locator("html").getAttribute("class").then((value) =>
+      value?.includes("is-inspector-image-transitioning") ?? false), false,
+    "reduced motion opens the existing inspector without a shared spatial transition");
+    await page.locator("[data-close-inspector]").click();
+    await dialog.waitFor({ state: "hidden" });
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
 async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   const profiles = [
@@ -5307,6 +5375,8 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
         evidenceDirectory,
       );
     }
+
+    await verifyInspectorSharedElementTransition(authenticatedBaseUrl, String(indexedImage.id));
 
     const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
     assert.equal(inspector.status, 200);
