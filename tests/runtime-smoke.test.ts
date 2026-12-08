@@ -183,6 +183,7 @@ function assertGalleryFilterMotionDuration(
   events: GalleryFilterMotionAuditEvent[],
   phase: string,
   context: string,
+  expectSingleEntrance = false,
 ): void {
   for (const propertyName of ["opacity", "transform"] as const) {
     const completion = events.findLast((event) =>
@@ -195,6 +196,21 @@ function assertGalleryFilterMotionDuration(
       event.propertyName === propertyName && event.timeStamp <= completion.timeStamp,
     );
     assert.ok(start, `${context} starts a fresh ${propertyName} transition`);
+
+    if (expectSingleEntrance) {
+      const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
+      assert.equal(phaseEvents.filter((event) => event.type === "transitionrun").length, 1,
+        context + " starts exactly one " + propertyName + " entrance: " +
+        JSON.stringify(phaseEvents));
+      const interruptedEntrance = phaseEvents.find((event) =>
+        event.type === "transitioncancel" && event.timeStamp > start.timeStamp,
+      );
+      assert.equal(interruptedEntrance, undefined,
+        context + " does not cancel/restart its " + propertyName + " entrance: " +
+        JSON.stringify(phaseEvents));
+      assert.equal(phaseEvents.filter((event) => event.type === "transitionend").length, 1,
+        context + " completes exactly one " + propertyName + " entrance");
+    }
 
     const wallDuration = completion.timeStamp - start.timeStamp;
     assert.ok(Math.abs(completion.elapsedTimeMs - 440) <= 35,
@@ -2090,6 +2106,22 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     );
     assertGalleryFilterMotionDuration(firstOpenMotionEvents, 'first-open', 'the first Filters opening');
 
+    const firstFilterChoice = form.locator('.gallery-filter-check').first();
+    await firstFilterChoice.hover();
+    await page.waitForFunction(() => {
+      const choice = document.querySelector<HTMLElement>('.gallery-filter-check');
+      return Boolean(choice && getComputedStyle(choice).backgroundColor !== 'rgba(0, 0, 0, 0)');
+    });
+    const filterChoiceHover = await firstFilterChoice.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { borderColor: style.borderTopColor, backgroundColor: style.backgroundColor };
+    });
+    assert.equal(filterChoiceHover.borderColor, 'rgba(0, 0, 0, 0)',
+      'Filter choice hover uses the same borderless edge as Sort By menu items');
+    assert.notEqual(filterChoiceHover.backgroundColor, 'rgba(0, 0, 0, 0)',
+      'Filter choice hover uses the shared neutral accent-wash surface');
+    await page.mouse.move(0, 0);
+
     const initialFilterMotionAudit = await filterPanel.evaluate((panel) => {
       const element = panel as HTMLElement;
       return {
@@ -2106,6 +2138,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       'the first Filters opening measures and primes the panel origin exactly once',
     );
     for (let reopen = 0; reopen < 2; reopen += 1) {
+      const reopenPhase = 'settled-reopen-' + (reopen + 1);
       // The open panel overlays its summary; close through its dedicated close action.
       await filterPanel.evaluate((panel) => {
         (panel as HTMLElement).dataset.filterMotionAuditPhase = 'settled-close';
@@ -2117,20 +2150,20 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       // The native details state changes immediately; give its 440ms discrete
       // display/opacity exit time to finish before starting the next reveal.
       await page.waitForTimeout(500);
-      await filterPanel.evaluate((panel) => {
-        (panel as HTMLElement).dataset.filterMotionAuditPhase = 'settled-reopen';
-      });
+      await filterPanel.evaluate((panel, phase) => {
+        (panel as HTMLElement).dataset.filterMotionAuditPhase = phase as string;
+      }, reopenPhase);
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
       await page.waitForFunction(() =>
         document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
       );
       await waitForGalleryFilterTransformEnd(page);
-      await waitForGalleryFilterMotionPhaseEnd(page, 'settled-reopen');
+      await waitForGalleryFilterMotionPhaseEnd(page, reopenPhase);
       const settledReopenEvents = await filterPanel.evaluate((panel) =>
         JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
       );
-      assertGalleryFilterMotionDuration(settledReopenEvents, 'settled-reopen', 'a reopen after a completed close');
+      assertGalleryFilterMotionDuration(settledReopenEvents, reopenPhase, 'reopen ' + (reopen + 1) + ' after a completed close', true);
 
       const repeatedOpenAudit = await filterPanel.evaluate((panel) => {
         const element = panel as HTMLElement;
