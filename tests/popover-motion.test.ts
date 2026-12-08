@@ -14,6 +14,7 @@ const projectMenu = read("views/project-actions-menu.html");
 const inspector = read("views/inspector.html");
 const design = read("DESIGN.md");
 const app = read("client/app.ts");
+const popoverMotion = read("client/popover-motion.ts");
 const notifications = read("client/notifications.ts");
 const login = read("views/login.html");
 
@@ -124,6 +125,14 @@ test("the popover work does not replace native APIs or add an animation runtime"
 test("Projects More uses a fresh application bundle after its delegated opener changes", () => {
   assert.match(index, /\/static\/js\/app\.js\?v=20261208-2/);
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
+});
+
+test("native disclosures replay the shared dropdown frame without remeasuring their origin", () => {
+  assert.match(popoverMotion, /export function restartPopoverMotionFromOrigin\\(panel: HTMLElement\\): void/);
+  assert.match(popoverMotion, /panel\\.setAttribute\\("data-popover-origin-initializing", ""\\)/);
+  assert.match(popoverMotion, /panel\\.getBoundingClientRect\\(\\)/);
+  assert.match(app, /restartPopoverMotionFromOrigin\\(panel\\)/);
+  assert.ok(css.includes("[data-popover-origin-initializing] {"));
 });
 
 test("Filters uses the shared dropdown motion without a separate restart animation", () => {
