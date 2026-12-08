@@ -2580,17 +2580,47 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
       "the clicked thumbnail must be decoded before opening the inspector");
 
     await page.evaluate(() => {
-      const original = document.startViewTransition.bind(document);
+      const root = document.documentElement;
+      const originalTransition = document.startViewTransition.bind(document);
       const instrumented: typeof document.startViewTransition = (callback) => {
-        const root = document.documentElement;
         root.dataset.inspectorTransitionCount = String(Number(root.dataset.inspectorTransitionCount || "0") + 1);
-        return original(callback);
+        const transition = originalTransition(callback);
+        void transition.ready.then(() => {
+          const group = getComputedStyle(root, "::view-transition-group(inspector-shared-image)");
+          root.dataset.inspectorTransitionReady = "true";
+          root.dataset.inspectorTransitionAnimationName = group.animationName;
+          root.dataset.inspectorTransitionAnimationDuration = group.animationDuration;
+        }).catch(() => {
+          root.dataset.inspectorTransitionReady = "rejected";
+        });
+        return transition;
       };
       document.startViewTransition = instrumented;
+
+      const originalDecode = HTMLImageElement.prototype.decode;
+      let releasePreviewDecode: (() => void) | null = null;
+      HTMLImageElement.prototype.decode = function () {
+        if (!this.matches("[data-inspector-image]")) return originalDecode.call(this);
+        root.dataset.inspectorPreviewDecodePending = "true";
+        return new Promise<void>((resolve, reject) => {
+          releasePreviewDecode = () => {
+            originalDecode.call(this).then(resolve, reject);
+          };
+        });
+      };
+      Object.assign(window, {
+        releaseInspectorPreviewDecode: () => releasePreviewDecode?.(),
+      });
     });
 
     const dialog = page.locator("#inspector");
     await card.locator(".image-link").click();
+    await page.waitForFunction(() => document.documentElement.dataset.inspectorPreviewDecodePending === "true");
+    assert.equal(await dialog.evaluate((node) => (node as HTMLDialogElement).open), false,
+      "the inspector must wait for its preview to decode before starting the shared transition");
+    await page.evaluate(() => {
+      (window as Window & { releaseInspectorPreviewDecode?: () => void }).releaseInspectorPreviewDecode?.();
+    });
     await dialog.waitFor({ state: "visible" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
     const openState = await page.evaluate((expectedId) => ({
@@ -2600,6 +2630,9 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
       sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
       targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
       transitionCount: document.documentElement.dataset.inspectorTransitionCount,
+      transitionReady: document.documentElement.dataset.inspectorTransitionReady,
+      transitionAnimationName: document.documentElement.dataset.inspectorTransitionAnimationName,
+      transitionAnimationDuration: document.documentElement.dataset.inspectorTransitionAnimationDuration,
     }), imageId);
     assert.equal(openState.dialogOpen, true);
     assert.equal(openState.sourceName, "none", "the source name is cleared after the open transition");
@@ -2607,6 +2640,9 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
     assert.equal(openState.sourceNameCleared, true);
     assert.equal(openState.targetNameCleared, true);
     assert.equal(openState.transitionCount, "1", "opening a gallery card runs one shared transition");
+    assert.equal(openState.transitionReady, "true", "Chromium creates the named shared-element transition group");
+    assert.notEqual(openState.transitionAnimationName, "none", "the shared-element group has a live CSS animation");
+    assert.equal(openState.transitionAnimationDuration, "420ms", "the image morph uses the authored 420ms motion");
 
     // The inspector close action follows its paired history entry back to the gallery.
     await page.locator("[data-close-inspector]").click();
