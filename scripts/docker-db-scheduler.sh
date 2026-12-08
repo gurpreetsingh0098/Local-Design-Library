@@ -60,6 +60,7 @@ prepare_lock_file() {
     die "A maintenance lock path must be a regular file."
   fi
   (umask 077; : >> "$file") || die "Could not create a maintenance lock file."
+  chmod 660 -- "$file"
   [[ -f "$file" && ! -L "$file" && -w "$file" ]] || die "A maintenance lock file is not writable."
 }
 

@@ -110,7 +110,9 @@ jobs:
       - name: Prepare isolated image-library fixture and Docker environment
         shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/folio-library" "$RUNNER_TEMP/folio-backups" "$RUNNER_TEMP/folio-secrets"
+          mkdir -p "$RUNNER_TEMP/folio-library" "$RUNNER_TEMP/folio-backups" "$RUNNER_TEMP/folio-backups/components/caddy-data" "$RUNNER_TEMP/folio-backups/components/caddy-config" "$RUNNER_TEMP/folio-backups/components/runtime-secrets" "$RUNNER_TEMP/folio-backups/components/runtime-config" "$RUNNER_TEMP/folio-recovery-staging" "$RUNNER_TEMP/folio-secrets"
+          chmod 2770 "$RUNNER_TEMP/folio-backups/components/"*
+          chmod 700 "$RUNNER_TEMP/folio-recovery-staging"
           cat > "$RUNNER_TEMP/folio-library/docker-worker-smoke.svg" <<'SVG'
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
             <rect width="32" height="24" fill="#e24b30"/>
@@ -131,6 +133,8 @@ jobs:
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
+          FOLIO_COMPONENT_BACKUP_PATH=$RUNNER_TEMP/folio-backups/components
+          FOLIO_RECOVERY_STAGING_PATH=$RUNNER_TEMP/folio-recovery-staging
           FOLIO_BACKUP_INTERVAL_HOURS=1
           FOLIO_BACKUP_UID=$(id -u)
           FOLIO_BACKUP_GID=$(id -g)
@@ -171,7 +175,8 @@ jobs:
             umask 077
             age-keygen -o /age-keys/age-identity.txt >/dev/null 2>&1
             age-keygen -y /age-keys/age-identity.txt > /age-keys/age-recipients.txt
-            chmod 600 /age-keys/age-identity.txt /age-keys/age-recipients.txt
+            chgrp "$(id -g)" /age-keys/age-identity.txt /age-keys/age-recipients.txt
+            chmod 640 /age-keys/age-identity.txt /age-keys/age-recipients.txt
             grep -Eq "^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$" /age-keys/age-recipients.txt
           '
 
@@ -439,3 +444,141 @@ jobs:
 
           docker compose up -d app worker
           bash .github/scripts/smoke-caddy-ingress.sh
+
+      - name: Exercise encrypted non-database component backup and restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          component_root="$RUNNER_TEMP/folio-backups/components"
+          caddy_data_dir="$component_root/caddy-data"
+          caddy_config_dir="$component_root/caddy-config"
+          secrets_dir="$component_root/runtime-secrets"
+          config_dir="$component_root/runtime-config"
+          staging_dir="$RUNNER_TEMP/folio-recovery-staging"
+          chmod 2770 "$caddy_data_dir" "$caddy_config_dir" "$secrets_dir" "$config_dir"
+          chmod 700 "$staging_dir"
+
+          # Caddy's ingress smoke test has stopped Caddy but left its named volumes intact.
+          data_volume="$(docker volume ls --filter label=com.docker.compose.volume=caddy-data --format '{{.Name}}' | head -n 1)"
+          config_volume="$(docker volume ls --filter label=com.docker.compose.volume=caddy-config --format '{{.Name}}' | head -n 1)"
+          test -n "$data_volume" && test -n "$config_volume"
+
+          # Disposable fixture metadata only: inspect names, modes and numeric owners (never contents).
+          docker run --rm --network none --user 0:0 --volume "$data_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'stat -c "%A %a %U:%G %u:%g %n" /source'
+          docker run --rm --network none --user 0:0 --volume "$config_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'stat -c "%A %a %U:%G %u:%g %n" /source'
+          docker run --rm --network none --user 0:0 --volume "$data_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'find /source -mindepth 1 -printf "%y %M %U:%G %P\\n" | sort'
+          docker run --rm --network none --user 0:0 --volume "$config_volume:/source:ro" --entrypoint /bin/bash folio-maintenance:local -ec 'find /source -mindepth 1 -printf "%y %M %U:%G %P\\n" | sort'
+
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-config-backup
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-secrets-backup
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-config-backup
+
+          caddy_data_archive="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          caddy_config_archive="$(find "$caddy_config_dir" -maxdepth 1 -type f -name 'folio-caddy-config-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          secrets_archive="$(find "$secrets_dir" -maxdepth 1 -type f -name 'folio-runtime-secrets-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          config_archive="$(find "$config_dir" -maxdepth 1 -type f -name 'folio-runtime-config-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          test -n "$caddy_data_archive" && test -n "$caddy_config_archive"
+          test -n "$secrets_archive" && test -n "$config_archive"
+
+          # Prove a Caddy private key with group-read access is rejected before archive publication.
+          key_mode="$(docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'stat -c "%a" /target/caddy/pki/authorities/local/root.key')"
+          case "$key_mode" in 400|600) ;; *) echo "Unexpected disposable Caddy root.key mode: $key_mode" >&2; exit 1 ;; esac
+          data_archive_count_before="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-manual-*.tar.age' | wc -l)"
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'chmod 640 /target/caddy/pki/authorities/local/root.key'
+          if docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup backup; then
+            echo "Caddy data backup accepted a private key readable by the backup group." >&2
+            exit 1
+          fi
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec "chmod '$key_mode' /target/caddy/pki/authorities/local/root.key"
+          data_archive_count_after="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-manual-*.tar.age' | wc -l)"
+          test "$data_archive_count_after" = "$data_archive_count_before"
+
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-data-restore verify "$caddy_data_archive"
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-config-restore verify "$caddy_config_archive"
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-secrets-restore verify "$secrets_archive"
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-config-restore verify "$config_archive"
+
+          # A checksum/size mismatch must be rejected before any component restore.
+          corrupt_name="folio-caddy-data-manual-$(date -u +%Y%m%dT%H%M%S%N).tar.age"
+          cp "$caddy_data_dir/$caddy_data_archive" "$caddy_data_dir/$corrupt_name"
+          cp "$caddy_data_dir/$caddy_data_archive.sha256" "$caddy_data_dir/$corrupt_name.sha256"
+          cp "$caddy_data_dir/$caddy_data_archive.meta" "$caddy_data_dir/$corrupt_name.meta"
+          printf 'tamper' >> "$caddy_data_dir/$corrupt_name"
+          if docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-data-restore verify "$corrupt_name"; then
+            echo "A modified component archive was incorrectly accepted." >&2
+            exit 1
+          fi
+
+          # Verify Caddy restores affect only the requested volume and preserve the original archive.
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/caddy/folio-recovery-smoke-marker'
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-data-restore restore "$caddy_data_archive" --replace-component
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/caddy/folio-recovery-smoke-marker'
+          safety_data_archive="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-pre-restore-*.tar.age' -print -quit)"
+          test -s "$safety_data_archive" && test -s "$safety_data_archive.sha256" && test -s "$safety_data_archive.meta"
+
+          # Inject a failure after the destination has been partially cleared/extracted.
+          # The helper must roll back the target volume from its encrypted pre-restore archive.
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\\n" rollback-marker > /target/caddy/folio-recovery-rollback-marker'
+          mkdir -m 700 "$RUNNER_TEMP/folio-tar-fault"
+          chmod 777 "$RUNNER_TEMP/folio-tar-fault"
+          cat > "$RUNNER_TEMP/folio-tar-fault/tar" <<'SH'
+          #!/bin/bash
+          set -euo pipefail
+          for arg in "$@"; do
+            if [[ "$arg" == "--extract" ]]; then
+              attempts=0
+              [[ ! -f /tmp/folio-tar-extract-count ]] || attempts="$(cat /tmp/folio-tar-extract-count)"
+              attempts=$((attempts + 1))
+              printf '%s' "$attempts" > /tmp/folio-tar-extract-count
+              if (( attempts == 1 )); then
+                printf partial > /target/caddy/folio-recovery-partial-marker
+                printf injected > /fault/extraction-failed
+                cat >/dev/null
+                exit 42
+              fi
+              printf rollback > /fault/rollback-attempted
+            fi
+          done
+          exec /usr/bin/tar "$@"
+          SH
+          chmod 755 "$RUNNER_TEMP/folio-tar-fault/tar"
+          set +e
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps --volume "$RUNNER_TEMP/folio-tar-fault:/fault" --volume "$RUNNER_TEMP/folio-tar-fault/tar:/usr/local/bin/tar:ro" caddy-data-restore restore "$caddy_data_archive" --replace-component
+          rollback_status=$?
+          set -e
+          test "$rollback_status" -eq 1
+          test -s "$RUNNER_TEMP/folio-tar-fault/extraction-failed"
+          test -s "$RUNNER_TEMP/folio-tar-fault/rollback-attempted"
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test -s /target/caddy/folio-recovery-rollback-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/caddy/folio-recovery-partial-marker'
+
+          docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/caddy/folio-recovery-smoke-marker'
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-config-restore restore "$caddy_config_archive" --replace-component
+          docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/caddy/folio-recovery-smoke-marker'
+          safety_config_archive="$(find "$caddy_config_dir" -maxdepth 1 -type f -name 'folio-caddy-config-pre-restore-*.tar.age' -print -quit)"
+          test -s "$safety_config_archive" && test -s "$safety_config_archive.sha256" && test -s "$safety_config_archive.meta"
+
+          # Secrets and config are restored only to protected staging, never to the live host paths.
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-secrets-restore restore "$secrets_archive"
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-config-restore restore "$config_archive"
+          secrets_stage="$(find "$staging_dir" -mindepth 1 -maxdepth 1 -type d -name 'runtime-secrets-*' -print | sort | tail -n 1)"
+          config_stage="$(find "$staging_dir" -mindepth 1 -maxdepth 1 -type d -name 'runtime-config-*' -print | sort | tail -n 1)"
+          test -d "$secrets_stage" && test -d "$config_stage"
+          test "$(find "$secrets_stage" -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 6
+          for secret in db_password db_worker_password db_migrator_password db_root_password auth_password session_secret; do
+            test -s "$secrets_stage/$secret"
+            test "$(stat -c '%a' "$secrets_stage/$secret")" = "600"
+            cmp -s "$RUNNER_TEMP/folio-secrets/$secret" "$secrets_stage/$secret"
+          done
+          test "$(stat -c '%a' "$secrets_stage")" = "700"
+          test -s "$config_stage/.env"
+          test -s "$config_stage/compose.yaml"
+          test -s "$config_stage/compose.recovery.yaml"
+          test -s "$config_stage/caddy/Caddyfile"
+          test -s "$config_stage/caddy/entrypoint.sh"
+          test "$(stat -c '%a' "$config_stage")" = "700"
+          cmp -s .env "$config_stage/.env"
+          test -s "$caddy_data_dir/$caddy_data_archive.sha256"
+          test -s "$caddy_data_dir/$caddy_data_archive.meta"
+          echo "PASS: encrypted service secrets, non-secret configuration and isolated Caddy volume recovery."
