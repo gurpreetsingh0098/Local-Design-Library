@@ -1,8 +1,8 @@
 # Folio sidebar source-summary removal
 
-**Status:** MERGED — VERIFIED  
-**Date:** 2026-12-08  
-**Pull request:** [#358](https://github.com/gurpreetsing0098/Local-Design-Library/pull/358)  
+**Status:** MERGED — VERIFIED
+**Date:** 2026-12-08
+**Pull request:** [#358](https://github.com/gurpreetsing0098/Local-Design-Library/pull/358)
 **Merge commit:** `8cfd2a085ee3be1f8a91c0cfc17a7611f87f799d`
 
 ## Goal
