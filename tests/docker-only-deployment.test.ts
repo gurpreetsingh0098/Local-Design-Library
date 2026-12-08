@@ -243,14 +243,17 @@ function composeService(compose: string, name: string): string {
 
 test("the age verification stage does not execute target-platform binaries", () => {
   const dockerfile = read("Dockerfile");
-  const verificationStage =
-    dockerfile.split(" AS age-verification")[1]?.split("\\n# The maintenance target")[0] ?? "";
-  const maintenanceStage =
-    dockerfile.split(" AS maintenance")[1]?.split("\\n# Keep the app stages")[0] ?? "";
+  const verificationStart = dockerfile.indexOf(" AS age-verification");
+  const maintenanceStart = dockerfile.indexOf("\n# The maintenance target");
+  const maintenanceStageStart = dockerfile.indexOf(" AS maintenance");
+  const appStagesStart = dockerfile.indexOf("\n# Keep the app stages");
+  const verificationStage = dockerfile.slice(verificationStart, maintenanceStart);
+  const maintenanceStage = dockerfile.slice(maintenanceStageStart, appStagesStart);
 
-  assert.doesNotMatch(verificationStage, /\\/out\\/age(?:-keygen)? --version/);
-  assert.match(maintenanceStage, /age --version/);
-  assert.match(maintenanceStage, /age-keygen --version/);
+  assert.equal(verificationStage.includes("/out/age --version"), false);
+  assert.equal(verificationStage.includes("/out/age-keygen --version"), false);
+  assert.ok(maintenanceStage.includes("age --version"));
+  assert.ok(maintenanceStage.includes("age-keygen --version"));
 });
 
 test("Docker smoke cross-builds the ARM64 maintenance image with QEMU", () => {
@@ -264,8 +267,5 @@ test("Docker smoke cross-builds the ARM64 maintenance image with QEMU", () => {
 
   assert.ok(qemuSetup >= 0, "register the pinned QEMU action");
   assert.ok(buildxSetup > qemuSetup, "register QEMU before creating the Buildx builder");
-  assert.match(
-    workflow,
-    /docker buildx build --platform linux\\/arm64 --target maintenance/,
-  );
+  assert.ok(workflow.includes("docker buildx build --platform linux/arm64 --target maintenance"));
 });
