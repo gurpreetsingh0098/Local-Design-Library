@@ -27,18 +27,6 @@
 
 ## Review Focus
 
-## Design and operability review — 2026-12-08
-
-- Keep Settings a single, quiet column. Use section headings and whitespace/dividers, not a dashboard grid of statistic cards. The recovery-point list is the primary working surface; use compact rows with backup name, scope, local time, size and two distinct assurance labels.
-- Use precise scope labels: **Database only** and **Folio recovery set**. Never use **Full backup**. A recovery-set row must state that original image files remain outside Folio and are protected only by the host/operator backup reference.
-- Separate **Integrity** from **Restore test** everywhere. `Integrity verified` means manifest, checksum and authenticated-decryption validation passed; `Restore test passed` requires a successful disposable restore drill. Show `Not tested` plainly; do not use a success color or claim for an untested restore.
-- Keep schedule configuration explicit and disabled until interval, timezone and scope are saved. Show last successful run and next due time in the selected timezone; explain that intervals are measured from the last success and missed runs are coalesced.
-- Retention is an opt-in advanced disclosure. Offer a read-only impact preview before saving; explain which known-good sets are protected. The maintenance service must recalculate eligibility under the operation lock before deletion, and refuse to remove an in-use package or the last complete integrity-verified recovery point.
-- Upload is a staging action. Label the result **Staged — not restored**; show package scope, component inventory, compatibility, integrity and restore-test state before offering any later action.
-- Restore confirmation must identify exactly what is replaced and what is excluded. While the app and worker are stopped, this same web UI cannot continuously report live status. Persist job state outside MariaDB; explain the temporary unavailability and rehydrate the authoritative final state after Folio restarts. Never fabricate a percentage or claim a job completed while the control surface is offline.
-- Prevent duplicate maintenance jobs with a durable idempotency key and a single global operation lock. Browser refresh, double-submit and retry must resolve to the same job rather than enqueue a second backup/restore.
-- Preserve Folio's neutral surfaces, semantic status colors, existing form/error/confirmation/notification patterns, visible keyboard focus, reduced-motion behavior, light/dark themes and 44px coarse-pointer targets. Use the native file picker as the primary upload affordance; drag-and-drop is a secondary convenience.
-
 - Malicious uploaded archives containing traversal paths, absolute paths, links, device nodes, duplicate entries or unreasonable expansion must be rejected before extraction or database access.
 - Corrupt/missing sidecars, tampered checksums, wrong encryption identity, unsupported formats or incompatible database/schema versions must fail preflight without changing live data.
 - Concurrent manual/scheduled backup, upload verification, deletion and restore requests must be serialized by one durable maintenance-operation lock.
@@ -49,8 +37,8 @@
 
 ## Dependency gate — no implementation before prerequisites
 
-- [x] Verify ADR-001 is explicitly Accepted (2026-12-06; see [ADR-001](../../decisions/ADR-001-docker-ingress-and-file-secrets.md)).
-- [x] Verify Docker readiness Phase 3 is implemented and merged: PR #299 file-backed credentials; PR #301 isolated Caddy ingress, exact proxy/cookie trust and operator runbook. PR #301 exact-head application CI [#47664836379](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836379), runtime [#47664836438](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836438), secret scan [#47664836413](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836413), and advisory Biome [#47664836363](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47664836363) passed. The owner-run Windows service-scope verifier passed; NTFS ACL and host/VPN route checks remain separate ingress prerequisites.
+- [ ] Verify ADR-001 is explicitly Accepted.
+- [ ] Verify Docker readiness Phase 3 is implemented and merged, with exact-head application CI, MariaDB/runtime, Docker Compose and secret-scan gates passing.
 - [ ] Verify the parent Phase 4 plan's archive manifest, format compatibility, encrypted backup/restore, maintenance image and scheduler contracts are implemented and tested.
 - [ ] Resolve the website-triggered restore orchestration decision described in the specification. The accepted design must preserve the requirement that the app and worker are stopped throughout database replacement, without granting Docker daemon access to the app or maintenance container.
 - [ ] Record the approved management-service interface and failure/restart behavior in the parent Phase 4 plan before implementing the website routes.
@@ -72,8 +60,8 @@ The request/response types are defined in this module:
 
 - `BackupScheduleInput` contains `enabled: boolean`, `intervalHours: number` (integer 1–720), `timeZone: string` (valid IANA identifier used for display), `scope: 'database' | 'recovery-set'`, and `retention: RetentionPolicy`.
 - `RetentionPolicy` contains `enabled: boolean` and optional `maxBackupSets` (integer 1–365), `maxAgeDays` (integer 1–3650), and `maxBytes` (positive safe integer). When enabled, at least one limit is required. When disabled, no pruning is permitted.
-- `BackupSummary` includes `id`, `createdAtUtc`, `type`, `origin`, `formatVersion`, `folioVersion`, `databaseVersion`, `schemaVersion`, `sizeBytes`, `status`, `integrityState`, `restoreTest`, compatibility and `components`. `integrityState` is `unchecked`, `verified` or `failed` and covers manifest/checksum/authenticated-decryption checks only. `restoreTest` is independent (`not-tested`, `passed`, `failed`) with last test time and sanitized failure code; integrity verification must never imply a restore test passed.
-- `BackupJob` includes `id`, `operation`, `state`, `createdAtUtc`, optional `startedAtUtc`/`finishedAtUtc`, `phase`, truthful progress and a sanitized `message`/`failureCode`. Show a determinate percentage only when the maintenance service supplies trustworthy completed/total units; otherwise show an indeterminate phase and never guess a percentage.
+- `BackupSummary` includes `id`, `createdAtUtc`, `type`, `origin`, `formatVersion`, `folioVersion`, `databaseVersion`, `schemaVersion`, `sizeBytes`, `status`, `integrity`, and `components`.
+- `BackupJob` includes `id`, `operation`, `state`, `createdAtUtc`, optional `startedAtUtc`/`finishedAtUtc`, `phase`, and a sanitized `message`/`failureCode`.
 
 The contract exposes these operations:
 
@@ -87,13 +75,12 @@ The contract exposes these operations:
 - getStagedUpload(uploadId: string): Promise<StagedBackup | null>
 - deleteBackup(backupId: string): Promise<void>
 - getDownload(backupId: string): Promise<BackupDownload>
-- previewRetention(policy: RetentionPolicy): Promise<RetentionPreview> — read-only preview of eligible removals, protected recovery points and estimated reclaimed bytes. The preview is advisory; the maintenance service must recompute eligibility under the same global operation lock immediately before pruning.
 
-The BackupSummary includes immutable ID, UTC creation time, type, origin, version/schema metadata, byte size, component summary, compatibility, `integrityState` and independent `restoreTest` evidence. `integrityState=verified` means the manifest, component checksums and authenticated decryption passed; it does not mean a restore test passed. BackupJob includes an immutable ID, operation, durable state, created/started/finished timestamps, current phase, truthful progress and a safe user-facing result. BackupSchedule includes enabled state, interval, IANA timezone, backup scope, explicit retention settings, `lastSuccessAtUtc` and `nextDueAtUtc`.
+The BackupSummary includes immutable ID, UTC creation time, type, origin, version/schema metadata, byte size, completion/integrity state and component summary. BackupJob includes an immutable ID, operation, durable state, created/started/finished timestamps, current phase and a safe user-facing result. BackupSchedule includes enabled state, interval, IANA timezone, backup scope and explicit retention settings.
 
 Do not add a live restoreBackup method until the orchestration ADR is accepted. After acceptance, extend the port with a typed restore request that references only a validated backup or staged-upload ID, never an arbitrary path.
 
-- [ ] Write contract tests for valid/invalid schedule input, safe backup IDs, state transitions, unknown jobs, manager unavailability, idempotency and serialization of maintenance operations; test retention preview protection and concurrent revalidation.
+- [ ] Write contract tests for valid/invalid schedule input, safe backup IDs, state transitions, unknown jobs, manager unavailability and serialization of maintenance operations.
 - [ ] Run node --test tests/backup-management.test.ts and confirm the new tests fail for the absent contract.
 - [ ] Implement only the typed contracts and adapter needed by the accepted maintenance-service API. Reject unknown operations and malformed IDs; never pass raw browser input to a shell.
 - [ ] Run node --test tests/backup-management.test.ts and verify the contract tests pass.
@@ -142,7 +129,7 @@ All mutation routes use requireCsrf. Validate interval bounds, timezone, scope a
 - [ ] Add failing route tests for unauthenticated requests, missing/invalid CSRF tokens, invalid interval/timezone/scope, retention disabled, retention explicitly configured and maintenance manager unavailable.
 - [ ] Run the focused tests and verify they fail.
 - [ ] Implement the settings update and manual-backup request using only the management port. Persist schedule configuration in the maintenance/control store, not only in MariaDB.
-- [ ] Render queued/running/verifying/completed/failed status and update the existing shared notification entry for the job. A page reload must recover the same durable job state. Use determinate progress only when real totals are available; otherwise announce the current phase without inventing a percentage.
+- [ ] Render queued/running/verifying/completed/failed status and update the existing shared notification entry for the job. A page reload must recover the same durable job state.
 - [ ] Verify the scheduler is independent of browser sessions and does not burst-run missed intervals after downtime.
 - [ ] Run the focused test suites and verify they pass.
 
@@ -161,7 +148,7 @@ All mutation routes use requireCsrf. Validate interval bounds, timezone, scope a
 - GET /settings/backups/:backupId/details
 - POST /settings/backups/:backupId/delete
 
-- [ ] Add tests for unknown IDs, path traversal attempts, missing components, incomplete/failed packages, download authorization, content-disposition filename safety, deletion of a verified backup and refusal to delete a package in use or the last complete integrity-verified recovery point. Treat restore-test status as a separate signal.
+- [ ] Add tests for unknown IDs, path traversal attempts, missing components, incomplete/failed packages, download authorization, content-disposition filename safety, deletion of a verified backup and refusal to delete a package in use or the only known-good recovery point.
 - [ ] Implement downloads as a single portable bundle with manifest and all required components/sidecars. Never expose internal file paths.
 - [ ] Implement deletion through the maintenance manager only and require the shared confirmation dialog. The browser must not unlink files directly.
 - [ ] Run focused tests and verify successful downloads are byte-identical to the verified package and deletion respects retention safeguards.
@@ -185,7 +172,7 @@ All mutation routes use requireCsrf. Validate interval bounds, timezone, scope a
 - [ ] Add failing tests for oversized requests, interrupted uploads, malformed archive containers, absolute/traversal paths, symlinks, hard links, device nodes, duplicate entries, decompression bombs, invalid manifests, checksum mismatch, wrong/missing key, unsupported versions and incompatible database/schema versions.
 - [ ] Run the focused tests and confirm failure before implementation.
 - [ ] Implement streaming upload into isolated staging storage and delegate all package inspection to the trusted maintenance workflow.
-- [ ] Ensure rejected uploads are quarantined or removed safely and never become visible as verified recovery points. A validated upload remains **Staged — not restored**; preserve its integrity and restore-test labels independently.
+- [ ] Ensure rejected uploads are quarantined or removed safely and never become visible as verified recovery points.
 - [ ] Run node --test tests/backup-upload.test.ts and the relevant maintenance/archive suites; verify no live database mutation occurs on any rejection case.
 
 ## Task 6: Add confirmed restore workflow after orchestration approval
@@ -209,7 +196,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - [ ] Add tests proving failed preflight produces no live changes, no unverified upload can restore, no duplicate job is created by repeated submission, and all restore requests require authentication, CSRF and explicit confirmation.
 - [ ] Add failure-injection coverage for interrupted handoff, app/worker writer-stop acknowledgement, safety-backup failure, restore failure, automatic rollback, process restart and post-restore health-check failure.
 - [ ] Implement the accepted control-plane handoff without Docker socket, privileged container, arbitrary host command execution or database-root access in the web app.
-- [ ] Preserve the pre-restore safety backup until post-restore checks and owner acceptance. Persist progress and the exact rollback/recovery result outside MariaDB; because the web app is stopped during database replacement, show a truthful reconnect/recovery state and rehydrate the final job after restart rather than promising uninterrupted in-browser progress.
+- [ ] Preserve the pre-restore safety backup until post-restore checks and owner acceptance. Show durable progress and the exact rollback/recovery result.
 - [ ] Run disposable MariaDB and Docker Compose runtime restore tests; verify the app and worker remain stopped for the full live database replacement and no original image folder is modified.
 
 ## Task 7: Browser coverage, documentation and operator acceptance
@@ -221,7 +208,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - Modify: docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md
 - Modify: README.md only when the operator-facing setup/update flow changes.
 
-- [ ] Add Chromium coverage for desktop/tablet/mobile, light/dark appearance, schedule save/disable, manual backup, recent history, manager outage, upload validation, restore confirmation, integrity vs restore-test labels, retention preview, idempotent repeated submit, job progress and post-restart recovery.
+- [ ] Add Chromium coverage for desktop/tablet/mobile, light/dark appearance, schedule save/disable, manual backup, recent history, manager outage, upload validation, restore confirmation, job progress and post-refresh recovery.
 - [ ] Verify keyboard/focus behavior, reduced motion, 44px coarse-pointer targets, shared dialogs and notifications.
 - [ ] Run the full application CI, MariaDB/Chromium runtime, Docker Compose deployment smoke and full-history secret scan against the exact PR head.
 - [ ] Verify Compose security assertions: the web app has no DB root secret, no Docker socket, no writable final backup directory and no unrestricted maintenance command path.

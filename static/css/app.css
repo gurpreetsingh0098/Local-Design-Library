@@ -2951,7 +2951,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   z-index: 2;
   top: 3px;
   bottom: 3px;
-  width: 38px;
+  width: 64px;
   opacity: 0;
   pointer-events: none;
   content: "";
@@ -2959,16 +2959,16 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 }
 .gallery-category-rail::before {
   left: 0;
-  background: linear-gradient(90deg, var(--canvas), transparent);
+  background: linear-gradient(to right, var(--canvas), transparent);
 }
 .gallery-category-rail::after {
   right: 0;
-  background: linear-gradient(270deg, var(--canvas), transparent);
+  background: linear-gradient(to left, var(--canvas), transparent);
 }
 @supports (color: color-mix(in srgb, var(--canvas) 84%, transparent)) {
   .gallery-category-rail::before {
     background: linear-gradient(
-      90deg,
+      to right,
       color-mix(in srgb, var(--canvas) 32%, transparent),
       color-mix(in srgb, var(--canvas) 12%, transparent) 52%,
       transparent 100%
@@ -2976,7 +2976,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
   .gallery-category-rail::after {
     background: linear-gradient(
-      270deg,
+      to left,
       color-mix(in srgb, var(--canvas) 32%, transparent),
       color-mix(in srgb, var(--canvas) 12%, transparent) 52%,
       transparent 100%
@@ -2987,14 +2987,14 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-category-rail::before {
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 100%);
-    mask-image: linear-gradient(90deg, #000 0%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, transparent 100%);
   }
   .gallery-category-rail::after {
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
-    -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 100%);
-    mask-image: linear-gradient(270deg, #000 0%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to left, #000 0%, transparent 100%);
+    mask-image: linear-gradient(to left, #000 0%, transparent 100%);
   }
 }
 .gallery-category-rail:has(.gallery-category-chip:focus)::before,

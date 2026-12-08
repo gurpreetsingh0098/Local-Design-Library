@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  MAX_RECOVERY_COMPONENTS,
   MAX_RECOVERY_MANIFEST_BYTES,
   parseRecoveryManifestJson,
   validateRecoveryManifest,
@@ -81,6 +82,14 @@ test('accepts a complete recovery set with an operator-owned source-library refe
   assert.equal(result.ok, true);
 });
 
+test('accepts a one-character opaque mount ID and Caddy components when ingress is enabled', () => {
+  const value = manifest('recovery-set');
+  value.sourceLibrary.mountId = 'x';
+  value.ingress.enabled = true;
+  value.components.push(component('caddy-data'), component('caddy-config'));
+  assert.equal(validateRecoveryManifest(value).ok, true);
+});
+
 test('requires encrypted database and runtime recovery components with public age recipient IDs', () => {
   const value = manifest('recovery-set') as ReturnType<typeof manifest> & { components: Array<Record<string, unknown>> };
   value.components[0]!.encryption = { algorithm: 'none', recipientIds: [] };
@@ -94,6 +103,14 @@ test('rejects path traversal, absolute paths and non-bundle archive filenames', 
     value.components[0]!.archiveFilename = unsafeName;
     assertInvalid(value, '$.components[0].archiveFilename');
   }
+});
+
+test('rejects a component list above the format limit', () => {
+  const value = manifest();
+  value.components = Array.from({ length: MAX_RECOVERY_COMPONENTS + 1 }, (_, index) => (
+    component('database', `database-${index}.sql.gz.age`)
+  ));
+  assertInvalid(value, '$.components');
 });
 
 test('rejects duplicate component kinds and archive filenames', () => {
@@ -136,6 +153,10 @@ test('rejects unsafe or non-canonical component metadata', () => {
   const badRecipient = manifest();
   badRecipient.components[0]!.encryption.recipientIds = ['age1not-a-valid-recipient'];
   assertInvalid(badRecipient, '$.components[0].encryption.recipientIds');
+
+  const duplicateRecipients = manifest();
+  duplicateRecipients.components[0]!.encryption.recipientIds = [recipient, recipient];
+  assertInvalid(duplicateRecipients, '$.components[0].encryption.recipientIds');
 });
 
 test('rejects unknown fields rather than accepting secret-bearing metadata extensions', () => {

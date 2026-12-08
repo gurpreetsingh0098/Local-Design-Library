@@ -233,6 +233,8 @@ function validateComponent(value: unknown, index: number, issues: RecoveryManife
       issues.push({ path: `${encryptionPath}.algorithm`, code: 'unsupported_encryption' });
     }
 
+    // Validate public recipient syntax only. The maintenance service must use trusted operator configuration;
+    // manifest data must never select a private identity or become a command argument.
     const recipients = value.encryption.recipientIds;
     if (
       !Array.isArray(recipients)
