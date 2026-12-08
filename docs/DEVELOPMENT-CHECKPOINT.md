@@ -1,5 +1,7 @@
 # Development checkpoint
 
+- **Agent execution: IN PROGRESS — image inspector shared-element transition** — branch `feat/inspector-shared-image-transition-20261208` from live main `f2f9097f62b1a9cb2d415fbfeda4a942f8f6dca8`. Pair the clicked gallery thumbnail with the inspector preview using a native shared-element transition; reverse to the same card on close/Back; retain a reduced-motion and unavailable-preview fallback. Exact-head application, MariaDB/Chromium, Docker Compose, secret-scan and generated-asset checks are pending.
+
 - **Agent execution: COMPLETED — PR #342 MERGED** — the success-confirmation pulse is on `main` in squash commit `8698c45bc83fb511f7ade5dc063d5d38d70c8e86`, from exact tested PR head `e0064773adbc58de54acb2eecd39e255ce743687`. PR: [#342](https://github.com/gurpreetsing0098/Local-Design-Library/pull/342). The feature remains opt-in and success-only for project membership Add/Remove, sidebar/shared-picker pin/unpin and Settings Add folder/Save path/Show-Hide. Navigation, disclosures, already-selected controls, pending/error/stale requests and disappearing destructive actions remain excluded.
 - **Implementation:** the theme-aware success ring is separate from the existing 0.97 press response, uses opacity/transform only, restarts rather than stacks repeated pulses, and has a fixed-size reduced-motion opacity cue. Membership confirmation requires a valid returned fragment and the opposite server-rendered action state. Pin confirmation follows only the control invoked. Settings action intent is captured on native form submit because HTMX may expose the settings-panel DIV instead of the submitted form. Existing notifications remain the sole live-announcement authority.
 - **Generated assets:** browser bundle is included and asset synchronization passed in [run #47952038877](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47952038877); bot commit `52fb551` is included. No generated file was hand-edited.
@@ -161,13 +163,14 @@
 
 ## Next actions
 
-1. **Phase 4 — tests-first Web Awesome Button pilot (IN PROGRESS).** One contract, two renderer seams: Nunjucks project More-options trigger and React Search-submit island. First test native `type=reset` and disabled-fieldset semantics in the isolated pinned 3.15.0 fixture. Then prove the real project action/color popover integration, Nunjucks/HTMX insertion and server request shape, React 19 activation/accessibility, native inspector dialog/shared-picker reparenting, one-owner notification lifecycle, light/dark/reduced-motion/coarse-pointer/focus behavior, asset delta and package provenance/license/SBOM. Other React Button consumers, the nested project/color actions, Inspector, Notifications and all unrelated controls remain unchanged. Production adoption beyond these two seams is not authorized unless every gate passes.
+1. **Phase 4 — tests-first Web Awesome Button pilot (COMPLETE).** PRs #333 and #341 closed out the isolated renderer-contract and integration-test slices; no broader production component migration is authorized without a new ADR/pilot scope.
 2. **Phase 6 broader hardening — IN PROGRESS.** Continue responsive/mobile-landscape and high-zoom review, automated accessibility semantics/focus/contrast/status announcements, reduced-motion/coarse-pointer emulation and evidence-led performance comparison.
 3. **Independent production security gate — host ACL and route preflight before public exposure.** The owner ran the Docker Desktop secret-access script with seven checks passing, but actual NTFS ACL entries and Docker host/VPN route overlap remain owner-host verification tasks. Public/LAN ingress remains disabled.
 4. **Optional PR #277 host-specific verification.** Verify the optional development overlay's server, client TypeScript, Vite/React and Nunjucks watchers; loopback-only binding and read-only library.
 5. **P1 parser/resource security and P1 measured performance.** Validate Sharp strictness and bound conversion/resource concurrency; baseline synthetic catalogue query plans and optimize only from measurements.
-6. **Supply chain.** Add CodeQL and release-time dependency/container scanning, SBOM and provenance without duplicating secret scanning or Dependabot.
-7. **Planned product enhancement — smart global-search combobox.** Keep it separate from this pilot and Phase 6 redesign; schedule it later with its own accessibility/runtime acceptance.
+6. **Supply chain.** Add CodeQL and release-time dependency/container scanning, SBOM and provenance without duplicating secret scanning.
+7. **Planned product enhancement — smart global-search combobox.** Keep it separate from Phase 6 hardening and schedule later with its own accessibility/runtime acceptance.
+
 ## Resume checklist
 
 - [x] Reconcile the scope correction and remove external-media/Timeline work from Folio.

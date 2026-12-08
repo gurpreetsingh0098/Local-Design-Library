@@ -935,6 +935,7 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .inspector-shared-image-origin, .inspector-shared-image-target { view-transition-name: none; }
   .image-tile, .image-frame img, .inspector-dialog,
   .search-submit, .icon-button, .source-button, .density-button,
   .load-more, .empty-action, .open-original {
@@ -943,6 +944,23 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   }
   .image-tile:hover { box-shadow: none; }
 }
+
+/* One shared image identity links a clicked card to the inspector preview. */
+.inspector-shared-image-origin,
+.inspector-shared-image-target { view-transition-name: inspector-shared-image; }
+::view-transition-group(inspector-shared-image) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(inspector-shared-image),
+::view-transition-new(inspector-shared-image) {
+  height: 100%;
+  object-fit: contain;
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; }
+
 /* Folder management and its Settings entry. */
 .source-header-actions { display: flex; align-items: center; gap: 14px; }
 .source-header-actions .result-count { margin: 0; }
