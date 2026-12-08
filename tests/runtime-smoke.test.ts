@@ -586,6 +586,24 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
         return current !== null && current.textContent?.trim() !== label;
       }, { selector: visibilitySelector, label: previousLabel });
     }
+
+    // Remove the temporary source through the real Settings flow so the
+    // disposable runtime database and scan queue do not retain test fixtures.
+    const sourceRowSelector = '.source-row[data-source-id="' + addedSourceId + '"]';
+    const removeButton = page.locator(sourceRowSelector + ' [data-source-action="remove"] button[type="submit"]');
+    const removeResponsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/sources/" + addedSourceId + "/remove" &&
+      response.request().method() === "POST",
+    );
+    await removeButton.click();
+    const confirmDialog = page.locator("#app-confirm-dialog");
+    await confirmDialog.waitFor({ state: "visible" });
+    await confirmDialog.locator("[data-confirm-submit]").click();
+    const removeResponse = await removeResponsePromise;
+    assert.equal(removeResponse.status(), 200, "the temporary source registration is removed after the pulse assertions");
+    await page.waitForFunction((sourceId) =>
+      document.querySelector('.source-row[data-source-id="' + sourceId + '"]') === null,
+    addedSourceId);
   } finally {
     await browser.close();
     await fs.rm(addedSourcePath, { recursive: true, force: true });
@@ -4882,7 +4900,6 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     await runtimePool.execute('UPDATE projects SET is_pinned = 0 WHERE is_archived = 0');
     await verifyProjectPinLayoutAnimation(baseUrl, projectId);
     await verifyScanNotificationInteractions(baseUrl, runtimePool, sourceRoot);
-    await verifySourceActionConfirmationPulse(baseUrl, sourceRoot);
     await verifyGalleryFilterSubmission(baseUrl);
     await verifyResponsiveLayoutMatrix(baseUrl, indexedImage.id);
     await verifyDensityControlInteractions(baseUrl);
@@ -4895,6 +4912,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.equal(scanProgressRows[0].discovered, 1);
     assert.equal(scanProgressRows[0].processed, 1);
     assert.equal(scanProgressRows[0].queue_built, 1);
+    await verifySourceActionConfirmationPulse(baseUrl, sourceRoot);
 
     const evidenceDirectory = process.env.FOLIO_VISUAL_EVIDENCE_DIR;
     if (evidenceDirectory) {
