@@ -187,19 +187,19 @@ test('parses bounded JSON and returns sanitized errors for malformed or oversize
 
 test('rejects trailing line terminators in identifiers and archive filenames', () => {
   const unsafeFilename = manifest();
-  unsafeFilename.components[0]!.archiveFilename = 'database.sql.gz.age\\n';
+  unsafeFilename.components[0]!.archiveFilename = ['database.sql.gz.age', ''].join(String.fromCharCode(10));
   assertInvalid(unsafeFilename, '$.components[0].archiveFilename');
 
   const unsafeDatabaseName = manifest();
-  unsafeDatabaseName.database.name = 'folio\\n';
+  unsafeDatabaseName.database.name = ['folio', ''].join(String.fromCharCode(10));
   assertInvalid(unsafeDatabaseName, '$.database.name');
 
   const unsafeVersion = manifest();
-  unsafeVersion.folio.version = '0.1.0\\n';
+  unsafeVersion.folio.version = ['0.1.0', ''].join(String.fromCharCode(10));
   assertInvalid(unsafeVersion, '$.folio.version');
 
   const unsafeReference = manifest('recovery-set');
-  unsafeReference.sourceLibrary.operatorBackupReference = 'snapshot-2026-12-08-001\\n';
+  unsafeReference.sourceLibrary.operatorBackupReference = ['snapshot-2026-12-08-001', ''].join(String.fromCharCode(10));
   assertInvalid(unsafeReference, '$.sourceLibrary.operatorBackupReference');
 });
 
