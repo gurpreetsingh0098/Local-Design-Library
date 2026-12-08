@@ -196,6 +196,14 @@ function assertGalleryFilterMotionDuration(
     );
     assert.ok(start, `${context} starts a fresh ${propertyName} transition`);
 
+    const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
+    assert.equal(phaseEvents.filter((event) => event.type === "transitionrun").length, 1,
+      context + " starts exactly one " + propertyName + " entrance");
+    assert.equal(phaseEvents.filter((event) => event.type === "transitioncancel").length, 0,
+      context + " does not cancel/restart its " + propertyName + " entrance");
+    assert.equal(phaseEvents.filter((event) => event.type === "transitionend").length, 1,
+      context + " completes exactly one " + propertyName + " entrance");
+
     const wallDuration = completion.timeStamp - start.timeStamp;
     assert.ok(Math.abs(completion.elapsedTimeMs - 440) <= 35,
       `${context} ${propertyName} reports the full 440ms active duration (actual ${completion.elapsedTimeMs.toFixed(1)}ms)`);
@@ -2089,6 +2097,18 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
     );
     assertGalleryFilterMotionDuration(firstOpenMotionEvents, 'first-open', 'the first Filters opening');
+
+    const firstFilterChoice = form.locator('.gallery-filter-check').first();
+    await firstFilterChoice.hover();
+    const filterChoiceHover = await firstFilterChoice.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { borderColor: style.borderTopColor, backgroundColor: style.backgroundColor };
+    });
+    assert.equal(filterChoiceHover.borderColor, 'rgba(0, 0, 0, 0)',
+      'Filter choice hover uses the same borderless edge as Sort By menu items');
+    assert.notEqual(filterChoiceHover.backgroundColor, 'rgba(0, 0, 0, 0)',
+      'Filter choice hover uses the shared neutral accent-wash surface');
+    await page.mouse.move(0, 0);
 
     const initialFilterMotionAudit = await filterPanel.evaluate((panel) => {
       const element = panel as HTMLElement;
