@@ -482,8 +482,8 @@ async function createEncryptedMismatchedDatabaseBackup(): Promise<string> {
   const sql = [
     '-- Host: localhost    Database: not_folio',
     '-- Server version 11.4.14-MariaDB',
-    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ \`not_folio\`;',
-    'USE \`not_folio\`;',
+    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ `not_folio`;',
+    'USE `not_folio`;',
     '',
   ].join('\n');
   const compressed = gzipSync(Buffer.from(sql, 'utf8'));
@@ -530,8 +530,8 @@ async function createEncryptedImportFailureBackup(): Promise<string> {
   const sql = [
     '-- Host: localhost    Database: ' + databaseName(),
     '-- Server version 11.4.14-MariaDB',
-    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ \`' + databaseName() + '\`;',
-    'USE \`' + databaseName() + '\`;',
+    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ `' + databaseName() + '`;',
+    'USE `' + databaseName() + '`;',
     "UPDATE projects SET name = 'B4 Import Failure Mutation' WHERE name = '" + PROJECT_NAME + "';",
     'THIS IS INTENTIONALLY INVALID SQL;',
     '',
