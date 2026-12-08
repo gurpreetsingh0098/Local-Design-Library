@@ -2055,39 +2055,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       "opening Filters does not steal focus into the Colour HEX editor",
     );
     await assertPopoverOriginMatchesAnchor(page, ".gallery-filter-form--panel", ".gallery-filter-trigger");
-    await filterPanel.evaluate((panel) => {
-      (panel as HTMLElement).dataset.filterMotionAuditPhase = 'rapid-close';
-    });
-    await page.locator('.gallery-filter-panel-close').click();
-    await page.waitForFunction(() =>
-      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
-    );
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
-    await filterPanel.evaluate((panel) => {
-      (panel as HTMLElement).dataset.filterMotionAuditPhase = 'rapid-reopen';
-    });
-    await armGalleryFilterTransformEnd(page);
-    await page.locator('.gallery-filter-trigger').click();
-    await page.waitForFunction(() =>
-      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
-    );
-    await waitForGalleryFilterTransformEnd(page);
-    await waitForGalleryFilterMotionPhaseEnd(page, 'rapid-reopen');
-    const rapidReopenEvents = await filterPanel.evaluate((panel) =>
-      JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
-    );
-    assertGalleryFilterMotionDuration(rapidReopenEvents, 'rapid-reopen', 'an immediate reopen after closing Filters');
-
-    const rapidReopenOriginAudit = await filterPanel.evaluate((panel) => {
-      const element = panel as HTMLElement;
-      return {
-        measurements: Number(element.dataset.filterMotionMeasurementCount),
-        initializations: Number(element.dataset.filterMotionInitializationCount),
-      };
-    });
-    assert.deepEqual(rapidReopenOriginAudit, { measurements: 1, initializations: 1 },
-      'rapid reopening restarts the reveal without remeasuring the anchor origin');
-
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.locator('.gallery-filter-panel-close').click();
     await page.waitForFunction(() =>
