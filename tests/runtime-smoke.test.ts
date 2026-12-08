@@ -1884,6 +1884,9 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    // Make the shared 440ms motion contract deterministic on CI hosts.
+    // Reduced-motion rendering is verified in its dedicated coverage below.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(
       `${baseUrl}/?q=runtime-smoke-image&category=Unsorted&sort=size`,
       { waitUntil: 'domcontentloaded' },
