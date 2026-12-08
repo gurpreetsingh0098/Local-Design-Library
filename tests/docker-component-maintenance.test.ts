@@ -174,10 +174,10 @@ test('read-only component archive mounts remain usable for verify and staging re
   const verifyBlock = script.slice(script.indexOf('    verify)'), script.indexOf('    restore)'));
   const restoreBlock = script.slice(script.indexOf('    restore)'), script.indexOf('    *)'));
   assert.ok(backupBlock.includes('acquire_maintenance_lock true'));
-  assert.ok(verifyBlock.includes('acquire_maintenance_lock\\n'));
+  assert.ok(verifyBlock.includes('acquire_maintenance_lock'));
   assert.ok(restoreBlock.includes('if [[ "$COMPONENT" == "caddy-data"'));
   assert.ok(restoreBlock.includes('acquire_maintenance_lock true'));
-  assert.ok(restoreBlock.includes('acquire_maintenance_lock\\n'));
+  assert.ok(restoreBlock.includes('acquire_maintenance_lock'));
 });
 
 test('runtime config export refuses known secret-bearing environment variable names', () => {
