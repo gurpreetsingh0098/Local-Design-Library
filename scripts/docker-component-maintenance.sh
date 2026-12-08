@@ -163,7 +163,7 @@ validate_source_component() {
 create_component_tar_stream() {
   case "$COMPONENT" in
     caddy-data|caddy-config)
-      find "$SOURCE_DIR" -mindepth 1 -printf '%P\\0' \\
+      find "$SOURCE_DIR" -mindepth 1 -printf '%P\0' \
         | tar --create --file=- --directory="$SOURCE_DIR" --numeric-owner --acls --xattrs --xattrs-include='*' --format=posix --no-recursion --null --files-from=-
       ;;
     runtime-secrets)
