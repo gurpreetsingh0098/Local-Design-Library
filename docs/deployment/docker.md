@@ -232,7 +232,7 @@ These are database-only components. They do not include original image files, ge
 
 ### Opt in to scheduled database backups
 
-Automatic scheduling is separate from the normal Folio stack and is **off unless explicitly enabled**. Choose a whole-hour interval from 1 to 720 in the private root `.env`; there is deliberately no built-in cadence. For example, set `FOLIO_BACKUP_INTERVAL_HOURS=24` only when a daily interval is the schedule you have chosen.
+Automatic scheduling is separate from the normal Folio stack and is **off unless explicitly enabled**. Enable it only after the normal Folio deployment has completed database provisioning and application migrations; the backup profile waits for MariaDB health but does not replace the normal app setup/migration flow. Choose a whole-hour interval from 1 to 720 in the private root `.env`; there is deliberately no built-in cadence. For example, set `FOLIO_BACKUP_INTERVAL_HOURS=24` only when a daily interval is the schedule you have chosen.
 
 Start the scheduler with the recovery overlay and its dedicated profile:
 
