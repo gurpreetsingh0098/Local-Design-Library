@@ -302,7 +302,7 @@ validate_tar_listing() {
         reject("numeric owner metadata is invalid")
       }
       member = $6
-      sub(/^\.\/, "", member)
+      sub(/^\.\//, "", member)
       sub(/\/$/, "", member)
       if (member == "") member = "."
       if (member != "." && (member ~ /^\// || member ~ /(^|\/)\.\.?($|\/)/)) reject("absolute or traversal path")
