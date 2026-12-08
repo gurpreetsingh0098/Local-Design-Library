@@ -128,10 +128,10 @@ test("Projects More uses a fresh application bundle after its delegated opener c
 });
 
 test("native disclosures replay the shared dropdown frame without remeasuring their origin", () => {
-  assert.match(popoverMotion, /export function restartPopoverMotionFromOrigin\\(panel: HTMLElement\\): void/);
-  assert.match(popoverMotion, /panel\\.setAttribute\\("data-popover-origin-initializing", ""\\)/);
-  assert.match(popoverMotion, /panel\\.getBoundingClientRect\\(\\)/);
-  assert.match(app, /restartPopoverMotionFromOrigin\\(panel\\)/);
+  assert.ok(popoverMotion.includes("export function restartPopoverMotionFromOrigin(panel: HTMLElement): void"));
+  assert.ok(popoverMotion.includes('panel.setAttribute("data-popover-origin-initializing", "")'));
+  assert.ok(popoverMotion.includes("panel.getBoundingClientRect();"));
+  assert.ok(app.includes("restartPopoverMotionFromOrigin(panel)"));
   assert.ok(css.includes("[data-popover-origin-initializing] {"));
 });
 
