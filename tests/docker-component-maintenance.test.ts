@@ -167,7 +167,7 @@ test('component helper uses a separate archive directory and a single shared loc
 test('runtime config export refuses known secret-bearing environment variable names', () => {
   const script = read('scripts/docker-component-maintenance.sh');
   assert.match(script, /DB_PASSWORD\|DB_ROOT_PASSWORD\|MARIADB_ROOT_PASSWORD\|AUTH_PASSWORD\|SESSION_SECRET/);
-  assert.match(script, /\[A-Z\]\[A-Z0-9_\]\*_\(PASSWORD\|PASSWD\|SECRET\|TOKEN\|API_KEY\|PRIVATE_KEY\|ACCESS_KEY\|CREDENTIAL\|BEARER\)/);
+  assert.match(script, /\[A-Z\]\[A-Z0-9_\]\*_\(PASSWORD\|PASSWD\|SECRET\(\\_KEY\)\?\|TOKEN\|API_KEY\|PRIVATE_KEY\|ACCESS_KEY\(\\_ID\)\?\|CREDENTIAL\|BEARER\|ENCRYPTION_KEY\|SIGNING_KEY\)/);
   assert.doesNotMatch(script, /\[A-Z\]\[A-Z0-9_\]\*\(PASSWORD\|PASSWD\|SECRET/);
   assert.match(script, /grep_status=\$\?/);
   assert.match(script, /grep_status == 1/);
@@ -186,6 +186,9 @@ test('runtime config secret scan permits path variables but rejects credential a
   assert.equal(secretAssignment.test('DB_PASSWORD = redacted'), true);
   assert.equal(secretAssignment.test('OAUTH_CLIENT_SECRET    = redacted'), true);
   assert.equal(secretAssignment.test('export THIRD_PARTY_API_KEY = redacted'), true);
+  assert.equal(secretAssignment.test('AWS_ACCESS_KEY_ID=redacted'), true);
+  assert.equal(secretAssignment.test('SIGNING_KEY=redacted'), true);
+  assert.equal(secretAssignment.test('S3_SECRET_KEY=redacted'), true);
 });
 
 test('Caddy data verification requires private keys to remain owner-only', () => {
@@ -258,6 +261,9 @@ test('component recovery workflow locates each archive in the matching folder', 
   assert.match(workflow, /folio-recovery-rollback-marker/);
   assert.match(workflow, /folio-recovery-partial-marker/);
   assert.ok(workflow.includes('folio-tar-fault/tar'));
+  assert.match(workflow, /chmod 640 \/target\/caddy\/pki\/authorities\/local\/root\.key/);
+  assert.match(workflow, /chmod 755 "\$RUNNER_TEMP\/folio-tar-fault\/tar"/);
+  assert.match(workflow, /rollback-attempted/);
 });
 
 test('component recovery instructions keep secrets and Caddy CA keys protected', () => {
