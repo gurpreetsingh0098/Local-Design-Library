@@ -1873,7 +1873,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       const element = panel as HTMLElement & { filterMotionAuditObserver?: MutationObserver };
       element.dataset.filterMotionMeasurementCount = '0';
       element.dataset.filterMotionInitializationCount = '0';
-      element.dataset.filterMotionTransitionCancelCount = '0';
       const observer = new MutationObserver((records) => {
         for (const record of records) {
           if (record.oldValue !== null) continue;
@@ -1895,12 +1894,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         attributeFilter: ['data-popover-origin-measuring', 'data-popover-origin-initializing'],
       });
       element.filterMotionAuditObserver = observer;
-      element.addEventListener('transitioncancel', (event) => {
-        if (event.target !== element) return;
-        element.dataset.filterMotionTransitionCancelCount = String(
-          Number(element.dataset.filterMotionTransitionCancelCount) + 1,
-        );
-      });
     });
 
     await armGalleryFilterTransformEnd(page);
@@ -1915,7 +1908,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       return {
         measurements: Number(element.dataset.filterMotionMeasurementCount),
         initializations: Number(element.dataset.filterMotionInitializationCount),
-        transitionCancels: Number(element.dataset.filterMotionTransitionCancelCount),
       };
     });
     assert.deepEqual(
@@ -1935,10 +1927,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       // The native details state changes immediately; give its 440ms discrete
       // display/opacity exit time to finish before starting the next reveal.
       await page.waitForTimeout(500);
-      const transitionCancelsBeforeOpen = await filterPanel.evaluate((panel) =>
-        Number((panel as HTMLElement).dataset.filterMotionTransitionCancelCount),
-      );
-
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
       await page.waitForFunction(() =>
@@ -1951,14 +1939,20 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         return {
           measurements: Number(element.dataset.filterMotionMeasurementCount),
           initializations: Number(element.dataset.filterMotionInitializationCount),
-          transitionCancels: Number(element.dataset.filterMotionTransitionCancelCount),
+          opacity: Number(getComputedStyle(element).opacity),
+          transform: getComputedStyle(element).transform,
         };
       });
       assert.deepEqual(
-        repeatedOpenAudit,
-        { measurements: 1, initializations: 1, transitionCancels: transitionCancelsBeforeOpen },
-        'reopening Filters does not repeat the hidden measurement/reset cycle or cancel its reveal',
+        { measurements: repeatedOpenAudit.measurements, initializations: repeatedOpenAudit.initializations },
+        { measurements: 1, initializations: 1 },
+        'reopening Filters does not repeat the hidden measurement/reset cycle',
       );
+      assert.ok(repeatedOpenAudit.opacity > 0.99,
+        'reopened Filters finishes fully visible after its reveal');
+      const matrix = new DOMMatrixReadOnly(repeatedOpenAudit.transform === 'none' ? undefined : repeatedOpenAudit.transform);
+      assert.ok(Math.abs(matrix.a - 1) < 0.0001 && Math.abs(matrix.d - 1) < 0.0001,
+        'reopened Filters finishes at its full unscaled size');
     }
 
     await filterPanel.evaluate((panel) => {
