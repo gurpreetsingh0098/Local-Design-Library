@@ -10,7 +10,7 @@ die() {
 
 COMPONENT="$FOLIO_COMPONENT_KIND"
 BACKUP_DIR="$FOLIO_BACKUP_DIR"
-STATE_DIR="$BACKUP_DIR/.folio-state"
+LOCK_FILE="$FOLIO_MAINTENANCE_LOCK_FILE"
 RECIPIENTS_FILE="$FOLIO_AGE_RECIPIENTS_FILE"
 IDENTITY_FILE="$AGE_IDENTITY_FILE"
 SOURCE_DIR="$FOLIO_COMPONENT_SOURCE_DIR"
@@ -32,22 +32,13 @@ prepare_backup_storage() {
   [[ ! -L "$BACKUP_DIR" ]] || die "The backup directory must not be a symbolic link."
   [[ -d "$BACKUP_DIR" && -w "$BACKUP_DIR" && -x "$BACKUP_DIR" ]] \
     || die "The backup directory must exist and be writable by the maintenance user."
-  [[ ! -L "$STATE_DIR" && -d "$STATE_DIR" && -w "$STATE_DIR" && -x "$STATE_DIR" ]] \
-    || die "The shared recovery state directory is unavailable; run a database maintenance backup first."
-  [[ ! -L "$STATE_DIR/maintenance.lock" ]] || die "The shared maintenance lock must not be a symbolic link."
-  [[ ! -e "$STATE_DIR/maintenance.lock" || -f "$STATE_DIR/maintenance.lock" ]] \
-    || die "The shared maintenance lock must be a regular file."
-  if [[ ! -e "$STATE_DIR/maintenance.lock" ]]; then
-    (umask 007; : > "$STATE_DIR/maintenance.lock") \
-      || die "The shared maintenance lock could not be created."
-  fi
-  [[ -w "$STATE_DIR/maintenance.lock" ]] \
-    || die "The shared maintenance lock is not writable by this service."
+  [[ -f "$LOCK_FILE" && ! -L "$LOCK_FILE" && -w "$LOCK_FILE" ]] \
+    || die "The shared maintenance lock file must exist and be writable; create it with a database maintenance backup first."
 }
 
 acquire_maintenance_lock() {
   prepare_backup_storage
-  exec {MAINTENANCE_LOCK_FD}>>"$STATE_DIR/maintenance.lock"
+  exec {MAINTENANCE_LOCK_FD}>>"$LOCK_FILE"
   if ! flock -n "$MAINTENANCE_LOCK_FD"; then
     printf '%s\n' "Another Folio backup, verification or restore operation is already running." >&2
     exit 75

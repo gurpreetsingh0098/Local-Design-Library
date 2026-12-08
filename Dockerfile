@@ -37,6 +37,8 @@ RUN set -eux; \
     command -v flock; \
     age --version | grep -F 'v1.4.0'; \
     age-keygen --version | grep -F 'v1.4.0'; \
+    tar --help | grep -F -- '--acls'; \
+    tar --help | grep -F -- '--xattrs'; \
     mariadb-dump --version
 
 # Keep the app stages last so the default Docker build remains Folio's runtime image.

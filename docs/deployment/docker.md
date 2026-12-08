@@ -78,6 +78,8 @@ Use the values already in your current `.env`; do not generate a new database or
    - `FOLIO_SECRETS_PATH`: host directory containing the six secret files; defaults to `./secrets`.
    - `DB_NAME` and `DB_USER`: database name and dedicated application account. Keep existing values when reusing a database volume.
    - `FOLIO_BACKUP_PATH`: optional host folder for database backups; defaults to `./backups`.
+   - `FOLIO_COMPONENT_BACKUP_PATH`: separate encrypted secrets/config/Caddy archive folder; defaults to `./backups/components`.
+   - `FOLIO_RECOVERY_STAGING_PATH`: private host folder for staged plaintext restores; defaults to `./recovery-staging`.
    - `FOLIO_PORT`: optional host port; defaults to `5057`.
 4. Create the six private secret files. With Node.js installed on the host, run this from the repository root (it refuses to overwrite existing files):
 
@@ -178,7 +180,9 @@ Create the host `secrets` folder and `backups` folder, then use the pinned maint
 ```powershell
 New-Item -ItemType Directory -Force .\secrets, .\backups | Out-Null
 $Secrets = (Resolve-Path .\secrets).Path
-docker run --rm --mount "type=bind,src=$Secrets,dst=/age-keys" --entrypoint /bin/bash folio-maintenance:local -ec 'umask 077; age-keygen -o /age-keys/age-identity.txt >/dev/null 2>&1; age-keygen -y /age-keys/age-identity.txt > /age-keys/age-recipients.txt; chmod 600 /age-keys/age-identity.txt /age-keys/age-recipients.txt'
+$BackupUid = "1000" # Match FOLIO_BACKUP_UID in .env.
+$BackupGid = "1000" # Match FOLIO_BACKUP_GID in .env.
+docker run --rm --user "$($BackupUid):$($BackupGid)" --mount "type=bind,src=$Secrets,dst=/age-keys" --entrypoint /bin/bash folio-maintenance:local -ec 'umask 077; age-keygen -o /age-keys/age-identity.txt >/dev/null 2>&1; age-keygen -y /age-keys/age-identity.txt > /age-keys/age-recipients.txt; chmod 640 /age-keys/age-identity.txt /age-keys/age-recipients.txt'
 $Recipient = (Get-Content .\secrets\age-recipients.txt -Raw).Trim()
 if ($Recipient -notmatch '^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$') { throw 'The pinned age tool did not produce a post-quantum recipient.' }
 ```
@@ -229,6 +233,64 @@ docker compose --file compose.yaml --file compose.recovery.yaml --profile backup
 The helper verifies that the private identity matches the configured public recipients, checks the requested archive (including complete authenticated decryption and gzip validation) before writing a safety copy or replacing the database, then creates a new encrypted format-2 safety backup. Existing format-1 `.sql.gz` backups remain restorable; their restore still requires the configured PQ identity/recipient pair because the pre-restore safety copy and rollback path are encrypted format 2. If the SQL import fails, the helper attempts to recover from the encrypted safety backup and reports its location. If automatic recovery also fails, preserve that safety archive and perform operator-led recovery. Never restart app/worker until database health and the restored catalog have been checked.
 
 These are database-only components. They do not include original image files, generated thumbnails, `.env`, application secrets or Caddy `/data` and `/config` volumes. Back up the complete original image-library root independently; Folio keeps `/library` read-only. Protect `secrets/` and the private age identity separately with encrypted, access-controlled off-host copies. The scheduler below covers only the encrypted database component; it does not package the complete recovery set, recover Caddy state, or expose backup/restore controls in Settings.
+
+### Caddy component backup and restore, service secrets and runtime configuration
+
+A database dump is not a complete Folio recovery set. Keep each recovery component in its own encrypted archive family:
+
+- runtime-secrets contains exactly the six service credential files. The exporter can read those six files and the public age recipients. The restore helper receives the private identity only when explicitly invoked and writes into a protected staging folder; it never replaces the live secrets directory.
+- runtime-config contains the private host .env settings and the deployment files compose.yaml, compose.recovery.yaml, caddy/Caddyfile and caddy/entrypoint.sh. It refuses to archive an .env file that contains recognized raw password, token or secret assignments. Restores go to staging for review, not over the running checkout.
+- caddy-data and caddy-config are separate encrypted snapshots of the two Caddy named volumes. Caddy /data contains managed certificate private keys and the local CA root.key. Treat the data archive as highly sensitive.
+
+The eight component services are opt-in one-shot maintenance jobs. They have no network, Docker socket, host PID namespace, published ports, library mount, database mount or app-data mount. Exporters mount their source read-only and receive only public recipients. Restore helpers mount only the exact Caddy destination volume they replace (or a protected staging directory for secrets/config) and receive the read-only private identity. All component jobs use the same exclusive maintenance lock as database backup, verification, restore and scheduling.
+
+Create the component archive folder and staging folder on the host. The component folder is separate from the SQL backup folder, so a Caddy helper cannot list, read or delete database archives. On Linux, the group ID configured by FOLIO_BACKUP_GID must be the dedicated backup group that can access the component archive folder and the private age identity/recipient files. Give the component folder mode 2770 and the key files mode 0640 with that group; the Caddy helper runs as UID/GID 10001:10001 with the backup group as a supplementary group. The shared database maintenance lock is mounted as a single file, not as the whole .folio-state directory. After the first database maintenance backup creates the lock, its mode is set to 0660. On Windows Docker Desktop, configure equivalent restrictive NTFS ACLs for the component folder, the lock file, and the key files; Linux UID/GID mode bits inside a container do not prove that the host ACLs are correct.
+
+~~~sh
+mkdir -p ./backups/components ./recovery-staging
+
+# Set FOLIO_BACKUP_GID in .env to the host backup group's numeric ID.
+# On Linux, apply that group to the separate component archive folder.
+chgrp "$(id -g)" ./backups/components
+chmod 2770 ./backups/components
+
+# Initialize the common lock by completing one database backup first.
+docker compose --file compose.yaml --file compose.recovery.yaml --profile maintenance run --rm --no-deps db-tools backup
+
+# If Caddy ingress is enabled, stop Caddy while its persistent state is snapshotted.
+docker compose --profile ingress stop caddy
+
+# Export encrypted component archives independently.
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup backup
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-config-backup backup
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-secrets-backup backup
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-config-backup backup
+
+# Resume Caddy only if it was running before the snapshot.
+docker compose --profile ingress start caddy
+~~~
+
+When ingress is disabled, skip the two Caddy volume commands. The recovery manifest rules do not permit Caddy components in a recovery set whose ingress setting is disabled. If ingress is enabled, both caddy-data and caddy-config must be backed up and restored together.
+
+Validate encrypted archives before planning a restore. A verification service has the private age identity because decryption is required; the export service never receives it:
+
+~~~sh
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-data-restore verify folio-caddy-data-manual-<timestamp>.tar.age
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-secrets-restore verify folio-runtime-secrets-manual-<timestamp>.tar.age
+~~~
+
+Secrets and runtime configuration restores are staging operations. They do not overwrite the live files:
+
+~~~sh
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-secrets-restore restore folio-runtime-secrets-manual-<timestamp>.tar.age
+docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-config-restore restore folio-runtime-config-manual-<timestamp>.tar.age
+~~~
+
+The helper prints the generated staging subfolder beneath FOLIO_RECOVERY_STAGING_PATH. Secret files are staged with mode 0600 in a mode 0700 directory. Apply the target host's owner and ACL policy before copying them into FOLIO_SECRETS_PATH, then run the Docker secret-access verifier before starting app, worker or database. Review staged runtime configuration against the trusted Git revision and the target host's library/backup paths before applying it. Do not make the staging folder world-readable or copy it into shared/public storage.
+
+For a Caddy restore, first stop Caddy and keep public/LAN ingress disabled. The Caddy restore command requires the explicit --replace-component flag, validates the encrypted archive and all tar members before mutation, creates and validates an encrypted pre-restore safety archive, then replaces only its matching named volume. Restore both caddy-data and caddy-config before restarting Caddy. Review the Caddy certificate state and configuration before enabling ingress. Never export or distribute /data/caddy/pki/authorities/local/root.key in plaintext. If that key cannot be recovered, retire the old local CA trust and distribute a newly fingerprint-verified public root certificate; do not recreate the old private key.
+
+Component archive sidecars provide ciphertext size, SHA-256 and component metadata. They do not yet constitute the canonical whole-recovery-set manifest, trusted archive provenance, or a restore-test evidence record. A component verify operation checks the encrypted payload and archive structure; it does not prove the archive publisher or a successful clean-host recovery. Whole-set packaging, provenance evidence, retention, Settings management and clean-host/off-host acceptance remain later Phase 4 work.
 
 ### Opt in to scheduled database backups
 

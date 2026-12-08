@@ -109,6 +109,7 @@ acquire_maintenance_lock() {
     die "Maintenance lock must be a regular file."
   fi
   (umask 077; : >> "$lock_file") || die "Could not create maintenance lock."
+  chmod 660 -- "$lock_file"
   [[ -f "$lock_file" && ! -L "$lock_file" && -w "$lock_file" ]] || die "Maintenance lock is not writable."
   exec {MAINTENANCE_LOCK_FD}>>"$lock_file"
   if ! flock -n "$MAINTENANCE_LOCK_FD"; then

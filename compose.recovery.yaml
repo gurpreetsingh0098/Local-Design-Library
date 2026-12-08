@@ -105,6 +105,424 @@ services:
     networks:
       - folio
 
+  caddy-data-backup:
+    profiles: ["component-backup"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "10001:10001"
+    group_add:
+      - "${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["backup"]
+    environment:
+      FOLIO_COMPONENT_KIND: caddy-data
+      FOLIO_COMPONENT_SOURCE_DIR: /source
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: ""
+    secrets:
+      - age_recipients
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: volume
+        source: caddy-data
+        target: /source
+        read_only: true
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+  caddy-config-backup:
+    profiles: ["component-backup"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "10001:10001"
+    group_add:
+      - "${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["backup"]
+    environment:
+      FOLIO_COMPONENT_KIND: caddy-config
+      FOLIO_COMPONENT_SOURCE_DIR: /source
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: ""
+    secrets:
+      - age_recipients
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: volume
+        source: caddy-config
+        target: /source
+        read_only: true
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+  caddy-data-restore:
+    profiles: ["component-restore"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "10001:10001"
+    group_add:
+      - "${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["restore"]
+    environment:
+      FOLIO_COMPONENT_KIND: caddy-data
+      FOLIO_COMPONENT_SOURCE_DIR: /target
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: /run/secrets/age_identity
+    secrets:
+      - age_recipients
+      - age_identity
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: volume
+        source: caddy-data
+        target: /target
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+  caddy-config-restore:
+    profiles: ["component-restore"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "10001:10001"
+    group_add:
+      - "${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["restore"]
+    environment:
+      FOLIO_COMPONENT_KIND: caddy-config
+      FOLIO_COMPONENT_SOURCE_DIR: /target
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: /run/secrets/age_identity
+    secrets:
+      - age_recipients
+      - age_identity
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: volume
+        source: caddy-config
+        target: /target
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+  runtime-secrets-backup:
+    profiles: ["component-backup"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["backup"]
+    environment:
+      FOLIO_COMPONENT_KIND: runtime-secrets
+      FOLIO_COMPONENT_SOURCE_DIR: /run/secrets
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: ""
+    secrets:
+      - db_password
+      - db_worker_password
+      - db_migrator_password
+      - db_root_password
+      - auth_password
+      - session_secret
+      - age_recipients
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+  runtime-config-backup:
+    profiles: ["component-backup"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["backup"]
+    environment:
+      FOLIO_COMPONENT_KIND: runtime-config
+      FOLIO_COMPONENT_SOURCE_DIR: /source
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: ""
+    secrets:
+      - age_recipients
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.env
+        target: /source/.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./compose.yaml
+        target: /source/compose.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./compose.recovery.yaml
+        target: /source/compose.recovery.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./caddy
+        target: /source/caddy
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+  runtime-secrets-restore:
+    profiles: ["component-restore"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["restore"]
+    environment:
+      FOLIO_COMPONENT_KIND: runtime-secrets
+      FOLIO_COMPONENT_SOURCE_DIR: /staging
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: /run/secrets/age_identity
+    secrets:
+      - age_recipients
+      - age_identity
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_RECOVERY_STAGING_PATH:-./recovery-staging}"
+        target: /staging
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+  runtime-config-restore:
+    profiles: ["component-restore"]
+    image: folio-maintenance:local
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-component-maintenance"]
+    command: ["restore"]
+    environment:
+      FOLIO_COMPONENT_KIND: runtime-config
+      FOLIO_COMPONENT_SOURCE_DIR: /staging
+      FOLIO_BACKUP_DIR: /backups
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      AGE_IDENTITY_FILE: /run/secrets/age_identity
+    secrets:
+      - age_recipients
+      - age_identity
+    volumes:
+      - type: bind
+        source: ./scripts/docker-component-maintenance.sh
+        target: /usr/local/bin/folio-component-maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_RECOVERY_STAGING_PATH:-./recovery-staging}"
+        target: /staging
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
 secrets:
   age_recipients:
     file: ${FOLIO_AGE_RECIPIENTS_PATH:?Set FOLIO_AGE_RECIPIENTS_PATH in .env}
