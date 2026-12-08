@@ -1110,6 +1110,9 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
         glyphCenterY: centerY(glyph),
         glyphWidth: glyph.getBoundingClientRect().width,
         glyphHeight: glyph.getBoundingClientRect().height,
+        rightArrowWidth: arrow.getBoundingClientRect().width,
+        leftArrowWidth: leftArrow.getBoundingClientRect().width,
+        beforeWidth: Number.parseFloat(before.width),
         beforeOpacity: before.opacity,
         afterOpacity: after.opacity,
         afterWidth: Number.parseFloat(after.width),
@@ -1134,8 +1137,14 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
     assert.ok(initialEdgeGeometry.glyphWidth >= 18 && initialEdgeGeometry.glyphWidth <= 20 &&
       initialEdgeGeometry.glyphHeight >= 18 && initialEdgeGeometry.glyphHeight <= 20,
     'the Material Symbols arrow uses a deterministic square icon box');
-    assert.ok(initialEdgeGeometry.afterWidth >= 36 && initialEdgeGeometry.afterWidth <= 40,
-      'the directional veil remains bounded to a narrow edge strip');
+    assert.equal(initialEdgeGeometry.beforeWidth, 64,
+      'the leading edge veil uses the wider fade span');
+    assert.equal(initialEdgeGeometry.afterWidth, 64,
+      'the trailing edge veil uses the wider fade span');
+    assert.ok(initialEdgeGeometry.beforeWidth > Math.max(initialEdgeGeometry.leftArrowWidth, 44),
+      'the leading veil extends beyond the full coarse-pointer arrow target');
+    assert.ok(initialEdgeGeometry.afterWidth > Math.max(initialEdgeGeometry.rightArrowWidth, 44),
+      'the trailing veil extends beyond the full coarse-pointer arrow target');
     assert.match(initialEdgeGeometry.afterBackdropFilter, /blur\(/,
       'the visible edge veil applies a real backdrop blur');
     assert.match(initialEdgeGeometry.beforeBackground, /linear-gradient/,
@@ -1590,9 +1599,16 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
           return { width: box.width, height: box.height };
         }),
       );
+      const mobileVeilWidths = await mobilePage.locator('.gallery-category-rail').evaluate((rail) => ({
+        leading: Number.parseFloat(getComputedStyle(rail, '::before').width),
+        trailing: Number.parseFloat(getComputedStyle(rail, '::after').width),
+      }));
       assert.equal(mobileArrowSizes.length, 2);
       assert.ok(mobileArrowSizes.every(({ width, height }) => width >= 44 && height >= 44),
         'coarse-pointer category arrows retain 44px minimum hit targets');
+      assert.ok(mobileVeilWidths.leading > mobileArrowSizes[0].width &&
+        mobileVeilWidths.trailing > mobileArrowSizes[1].width,
+      'edge veils extend beyond both 44px coarse-pointer arrow targets');
       assert.equal(
         await mobilePage.locator('.gallery-category-scroll').evaluate((scroll) => getComputedStyle(scroll).overflowX),
         'auto',
