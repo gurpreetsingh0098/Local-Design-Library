@@ -25,7 +25,7 @@ test("dropdown popovers share one spring-like entrance and reverse exit", () => 
   assert.match(motion, /\.project-actions-panel,\s*\.project-color-panel,\s*\.gallery-sort-options,\s*\.inspector-project-picker\[popover\],\s*\.notification-panel,\s*\.gallery-filter-form--panel/);
   assert.match(motion, /opacity:\s*0;/);
   assert.match(motion, /transform:\s*scale\(\.8\);/);
-  assert.match(motion, /:popover-open\s*\{[^}]*opacity:\s*1;[^}]*transform:\s*scale\(1\);/s);
+  assert.match(motion, /:popover-open,\s*\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel\s*\{[^}]*opacity:\s*1;[^}]*transform:\s*scale\(1\);/s);
   assert.ok(css.includes("--motion-dropdown-duration: 440ms;"));
   assert.ok(css.includes("--ease-dropdown: cubic-bezier(.2, 1.25, .35, 1);"));
   assert.match(motion, /opacity var\(--motion-dropdown-duration\) var\(--ease-dropdown\)/);
