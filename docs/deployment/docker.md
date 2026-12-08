@@ -190,7 +190,7 @@ FOLIO_AGE_RECIPIENTS_PATH=./secrets/age-recipients.txt
 FOLIO_AGE_IDENTITY_PATH=./secrets/age-identity.txt
 ```
 
-The public recipient file is mounted read-only into the opt-in backup service. The private age identity is mounted read-only only into the explicitly invoked restore helper. The application, worker, database and backup writer never receive the private identity. Keep the identity outside `backups/`, out of Git and out of any archive it encrypts. Multiple trusted PQ recipients may be configured as separate lines; never mix classic X25519 and PQ recipients in a new format-2 component.
+The public recipient file is mounted read-only into the opt-in backup service. The private age identity is mounted read-only only into the explicitly invoked restore helper. The application, worker, database and backup writer never receive the private identity. Keep the identity outside `backups/`, out of Git and out of any archive it encrypts. Multiple trusted PQ recipients may be configured as separate lines; never mix classic X25519 and PQ recipients in a new format-2 component. Keep each public-recipient/private-identity pairing available for as long as backups encrypted to it must remain recoverable. Do not replace the recipient file and identity independently. This phase has no key-rotation or backup re-encryption workflow; treat key rotation as a separate recovery migration.
 
 ### Create and verify a backup
 
@@ -208,7 +208,7 @@ Verify the complete encrypted payload before planning a restore:
 docker compose --file compose.yaml --file compose.recovery.yaml --profile restore run --rm --no-deps db-restore-tools verify folio-db-<timestamp>.sql.gz.age
 ```
 
-Verification checks the ciphertext size and SHA-256, metadata and the full authenticated age/gzip stream. This establishes component integrity; it is not proof that a recovery-set manifest is authenticated or that the database has passed a separate clean-host restore test. The component `.meta` sidecar is not the complete Phase 4 recovery-set manifest/evidence index.
+Verification checks the ciphertext size and SHA-256, bounded metadata, and the full age decryption plus gzip validation. Age provides confidentiality and detects changes to an encrypted stream, but it does not prove who created the archive: anyone holding the public recipient can create a valid encrypted file. The SHA-256 sidecar is not a digital signature, and neither it nor the `.meta` sidecar authenticates the archive publisher. Restore only from an operator-controlled backup directory; do not restore files supplied by an untrusted source, even when `verify` succeeds. Before adding uploads, remote imports or web-triggered restore, bind the archive digest to a trusted provenance record and verify that record before decrypting or importing. The `.meta` sidecar is not the canonical Phase 4 recovery-set manifest/evidence index, and component verification is not a clean-host restore test.
 
 ### Restore a backup
 
