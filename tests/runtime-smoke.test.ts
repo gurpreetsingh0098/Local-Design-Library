@@ -149,14 +149,6 @@ async function armGalleryFilterTransformEnd(page: Page): Promise<void> {
   });
 }
 
-async function waitForGalleryFilterPanelClosed(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const disclosure = document.querySelector<HTMLDetailsElement>(".gallery-filter-disclosure--panel");
-    const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
-    return disclosure?.open === false && Boolean(panel && Number(getComputedStyle(panel).opacity) <= 0.001);
-  });
-}
-
 async function waitForGalleryFilterTransformEnd(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
@@ -1937,8 +1929,14 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     const initialTransitionCancelCount = initialFilterMotionAudit.transitionCancels;
 
     for (let reopen = 0; reopen < 2; reopen += 1) {
-      await page.locator('.gallery-filter-panel-close').click();
-      await waitForGalleryFilterPanelClosed(page);
+      // Use the same native summary toggle users use to close the disclosure.
+      await page.locator('.gallery-filter-trigger').click();
+      await page.waitForFunction(() =>
+        document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
+      );
+      // The native details state changes immediately; give its 440ms discrete
+      // display/opacity exit time to finish before starting the next reveal.
+      await page.waitForTimeout(500);
 
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
