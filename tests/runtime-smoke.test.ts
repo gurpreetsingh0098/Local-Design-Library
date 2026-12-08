@@ -2103,6 +2103,10 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
 
     const firstFilterChoice = form.locator('.gallery-filter-check').first();
     await firstFilterChoice.hover();
+    await page.waitForFunction(() => {
+      const choice = document.querySelector<HTMLElement>('.gallery-filter-check');
+      return Boolean(choice && getComputedStyle(choice).backgroundColor !== 'rgba(0, 0, 0, 0)');
+    });
     const filterChoiceHover = await firstFilterChoice.evaluate((element) => {
       const style = getComputedStyle(element);
       return { borderColor: style.borderTopColor, backgroundColor: style.backgroundColor };
