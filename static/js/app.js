@@ -39,13 +39,19 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     // Native auto popovers light-dismiss on pointerdown, before the click event.
     // Capture the pre-dismiss state so a second trigger click still toggles closed.
     // Also close ordinary auto-dismiss details menus on outside pointer presses.
+    // Origin setup temporarily hides and resets the panel to establish its first frame;
+    // repeating that work on every open interrupts the disclosure's CSS transition.
+    // A newly HTMX-rendered panel is a new element and receives its own initialization.
+    const initializedGalleryFilterPanels = new WeakSet();
     function initializeGalleryFilterPanelMotion(disclosure) {
         if (!disclosure.open)
             return;
         const trigger = disclosure.querySelector(":scope > .gallery-filter-trigger");
         const panel = disclosure.querySelector(":scope > .gallery-filter-form--panel");
-        if (trigger && panel)
-            initializePopoverMotionOriginFromAnchor(panel, trigger);
+        if (!trigger || !panel || initializedGalleryFilterPanels.has(panel))
+            return;
+        initializePopoverMotionOriginFromAnchor(panel, trigger);
+        initializedGalleryFilterPanels.add(panel);
     }
     function initializeOpenGalleryFilterPanels(root = document) {
         const disclosures = [];
