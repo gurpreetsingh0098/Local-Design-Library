@@ -1,16 +1,38 @@
 # Development checkpoint
 
-# Active execution — Docker readiness Phase 4, Task 5
+**Snapshot:** 2026-12-09
 
-- **Status:** IN PROGRESS — service-scoped secret/config and Caddy volume backup/restore.
-- **Repository:** `gurpreetsingh0098/Local-Design-Library`; **default branch:** `main`.
-- **Working branch:** `feat/phase4-component-recovery-20261209`; base is the current stable `main`.
-- **Completed prerequisites:** Phase 4 Tasks 1–4 are merged (PRs #363, #365, #366 and #367). Task 4's scheduled database backup passed exact-head application, Docker runtime, recovery, full-history secret scan and Biome gates.
-- **Task 5 implementation:** post-quantum encrypted archives for runtime secrets, runtime config, Caddy `/data` and `/config`; isolated one-shot Compose helpers; per-component archive folders; single-file shared maintenance lock; encrypted Caddy pre-restore safety archives and rollback; secrets/config restore only to protected staging.
-- **Acceptance status:** source changes and regression tests are committed to the topic branch. Exact-head GitHub Actions gates are still pending. No local Docker runtime or Windows NTFS ACL verification has been performed.
-- **Next:** open a draft PR, review exact-head application/runtime/recovery/secret-scan/Biome checks and resolve failures. Do not mark Task 5 complete or expose Settings controls before all required gates pass.
+**Repository:** `gurpreetsingh0098/Local-Design-Library`
+**Default branch:** `main`
+**Verified base for the current Task 5 close-out:** `4c6005022e753b8e1ef8f80045cadb5fa6d0e46b`
 
----
+## Coordinator record
+
+- **Coordinator:** ChatGPT Web GitHub connector session.
+- **Execution mode:** Sequential coordinator work. No sub-agent/Ruflo runner is connected in this host, so no independent workers are claimed or marked running.
+- **Safety boundary:** No production database, original image-library files, private age identity, live Docker volumes or host ACLs have been accessed.
+- **Merge authority:** Coordinator only. Worker branches/PRs, when a real orchestration host is available, must follow the path ownership and pinned-base protocol in `docs/DEVELOPMENT-CONTINUITY.md`.
+
+## Active execution register
+
+| Task | Goal | Owned paths | Dependencies | Branch / PR | Base SHA | Status | Next action |
+|---|---|---|---|---|---|---|---|
+| P4-T5-CLOSEOUT | Record merged Task 5 implementation and release the stale task guard | `docs/DEVELOPMENT-CHECKPOINT.md`, `docs/roadmap/MASTER-ROADMAP.md`, Phase 4 plan, `tests/master-roadmap.test.ts` | PR #369 merged; exact-head checks from #369 | `docs/phase4-task5-merged-20261209` / #371 | `4c6005022e753b8e1ef8f80045cadb5fa6d0e46b` | **WAITING — EXTERNAL** | Confirm all exact-head checks after rebasing #371 onto current main, then merge |
+| P4-T6-ASSURANCE | Reconcile unit, MariaDB, component-volume, scheduler and Compose security/failure-injection coverage | Existing `tests/*recovery*.test.ts`, `tests/docker-*.test.ts`, recovery workflow and Phase 4 plan | Tasks 1–5 merged | Not started | Pending current main after #371 | **QUEUED** | Audit actual test coverage and exact-head CI evidence; close only gaps that are genuinely missing |
+| P4-RECOVERY-SET | Produce a portable whole-set bundle with manifest, component inventory, integrity evidence and provenance | `src/backups/**`, dedicated maintenance scripts/Compose services and focused tests | Tasks 1–5 merged; Task 6 assurance review | Not started | Pending | **QUEUED** | Define bounded package/index contracts before implementation; keep unsigned imports untrusted |
+| P4-RETENTION | Implement opt-in retention across complete recovery points | Dedicated retention code and tests; no shared UI files | P4-RECOVERY-SET | Not started | Pending | **BLOCKED — DEPENDENCY** | Start after canonical recovery-point inventory and locking contract exist |
+| P4-SETTINGS | Add authenticated backup schedule/history/manual/download/staging/delete management | Backup contracts, maintenance request/status adapter, Settings route/views/styles/tests | Stable manager API and package/index contracts | Not started | Pending | **BLOCKED — DEPENDENCY** | Design a no-Docker-socket, no-DB-root app boundary before exposing controls |
+| P4-WEB-RESTORE | Website-triggered live restore | Restore orchestration, typed restore job and UI | Separate accepted orchestration decision and cross-platform writer-stop proof | Not started | Pending | **BLOCKED — DEPENDENCY** | Keep manual Compose restore as the supported path; do not expose a live Restore action |
+| P4-OPERATOR-DRILLS | Clean-host/off-host/Linux/Windows Docker Desktop recovery acceptance | Operator-run evidence only | Complete bundle, key custody and operator runbook | External | Not applicable | **BLOCKED — EXTERNAL** | Remain Not run until performed on disposable/owner-controlled hosts |
+
+## Latest merged recovery baseline
+
+- Phase 4 Tasks 1–4 are merged and verified in PRs #363, #365, #366 and #367.
+- Task 5 is implemented and merged in PR #369 as `a271ef6b1c1c5da02611dc43291424a441595aed` from exact tested head `e19f1f85fa89b4248fa6e5928508e2baed6ffb91`. Its application CI, MariaDB/Chromium + Compose runtime, migration recovery, full-history secret scan and Biome gates passed.
+- Task 5 includes encrypted service-secret/config and Caddy `/data` + `/config` component archives, isolated one-shot helpers, protected secrets/config staging and failure-injected Caddy rollback.
+- Task 5 does **not** complete whole-recovery-set packaging/provenance/restore-test evidence, retention, Settings management, website-triggered live restore or clean-host/off-host acceptance.
+- The current Task 5 close-out PR #371 updates the roadmap, plan and roadmap contract tests. It is deliberately kept separate from implementation PR #369.
+
 
 - **Agent execution: COMPLETED — Docker readiness Phase 4, Task 4: scheduled encrypted database backups.** [PR #367](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/367) squash-merged to `main` as `4892392c20f33378a530b01e815bba337ade2692` from exact tested head `1192d7bb1aef49dcd063f8ce682a5c61cd1376c7`.
   - **Implementation:** Added `db-backup-scheduler` in the separate Compose `backup` profile; explicit 1–720-hour UTC interval with no default; immediate first backup where no success marker exists; cadence from last successful format-2 database archive; missed-run coalescing and interval-bounded retry; durable state and non-secret JSON status outside MariaDB; shared exclusive maintenance lock for scheduled/manual backup, verify and restore; least-privilege credentials and mounts; automatic retention/pruning disabled.
