@@ -65,7 +65,7 @@ Keep the existing native Popover API for project More options, the nested Change
 
 ## Dropdown motion correction
 
-Projects More must open reliably through the current app bundle and animate from its own trigger contact point. The Filters panel remains native `<details>` with the existing filter form, HTMX submission, Escape/outside dismissal and mobile sheet behavior. It uses the same shared 440ms measured-trigger scale/fade rules as the other dropdowns, with a natural reverse on close and no Filters-only restart animation. On mobile, measure the trigger against the full-height sheet. Reduced motion removes scale and keeps only the short opacity fade.
+Projects More must open reliably through the current app bundle and animate from its own trigger contact point. The Filters panel remains native `<details>` with the existing filter form, HTMX submission, Escape/outside dismissal and mobile sheet behavior. It uses the same shared 440ms measured-trigger scale/fade rules as the other dropdowns, with a natural reverse on close. Native `<details>` reopens re-prime the common entry frame without remeasuring the anchor or adding Filters-specific animation rules. On mobile, measure the trigger against the full-height sheet. Reduced motion removes scale and keeps only the short opacity fade.
 
 ## Image reveal and elevation
 
