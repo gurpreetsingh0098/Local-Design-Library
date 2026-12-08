@@ -934,18 +934,6 @@ html[data-mobile-navigation-open] { overflow: hidden; }
     to { background: var(--overlay); }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .inspector-shared-image-origin, .inspector-shared-image-target { view-transition-name: none; }
-  ::view-transition-group(inspector-shared-image) { animation: none !important; }
-  .image-tile, .image-frame img, .inspector-dialog,
-  .search-submit, .icon-button, .source-button, .density-button,
-  .load-more, .empty-action, .open-original {
-    animation: none !important;
-    transform: none !important;
-  }
-  .image-tile:hover { box-shadow: none; }
-}
-
 /* One shared image identity links a clicked card to the inspector preview. */
 .inspector-shared-image-origin,
 .inspector-shared-image-target { view-transition-name: inspector-shared-image; }
@@ -963,6 +951,19 @@ html.is-inspector-image-transitioning .inspector-dialog[open]::backdrop { animat
   height: 100%;
   object-fit: contain;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector-shared-image-origin, .inspector-shared-image-target { view-transition-name: none; }
+  ::view-transition-group(inspector-shared-image) { animation: none !important; }
+  .image-tile, .image-frame img, .inspector-dialog,
+  .search-submit, .icon-button, .source-button, .density-button,
+  .load-more, .empty-action, .open-original {
+    animation: none !important;
+    transform: none !important;
+  }
+  .image-tile:hover { box-shadow: none; }
+}
+
 /* Folder management and its Settings entry. */
 .source-header-actions { display: flex; align-items: center; gap: 14px; }
 .source-header-actions .result-count { margin: 0; }
