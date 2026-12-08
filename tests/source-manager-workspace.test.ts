@@ -47,7 +47,8 @@ test("source form feedback restores the Add folder dialog and focuses the invali
 
 test("successful Add folder swaps restore focus to the replacement trigger", () => {
   assert.ok(client.includes("pendingAddFolderFocusReturn"));
-  assert.ok(client.includes('requestElement.closest<HTMLFormElement>("form")'));
+  assert.ok(client.includes('function htmxRequestForm(element: Element | null | undefined): HTMLFormElement | null'));
+  assert.equal(client.split('htmxRequestForm(event.detail.elt)').length - 1, 2);
   assert.ok(client.includes('if (form?.matches(".source-add-form"))'));
   assert.ok(client.includes('document.getElementById("add-folder-dialog")?.open === true'));
   assert.ok(client.includes('const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");'));

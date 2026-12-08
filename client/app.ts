@@ -2044,16 +2044,16 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   bindCurrentPage();
   restoreSourceFormFeedback(document);
   restoreProjectEditor();
+  function htmxRequestForm(element: Element | null | undefined): HTMLFormElement | null {
+    if (element instanceof HTMLFormElement) return element;
+    return element?.closest<HTMLFormElement>("form") || null;
+  }
+
   document.body.addEventListener("htmx:afterRequest", (event) => {
     if (event.detail.target?.id === "inspector-content" && !event.detail.successful) {
       pendingInspectorNavigationUrl = null;
     }
-    const requestElement = event.detail.elt;
-    const form = requestElement instanceof HTMLFormElement
-      ? requestElement
-      : requestElement instanceof Element
-        ? requestElement.closest<HTMLFormElement>("form")
-        : null;
+    const form = htmxRequestForm(event.detail.elt);
     if (form?.dataset.projectSidebarAction) pendingProjectSidebarFocus = null;
     if (form?.matches(".source-add-form") && !event.detail.successful) pendingAddFolderFocusReturn = false;
     if (form?.dataset.sourceAction) pendingSourceActionFocus = null;
@@ -2138,12 +2138,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   document.body.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
-    const requestElement = event.detail.elt;
-    const form = requestElement instanceof HTMLFormElement
-      ? requestElement
-      : requestElement instanceof Element
-        ? requestElement.closest<HTMLFormElement>("form")
-        : null;
+    const form = htmxRequestForm(event.detail.elt);
     if (target?.id === "settings-panel-content") {
       const sourceActionForm = form?.dataset.sourceAction ? form : null;
       const sourceRow = sourceActionForm?.closest<HTMLElement>(".source-row");
