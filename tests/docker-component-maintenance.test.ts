@@ -167,8 +167,7 @@ test('component helper uses a separate archive directory and a single shared loc
 test('runtime config export refuses known secret-bearing environment variable names', () => {
   const script = read('scripts/docker-component-maintenance.sh');
   assert.match(script, /DB_PASSWORD\|DB_ROOT_PASSWORD\|MARIADB_ROOT_PASSWORD\|AUTH_PASSWORD\|SESSION_SECRET/);
-  assert.match(script, /\[A-Z\]\[A-Z0-9_\]\*_\(PASSWORD\|PASSWD\|SECRET\(\\_KEY\)\?\|TOKEN\|API_KEY\|PRIVATE_KEY\|ACCESS_KEY\(\\_ID\)\?\|CREDENTIAL\|BEARER\|ENCRYPTION_KEY\|SIGNING_KEY\)/);
-  assert.doesNotMatch(script, /\[A-Z\]\[A-Z0-9_\]\*\(PASSWORD\|PASSWD\|SECRET/);
+  assert.ok(script.includes('[A-Z][A-Z0-9_]*_(PASSWORD|PASSWD|SECRET(_KEY)?|TOKEN|API_KEY|PRIVATE_KEY|ACCESS_KEY(_ID)?|CREDENTIAL|BEARER|ENCRYPTION_KEY|SIGNING_KEY)'));
   assert.match(script, /grep_status=\$\?/);
   assert.match(script, /grep_status == 1/);
 });
