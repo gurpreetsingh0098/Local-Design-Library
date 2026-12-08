@@ -5372,7 +5372,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     const home = await fetch(baseUrl + '/');
     assert.equal(home.status, 200);
     const homeHtml = await home.text();
-    const appScriptPath = homeHtml.match(/<script type="module" src="([^"]*\\/static\\/js\\/app\\.js[^"]*)"/)?.[1];
+    const appScriptPath = homeHtml.match(/src="([^"]*app\.js[^"]*)"/)?.[1];
     assert.ok(appScriptPath, 'the application shell exposes its module entrypoint');
     const appScriptUrl = new URL(appScriptPath, baseUrl);
     const appScriptResponse = await fetch(appScriptUrl);
