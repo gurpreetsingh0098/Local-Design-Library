@@ -140,6 +140,22 @@ jobs:
           SCAN_BATCH_SIZE=25
           EOF
 
+      - name: Build and verify the pinned maintenance image
+        run: |
+          set -euo pipefail
+          docker compose --profile maintenance build db-tools
+          docker compose --profile maintenance run --rm --no-deps --entrypoint /bin/bash db-tools -ec '
+            age --version | grep -F "v1.4.0"
+            age-keygen --version | grep -F "v1.4.0"
+            age-inspect --help >/dev/null
+            mariadb --version
+            mariadb-dump --version
+            gzip --version
+            tar --version
+            sha256sum --version
+            test ! -e /run/secrets/age_identity
+          '
+
       - name: Validate default stack and opt-in Caddy ingress
         shell: bash
         run: |
