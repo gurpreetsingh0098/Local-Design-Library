@@ -239,3 +239,33 @@ function composeService(compose: string, name: string): string {
     .sort((left, right) => left - right);
   return rest.slice(0, boundaries[0] ?? rest.length);
 }
+
+
+test("the age verification stage does not execute target-platform binaries", () => {
+  const dockerfile = read("Dockerfile");
+  const verificationStage =
+    dockerfile.split(" AS age-verification")[1]?.split("\\n# The maintenance target")[0] ?? "";
+  const maintenanceStage =
+    dockerfile.split(" AS maintenance")[1]?.split("\\n# Keep the app stages")[0] ?? "";
+
+  assert.doesNotMatch(verificationStage, /\\/out\\/age(?:-keygen)? --version/);
+  assert.match(maintenanceStage, /age --version/);
+  assert.match(maintenanceStage, /age-keygen --version/);
+});
+
+test("Docker smoke cross-builds the ARM64 maintenance image with QEMU", () => {
+  const workflow = read(".github/workflows/runtime-smoke.yml");
+  const qemuSetup = workflow.indexOf(
+    "docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1",
+  );
+  const buildxSetup = workflow.indexOf(
+    "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+  );
+
+  assert.ok(qemuSetup >= 0, "register the pinned QEMU action");
+  assert.ok(buildxSetup > qemuSetup, "register QEMU before creating the Buildx builder");
+  assert.match(
+    workflow,
+    /docker buildx build --platform linux\\/arm64 --target maintenance/,
+  );
+});
