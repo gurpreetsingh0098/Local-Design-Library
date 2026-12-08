@@ -32,15 +32,19 @@ cleanup() {
 trap cleanup EXIT
 
 prepare_backup_storage() {
+  local require_write="${1:-false}"
   [[ ! -L "$BACKUP_DIR" ]] || die "The backup directory must not be a symbolic link."
-  [[ -d "$BACKUP_DIR" && -w "$BACKUP_DIR" && -x "$BACKUP_DIR" ]] \
-    || die "The backup directory must exist and be writable by the maintenance user."
+  [[ -d "$BACKUP_DIR" && -r "$BACKUP_DIR" && -x "$BACKUP_DIR" ]] \
+    || die "The backup directory must exist and be readable by the maintenance user."
+  if [[ "$require_write" == "true" && ! -w "$BACKUP_DIR" ]]; then
+    die "This operation must publish a safety archive, but the backup directory is not writable."
+  fi
   [[ -f "$LOCK_FILE" && ! -L "$LOCK_FILE" && -w "$LOCK_FILE" ]] \
     || die "The shared maintenance lock file must exist and be writable; create it with a database maintenance backup first."
 }
 
 acquire_maintenance_lock() {
-  prepare_backup_storage
+  prepare_backup_storage "${1:-false}"
   exec {MAINTENANCE_LOCK_FD}>>"$LOCK_FILE"
   if ! flock -n "$MAINTENANCE_LOCK_FD"; then
     printf '%s\n' "Another Folio backup, verification or restore operation is already running." >&2
@@ -479,7 +483,7 @@ main() {
   case "$action" in
     backup)
       [[ "$#" -eq 0 ]] || die "Usage: backup"
-      acquire_maintenance_lock
+      acquire_maintenance_lock true
       create_component_backup "manual"
       ;;
     verify)
@@ -497,7 +501,11 @@ main() {
       else
         [[ "$#" -eq 1 ]] || die "Usage: restore <component-archive.tar.age>"
       fi
-      acquire_maintenance_lock
+      if [[ "$COMPONENT" == "caddy-data" || "$COMPONENT" == "caddy-config" ]]; then
+        acquire_maintenance_lock true
+      else
+        acquire_maintenance_lock
+      fi
       require_restore_key_pair
       validate_archive_metadata "$1"
       validate_tar_members "$BACKUP_DIR/$1"
