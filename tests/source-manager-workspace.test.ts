@@ -61,7 +61,7 @@ test("successful Add folder swaps restore focus to the replacement trigger", () 
   assert.ok(client.includes('addFolderButton?.focus({ preventScroll: true });'));
   assert.ok(client.includes('if (sourceRequestSucceeded) pulseConfirmation(addFolderButton);'));
   assert.ok(client.includes('restoreSourceFormFeedback(sourceRoot);'));
-  assert.ok(client.includes('if (form?.matches(".source-add-form") && !event.detail.successful) pendingAddFolderFocusReturn = false;'));
+  assert.ok(client.includes('if (!event.detail.successful && pendingAddFolderFocusReturn) pendingAddFolderFocusReturn = false;'));
 });
 
 test("folder-management submissions disable each submit button while HTMX requests are pending", () => {
