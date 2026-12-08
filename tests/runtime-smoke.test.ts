@@ -1868,6 +1868,41 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     assert.equal(await form.locator('input[name="category"]').inputValue(), 'Unsorted');
     assert.equal(await form.locator('input[name="sort"]').inputValue(), 'size');
 
+    const filterPanel = page.locator('.gallery-filter-form--panel');
+    await filterPanel.evaluate((panel) => {
+      const element = panel as HTMLElement & { filterMotionAuditObserver?: MutationObserver };
+      element.dataset.filterMotionMeasurementCount = '0';
+      element.dataset.filterMotionInitializationCount = '0';
+      element.dataset.filterMotionTransitionCancelCount = '0';
+      const observer = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.oldValue !== null) continue;
+          if (record.attributeName === 'data-popover-origin-measuring') {
+            element.dataset.filterMotionMeasurementCount = String(
+              Number(element.dataset.filterMotionMeasurementCount) + 1,
+            );
+          }
+          if (record.attributeName === 'data-popover-origin-initializing') {
+            element.dataset.filterMotionInitializationCount = String(
+              Number(element.dataset.filterMotionInitializationCount) + 1,
+            );
+          }
+        }
+      });
+      observer.observe(element, {
+        attributes: true,
+        attributeOldValue: true,
+        attributeFilter: ['data-popover-origin-measuring', 'data-popover-origin-initializing'],
+      });
+      element.filterMotionAuditObserver = observer;
+      element.addEventListener('transitioncancel', (event) => {
+        if (event.target !== element) return;
+        element.dataset.filterMotionTransitionCancelCount = String(
+          Number(element.dataset.filterMotionTransitionCancelCount) + 1,
+        );
+      });
+    });
+
     await armGalleryFilterTransformEnd(page);
     await page.locator('.gallery-filter-trigger').click();
     await page.waitForFunction(() =>
@@ -1875,6 +1910,51 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
     await waitForGalleryFilterTransformEnd(page);
+    const initialFilterMotionAudit = await filterPanel.evaluate((panel) => {
+      const element = panel as HTMLElement;
+      return {
+        measurements: Number(element.dataset.filterMotionMeasurementCount),
+        initializations: Number(element.dataset.filterMotionInitializationCount),
+      };
+    });
+    assert.deepEqual(initialFilterMotionAudit, { measurements: 1, initializations: 1 },
+      'the first Filters opening measures and primes the panel origin exactly once');
+
+    for (let reopen = 0; reopen < 2; reopen += 1) {
+      await page.locator('.gallery-filter-panel-close').click();
+      await page.waitForFunction(() => {
+        const disclosure = document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel');
+        const panel = document.querySelector<HTMLElement>('.gallery-filter-form--panel');
+        return disclosure?.open === false && Boolean(panel && getComputedStyle(panel).display === 'none');
+      });
+
+      await armGalleryFilterTransformEnd(page);
+      await page.locator('.gallery-filter-trigger').click();
+      await page.waitForFunction(() =>
+        document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
+      );
+      await waitForGalleryFilterTransformEnd(page);
+
+      const repeatedOpenAudit = await filterPanel.evaluate((panel) => {
+        const element = panel as HTMLElement;
+        return {
+          measurements: Number(element.dataset.filterMotionMeasurementCount),
+          initializations: Number(element.dataset.filterMotionInitializationCount),
+          transitionCancels: Number(element.dataset.filterMotionTransitionCancelCount),
+        };
+      });
+      assert.deepEqual(
+        repeatedOpenAudit,
+        { measurements: 1, initializations: 1, transitionCancels: 0 },
+        'reopening Filters does not repeat the hidden measurement/reset cycle or cancel its reveal',
+      );
+    }
+
+    await filterPanel.evaluate((panel) => {
+      const element = panel as HTMLElement & { filterMotionAuditObserver?: MutationObserver };
+      element.filterMotionAuditObserver?.disconnect();
+      delete element.filterMotionAuditObserver;
+    });
     await page.evaluate(() => new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     ));
