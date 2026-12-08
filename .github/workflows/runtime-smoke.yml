@@ -475,6 +475,19 @@ jobs:
           test -n "$caddy_data_archive" && test -n "$caddy_config_archive"
           test -n "$secrets_archive" && test -n "$config_archive"
 
+          # Prove a Caddy private key with group-read access is rejected before archive publication.
+          key_mode="$(docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'stat -c "%a" /target/caddy/pki/authorities/local/root.key')"
+          case "$key_mode" in 400|600) ;; *) echo "Unexpected disposable Caddy root.key mode: $key_mode" >&2; exit 1 ;; esac
+          data_archive_count_before="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-manual-*.tar.age' | wc -l)"
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'chmod 640 /target/caddy/pki/authorities/local/root.key'
+          if docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup backup; then
+            echo "Caddy data backup accepted a private key readable by the backup group." >&2
+            exit 1
+          fi
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec "chmod '$key_mode' /target/caddy/pki/authorities/local/root.key"
+          data_archive_count_after="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-manual-*.tar.age' | wc -l)"
+          test "$data_archive_count_after" = "$data_archive_count_before"
+
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-data-restore verify "$caddy_data_archive"
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-config-restore verify "$caddy_config_archive"
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps runtime-secrets-restore verify "$secrets_archive"
