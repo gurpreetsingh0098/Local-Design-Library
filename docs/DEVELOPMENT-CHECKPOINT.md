@@ -4,12 +4,13 @@
 
 **Repository:** `gurpreetsingh0098/Local-Design-Library`
 **Default branch:** `main`
-**Verified base for the current Task 5 close-out:** `4c6005022e753b8e1ef8f80045cadb5fa6d0e46b`
+**Latest verified main:** `7901d94b4d6e5bcc803d2a49e231d571a77ade74`
 
 ## Coordinator record
 
 - **Coordinator:** ChatGPT Web GitHub connector session.
-- **Execution mode:** Sequential coordinator work. No sub-agent/Ruflo runner is connected in this host, so no independent workers are claimed or marked running.
+- **Execution mode:** Sequential coordinator work. No sub-agent/Ruflo runner or GitHub Copilot user-token agent assignment is available through this host, so no independent workers are claimed or marked running.
+- **Unassigned work packets:** Issues #373 (recovery-set packaging), #374 (backup domain contracts) and #375 (unwired Settings views) are available for a host with a supported coding-agent connection; the current GitHub installation connection rejected Copilot assignment.
 - **Safety boundary:** No production database, original image-library files, private age identity, live Docker volumes or host ACLs have been accessed.
 - **Merge authority:** Coordinator only. Worker branches/PRs, when a real orchestration host is available, must follow the path ownership and pinned-base protocol in `docs/DEVELOPMENT-CONTINUITY.md`.
 
@@ -17,12 +18,13 @@
 
 | Task | Goal | Owned paths | Dependencies | Branch / PR | Base SHA | Status | Next action |
 |---|---|---|---|---|---|---|---|
-| P4-T5-CLOSEOUT | Record merged Task 5 implementation and release the stale task guard | `docs/DEVELOPMENT-CHECKPOINT.md`, `docs/roadmap/MASTER-ROADMAP.md`, Phase 4 plan, `tests/master-roadmap.test.ts` | PR #369 merged; exact-head checks from #369 | `docs/phase4-task5-merged-20261209` / #371 | `4c6005022e753b8e1ef8f80045cadb5fa6d0e46b` | **WAITING — EXTERNAL** | Confirm all exact-head checks after rebasing #371 onto current main, then merge |
-| P4-T6-ASSURANCE | Reconcile unit, MariaDB, component-volume, scheduler and Compose security/failure-injection coverage | Existing `tests/*recovery*.test.ts`, `tests/docker-*.test.ts`, recovery workflow and Phase 4 plan | Tasks 1–5 merged | Not started | Pending current main after #371 | **QUEUED** | Audit actual test coverage and exact-head CI evidence; close only gaps that are genuinely missing |
-| P4-RECOVERY-SET | Produce a portable whole-set bundle with manifest, component inventory, integrity evidence and provenance | `src/backups/**`, dedicated maintenance scripts/Compose services and focused tests | Tasks 1–5 merged; Task 6 assurance review | Not started | Pending | **QUEUED** | Define bounded package/index contracts before implementation; keep unsigned imports untrusted |
+| P4-T5-CLOSEOUT | Record merged Task 5 implementation and release the stale task guard | `docs/DEVELOPMENT-CHECKPOINT.md`, `docs/roadmap/MASTER-ROADMAP.md`, Phase 4 plan, `tests/master-roadmap.test.ts` | PR #369 merged; exact-head checks from #369 | `docs/phase4-task5-merged-20261209` / #371 | `4c6005022e753b8e1ef8f80045cadb5fa6d0e46b` | **COMPLETED** | PR #371 merged as `7901d94b4d6e5bcc803d2a49e231d571a77ade74`
+| P4-T6-ASSURANCE | Reconcile unit, MariaDB, component-volume, scheduler and Compose security/failure-injection coverage | Existing `tests/recovery-manifest.test.ts`, `tests/docker-*.test.ts`, migration/runtime workflows and Phase 4 plan | Tasks 1–5 merged | `docs/phase4-task6-assurance-20261209` / PR pending | `7901d94b4d6e5bcc803d2a49e231d571a77ade74` | **RUNNING** | Record the audited coverage and exact-head CI evidence; keep only genuine remaining gaps open
+| P4-RECOVERY-SET | Produce a portable whole-set bundle with manifest, component inventory, integrity evidence and provenance | `scripts/docker-recovery-set.sh`, `compose.recovery.yaml`, dedicated tests | Tasks 1–6 merged | Issue #373 (unassigned) | Pending | **QUEUED** | Start from current main when a coding-agent or coordinator slot is available; keep unsigned imports untrusted
+| P4-BACKUP-CONTRACTS | Define typed backup schedule/job/evidence contracts and validators | `src/backups/backup-contracts.ts`, `tests/backup-management.test.ts` | Tasks 1–6 merged | Issue #374 (unassigned) | Pending | **QUEUED** | Keep this as a pure contract slice; do not invent a manager transport implementation |
+| P4-SETTINGS-VIEWS | Prepare inaccessible/unwired Settings partials for schedule/history/details/upload states | `views/backup-settings.html`, `views/backup-history.html`, `views/backup-details.html`, `views/backup-upload.html`, `static/css/backup-settings.css`, `tests/backup-ui.test.ts` | Approved Settings spec; no live route integration | Issue #375 (unassigned) | Pending | **QUEUED** | Keep views unreferenced until manager contract/API is integrated |
 | P4-RETENTION | Implement opt-in retention across complete recovery points | Dedicated retention code and tests; no shared UI files | P4-RECOVERY-SET | Not started | Pending | **BLOCKED — DEPENDENCY** | Start after canonical recovery-point inventory and locking contract exist |
-| P4-SETTINGS | Add authenticated backup schedule/history/manual/download/staging/delete management | Backup contracts, maintenance request/status adapter, Settings route/views/styles/tests | Stable manager API and package/index contracts | Not started | Pending | **BLOCKED — DEPENDENCY** | Design a no-Docker-socket, no-DB-root app boundary before exposing controls |
-| P4-WEB-RESTORE | Website-triggered live restore | Restore orchestration, typed restore job and UI | Separate accepted orchestration decision and cross-platform writer-stop proof | Not started | Pending | **BLOCKED — DEPENDENCY** | Keep manual Compose restore as the supported path; do not expose a live Restore action |
+| P4-SETTINGS | Integrate contracts, management adapter, routes and UI | `server.ts`, `views/settings-panel.html`, shared app CSS and integration tests | Recovery-set index, stable manager API, contracts and view slice | Not started | Pending | **BLOCKED — DEPENDENCY** | Implement only typed operations; no Docker socket, DB root or arbitrary host command access |
 | P4-OPERATOR-DRILLS | Clean-host/off-host/Linux/Windows Docker Desktop recovery acceptance | Operator-run evidence only | Complete bundle, key custody and operator runbook | External | Not applicable | **BLOCKED — EXTERNAL** | Remain Not run until performed on disposable/owner-controlled hosts |
 
 ## Latest merged recovery baseline
@@ -31,6 +33,7 @@
 - Task 5 is implemented and merged in PR #369 as `a271ef6b1c1c5da02611dc43291424a441595aed` from exact tested head `e19f1f85fa89b4248fa6e5928508e2baed6ffb91`. Its application CI, MariaDB/Chromium + Compose runtime, migration recovery, full-history secret scan and Biome gates passed.
 - Task 5 includes encrypted service-secret/config and Caddy `/data` + `/config` component archives, isolated one-shot helpers, protected secrets/config staging and failure-injected Caddy rollback.
 - Task 5 does **not** complete whole-recovery-set packaging/provenance/restore-test evidence, retention, Settings management, website-triggered live restore or clean-host/off-host acceptance.
+- Task 6 automated assurance coverage is verified on PR #371 exact head `054255ab4c7d60371ef02469a198c60e433e23d6`; the five required application, Chromium/Compose runtime, migration recovery, full-history secret-scan and Biome workflows passed. Tests include manifest boundaries, MariaDB wrong/missing identity and ciphertext tampering, SQL rollback, Caddy volume failure injection, scheduler persistence/locking and Compose least privilege.
 - The current Task 5 close-out PR #371 updates the roadmap, plan and roadmap contract tests. It is deliberately kept separate from implementation PR #369.
 
 
