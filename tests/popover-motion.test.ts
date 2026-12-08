@@ -143,6 +143,8 @@ test("native Filters reopens are primed before the summary default action", () =
   assert.doesNotMatch(toggleHandler, /restartPopoverMotionFromOrigin/,
     "the asynchronous toggle event must not restart an entrance already in flight");
   assert.ok(css.includes("[data-popover-origin-initializing] {"));
+  assert.ok(css.includes(".gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel:not([data-popover-origin-initializing])"),
+    "a capture-primed Filters reopen must not also receive the native @starting-style frame");
 });
 
 test("Filters uses the shared dropdown motion without a separate restart animation", () => {
