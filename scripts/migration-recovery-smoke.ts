@@ -683,7 +683,7 @@ async function runRecoveryProof(): Promise<void> {
   await assertRestoreRejectedWithoutBackupMutation(
     tamperedName,
     [],
-    /Encrypted backup authentication or gzip validation failed; refusing to restore/,
+    /Encrypted backup authentication, gzip validation or database identity validation failed; refusing to restore/,
   );
   console.info('PASS: missing/wrong identities and authenticated-ciphertext tampering fail before database replacement');
 
