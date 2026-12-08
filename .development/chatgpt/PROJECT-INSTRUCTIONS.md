@@ -45,9 +45,23 @@ For repository work, inspect the current branch and changes first. Read `AGENTS.
 
 Use the Node.js version pinned in the repository-root `.nvmrc` for local development. Respect original image folders as read-only. Preserve existing Node.js/Express/Nunjucks/HTMX/MariaDB architecture and React/Vite/Tailwind UI boundaries. Treat `static/ui/` as generated output; edit `ui/src/` and rebuild. Do not add Rust, Cargo or Python fallbacks. Keep project documentation synchronized when behavior or workflow changes.
 
-## Single active task check
+## Coordinated execution and concurrency check
 
-Before implementation or any mutating GitHub operation, inspect the current conversation's visible generation state, the checkpoint's Active task guard record, all relevant open PR branches, commits and exact-head Actions runs. Do not start a second implementation task in this repository while the register is `RUNNING` or `UNKNOWN — RECONCILE`. Reconcile first using read-only GitHub inspection. Treat Actions waiting/running and merge-queue dependencies as external work, not proof that ChatGPT is still executing; do not modify the same branch or invalidate checks in progress. Do not wait for optional human reviews when the live ruleset requires zero approvals. Claim the task in the checkpoint before writing, update it at milestones, and release it only as `WAITING — EXTERNAL`, `COMPLETED` or `STOPPED` with evidence. Never expire a lock by time alone. This register coordinates protocol-following sessions but cannot inspect another conversation's hidden ChatGPT generation state; when that status cannot be checked, keep it UNKNOWN and ask the user to inspect the original tab before another write task.
+Follow the multi-agent coordination rules in `docs/DEVELOPMENT-CONTINUITY.md`. The default is one coordinator with up to four isolated worker workstreams **only when the active host exposes real sub-agent/orchestration tools**. ChatGPT Web's GitHub connection alone does not spawn workers or connect to a local Ruflo MCP server. Never claim independent agents are running unless the active host actually launched them. When no orchestration runtime is available, coordinate the task graph and execute bounded workstreams sequentially.
+
+Before implementation or any mutating GitHub operation:
+- Inspect the current conversation's visible generation state, the checkpoint's Active execution register (or legacy Active task guard), all relevant open PR branches, commits and exact-head Actions runs.
+- Reconcile `RUNNING` and `UNKNOWN — RECONCILE` entries with read-only GitHub inspection before retrying or reassigning work. Never repeat an uncertain write.
+- Build the dependency graph and assign each concurrent worker a unique branch, pinned base SHA, explicit path allowlist, stable contracts and test/acceptance criteria. Two workers must never own the same file or shared mutable resource.
+- Reserve the checkpoint, master roadmap, continuity protocol, Project Instructions, central contracts, workflows, manifests and shared configuration for one named owner, normally the coordinator.
+- Treat Actions waiting/running and open PRs awaiting external checks as external work; do not invalidate their evidence by changing the same head.
+- The coordinator alone owns integration, shared documentation/checkpoint updates, complete-diff review, final verification, ready-for-review transitions and merges. Workers never merge or write directly to `main`.
+- Keep worker concurrency bounded by actual independent scope, dependency readiness and CI capacity. A green individual PR is not proof that the integrated system works; verify the final integrated head.
+- Ruflo is optional and local-host only. Do not install it, run its initializer, add hooks/daemon or enable autonomous loops without explicit approval and review. Never imply ChatGPT Web can invoke it unless it is actually connected.
+- If another conversation's hidden generation state affects the same scope and cannot be checked, preserve `UNKNOWN — RECONCILE`; GitHub cannot reveal hidden ChatGPT execution state. Do not expire task locks based on time.
+- Claim each workstream before writing and update the checkpoint with its owner, paths, dependencies, branch/PR, base/latest SHA, status, checks, blocker and next action. Preserve historical verification and release a slot only after remote side effects are reconciled.
+
+For a single task, the existing legacy task-guard record remains valid. When several tasks are active, use the coordinator record plus the workstream table defined in the continuity protocol.
 
 ## Execution and verification
 
