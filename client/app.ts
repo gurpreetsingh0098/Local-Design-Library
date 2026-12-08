@@ -2048,11 +2048,16 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     if (event.detail.target?.id === "inspector-content" && !event.detail.successful) {
       pendingInspectorNavigationUrl = null;
     }
-    const form = event.detail.elt;
-    if (form instanceof HTMLFormElement && form.dataset.projectSidebarAction) pendingProjectSidebarFocus = null;
-    if (form instanceof HTMLFormElement && form.matches(".source-add-form")) pendingAddFolderFocusReturn = false;
-    if (form instanceof HTMLFormElement && form.dataset.sourceAction) pendingSourceActionFocus = null;
-    const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
+    const requestElement = event.detail.elt;
+    const form = requestElement instanceof HTMLFormElement
+      ? requestElement
+      : requestElement instanceof Element
+        ? requestElement.closest<HTMLFormElement>("form")
+        : null;
+    if (form?.dataset.projectSidebarAction) pendingProjectSidebarFocus = null;
+    if (form?.matches(".source-add-form") && !event.detail.successful) pendingAddFolderFocusReturn = false;
+    if (form?.dataset.sourceAction) pendingSourceActionFocus = null;
+    const pinButton = form?.querySelector("[data-project-pin-toggle]") || null;
     if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
       pendingProjectPinId = null;
       pendingProjectSidebarPositions = null;
@@ -2133,9 +2138,14 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
 
   document.body.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
-    const form = event.detail.elt;
+    const requestElement = event.detail.elt;
+    const form = requestElement instanceof HTMLFormElement
+      ? requestElement
+      : requestElement instanceof Element
+        ? requestElement.closest<HTMLFormElement>("form")
+        : null;
     if (target?.id === "settings-panel-content") {
-      const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;
+      const sourceActionForm = form?.dataset.sourceAction ? form : null;
       const sourceRow = sourceActionForm?.closest<HTMLElement>(".source-row");
       const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
       const action = sourceActionForm?.dataset.sourceAction;
@@ -2143,8 +2153,9 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         (action === "edit" || action === "visibility" || action === "remove")
         ? { action, sourceId: sourceRow.dataset.sourceId, rowIndex }
         : null;
-      pendingAddFolderFocusReturn = form instanceof HTMLFormElement && form.matches(".source-add-form") &&
-        document.getElementById("add-folder-dialog")?.open === true;
+      if (form?.matches(".source-add-form")) {
+        pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
+      }
     }
     if (target?.id === "content-region") {
       // A different page is replacing the background. The previous viewer
