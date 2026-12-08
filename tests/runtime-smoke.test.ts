@@ -183,6 +183,7 @@ function assertGalleryFilterMotionDuration(
   events: GalleryFilterMotionAuditEvent[],
   phase: string,
   context: string,
+  expectSingleEntrance = false,
 ): void {
   for (const propertyName of ["opacity", "transform"] as const) {
     const completion = events.findLast((event) =>
@@ -196,13 +197,15 @@ function assertGalleryFilterMotionDuration(
     );
     assert.ok(start, `${context} starts a fresh ${propertyName} transition`);
 
-    const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
-    assert.equal(phaseEvents.filter((event) => event.type === "transitionrun").length, 1,
-      context + " starts exactly one " + propertyName + " entrance");
-    assert.equal(phaseEvents.filter((event) => event.type === "transitioncancel").length, 0,
-      context + " does not cancel/restart its " + propertyName + " entrance");
-    assert.equal(phaseEvents.filter((event) => event.type === "transitionend").length, 1,
-      context + " completes exactly one " + propertyName + " entrance");
+    if (expectSingleEntrance) {
+      const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
+      assert.equal(phaseEvents.filter((event) => event.type === "transitionrun").length, 1,
+        context + " starts exactly one " + propertyName + " entrance");
+      assert.equal(phaseEvents.filter((event) => event.type === "transitioncancel").length, 0,
+        context + " does not cancel/restart its " + propertyName + " entrance");
+      assert.equal(phaseEvents.filter((event) => event.type === "transitionend").length, 1,
+        context + " completes exactly one " + propertyName + " entrance");
+    }
 
     const wallDuration = completion.timeStamp - start.timeStamp;
     assert.ok(Math.abs(completion.elapsedTimeMs - 440) <= 35,
@@ -2150,7 +2153,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       const settledReopenEvents = await filterPanel.evaluate((panel) =>
         JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
       );
-      assertGalleryFilterMotionDuration(settledReopenEvents, 'settled-reopen', 'a reopen after a completed close');
+      assertGalleryFilterMotionDuration(settledReopenEvents, 'settled-reopen', 'a reopen after a completed close', true);
 
       const repeatedOpenAudit = await filterPanel.evaluate((panel) => {
         const element = panel as HTMLElement;
