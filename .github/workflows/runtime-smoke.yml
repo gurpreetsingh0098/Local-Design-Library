@@ -511,15 +511,15 @@ jobs:
           fi
 
           # Verify Caddy restores affect only the requested volume and preserve the original archive.
-          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/folio-recovery-smoke-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/caddy/folio-recovery-smoke-marker'
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-data-restore restore "$caddy_data_archive" --replace-component
-          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/folio-recovery-smoke-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/caddy/folio-recovery-smoke-marker'
           safety_data_archive="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-pre-restore-*.tar.age' -print -quit)"
           test -s "$safety_data_archive" && test -s "$safety_data_archive.sha256" && test -s "$safety_data_archive.meta"
 
           # Inject a failure after the destination has been partially cleared/extracted.
           # The helper must roll back the target volume from its encrypted pre-restore archive.
-          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\\n" rollback-marker > /target/folio-recovery-rollback-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\\n" rollback-marker > /target/caddy/folio-recovery-rollback-marker'
           mkdir -m 700 "$RUNNER_TEMP/folio-tar-fault"
           chmod 777 "$RUNNER_TEMP/folio-tar-fault"
           cat > "$RUNNER_TEMP/folio-tar-fault/tar" <<'SH'
@@ -532,7 +532,7 @@ jobs:
               attempts=$((attempts + 1))
               printf '%s' "$attempts" > /tmp/folio-tar-extract-count
               if (( attempts == 1 )); then
-                printf partial > /target/folio-recovery-partial-marker
+                printf partial > /target/caddy/folio-recovery-partial-marker
                 printf injected > /fault/extraction-failed
                 cat >/dev/null
                 exit 42
@@ -550,12 +550,12 @@ jobs:
           test "$rollback_status" -eq 1
           test -s "$RUNNER_TEMP/folio-tar-fault/extraction-failed"
           test -s "$RUNNER_TEMP/folio-tar-fault/rollback-attempted"
-          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test -s /target/folio-recovery-rollback-marker'
-          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/folio-recovery-partial-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test -s /target/caddy/folio-recovery-rollback-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/caddy/folio-recovery-partial-marker'
 
-          docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/folio-recovery-smoke-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/caddy/folio-recovery-smoke-marker'
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-config-restore restore "$caddy_config_archive" --replace-component
-          docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/folio-recovery-smoke-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/caddy/folio-recovery-smoke-marker'
           safety_config_archive="$(find "$caddy_config_dir" -maxdepth 1 -type f -name 'folio-caddy-config-pre-restore-*.tar.age' -print -quit)"
           test -s "$safety_config_archive" && test -s "$safety_config_archive.sha256" && test -s "$safety_config_archive.meta"
 
