@@ -40,24 +40,35 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     // Native auto popovers light-dismiss on pointerdown, before the click event.
     // Capture the pre-dismiss state so a second trigger click still toggles closed.
     // Also close ordinary auto-dismiss details menus on outside pointer presses.
-    // Measure each panel once; re-prime the shared dropdown frame on native disclosure reopens.
-    // A newly HTMX-rendered panel is a new element and receives its own initialization.
-    // Native details does not reliably replay @starting-style after its first open; re-prime the shared entry state on reopens.
+    // Measure each rendered Filters panel once; re-prime reopens before the native
+    // summary default action so the asynchronous toggle event cannot restart an
+    // entrance transition that has already begun.
     const initializedGalleryFilterPanels = new WeakSet();
     function initializeGalleryFilterPanelMotion(disclosure) {
         if (!disclosure.open)
             return;
         const trigger = disclosure.querySelector(":scope > .gallery-filter-trigger");
         const panel = disclosure.querySelector(":scope > .gallery-filter-form--panel");
-        if (!trigger || !panel)
+        if (!trigger || !panel || initializedGalleryFilterPanels.has(panel))
             return;
-        if (initializedGalleryFilterPanels.has(panel)) {
-            restartPopoverMotionFromOrigin(panel);
-            return;
-        }
         initializePopoverMotionOriginFromAnchor(panel, trigger);
         initializedGalleryFilterPanels.add(panel);
     }
+    // Capture before <summary>'s built-in activation: its later asynchronous
+    // toggle event is too late to seed the panel's entry frame without a flash.
+    document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const trigger = target?.closest("details.gallery-filter-disclosure--panel > .gallery-filter-trigger");
+        const disclosure = trigger?.parentElement;
+        if (!(disclosure instanceof HTMLDetailsElement) || disclosure.open)
+            return;
+        const panel = disclosure.querySelector(":scope > .gallery-filter-form--panel");
+        if (panel && initializedGalleryFilterPanels.has(panel)) {
+            // Capture runs before <summary>'s built-in toggle. Keep the panel at its
+            // shared entry frame until the next paint, then let one CSS reveal run.
+            restartPopoverMotionFromOrigin(panel);
+        }
+    }, true);
     function initializeOpenGalleryFilterPanels(root = document) {
         const disclosures = [];
         if (root instanceof HTMLDetailsElement && root.matches("details.gallery-filter-disclosure--panel")) {
