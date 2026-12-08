@@ -134,6 +134,8 @@ jobs:
           FOLIO_BACKUP_UID=$(id -u)
           FOLIO_BACKUP_GID=$(id -g)
           FOLIO_SECRETS_PATH=$RUNNER_TEMP/folio-secrets
+          FOLIO_AGE_RECIPIENTS_PATH=$RUNNER_TEMP/folio-secrets/age-recipients.txt
+          FOLIO_AGE_IDENTITY_PATH=$RUNNER_TEMP/folio-secrets/age-identity.txt
           FOLIO_PORT=5057
           DB_NAME=folio_docker_ci
           DB_USER=folio_ci
@@ -157,6 +159,19 @@ jobs:
             tar --version
             sha256sum --version
             test ! -e /run/secrets/age_identity
+          '
+
+      - name: Generate disposable post-quantum backup and restore identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --user "$(id -u):$(id -g)" --volume "$RUNNER_TEMP/folio-secrets:/age-keys" --entrypoint /bin/bash folio-maintenance:local -ec '
+            set -euo pipefail
+            umask 077
+            age-keygen -o /age-keys/age-identity.txt >/dev/null 2>&1
+            age-keygen -y /age-keys/age-identity.txt > /age-keys/age-recipients.txt
+            chmod 600 /age-keys/age-identity.txt /age-keys/age-recipients.txt
+            grep -Eq "^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$" /age-keys/age-recipients.txt
           '
 
       - name: Cross-build and execute the ARM64 maintenance image
@@ -324,13 +339,39 @@ jobs:
           docker compose stop worker app
           test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
           test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
-          docker compose --profile maintenance run --rm db-tools backup
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile maintenance run --rm db-tools backup
 
-          backup_file="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz' -print -quit)"
+          backup_file="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' -print -quit)"
           test -n "$backup_file"
           test -s "$backup_file.sha256"
           test -s "$backup_file.meta"
           test "$(stat -c '%a' "$backup_file")" = "600"
+          grep -Fxq 'format=2' "$backup_file.meta"
+          grep -Eq '^recipient_ids=age1pq1[023456789acdefghjklmnpqrstuvwxyz]+ 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile restore run --rm db-restore-tools restore "$(basename "$backup_file")" --replace-database
+          test "$(docker inspect --format '{{.State.Status}}' "$worker_id")" = "exited"
+          test "$(docker inspect --format '{{.State.Status}}' "$app_id")" = "exited"
+          test "$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' | wc -l)" -ge 2
+          restored_marker="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          test "$restored_marker" = "1"
+
+          corrupt_name="folio-db-corrupt.sql.gz.age"
+          cp "$backup_file" "$RUNNER_TEMP/folio-backups/$corrupt_name"
+          cp "$backup_file.sha256" "$RUNNER_TEMP/folio-backups/$corrupt_name.sha256"
+          cp "$backup_file.meta" "$RUNNER_TEMP/folio-backups/$corrupt_name.meta"
+          printf 'tamper' >> "$RUNNER_TEMP/folio-backups/$corrupt_name"
+          if docker compose --file compose.yaml --file compose.recovery.yaml --profile restore run --rm db-restore-tools restore "$corrupt_name" --replace-database; then
+            echo "A modified backup was incorrectly accepted." >&2
+            exit 1
+          fi
+
+          restored_marker="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
+          test "$restored_marker" = "1"
+
+          docker compose up -d app worker
+          bash .github/scripts/smoke-caddy-ingress.sh
+ "$backup_file.meta"
+          ! grep -a -q 'CREATE TABLE' "$backup_file"
 
           docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --user=root "$MARIADB_DATABASE" -e "UPDATE docker_backup_fixture SET marker = 2 WHERE id = 1;"'
           docker compose --profile maintenance run --rm db-tools restore "$(basename "$backup_file")" --replace-database

@@ -225,9 +225,11 @@ create_encrypted_backup() {
 }
 
 read_and_validate_digest() {
-  local digest_file="$1" archive="$2" expected_digest actual_digest line_count
+  local digest_file="$1" archive="$2" expected_digest actual_digest line_count digest_bytes
   [[ -f "$archive" && ! -L "$archive" ]] || die "Backup archive not found or not a regular file."
   [[ -f "$digest_file" && ! -L "$digest_file" && -r "$digest_file" ]] || die "Backup checksum file is missing or unreadable."
+  digest_bytes="$(stat -c '%s' -- "$digest_file")"
+  [[ "$digest_bytes" == "65" ]] || die "Backup checksum file must contain exactly 64 hexadecimal characters and one newline."
   line_count="$(wc -l < "$digest_file")"
   [[ "$line_count" == "1" ]] || die "Backup checksum file must contain exactly one line."
   IFS= read -r expected_digest < "$digest_file" || true
