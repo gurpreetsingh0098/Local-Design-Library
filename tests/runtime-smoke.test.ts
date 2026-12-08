@@ -1650,8 +1650,8 @@ async function verifyAccountMenuInteractions(baseUrl: string): Promise<void> {
     assert.ok(bounds.top >= 0 && bounds.bottom <= 844, 'popover remains within mobile viewport height');
     assert.ok(bounds.width <= 366);
     assert.ok(await mobilePopover.locator('.account-menu-item').first().evaluate((element) =>
-      element.getBoundingClientRect().height >= 44,
-    ), 'account actions retain 44px touch targets');
+      (element as HTMLElement).offsetHeight >= 44,
+    ), 'account actions retain 44px layout touch targets outside the entrance transform');
   } finally {
     await browser.close();
   }
