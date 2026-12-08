@@ -1,7 +1,7 @@
 # Folio header Account menu
 
-**Status:** In progress  
-**Date:** 2026-12-08  
+**Status:** In progress
+**Date:** 2026-12-08
 **Workstream:** Cross-phase refinement; isolated from the image-inspector and Web Awesome Button tasks.
 
 ## Goal

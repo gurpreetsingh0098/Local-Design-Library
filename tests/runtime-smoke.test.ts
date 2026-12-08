@@ -1623,8 +1623,9 @@ async function verifyAccountMenuInteractions(baseUrl: string): Promise<void> {
     await trigger.click();
     await page.locator('#content-region').click({ position: { x: 16, y: 16 } });
     await page.waitForFunction(() => !document.querySelector('#account-menu')?.matches(':popover-open'));
+    await page.waitForFunction(() => document.querySelector('[data-account-trigger]')?.getAttribute('aria-expanded') === 'false');
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false',
-      'outside interaction light-dismisses the account popover');
+      'outside interaction light-dismisses the account popover and synchronizes its trigger state');
 
     await trigger.click();
     await popover.locator('a[href="/settings"]').click();
