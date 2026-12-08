@@ -19,6 +19,8 @@ TEMP_FILES=()
 LAST_BACKUP_FILE=""
 RECIPIENTS_FILE="${FOLIO_AGE_RECIPIENTS_FILE:-}"
 IDENTITY_FILE="${AGE_IDENTITY_FILE:-}"
+STATE_DIR="$BACKUP_DIR/.folio-state"
+MAINTENANCE_LOCK_FD=""
 PUBLIC_RECIPIENT_IDS=""
 VALIDATED_FORMAT=""
 
@@ -90,6 +92,44 @@ prepare_backup_dir() {
   [[ ! -L "$BACKUP_DIR" ]] || die "Backup directory must not be a symbolic link."
   mkdir -p -- "$BACKUP_DIR"
   [[ -d "$BACKUP_DIR" && -w "$BACKUP_DIR" && ! -L "$BACKUP_DIR" ]] || die "Backup directory is not a writable real directory: $BACKUP_DIR"
+  [[ ! -L "$STATE_DIR" ]] || die "Backup state directory must not be a symbolic link."
+  mkdir -p -m 700 -- "$STATE_DIR"
+  [[ -d "$STATE_DIR" && -w "$STATE_DIR" && ! -L "$STATE_DIR" ]] || die "Backup state directory is not a writable real directory."
+  chmod 700 -- "$STATE_DIR"
+}
+
+acquire_maintenance_lock() {
+  if [[ "${FOLIO_BACKUP_OPERATION_LOCK_HELD:-0}" == "1" ]]; then
+    return
+  fi
+  prepare_backup_dir
+  local lock_file="$STATE_DIR/maintenance.lock"
+  [[ ! -L "$lock_file" ]] || die "Maintenance lock must not be a symbolic link."
+  if [[ -e "$lock_file" && ! -f "$lock_file" ]]; then
+    die "Maintenance lock must be a regular file."
+  fi
+  (umask 077; : >> "$lock_file") || die "Could not create maintenance lock."
+  [[ -f "$lock_file" && ! -L "$lock_file" && -w "$lock_file" ]] || die "Maintenance lock is not writable."
+  exec {MAINTENANCE_LOCK_FD}>>"$lock_file"
+  if ! flock -n "$MAINTENANCE_LOCK_FD"; then
+    echo "Another Folio backup, verification or restore operation is already running." >&2
+    exit 75
+  fi
+}
+
+write_backup_success_marker() {
+  local archive="$1" origin="$2" marker_tmp filename
+  case "$origin" in
+    manual|scheduled|pre-restore) ;;
+    *) die "Backup origin is unsupported." ;;
+  esac
+  filename="$(basename -- "$archive")"
+  [[ "$filename" =~ ^folio-db-[A-Za-z0-9._-]+\.sql\.gz\.age$ ]] || die "Backup filename is invalid."
+  [[ ! -L "$STATE_DIR/last-success" ]] || die "Last-success marker must not be a symbolic link."
+  marker_tmp="$(mktemp "$STATE_DIR/last-success.XXXXXX")" || die "Could not create the last-success marker."
+  printf '%s\n%s\n%s\n' "$(date -u +%s)" "$filename" "$origin" > "$marker_tmp"
+  chmod 600 -- "$marker_tmp"
+  mv -f -- "$marker_tmp" "$STATE_DIR/last-success"
 }
 
 require_public_recipients() {
@@ -178,6 +218,7 @@ create_encrypted_backup() {
   require_public_recipients
   prepare_backup_dir
 
+  local origin="${1:-${FOLIO_BACKUP_ORIGIN:-manual}}"
   local timestamp base archive partial_archive partial_sha partial_meta digest created_at server_version schema_version archive_size db_meta
   timestamp="$(date -u +%Y%m%dT%H%M%S%N)"
   base="folio-db-$timestamp.sql.gz.age"
@@ -221,6 +262,7 @@ create_encrypted_backup() {
   mv -- "$partial_archive" "$archive"
 
   LAST_BACKUP_FILE="$archive"
+  write_backup_success_marker "$archive" "$origin"
   printf 'Encrypted database backup created: %s\n' "$archive"
 }
 
@@ -373,11 +415,13 @@ restore_archive() {
 
 backup_command() {
   [[ "$#" -eq 0 ]] || die "Usage: backup"
+  acquire_maintenance_lock
   create_encrypted_backup
 }
 
 verify_command() {
   [[ "$#" -eq 1 ]] || die "Usage: verify <backup-filename>"
+  acquire_maintenance_lock
   validate_requested_backup "$1"
   printf 'Backup integrity and payload verification passed: %s\n' "$VALIDATED_ARCHIVE"
 }
@@ -386,13 +430,14 @@ restore_command() {
   [[ "$#" -eq 2 && "$2" == "--replace-database" ]] \
     || die "Usage: restore <backup-filename.sql.gz.age|legacy.sql.gz> --replace-database"
 
+  acquire_maintenance_lock
   require_restore_key_pair
   validate_requested_backup "$1"
   local requested_archive="$VALIDATED_ARCHIVE"
   local requested_format="$VALIDATED_FORMAT"
 
   echo "Creating an encrypted safety backup before replacing database $MARIADB_DATABASE..."
-  create_encrypted_backup
+  create_encrypted_backup pre-restore
   local safety_archive="$LAST_BACKUP_FILE"
   local safety_name
   safety_name="$(basename -- "$safety_archive")"

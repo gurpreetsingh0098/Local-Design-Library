@@ -131,6 +131,7 @@ jobs:
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
           FOLIO_BACKUP_PATH=$RUNNER_TEMP/folio-backups
+          FOLIO_BACKUP_INTERVAL_HOURS=1
           FOLIO_BACKUP_UID=$(id -u)
           FOLIO_BACKUP_GID=$(id -g)
           FOLIO_SECRETS_PATH=$RUNNER_TEMP/folio-secrets
@@ -201,7 +202,7 @@ jobs:
               docker compose logs --no-color provision-db-users migrate grant-db-users >&2 || true
             fi
             docker compose exec -T db rm -rf -- /tmp/folio-ci-db-client 2>/dev/null || true
-            docker compose down --remove-orphans || true
+            docker compose --file compose.yaml --file compose.recovery.yaml --profile backup down --remove-orphans || docker compose down --remove-orphans || true
             return "$exit_code"
           }
           trap cleanup EXIT
@@ -372,6 +373,69 @@ jobs:
 
           restored_marker="$(docker compose exec -T db sh -ec 'mariadb --defaults-file=/tmp/folio-ci-db-client/client.cnf --batch --skip-column-names --user=root "$MARIADB_DATABASE" -e "SELECT marker FROM docker_backup_fixture WHERE id = 1;"')"
           test "$restored_marker" = "1"
+
+
+          # This disposable fixture already exercised a manual backup and restore.
+          # Clear only its marker to test the scheduler first-run path immediately.
+          rm -f -- "$RUNNER_TEMP/folio-backups/.folio-state/last-success"
+          # The scheduler is opt-in and must preserve state across a restart.
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile backup up -d db-backup-scheduler
+          scheduler_id="$(docker compose --file compose.yaml --file compose.recovery.yaml --profile backup ps -q db-backup-scheduler)"
+          test -n "$scheduler_id"
+          test "$(docker inspect --format '{{.Config.User}}' "$scheduler_id")" = "$(id -u):$(id -g)"
+          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$scheduler_id")" = "true"
+          scheduler_root_secret_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/db_root_password"}}{{.RW}}{{end}}{{end}}' "$scheduler_id")"
+          scheduler_recipients_rw="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/age_recipients"}}{{.RW}}{{end}}{{end}}' "$scheduler_id")"
+          scheduler_identity_mount="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/age_identity"}}present{{end}}{{end}}' "$scheduler_id")"
+          scheduler_library_mount="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/library"}}present{{end}}{{end}}' "$scheduler_id")"
+          scheduler_socket_mount="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/run/docker.sock"}}present{{end}}{{end}}' "$scheduler_id")"
+          scheduler_published_ports="$(docker inspect --format '{{range $port, $bindings := .NetworkSettings.Ports}}{{range $bindings}}{{.HostPort}}{{end}}{{end}}' "$scheduler_id")"
+          test "$scheduler_root_secret_rw" = "false"
+          test "$scheduler_recipients_rw" = "false"
+          test -z "$scheduler_identity_mount"
+          test -z "$scheduler_library_mount"
+          test -z "$scheduler_socket_mount"
+          test -z "$scheduler_published_ports"
+          scheduler_status_file="$RUNNER_TEMP/folio-backups/.folio-state/scheduler-status.json"
+          for attempt in $(seq 1 60); do
+            if [ -s "$scheduler_status_file" ] && grep -Fq '"lastStatus":"success"' "$scheduler_status_file"; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              docker compose --file compose.yaml --file compose.recovery.yaml --profile backup logs db-backup-scheduler >&2
+              test -s "$scheduler_status_file" && cat "$scheduler_status_file" >&2 || true
+              echo "Scheduled database backup did not reach durable success state." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          grep -Fq '"intervalHours":1' "$scheduler_status_file"
+          grep -Fq '"timeZone":"UTC"' "$scheduler_status_file"
+          grep -Fq '"lastBackupOrigin":"scheduled"' "$scheduler_status_file"
+          grep -Fq '"retentionEnabled":false' "$scheduler_status_file"
+          scheduled_backup="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' -printf '%T@ %p\n' | sort -nr | awk 'NR == 1 { print $2 }')"
+          test -n "$scheduled_backup"
+          test -s "$scheduled_backup"
+          test -s "$scheduled_backup.sha256"
+          test -s "$scheduled_backup.meta"
+          grep -Fxq 'format=2' "$scheduled_backup.meta"
+          grep -Fq "\"lastBackupFilename\":\"$(basename "$scheduled_backup")\"" "$scheduler_status_file"
+          # Hold the shared host-mounted lock and prove one-shot manual backup refuses overlap.
+          exec 9>>"$RUNNER_TEMP/folio-backups/.folio-state/maintenance.lock"
+          flock 9
+          set +e
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile maintenance run --rm db-tools backup
+          lock_status=$?
+          set -e
+          test "$lock_status" -eq 75
+          exec 9>&-
+          scheduled_count_before="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' | wc -l)"
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile backup restart db-backup-scheduler
+          sleep 5
+          grep -Fq '"lastStatus":"success"' "$scheduler_status_file"
+          scheduled_count_after="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' | wc -l)"
+          test "$scheduled_count_after" = "$scheduled_count_before"
+          docker compose --file compose.yaml --file compose.recovery.yaml stop db-backup-scheduler
 
           docker compose up -d app worker
           bash .github/scripts/smoke-caddy-ingress.sh
