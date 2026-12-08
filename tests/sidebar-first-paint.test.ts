@@ -137,12 +137,15 @@ test('application toggles the same root state that controls the sidebar CSS', ()
   assert.doesNotMatch(app, /savedCollapse/);
 });
 
-test('expanded footer text aligns with the standard sidebar link inset', () => {
-  const css = read('static/css/app.css');
+test('source folder status and visibility controls remain available in Settings', () => {
+  const sources = read('views/source-manager.html');
 
-  assert.match(css, /\.sidebar-bottom\s*\{[^}]*padding:\s*10px 4px 0;/s);
-  assert.match(css, /\.source-status\s*\{[^}]*padding:\s*4px 6px 8px 18px;/s);
-  assert.match(css, /\.source-manage\s*\{[^}]*padding:\s*0 8px;/s);
+  assert.match(sources, /class="source-row-heading"/);
+  assert.match(sources, /class="status-mark/);
+  assert.match(sources, /class="source-visibility/);
+  assert.match(sources, /data-source-action="visibility"/);
+  assert.match(sources, /Hide folder/);
+  assert.match(sources, /Show folder/);
 });
 
 
