@@ -561,10 +561,14 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     const retrySaveResponse = await retrySaveResponsePromise;
     assert.equal(retrySaveResponse.status(), 200, "correcting the path restores the successful save action");
     await assertConfirmationPulse(page, saveButtonSelector);
-    await page.waitForFunction(({ selector, expectedPath }) =>
+    await page.waitForFunction(({ selector, sourceId, expectedPath }) =>
       document.querySelector<HTMLInputElement>(selector)?.value === expectedPath &&
-      document.querySelector<HTMLElement>('.source-row[data-source-id="' + addedSourceId + '"] [data-source-form-error]') === null,
-    { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
+      document.querySelector<HTMLElement>('.source-row[data-source-id="' + sourceId + '"] [data-source-form-error]') === null,
+    {
+      selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]',
+      sourceId: addedSourceId,
+      expectedPath: savedSourcePath,
+    });
 
     for (let iteration = 0; iteration < 2; iteration++) {
       const button = page.locator(visibilitySelector);
