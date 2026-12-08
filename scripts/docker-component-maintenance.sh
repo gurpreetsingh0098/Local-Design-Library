@@ -150,7 +150,7 @@ validate_source_component() {
       for file in .env compose.yaml compose.recovery.yaml caddy/Caddyfile caddy/entrypoint.sh; do
         assert_regular_file "$SOURCE_DIR/$file"
       done
-      if grep -Eiq '^[[:space:]]*(export[[:space:]]+)?(DB_PASSWORD|DB_ROOT_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET|[A-Z][A-Z0-9_]*_(PASSWORD|PASSWD|SECRET(_KEY)?|TOKEN|API_KEY|PRIVATE_KEY|ACCESS_KEY(_ID)?|CREDENTIAL|BEARER|ENCRYPTION_KEY|SIGNING_KEY))[[:space:]]*=' "$SOURCE_DIR/.env"; then
+      if grep -Eiq '^[[:space:]]*(export[[:space:]]+)?(DB_PASSWORD|DB_ROOT_PASSWORD|MARIADB_ROOT_PASSWORD|AUTH_PASSWORD|SESSION_SECRET|SIGNING_KEY|ENCRYPTION_KEY|[A-Z][A-Z0-9_]*_(PASSWORD|PASSWD|SECRET(_KEY)?|TOKEN|API_KEY|PRIVATE_KEY|ACCESS_KEY(_ID)?|CREDENTIAL|BEARER|ENCRYPTION_KEY|SIGNING_KEY))[[:space:]]*=' "$SOURCE_DIR/.env"; then
         die "The .env snapshot contains a raw secret value; remove credentials before creating a runtime-config archive."
       else
         grep_status=$?
