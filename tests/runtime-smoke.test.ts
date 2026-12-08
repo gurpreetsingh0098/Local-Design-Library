@@ -2138,6 +2138,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       'the first Filters opening measures and primes the panel origin exactly once',
     );
     for (let reopen = 0; reopen < 2; reopen += 1) {
+      const reopenPhase = 'settled-reopen-' + (reopen + 1);
       // The open panel overlays its summary; close through its dedicated close action.
       await filterPanel.evaluate((panel) => {
         (panel as HTMLElement).dataset.filterMotionAuditPhase = 'settled-close';
@@ -2149,20 +2150,20 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       // The native details state changes immediately; give its 440ms discrete
       // display/opacity exit time to finish before starting the next reveal.
       await page.waitForTimeout(500);
-      await filterPanel.evaluate((panel) => {
-        (panel as HTMLElement).dataset.filterMotionAuditPhase = 'settled-reopen';
-      });
+      await filterPanel.evaluate((panel, phase) => {
+        (panel as HTMLElement).dataset.filterMotionAuditPhase = phase as string;
+      }, reopenPhase);
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
       await page.waitForFunction(() =>
         document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
       );
       await waitForGalleryFilterTransformEnd(page);
-      await waitForGalleryFilterMotionPhaseEnd(page, 'settled-reopen');
+      await waitForGalleryFilterMotionPhaseEnd(page, reopenPhase);
       const settledReopenEvents = await filterPanel.evaluate((panel) =>
         JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
       );
-      assertGalleryFilterMotionDuration(settledReopenEvents, 'settled-reopen', 'a reopen after a completed close', true);
+      assertGalleryFilterMotionDuration(settledReopenEvents, reopenPhase, 'reopen ' + (reopen + 1) + ' after a completed close', true);
 
       const repeatedOpenAudit = await filterPanel.evaluate((panel) => {
         const element = panel as HTMLElement;
