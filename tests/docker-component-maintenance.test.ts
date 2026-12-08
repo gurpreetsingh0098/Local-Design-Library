@@ -197,8 +197,11 @@ test('Caddy data verification requires private keys to remain owner-only', () =>
   assert.ok(script.includes('substr(mode, 5, 3) != "---"'));
   assert.ok(script.includes('substr(mode, 8, 3) != "---"'));
   assert.ok(script.includes('group/other permissions are not allowed'));
-  assert.ok(script.includes('find "$SOURCE_DIR" -mindepth 1 -printf'));
-  assert.ok(script.includes('member != "." && (owner[1] != expected_uid'));
+  assert.ok(script.includes('find "$SOURCE_DIR" -mindepth 1 -printf\'%P\\\\0\''));
+  assert.ok(script.includes('--no-recursion --null --files-from=-'));
+  assert.ok(script.includes('owner[1] != expected_uid || owner[2] != expected_gid'));
+  assert.ok(script.includes('count == 0 && component != "caddy-data" && component != "caddy-config"'));
+
   assert.ok(script.includes('Caddy data extended ACLs are not supported'));
   assert.ok(script.includes('group/other permissions'));
 });
