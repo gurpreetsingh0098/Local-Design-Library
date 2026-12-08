@@ -163,7 +163,8 @@ validate_source_component() {
 create_component_tar_stream() {
   case "$COMPONENT" in
     caddy-data|caddy-config)
-      tar --create --file=- --directory="$SOURCE_DIR" --numeric-owner --acls --xattrs --xattrs-include='*' --format=posix -- .
+      find "$SOURCE_DIR" -mindepth 1 -printf '%P\\0' \\
+        | tar --create --file=- --directory="$SOURCE_DIR" --numeric-owner --acls --xattrs --xattrs-include='*' --format=posix --no-recursion --null --files-from=-
       ;;
     runtime-secrets)
       tar --create --file=- --directory=/run/secrets --numeric-owner --acls --xattrs --xattrs-include='*' --format=posix -- \
@@ -310,7 +311,7 @@ validate_tar_listing() {
       if (seen[member]++) reject("duplicate archive member")
 
       if (component == "caddy-data" || component == "caddy-config") {
-        if (member != "." && (owner[1] != expected_uid || owner[2] != expected_gid)) reject("Caddy owner differs from the non-root restore user")
+        if (owner[1] != expected_uid || owner[2] != expected_gid) reject("Caddy owner differs from the non-root restore user")
       }
       if (component == "caddy-data") {
         if (mode ~ /\+/) reject("Caddy data extended ACLs are not supported because they can widen access to private-key material")
@@ -351,7 +352,7 @@ validate_tar_listing() {
         print "Component archive does not contain the complete required configuration set." > "/dev/stderr"
         exit 1
       }
-      if (count == 0) {
+      if (count == 0 && component != "caddy-data" && component != "caddy-config") {
         print "Component archive contains no members." > "/dev/stderr"
         exit 1
       }
