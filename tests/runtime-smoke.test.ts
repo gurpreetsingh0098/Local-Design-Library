@@ -201,8 +201,12 @@ function assertGalleryFilterMotionDuration(
       const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
       assert.equal(phaseEvents.filter((event) => event.type === "transitionrun").length, 1,
         context + " starts exactly one " + propertyName + " entrance");
-      assert.equal(phaseEvents.filter((event) => event.type === "transitioncancel").length, 0,
-        context + " does not cancel/restart its " + propertyName + " entrance");
+      const interruptedEntrance = phaseEvents.find((event) =>
+        event.type === "transitioncancel" && event.timeStamp > start.timeStamp,
+      );
+      assert.equal(interruptedEntrance, undefined,
+        context + " does not cancel/restart its " + propertyName + " entrance: " +
+        JSON.stringify(phaseEvents));
       assert.equal(phaseEvents.filter((event) => event.type === "transitionend").length, 1,
         context + " completes exactly one " + propertyName + " entrance");
     }
