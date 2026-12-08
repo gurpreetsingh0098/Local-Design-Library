@@ -465,6 +465,56 @@ async function restoreAttempt(fileName: string, overrides: string[] = []): Promi
   ]);
 }
 
+
+async function createEncryptedMismatchedDatabaseBackup(): Promise<string> {
+  assert.ok(recoveryEnvironment);
+  const uid = process.getuid?.();
+  const gid = process.getgid?.();
+  assert.ok(uid !== undefined && gid !== undefined, 'A POSIX CI runner UID/GID is required.');
+  const fileName = 'folio-db-wrong-database-' + Date.now() + '-' + randomBytes(4).toString('hex') + '.sql.gz.age';
+  const archivePath = path.join(recoveryEnvironment.backupDirectory, fileName);
+  const serverVersion = await scalar('SELECT VERSION()');
+  const schemaVersion = await scalar(
+    "SELECT COALESCE(MAX(version), 'legacy') FROM folio_schema_migrations WHERE state = 'applied'",
+  );
+  const recipients = (await readFile(path.join(recoveryEnvironment.secretsDirectory, 'age-recipients.txt'), 'utf8')).trim();
+  // The untrusted component metadata claims the expected database, while the authenticated SQL says otherwise.
+  const sql = [
+    '-- Host: localhost    Database: not_folio',
+    '-- Server version 11.4.14-MariaDB',
+    'CREATE DATABASE /*!32312 IF NOT EXISTS*/ \`not_folio\`;',
+    'USE \`not_folio\`;',
+    '',
+  ].join('\n');
+  const compressed = gzipSync(Buffer.from(sql, 'utf8'));
+  await run('docker', [
+    'run', '--rm', '--interactive', '--user', String(uid) + ':' + String(gid),
+    '--env', 'AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT',
+    '--volume', recoveryEnvironment.secretsDirectory + ':/age-keys:ro',
+    '--volume', recoveryEnvironment.backupDirectory + ':/backups',
+    '--entrypoint', '/usr/local/bin/age', 'folio-maintenance:local',
+    '-R', '/age-keys/age-recipients.txt', '-o', '/backups/' + fileName,
+  ], compressed);
+  const archive = await readFile(archivePath);
+  const digest = createHash('sha256').update(archive).digest('hex');
+  const createdAt = new Date().toISOString().replace(/.\\d{3}Z$/, 'Z');
+  const metadata = [
+    'format=2',
+    'database=' + databaseName(),
+    'created_at_utc=' + createdAt,
+    'server_version=' + serverVersion,
+    'schema_version=' + schemaVersion,
+    'compression=gzip',
+    'encryption=age',
+    'archive_size_bytes=' + archive.byteLength,
+    'recipient_ids=' + recipients,
+    '',
+  ].join('\n');
+  await writeFile(archivePath + '.sha256', digest + '\n', { flag: 'wx', mode: 0o600 });
+  await writeFile(archivePath + '.meta', metadata, { flag: 'wx', mode: 0o600 });
+  return fileName;
+}
+
 async function createEncryptedImportFailureBackup(): Promise<string> {
   assert.ok(recoveryEnvironment);
   const uid = process.getuid?.();
@@ -636,6 +686,14 @@ async function runRecoveryProof(): Promise<void> {
     /Encrypted backup authentication or gzip validation failed; refusing to restore/,
   );
   console.info('PASS: missing/wrong identities and authenticated-ciphertext tampering fail before database replacement');
+
+  const wrongDatabaseBackup = await createEncryptedMismatchedDatabaseBackup();
+  await assertRestoreRejectedWithoutBackupMutation(
+    wrongDatabaseBackup,
+    [],
+    /database header does not match the configured database/i,
+  );
+  console.info('PASS: authenticated SQL payload database identity is checked independently of editable component metadata');
 
   const invalidSqlBackup = await createEncryptedImportFailureBackup();
   const beforeImportFailure = await backupNames();

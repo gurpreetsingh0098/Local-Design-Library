@@ -224,6 +224,58 @@ create_encrypted_backup() {
   printf 'Encrypted database backup created: %s\n' "$archive"
 }
 
+validate_database_dump_identity() {
+  local archive="$1" format="$2"
+  local awk_script='
+    function reject(message) {
+      print message > "/dev/stderr"
+      failed = 1
+      exit 1
+    }
+    /^-- Host:/ {
+      marker = "Database: " expected_database
+      if (index($0, marker) == 0) reject("The SQL dump database header does not match the configured database.")
+      remainder = substr($0, index($0, marker) + length(marker))
+      if (remainder !~ /^[[:space:]]*$/) reject("The SQL dump database header is ambiguous.")
+      saw_header = 1
+    }
+    /^CREATE DATABASE / {
+      marker = "`" expected_database "`"
+      if (index($0, marker) == 0) reject("The SQL dump CREATE DATABASE statement does not match the configured database.")
+      saw_create = 1
+    }
+    /^USE `/ {
+      statement = $0
+      sub(/^USE `/, "", statement)
+      sub(/`;[[:space:]]*$/, "", statement)
+      gsub(/``/, "`", statement)
+      if (statement != expected_database) reject("The SQL dump USE statement does not match the configured database.")
+      saw_use = 1
+    }
+    END {
+      if (failed) exit 1
+      if (!saw_header || !saw_create || !saw_use) {
+        print "The SQL dump is missing its database identity header, CREATE DATABASE or USE statement." > "/dev/stderr"
+        exit 1
+      }
+    }
+  '
+
+  if [[ "$format" == "2" ]]; then
+    if ! AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" \
+      | gzip -dc \
+      | awk -v expected_database="$MARIADB_DATABASE" "$awk_script"; then
+      die "Encrypted backup authentication, gzip validation or database identity validation failed; refusing to restore."
+    fi
+  elif [[ "$format" == "1" ]]; then
+    if ! gzip -dc -- "$archive" | awk -v expected_database="$MARIADB_DATABASE" "$awk_script"; then
+      die "Legacy backup gzip or database identity validation failed; refusing to restore."
+    fi
+  else
+    die "Database dump format is unsupported."
+  fi
+}
+
 read_and_validate_digest() {
   local digest_file="$1" archive="$2" expected_digest actual_digest line_count digest_bytes
   [[ -f "$archive" && ! -L "$archive" ]] || die "Backup archive not found or not a regular file."
@@ -248,7 +300,7 @@ validate_legacy_backup() {
   read_and_validate_digest "$archive.sha256" "$archive"
   grep -Fxq 'format=1' "$metadata_file" || die "Legacy backup format is unsupported."
   grep -Fxq "database=$MARIADB_DATABASE" "$metadata_file" || die "Backup belongs to a different database."
-  gzip -t -- "$archive" || die "Legacy backup gzip stream is invalid."
+  validate_database_dump_identity "$archive" "1"
 
   VALIDATED_ARCHIVE="$archive"
   VALIDATED_FORMAT="1"
@@ -293,9 +345,7 @@ validate_encrypted_backup() {
   read_and_validate_digest "$archive.sha256" "$archive"
 
   validate_identity_file
-  if ! AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" | gzip -dc >/dev/null; then
-    die "Encrypted backup authentication or gzip validation failed; refusing to restore."
-  fi
+  validate_database_dump_identity "$archive" "2"
 
   VALIDATED_ARCHIVE="$archive"
   VALIDATED_FORMAT="2"

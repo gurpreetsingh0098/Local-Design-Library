@@ -40,6 +40,11 @@ test('format-2 validation authenticates ciphertext and completes decryption befo
   const script = read('scripts/docker-db-maintenance.sh');
 
   assert.match(script, /validate_encrypted_backup/);
+  assert.match(script, /validate_database_dump_identity/);
+  assert.match(script, /expected_database/);
+  assert.match(script, /saw_header/);
+  assert.match(script, /saw_create/);
+  assert.match(script, /saw_use/);
   assert.match(script, /archive_size_bytes/);
   assert.match(script, /AGE_IDENTITY_FILE/);
   assert.match(script, /age\s+-d\s+-i/);
