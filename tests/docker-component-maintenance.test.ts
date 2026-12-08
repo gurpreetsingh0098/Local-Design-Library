@@ -164,6 +164,17 @@ test('component helper uses a separate archive directory and a single shared loc
   assert.doesNotMatch(script, /STATE_DIR|\.folio-state|docker\.sock|docker\s+(?:compose|run|exec)/);
 });
 
+test('read-only component archive mounts remain usable for verify and staging restore', () => {
+  const script = read('scripts/docker-component-maintenance.sh');
+  assert.ok(script.includes('local require_write="${1:-false}"'));
+  assert.ok(script.includes('[[ -d "$BACKUP_DIR" && -r "$BACKUP_DIR" && -x "$BACKUP_DIR" ]]'));
+  assert.ok(script.includes('if [[ "$require_write" == "true" && ! -w "$BACKUP_DIR" ]]'));
+  assert.ok(script.includes('prepare_backup_storage "${1:-false}"'));
+  assert.match(script, /backup\)\\n[\\s\\S]*?acquire_maintenance_lock true/);
+  assert.match(script, /verify\)\\n[\\s\\S]*?acquire_maintenance_lock\\n/);
+  assert.match(script, /if \\[\\[ "\\$COMPONENT" == "caddy-data"/);
+});
+
 test('runtime config export refuses known secret-bearing environment variable names', () => {
   const script = read('scripts/docker-component-maintenance.sh');
   assert.match(script, /DB_PASSWORD\\|DB_ROOT_PASSWORD\\|MARIADB_ROOT_PASSWORD\\|AUTH_PASSWORD\\|SESSION_SECRET\\|SIGNING_KEY\\|ENCRYPTION_KEY/);
