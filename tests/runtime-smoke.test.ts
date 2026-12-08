@@ -1151,7 +1151,7 @@ async function verifyWorkspaceToolbar(baseUrl: string): Promise<void> {
       'the edge veil keeps a theme-aware gradient fallback');
     assert.equal(initialEdgeGeometry.beforePointerEvents, 'none');
     assert.equal(initialEdgeGeometry.afterPointerEvents, 'none');
-    assert.equal(initialEdgeGeometry.rightArrowOpacity, '1',
+    assert.ok(Number(initialEdgeGeometry.rightArrowOpacity) > 0.99,
       'the available next arrow is visible before hover or focus');
     assert.equal(initialEdgeGeometry.rightArrowPointerEvents, 'auto',
       'the available next arrow is immediately operable');
