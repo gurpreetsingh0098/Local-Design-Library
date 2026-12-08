@@ -102,7 +102,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(docker, /Robocopy/);
   assert.match(docker, /rsync/);
   assert.match(roadmap, /\| 3 \| Production network and secret boundary \| \*\*Tasks 1–3 MERGED — VERIFIED; owner NTFS ACL review and host\/VPN route preflight remain before public exposure/);
-  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
+  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*IN PROGRESS — Task 1 recovery-manifest v2 contract in draft PR #363\*\*/);
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
   assert.match(roadmap, /Public production-readiness exit gate/);
@@ -262,7 +262,8 @@ test('Docker readiness Phase 4 protects Caddy certificate and local CA private s
   const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
   const phase3Plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
 
-  assert.match(roadmap, /independently protect originals, secrets and Caddy certificate\/CA private keys/i);
+  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*IN PROGRESS — Task 1 recovery-manifest v2 contract in draft PR #363\*\*/);
+  assert.match(roadmap, /Caddy volume recovery/);
   assert.match(dockerPlan, /Caddy's persistent `\/data` and `\/config` volumes/);
   assert.match(dockerPlan, /managed certificate private keys and the local CA root key/i);
   assert.match(dockerPlan, /encrypt the archive at rest and restrict access/i);
@@ -325,7 +326,8 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(roadmap, /Task 1 — file-backed credentials: MERGED — VERIFIED by Linux CI/);
   assert.match(roadmap, /Phase 3 Tasks 2–3.*MERGED — VERIFIED in PR #301/);
   assert.match(roadmap, /Phase 3 Tasks 2–3.*operator procedures/);
-  assert.match(roadmap, /Implement Docker readiness Phase 3 under accepted ADR-001/);
+  assert.match(roadmap, /Complete Docker readiness Phase 4 — data durability and recovery/);
+  assert.match(roadmap, /Phase 3 Tasks 1–3 are satisfied/);
   assert.match(readiness, /Phase 3 Tasks 1–3 are MERGED — VERIFIED: Task 1 file-backed credentials in/);
   assert.match(readiness, /Task 2 — isolated Caddy ingress.*MERGED — VERIFIED/);
   assert.match(readiness, /Task 3 — operator setup, rotation and recovery.*MERGED — VERIFIED/);
@@ -364,15 +366,16 @@ test('TypeScript migration completion does not retain retired Windows or owner-o
   assert.match(roadmap, /TypeScript migration:\*\* implementation Phases 0–7 are merged/);
 });
 
-test('Docker readiness Phase 4 has a recovery plan but remains gated behind Phase 3', () => {
+test('Docker readiness Phase 4 starts after the Phase 3 prerequisites are verified', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
   const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md');
 
-  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*Planned\*\*/);
+  assert.match(roadmap, /\| 4 \| Data durability and recovery \| \*\*IN PROGRESS — Task 1 recovery-manifest v2 contract in draft PR #363\*\*/);
   assert.match(roadmap, /Phase 4 implementation plan/);
   assert.match(readiness, /Phase 4 implementation plan/);
-  assert.match(plan, /runtime implementation remains blocked until Docker readiness Phase 3 is accepted and implemented/i);
+  assert.match(plan, /Phase 3 dependency is satisfied/i);
+  assert.match(plan, /Phase 4 engineering work is authorized and has started/i);
   assert.match(plan, /age encryption/i);
   assert.match(plan, /source image library.*independently/i);
   assert.match(plan, /Caddy.*\/data.*\/config/i);

@@ -1,6 +1,6 @@
 # Folio Settings — Backup & Restore Design Specification
 
-**Status:** Proposed product and technical specification; no runtime implementation is authorized by this document.
+**Status (2026-12-08):** Product/technical specification is refined; implementation remains incomplete. Docker readiness Phase 4 is authorized. Draft PR #363 contains the first format-2 manifest-validator contract; source head `8e900273819b6858cf2458cd8b951f2c3ba8e2d7` passed exact-head CI [#48090769171](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48090769171), MariaDB/Chromium + Docker Compose runtime [#48090769219](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48090769219), disposable migration recovery [#48090769215](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48090769215), full-history secret scan [#48090769420](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48090769420), and advisory Biome [#48090769263](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48090769263). The PR remains unmerged and under final review; the checkpoint-document commit will be revalidated separately. No encrypted archive writer, scheduler, Settings management UI or browser-triggered live restore is complete. Website management operations remain gated on the parent Phase 4 implementation and the separate restore-orchestration decision.
 **Date:** 2026-12-06
 **Roadmap owner:** Docker-only production-readiness Phase 4 — Data durability and recovery.
 **Parent plan:** [Docker readiness Phase 4 — data durability and recovery](../plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md)
@@ -19,7 +19,7 @@ The interface must make it clear what is and is not protected. A MariaDB backup 
 - The existing manual database utility writes a compressed SQL archive plus SHA-256 and metadata sidecars into the host directory mapped to /backups by FOLIO_BACKUP_PATH.
 - The backup directory is currently mounted into the opt-in db-tools maintenance service, not the web application. db-tools has the database-administration credential; the app and worker do not.
 - Existing format-1 backups must remain restorable.
-- The Phase 4 recovery plan defines encrypted format-2 archives, a recovery manifest, service-scoped secrets, a scheduler, retention safeguards and a clean-host recovery drill. Phase 4 implementation is blocked until ADR-001 is accepted and Docker readiness Phase 3 is implemented and verified.
+- ADR-001 was accepted on 2026-12-06, and Docker readiness Phase 3 Tasks 1–3 are merged and verified (PR #299 and PR #301). Phase 4 implementation is now unblocked. The initial manifest-validation slice is in draft PR #363 and its source head has passed all required exact-head checks; encrypted archive writing, scheduler, retention execution, volume recovery and the clean-host recovery drill remain incomplete.
 - The existing restore procedure requires the app and worker to remain stopped while MariaDB is replaced. The db-tools container has no Docker daemon access and must not gain it.
 - Original image folders remain mounted read-only at /library. Folio must never copy, overwrite, rename, move or delete those originals as part of database or application restore.
 - Generated thumbnails are derived cache data and may be regenerated. They are not a substitute for source-image backups.
@@ -95,6 +95,20 @@ The normal upload control accepts the single portable bundle. Importing a legacy
 
 ### 3.4 Restore confirmation and progress
 
+#### Restore-test evidence is separate from integrity
+
+Show two independent states on every recovery point and staged upload:
+
+- **Integrity:** unchecked, verified or failed. `Verified` means manifest structure, component inventory, ciphertext checksums, authenticated decryption and payload/metadata consistency were validated. It does not mean the database was restored or that the manifest creator is authenticated.
+- **Restore test:** not tested, passed or failed, with the last disposable restore-test date and a sanitized result code. Only a successful restore of the same backup-set ID in an isolated test environment may be labelled `Passed`.
+
+Never collapse these into one green `Verified` badge or imply that a cryptographically intact archive has been proven recoverable. A failed restore test remains visible even when the archive's integrity still passes.
+
+#### Manifest provenance is separate from component integrity
+
+A SHA-256 value stored inside the same editable manifest can detect a component mismatch against that manifest, but it cannot authenticate the manifest's origin or author. Treat uploaded manifest claims about origin, scope, source and versions as untrusted until checked against the decrypted payload and trusted operator configuration. Before cross-host/off-host restore is enabled, Phase 4 must decide and implement a detached manifest signature or equivalent tamper-evident provenance mechanism. Show source provenance separately in Details; an imported unsigned package must be labelled **Source not authenticated**, even when component integrity passes.
+
+
 Restore is destructive. Before the final confirmation, show:
 
 - The exact selected recovery point and creation time.
@@ -110,7 +124,7 @@ A failed preflight must not change live data. If the requested restore fails, th
 
 ## 4. Backup-set model
 
-The recovery manifest is the source of truth for a backup set. It is stored independently of the database so database restore cannot erase the only index of backups or scheduler state.
+The recovery manifest is the immutable declaration of a backup set's non-secret contents. Store it independently of the database. A separate durable backup index holds scheduler/job state and mutable integrity, provenance, compatibility and restore-test evidence so database restore cannot erase those records.
 
 A manifest contains only non-secret metadata:
 
@@ -119,12 +133,12 @@ A manifest contains only non-secret metadata:
 - Folio source revision and deployed image digest when available.
 - MariaDB version, database identity, schema/migration version and format version.
 - For each component: safe relative filename, component type, byte size, SHA-256 checksum and encryption state.
-- Encryption recipient fingerprints only; never private identities.
+- Public native age recipient IDs only; never private identities or secret key material. Support post-quantum X-Wing (**age1pq1…**) for new format-2 encryption and classic X25519 (**age1…**) only for restoration compatibility. A component must not mix those recipient types.
 - Reference to the host image-library snapshot/backup when supplied by the operator; never the image contents or arbitrary secret-bearing host paths.
 - Optional component flags for app-data cache and Caddy state.
-- Verification result, compatibility assessment and completion status.
+- Declared component inventory only. Integrity verification, source provenance, restore-test outcome, compatibility assessment and job completion are separate durable evidence records, keyed by backup-set ID and the exact canonical manifest digest; never trust status claims inside an uploaded manifest. Integrity validation must not be presented as proof that a restore has been tested.
 
-Manifests must never contain passwords, session secrets, raw environment dumps, private keys, age identities or secret-file contents.
+Manifests must never contain passwords, session secrets, raw environment dumps, private keys, age identities or secret-file contents. New format-2 writes use only native post-quantum recipients from trusted operator configuration; classic X25519 recipient IDs are accepted for legacy restore validation only. The scheduled backup service gets a read-only public-recipient file and no decryption identity; only the explicitly invoked restore helper may receive the private identity as a read-only mount. See the [age format's native recipient contract](https://github.com/C2SP/C2SP/blob/main/age.md#native-recipient-types) and [age post-quantum guidance](https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn#post-quantum-security).
 
 The website downloads and uploads one portable package. The package must contain the manifest and every required component/sidecar. Existing format-1 three-file backups remain compatible through a package wrapper; format-2 encrypted components follow the parent Phase 4 format contract.
 
@@ -140,7 +154,7 @@ The website downloads and uploads one portable package. The package must contain
 | Caddy /data and /config | Show component status when ingress is implemented | Separate encrypted volume archives; restore before enabling ingress |
 | Folio app-data thumbnails | May report as optional cache component | Regenerable; excluded from the minimum recovery set by default |
 
-A database-only backup must be labelled **Database backup**, not **Full backup**. A recovery set is complete only when every component required by its declared scope is present and verified. An image-library reference is not proof that the files themselves are backed up.
+A database-only backup must be labelled **Database only**, not **Full backup**. A recovery set is labelled **Folio recovery set** and is complete only when every required component for its declared scope is present and integrity-verified. An image-library reference is not proof that the files themselves are backed up; always state that original image files are backed up separately by the host/operator. Integrity verification and a successful restore test are separate assurance claims.
 
 The backup destination is the host-owned directory configured by FOLIO_BACKUP_PATH and mounted at /backups for the maintenance workflow. Settings may report whether that destination is reachable, writable to the maintenance service and how much space is available, but must not offer a misleading browser path picker. Changing the host path remains a Docker/host configuration operation.
 
@@ -180,6 +194,8 @@ This gate is not permission to add a Docker socket, privileged container, broad 
 - Retention is an independent opt-in policy. No automatic pruning occurs without an explicitly saved policy.
 - Pruning considers only complete, verified backup sets; rejects symlinks/unsafe names; retains the configured minimum count and age window; never deletes a recovery point currently in use; and never removes the only known-good recovery point.
 - A retention run is logged as a separate job and reports each deletion result. A partial retention failure must not be represented as full success.
+- Provide a read-only retention preview before the owner saves a policy: eligible count, protected count, estimated reclaimed bytes and the reason each protected recovery point is retained. The preview does not reserve or delete files.
+- Immediately before pruning, recompute eligibility under the same global maintenance-operation lock. Never prune an in-use/downloaded/restoring package or the last complete integrity-verified recovery point. If the only remaining set has not passed a restore test, retain it and state that restoreability is unproven rather than deleting the last recovery candidate.
 
 ## 8. Notifications, errors and accessibility
 
@@ -190,6 +206,9 @@ This gate is not permission to add a Docker socket, privileged container, broad 
 - Make progress state available to assistive technology. Preserve job visibility after refresh.
 - Respect reduced motion and the existing light/dark theme.
 - Keep controls at least 44px on coarse-pointer devices.
+- Do not invent numeric progress. Show a percentage only when the maintenance service supplies reliable completed/total units; otherwise show the current phase with an indeterminate progress treatment.
+- The web app and worker are stopped during live database replacement, so the Settings page cannot truthfully poll and narrate each restore step while offline. Store the job journal outside MariaDB; explain the temporary service interruption, then rehydrate the durable final result after Folio restarts. Keep the pre-restore safety backup protected until post-restore checks and owner acceptance.
+- Use a single-column information hierarchy with calm section separation, compact recovery-point rows and progressive disclosure for retention/details. Status must include text/icon semantics, not color alone. The native file picker is primary; drop is secondary. Keep form errors beside their fields and use the existing shared confirmation and notification systems.
 
 ## 9. Non-goals
 
@@ -210,8 +229,8 @@ This gate is not permission to add a Docker socket, privileged container, broad 
 5. A download is a single portable package containing its manifest, required components and checksums.
 6. A valid upload is staged and validated before it becomes eligible for restore; malformed, oversized, unsafe, corrupt, unsupported or incompatible uploads are rejected without live data changes.
 7. A database-only package is never labelled as a full recovery set.
-8. Restore confirmation names the selected recovery point, warns about data loss and identifies excluded components.
+8. Restore confirmation names the selected recovery point, warns about data loss and identifies excluded components. Integrity, source provenance and restore-test evidence are visibly separate; the UI never implies source authentication without a verified signature.
 9. Live restore remains disabled until the approved no-Docker-socket orchestration contract proves the app/worker stop boundary and passes cross-platform failure-injection tests.
-10. When live restore is enabled, tests prove pre-restore safety backup, no concurrent writer, successful restoration, failed-import rollback, service restart, health checks and durable job status.
-11. Settings remains usable when the maintenance manager is unavailable; the interface displays a recoverable status rather than failing the entire Settings page.
+10. When live restore is enabled, tests prove pre-restore safety backup, no concurrent writer, successful restoration, failed-import rollback, service restart, health checks, idempotent requests and durable job status rehydrated after the app returns.
+11. Settings remains usable when the maintenance manager is unavailable; the interface displays a recoverable status rather than failing the entire Settings page. A database-restore interruption is explained honestly; the UI does not claim continuous progress while the app is stopped.
 12. Automated UI checks cover desktop, tablet and mobile, both themes, keyboard, reduced motion, upload validation and all job states. Owner-run Windows Docker Desktop and Linux clean-host recovery drills remain separately recorded operator acceptance.
