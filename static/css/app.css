@@ -375,13 +375,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .sidebar-project-icon, .category-icon { display: block; flex: 0 0 var(--sidebar-icon-size); color: inherit; font-size: var(--sidebar-icon-size); line-height: 1; }
 .category-count { color: inherit; font-size: 0.75rem; font-variant-numeric: tabular-nums; opacity: 0.84; }
 
-.sidebar-bottom { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; margin-top: 12px; padding: 10px 4px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
-.source-status { display: flex; min-width: 0; flex: 0 0 auto; align-items: center; gap: 8px; padding: 4px 6px 8px 18px; }
 .status-mark { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--success); }
 .status-mark--missing { background: var(--warning); }
-.source-copy { display: grid; min-width: 0; gap: 1px; }
-.source-copy strong { font-size: 11px; font-weight: 650; line-height: 1.35; }
-.source-copy span { overflow: hidden; color: var(--sidebar-muted); font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 
 .main-column { min-width: 0; }
 
@@ -870,7 +865,6 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .category-link, .sidebar-project-link, .sidebar-archived-projects > summary { border-radius: 10px; }
 .category-link:hover:not(.is-active), .sidebar-project-link:hover:not(.is-active), .source-manage:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
 
-.source-copy span { color: var(--sidebar-muted); }
 .source-manage { border-radius: 6px; color: var(--sidebar-muted); }
 .topbar { background: var(--surface); }
 .icon-button { width: 36px; height: 36px; flex-basis: 36px; border-radius: 6px; color: var(--ink-soft); }
@@ -1200,7 +1194,6 @@ html.is-inspector-image-transitioning .inspector-dialog[open]::backdrop { animat
     .sidebar-project-name,
     .sidebar-project-archived-mark,
     .sidebar-archived-chevron,
-    .source-copy,
     .sidebar-project-empty,
     .sidebar-archived-label,
     .sidebar-archived-count,
@@ -1267,17 +1260,6 @@ html.is-inspector-image-transitioning .inspector-dialog[open]::backdrop { animat
     .sidebar-archived-projects > summary
   ) { min-block-size: var(--sidebar-row-size); }
 
-  :root[data-sidebar-collapsed="true"] .app-shell .sidebar-bottom {
-    justify-content: center;
-    gap: 4px;
-    padding-inline: 4px;
-  }
-
-  :root[data-sidebar-collapsed="true"] .app-shell .source-status {
-    flex: 0 0 8px;
-    justify-content: center;
-    padding-inline: 0;
-  }
 }
 
 .project-actions-menu { position: relative; display: flex; flex: 0 0 auto; align-items: center; }
