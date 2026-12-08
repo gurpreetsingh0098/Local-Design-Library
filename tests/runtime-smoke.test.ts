@@ -2605,7 +2605,7 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
     await page.goBack();
     await dialog.waitFor({ state: "hidden" });
     assert.equal(await card.isVisible(), true, "browser Back preserves the originating card in the gallery");
-    
+
     await page.emulateMedia({ reducedMotion: "reduce" });
     await card.locator(".image-link").click();
     await dialog.waitFor({ state: "visible" });
