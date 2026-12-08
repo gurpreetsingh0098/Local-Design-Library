@@ -1,7 +1,7 @@
 # Folio master roadmap and phased-plan register
 
-**Last audited:** 2026-12-07
-**Repository baseline:** `main` at `601b7d53ec6e0e78bfaef19a5b73b0411489374e` (PR #331 thumbnail reveal/elevation merged). **Latest implementation baseline:** `main` at `601b7d53ec6e0e78bfaef19a5b73b0411489374e`.
+**Last audited:** 2026-12-08
+**Repository baseline:** `main` at `8cfd2a085ee3be1f8a91c0cfc17a7611f87f799d` (PR #358 sidebar source-summary removal merged). **Latest implementation baseline:** `main` at `8cfd2a085ee3be1f8a91c0cfc17a7611f87f799d`.
 **Verified implementation baseline:** PR #279 a30c2c44397d0af4b34e2a1e4222150984cf8ab4; PR #280 96c82e3db1427df1722370bfd257cc0b8b62549b; PR #281 4010f8f3d04c8743f93c4ae19aa193761cb73d58; PR #282 d827f4f6bd0ee9335f54d8e64c63f32b5100771b; PR #283 f9da4362c43c84fc2eed9f3d4ba084e1953f6908; PR #285 6bee64eb16c87f5f6b93bd5e8020b6010956d818; PR #295 8dd98314d317167bd870c0d3e573338fc6bebf03; PR #297 0df172df774b67385454ef3eb20d9c7ac313c7df; PR #301 67627cddfe467dd2a13e70ecae3613a5a479f7e7; PR #302 fc5f6532e19064ae4bfc0d2fc381ec7e02cd4b8; PR #303 ea131d5ae88837aa550b85c435ac8a9214623478; PR #304 2daa3b171f49886cb300a70b9f93d2e5fb1a44fa; PR #305 61815df25ec84953339e6926e08cb739506e17f0; PR #306 079ee330fa5caa6f26b74b3647e1616c9243bd74; implementation PR #308 15041925131c8507d0eefe2057ebc71c1900ce9c; documentation PR #309 ff9b16c913befbcd983ba4a5c4564b200e785bd2; documentation PR #330 1be6b443286f4ff65423d4fcbed8c15b69ee26bb; implementation PR #331 601b7d53ec6e0e78bfaef19a5b73b0411489374e are on main.
 **Purpose:** One index of every material phased plan found in the repository, with a reconciled status and a single ordered path forward.
 
@@ -251,11 +251,21 @@ The approved Phase 6 visual-refinement sequence is complete (PRs #325, #328, #32
 
 ### Cross-phase refinement: top-right Account menu (2026-12-08)
 
-**Status: IN PROGRESS — isolated feature branch and draft PR #353.**
+**Status: MERGED — VERIFIED in PR #353 as `bef8d0859e99d5d09d54926eeabfff0e0e5aaa3a`.**
 
 The Account trigger sits at the far right of the shared sticky top bar, separate from Grayscale, Appearance and Notifications. Its native anchored popover contains the primary Settings link and the existing CSRF-protected Sign out form when authentication is enabled. The visible identity is “Local workspace”; do not invent an individual user or profile for the current shared-password session. Remove the standalone Settings sidebar shortcut and topbar logout icon. Preserve contextual Settings recovery links, the existing `/settings` and `POST /logout` routes, session/cookie behavior and the other header utilities. Reuse the measured-origin 440ms popover motion, light dismissal, Escape focus return, theme-aware surfaces and 44px touch controls. This implementation is separate from the Phase 4 Web Awesome Button pilot and image-inspector/Filters motion work.
 
-Acceptance: unique Settings entry, no duplicate topbar logout, authenticated and local-only behavior, Chromium desktop/mobile interaction and focus checks, reduced motion, generated asset synchronization, and all exact-head CI/security/runtime gates green before merge.
+Acceptance: unique Settings entry, no duplicate topbar logout, authenticated and local-only behavior, Chromium desktop/mobile interaction and focus checks, reduced motion, generated asset synchronization, and all exact-head CI/security/runtime gates green. Exact-head application CI, MariaDB/Chromium + Docker Compose, migration recovery, full-history secret scan and Biome lint passed; PR #353 is merged.
+
+### Cross-phase refinement: remove aggregate source status from the sidebar (2026-12-08)
+
+**Status: MERGED — VERIFIED in PR #358 as `8cfd2a085ee3be1f8a91c0cfc17a7611f87f799d`.**
+
+The shared sidebar is reserved for the Folio brand and navigation; the aggregate connected/shown/hidden summary has been removed. Source-folder availability and visibility remain discoverable where they can be acted on: each folder row in Settings continues to show its status and Hide/Show control. No source counts, source routes, data fields, account behavior, sidebar navigation or server logic were removed. The cleanup also retained the recently merged category-rail arrow and masked-edge refinement.
+
+Verification on exact tested head `a693fea44fefef2ffc90400af752a8268157ce11`: application CI [#48075819320](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48075819320), MariaDB/Chromium + Docker Compose [#48075819442](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48075819442), migration recovery [#48075819559](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48075819559), full-history secret scan [#48075819381](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48075819381), and advisory Biome lint [#48075819309](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48075819309) all passed. Chromium verifies that the sidebar no longer renders the aggregate footer and that per-folder Settings controls remain. No generated client assets were needed because browser JS/React sources were unchanged. Physical touch-device and live screen-reader sessions were not run; optional and non-blocking.
+
+The durable specification is [Folio sidebar source-summary removal](../superpowers/plans/2026-12-08-folio-sidebar-source-summary-removal.md).
 
 ## 3. Docker-only deployment and production-readiness workstream
 
