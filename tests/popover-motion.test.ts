@@ -123,6 +123,14 @@ test("Projects More uses a fresh application bundle after its delegated opener c
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
 });
 
+test("reopening Filters resets the reveal frame without remeasuring its origin", () => {
+  assert.match(app, /function restartGalleryFilterPanelReveal\\(panel: HTMLElement\\): void/);
+  assert.match(app, /initializedGalleryFilterPanels\\.has\\(panel\\)[\\s\\S]*?restartGalleryFilterPanelReveal\\(panel\\)/);
+  assert.match(app, /data-popover-motion-restarting/);
+  assert.match(app, /panel\\.getBoundingClientRect\\(\\)[\\s\\S]*?data-popover-motion-restarting/);
+  assert.match(css, /\\.gallery-filter-form--panel\\[data-popover-motion-restarting\\][\\s\\S]*?opacity:\\s*0\\s*!important[\\s\\S]*?transform:\\s*scale\\(\\.8\\)\\s*!important[\\s\\S]*?transition:\\s*none\\s*!important/);
+});
+
 test("the native Filters disclosure shares measured-origin dropdown motion", () => {
   assert.match(gallery, /gallery-filter-disclosure--panel/);
   assert.match(app, /initializeGalleryFilterPanelMotion\(target\)/);
