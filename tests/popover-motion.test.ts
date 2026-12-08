@@ -123,7 +123,7 @@ test("the popover work does not replace native APIs or add an animation runtime"
 });
 
 test("Projects More uses a fresh application bundle after its delegated opener changes", () => {
-  assert.match(index, /\/static\/js\/app\.js\?v=20261208-3/);
+  assert.match(index, /\/static\/js\/app\.js\?v=20261208-4/);
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
 });
 
