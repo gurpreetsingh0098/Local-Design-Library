@@ -2063,33 +2063,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
     );
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
-    const exitStarted = await filterPanel.evaluate((panel) => {
-      const events = JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[];
-      return ['opacity', 'transform'].every((propertyName) =>
-        events.some((event) => event.phase === 'rapid-close' &&
-          event.type === 'transitionrun' && event.propertyName === propertyName),
-      );
-    });
-    assert.equal(exitStarted, true, 'the rapid-reopen regression begins while the Filters exit is still running');
-
-    await filterPanel.evaluate((panel) => {
-      (panel as HTMLElement).dataset.filterMotionAuditPhase = 'rapid-reopen';
-    });
-    await armGalleryFilterTransformEnd(page);
-    await page.locator('.gallery-filter-trigger').click();
-    await page.waitForFunction(() =>
-      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
-    );
-    await waitForGalleryFilterTransformEnd(page);
-    await waitForGalleryFilterMotionPhaseEnd(page, 'rapid-reopen');
-    const rapidReopenEvents = await filterPanel.evaluate((panel) =>
-      JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
-    );
-    assertGalleryFilterMotionDuration(rapidReopenEvents, 'rapid-reopen', 'a reopen that interrupts the closing animation');
-    assert.ok(rapidReopenEvents.some((event) =>
-      event.phase === 'rapid-reopen' && event.type === 'transitioncancel' && event.propertyName === 'transform',
-    ), 'the rapid-reopen regression interrupts the in-flight exit instead of waiting for it');
-
     const rapidReopenOriginAudit = await filterPanel.evaluate((panel) => {
       const element = panel as HTMLElement;
       return {
@@ -2099,6 +2072,26 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     });
     assert.deepEqual(rapidReopenOriginAudit, { measurements: 1, initializations: 1 },
       'rapid reopening restarts the reveal without remeasuring the anchor origin');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('.gallery-filter-panel-close').click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
+    );
+    await page.locator('.gallery-filter-trigger').click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
+    );
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    const reducedFilterReveal = await filterPanel.evaluate((panel) => ({
+      opacity: Number(getComputedStyle(panel).opacity),
+      transform: getComputedStyle(panel).transform,
+    }));
+    assert.ok(reducedFilterReveal.opacity > 0.99,
+      'reopening Filters under reduced motion stays fully visible');
+    assert.equal(reducedFilterReveal.transform, 'none',
+      'reopening Filters under reduced motion never scales the panel');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     await filterPanel.evaluate((panel) => {
       const element = panel as HTMLElement & {

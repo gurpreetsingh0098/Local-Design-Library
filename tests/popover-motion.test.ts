@@ -129,7 +129,9 @@ test("reopening Filters resets the reveal frame without remeasuring its origin",
   assert.ok(app.includes('panel.setAttribute("data-popover-motion-restarting", "")'));
   assert.ok(app.includes("panel.getBoundingClientRect();"));
   assert.ok(css.includes(".gallery-filter-form--panel[data-popover-motion-restarting]"));
-});test("the native Filters disclosure shares measured-origin dropdown motion", () => {
+});
+
+test("the native Filters disclosure shares measured-origin dropdown motion", () => {
   assert.match(gallery, /gallery-filter-disclosure--panel/);
   assert.match(app, /initializeGalleryFilterPanelMotion\(target, true\)/);
   assert.match(app, /initializePopoverMotionOriginFromAnchor\(panel, trigger\)/);
@@ -138,7 +140,13 @@ test("reopening Filters resets the reveal frame without remeasuring its origin",
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-motion-origin="center top"\]/);
   assert.match(css, /\.gallery-filter-form--panel\[data-popover-origin-x\][\s\S]*?transform-origin:\s*attr\(data-popover-origin-x px/);
   assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel[\s\S]*?transform:\s*scale\(1\)/);
-  assert.match(css, /opacity 440ms cubic-bezier\(\.2, 1\.25, \.35, 1\)/);
+  assert.ok(css.includes("--motion-dropdown-duration: 440ms;"));
+  assert.ok(css.includes("--ease-dropdown: cubic-bezier(.2, 1.25, .35, 1);"));
+  assert.ok(css.includes("opacity var(--motion-dropdown-duration) var(--ease-dropdown)"));
+  assert.ok(css.includes("transform var(--motion-dropdown-duration) var(--ease-dropdown)"));
+  assert.ok(css.includes("display var(--motion-dropdown-duration) allow-discrete"));
+  assert.ok(css.includes("transition-duration: var(--motion-dropdown-duration), var(--motion-dropdown-duration), var(--motion-dropdown-duration);"));
+  assert.ok(css.includes("data-popover-motion-restarting] { opacity: 1 !important;"));
   assert.match(css, /transition-property:\s*opacity, transform, display[\s\S]*?transition-behavior:\s*allow-discrete/);
   assert.match(css, /\.gallery-filter-form--panel[\s\S]*?transition:\s*opacity 120ms ease-out/);
 });
