@@ -33,7 +33,8 @@ COPY --from=age-verification /out/age /usr/local/bin/age
 COPY --from=age-verification /out/age-keygen /usr/local/bin/age-keygen
 COPY --from=age-verification /out/age-inspect /usr/local/bin/age-inspect
 RUN set -eux; \
-    for tool in bash mariadb mariadb-dump gzip tar sha256sum flock age age-keygen age-inspect; do command -v "${tool}"; done; \
+    for tool in bash mariadb mariadb-dump gzip tar sha256sum age age-keygen age-inspect; do command -v "${tool}"; done; \
+    command -v flock; \
     age --version | grep -F 'v1.4.0'; \
     age-keygen --version | grep -F 'v1.4.0'; \
     mariadb-dump --version
