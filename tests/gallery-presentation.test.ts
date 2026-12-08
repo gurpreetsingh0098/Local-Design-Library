@@ -78,6 +78,24 @@ test("category rail remains a single overflow-aware row and Filters matches its 
   assert.doesNotMatch(css, /data-gallery-layout/);
 });
 
+
+test("category rail arrows stay visible whenever their direction can scroll", () => {
+  const arrow = lastRule(".gallery-category-scroll-arrow");
+  const disabledArrow = lastRule(".gallery-category-scroll-arrow:disabled");
+  assert.match(arrow, /opacity:\\s*1/);
+  assert.match(arrow, /pointer-events:\\s*auto/);
+  assert.match(disabledArrow, /opacity:\\s*0/);
+  assert.match(disabledArrow, /pointer-events:\\s*none/);
+  assert.doesNotMatch(css, /@media \\(hover: hover\\) and \\(pointer: fine\\)[\\s\\S]*?gallery-category-rail:hover[\\s\\S]*?gallery-category-scroll-arrow/);
+});
+
+test("category edge veils fade both their tint and backdrop blur toward the chip row", () => {
+  assert.match(css, /color-mix\\(in srgb, var\\(--canvas\\) 32%, transparent\\)/);
+  assert.match(css, /color-mix\\(in srgb, var\\(--canvas\\) 12%, transparent\\)/);
+  assert.match(css, /mask-image:\\s*linear-gradient\\(90deg, #000 0%, transparent 100%\\)/);
+  assert.match(css, /mask-image:\\s*linear-gradient\\(270deg, #000 0%, transparent 100%\\)/);
+});
+
 test("gallery cards provide separate Add and Open original actions with touch-sized targets", () => {
   assert.ok(gallery.includes('data-gallery-add-to-project'));
   assert.ok(gallery.includes('data-project-picker-trigger'));
