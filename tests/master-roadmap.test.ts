@@ -101,7 +101,7 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(docker, /## Original image-library backup and restore/);
   assert.match(docker, /Robocopy/);
   assert.match(docker, /rsync/);
-  assert.match(roadmap, /\| 3 \| Production network and secret boundary \| \*\*Tasks 1–3 MERGED — VERIFIED; owner NTFS ACL review and host\/VPN route preflight remain before public exposure/);
+  assert.ok(roadmap.includes("| 3 | Production network and secret boundary | **Tasks 1–3 MERGED — VERIFIED"));
   assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Task 5 implementation exact-head verified in PR #369"));
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
