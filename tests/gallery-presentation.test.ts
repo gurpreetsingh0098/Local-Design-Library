@@ -85,11 +85,14 @@ test("category rail arrows stay visible whenever their direction can scroll", ()
   assert.doesNotMatch(css, /@media \(hover: hover\) and \(pointer: fine\)[\s\S]*?gallery-category-rail:hover[\s\S]*?gallery-category-scroll-arrow/);
 });
 
-test("category edge veils fade both their tint and backdrop blur toward the chip row", () => {
+test("category edge veils are wider than touch arrows and fade outward toward each edge", () => {
   assert.match(css, /color-mix\(in srgb, var\(--canvas\) 32%, transparent\)/);
   assert.match(css, /color-mix\(in srgb, var\(--canvas\) 12%, transparent\)/);
-  assert.match(css, /mask-image:\s*linear-gradient\(90deg, #000 0%, transparent 100%\)/);
-  assert.match(css, /mask-image:\s*linear-gradient\(270deg, #000 0%, transparent 100%\)/);
+  assert.match(css, /\.gallery-category-rail::before,\s*\.gallery-category-rail::after\s*\{[^}]*width:\s*64px;/s);
+  assert.match(css, /\.gallery-category-rail::before\s*\{[^}]*background:\s*linear-gradient\(to right,/s);
+  assert.match(css, /\.gallery-category-rail::after\s*\{[^}]*background:\s*linear-gradient\(to left,/s);
+  assert.match(css, /mask-image:\s*linear-gradient\(to right, #000 0%, transparent 100%\)/);
+  assert.match(css, /mask-image:\s*linear-gradient\(to left, #000 0%, transparent 100%\)/);
   assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.gallery-category-scroll-arrow \{ width: 44px; height: 44px; \}/);
 });
 

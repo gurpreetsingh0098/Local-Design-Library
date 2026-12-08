@@ -168,3 +168,10 @@ The first implementation deliberately kept fine-pointer arrows hidden until hove
 The edge veil keeps its narrow 38px footprint and 5px backdrop blur, but its theme-aware canvas tint is reduced to a low-opacity gradient. A directional CSS mask fades both the tint and the backdrop blur from the rail edge toward the chips. The arrow button stays above this veil, while a focused chip continues to suppress the veils. The gradient remains a graceful fallback when masking or backdrop filtering is unsupported.
 
 Verification adds real Chromium assertions for pre-hover arrow visibility/operability, hidden disabled-direction controls, directional masks, existing alignment and scroll states, coarse-pointer 44px targets, and reduced-motion behavior. No controller rewrite, new dependency, markup change or carousel library is required.
+
+
+## 8. Follow-up — wider edge veils and explicit transparency direction (PR #362)
+
+**Status:** IN PROGRESS. The shared veils widen from 38px to 64px, exceeding the full 44px coarse-pointer arrow target. The right/trailing gradient and blur mask are explicit `to left` gradients: transparency decreases from left to right toward the screen edge. The left/leading gradient and mask use the mirrored `to right` direction. The 5px blur, edge-only layering, touch swipe, native category anchors, focused-chip suppression, forced-colors and reduced-motion behavior remain unchanged.
+
+The Chromium regression checks both veil widths and verifies that each exceeds its corresponding coarse-pointer arrow hit target. The CSS contract checks the two named, opposite gradient/mask directions. No carousel dependency, controller changes or markup changes are needed.
