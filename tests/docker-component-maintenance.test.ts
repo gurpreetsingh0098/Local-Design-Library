@@ -196,7 +196,7 @@ test('Caddy data verification requires private keys to remain owner-only', () =>
   assert.ok(script.includes('substr(mode, 8, 3) != "---"'));
   assert.ok(script.includes('group/other permissions are not allowed'));
   assert.ok(script.includes('Caddy data extended ACLs are not supported'));
-  assert.match(script, /group\\/other permissions/);
+  assert.ok(script.includes('group/other permissions'));
 });
 
 test('component archives use post-quantum encryption and validate before replacing a Caddy volume', () => {
@@ -257,7 +257,7 @@ test('component recovery workflow locates each archive in the matching folder', 
   assert.match(workflow, /folio-caddy-config-pre-restore-\*\.tar\.age/);
   assert.match(workflow, /folio-recovery-rollback-marker/);
   assert.match(workflow, /folio-recovery-partial-marker/);
-  assert.match(workflow, /folio-tar-fault\\/tar/);
+  assert.ok(workflow.includes('folio-tar-fault/tar'));
 });
 
 test('component recovery instructions keep secrets and Caddy CA keys protected', () => {
