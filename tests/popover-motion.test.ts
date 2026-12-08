@@ -127,11 +127,21 @@ test("Projects More uses a fresh application bundle after its delegated opener c
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
 });
 
-test("native disclosures replay the shared dropdown frame without remeasuring their origin", () => {
+test("native Filters reopens are primed before the summary default action", () => {
   assert.ok(popoverMotion.includes("export function restartPopoverMotionFromOrigin(panel: HTMLElement): void"));
-  assert.ok(popoverMotion.includes('panel.setAttribute("data-popover-origin-initializing", "")'));
-  assert.ok(popoverMotion.includes("panel.getBoundingClientRect();"));
+  const restartStart = popoverMotion.indexOf("export function restartPopoverMotionFromOrigin");
+  const restartEnd = popoverMotion.indexOf("/** Open a native popover", restartStart);
+  const restart = popoverMotion.slice(restartStart, restartEnd);
+  assert.ok(restart.includes("window.requestAnimationFrame"));
+  assert.ok(restart.includes("window.cancelAnimationFrame"));
+  assert.doesNotMatch(restart, /getBoundingClientRect/,
+    "reopen priming must not force layout after the panel has become visible");
+  assert.ok(app.includes('details.gallery-filter-disclosure--panel > .gallery-filter-trigger'));
   assert.ok(app.includes("restartPopoverMotionFromOrigin(panel)"));
+  assert.ok(app.includes("if (!trigger || !panel || initializedGalleryFilterPanels.has(panel)) return;"));
+  const toggleHandler = app.slice(app.indexOf('document.addEventListener("toggle"'));
+  assert.doesNotMatch(toggleHandler, /restartPopoverMotionFromOrigin/,
+    "the asynchronous toggle event must not restart an entrance already in flight");
   assert.ok(css.includes("[data-popover-origin-initializing] {"));
 });
 
