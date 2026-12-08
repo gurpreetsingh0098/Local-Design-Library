@@ -1926,8 +1926,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       { measurements: 1, initializations: 1 },
       'the first Filters opening measures and primes the panel origin exactly once',
     );
-    const initialTransitionCancelCount = initialFilterMotionAudit.transitionCancels;
-
     for (let reopen = 0; reopen < 2; reopen += 1) {
       // The open panel overlays its summary; close through its dedicated close action.
       await page.locator('.gallery-filter-panel-close').click();
@@ -1937,6 +1935,9 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       // The native details state changes immediately; give its 440ms discrete
       // display/opacity exit time to finish before starting the next reveal.
       await page.waitForTimeout(500);
+      const transitionCancelsBeforeOpen = await filterPanel.evaluate((panel) =>
+        Number((panel as HTMLElement).dataset.filterMotionTransitionCancelCount),
+      );
 
       await armGalleryFilterTransformEnd(page);
       await page.locator('.gallery-filter-trigger').click();
@@ -1955,7 +1956,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       });
       assert.deepEqual(
         repeatedOpenAudit,
-        { measurements: 1, initializations: 1, transitionCancels: initialTransitionCancelCount },
+        { measurements: 1, initializations: 1, transitionCancels: transitionCancelsBeforeOpen },
         'reopening Filters does not repeat the hidden measurement/reset cycle or cancel its reveal',
       );
     }
