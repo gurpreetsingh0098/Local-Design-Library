@@ -1966,18 +1966,23 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     bindCurrentPage();
     restoreSourceFormFeedback(document);
     restoreProjectEditor();
+    function htmxRequestForm(element) {
+        if (element instanceof HTMLFormElement)
+            return element;
+        return element?.closest("form") || null;
+    }
     document.body.addEventListener("htmx:afterRequest", (event) => {
         if (event.detail.target?.id === "inspector-content" && !event.detail.successful) {
             pendingInspectorNavigationUrl = null;
         }
-        const form = event.detail.elt;
-        if (form instanceof HTMLFormElement && form.dataset.projectSidebarAction)
+        const form = htmxRequestForm(event.detail.elt);
+        if (form?.dataset.projectSidebarAction)
             pendingProjectSidebarFocus = null;
-        if (form instanceof HTMLFormElement && form.matches(".source-add-form"))
+        if (form?.matches(".source-add-form") && !event.detail.successful)
             pendingAddFolderFocusReturn = false;
-        if (form instanceof HTMLFormElement && form.dataset.sourceAction)
+        if (form?.dataset.sourceAction)
             pendingSourceActionFocus = null;
-        const pinButton = form instanceof HTMLFormElement ? form.querySelector("[data-project-pin-toggle]") : null;
+        const pinButton = form?.querySelector("[data-project-pin-toggle]") || null;
         if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
             pendingProjectPinId = null;
             pendingProjectSidebarPositions = null;
@@ -2060,9 +2065,9 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     });
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const target = event.detail.target;
-        const form = event.detail.elt;
+        const form = htmxRequestForm(event.detail.elt);
         if (target?.id === "settings-panel-content") {
-            const sourceActionForm = form instanceof HTMLFormElement && form.dataset.sourceAction ? form : null;
+            const sourceActionForm = form?.dataset.sourceAction ? form : null;
             const sourceRow = sourceActionForm?.closest(".source-row");
             const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
             const action = sourceActionForm?.dataset.sourceAction;
@@ -2070,8 +2075,9 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                 (action === "edit" || action === "visibility" || action === "remove")
                 ? { action, sourceId: sourceRow.dataset.sourceId, rowIndex }
                 : null;
-            pendingAddFolderFocusReturn = form instanceof HTMLFormElement && form.matches(".source-add-form") &&
-                document.getElementById("add-folder-dialog")?.open === true;
+            if (form?.matches(".source-add-form")) {
+                pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
+            }
         }
         if (target?.id === "content-region") {
             // A different page is replacing the background. The previous viewer
