@@ -249,32 +249,45 @@ Create four component archive subfolders (caddy-data, caddy-config, runtime-secr
 ~~~sh
 mkdir -p ./backups/components/caddy-data ./backups/components/caddy-config ./backups/components/runtime-secrets ./backups/components/runtime-config ./recovery-staging
 
-# Set FOLIO_BACKUP_GID in .env to the host backup group's numeric ID.
-# On Linux, apply that group to the separate component archive folder.
+set -Eeuo pipefail
+
+# Read the exact group ID configured for FOLIO_BACKUP_GID in .env.
+BACKUP_GID="$(awk -F= '$1 == "FOLIO_BACKUP_GID" { print $2 }' .env)"
+case "$BACKUP_GID" in
+  ''|*[!0-9]*) echo "Set a numeric FOLIO_BACKUP_GID in .env first." >&2; exit 1 ;;
+esac
+
+# On Linux, apply that dedicated group to each component archive folder.
 for component_dir in ./backups/components/caddy-data ./backups/components/caddy-config ./backups/components/runtime-secrets ./backups/components/runtime-config; do
-  chgrp "$(id -g)" "$component_dir"
+  chgrp "$BACKUP_GID" "$component_dir"
   chmod 2770 "$component_dir"
 done
 
 # Initialize the common lock by completing one database backup first.
 docker compose --file compose.yaml --file compose.recovery.yaml --profile maintenance run --rm --no-deps db-tools backup
 
-# Preserve the user's opt-in state: never start Caddy if ingress was previously disabled.
+# Preserve the user's opt-in state: do not start an inactive ingress service.
 caddy_was_running="$(docker compose --profile ingress ps --status running -q caddy)"
+restore_caddy_state() {
+  if [ -n "$caddy_was_running" ]; then
+    docker compose --profile ingress start caddy
+  fi
+}
+trap restore_caddy_state EXIT
+
+# Snapshot Caddy's mutable volumes only when ingress was already enabled.
 if [ -n "$caddy_was_running" ]; then
   docker compose --profile ingress stop caddy
+  docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup backup
+  docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-config-backup backup
 fi
 
-# Export encrypted component archives independently.
-docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-data-backup backup
-docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps caddy-config-backup backup
+# Service secrets and runtime configuration are always separate encrypted archives.
 docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-secrets-backup backup
 docker compose --file compose.yaml --file compose.recovery.yaml --profile component-backup run --rm --no-deps runtime-config-backup backup
 
-# Resume Caddy only when it was running before the snapshot.
-if [ -n "$caddy_was_running" ]; then
-  docker compose --profile ingress start caddy
-fi
+restore_caddy_state
+trap - EXIT
 ~~~
 
 When ingress is disabled, skip the two Caddy volume commands. The recovery manifest rules do not permit Caddy components in a recovery set whose ingress setting is disabled. If ingress is enabled, both caddy-data and caddy-config must be backed up and restored together.
