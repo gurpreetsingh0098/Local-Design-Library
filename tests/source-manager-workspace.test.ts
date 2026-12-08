@@ -51,8 +51,13 @@ test("successful Add folder swaps restore focus to the replacement trigger", () 
   assert.equal(client.split('htmxRequestForm(event.detail.elt)').length - 1, 2);
   assert.ok(client.includes('document.addEventListener("submit", (event) =>'));
   assert.ok(client.includes('form.matches(".source-add-form")'));
+  assert.ok(client.includes('const action = form.dataset.sourceAction;'));
+  assert.ok(client.includes('const sourceRow = form.closest<HTMLElement>(".source-row");'));
+  assert.ok(client.includes('pendingSourceActionFocus = sourceRow?.dataset.sourceId && rowIndex >= 0'));
   assert.ok(client.includes('pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;'));
-  assert.ok(client.includes('if (!event.detail.successful && pendingAddFolderFocusReturn) pendingAddFolderFocusReturn = false;'));
+  assert.ok(client.includes('pendingAddFolderFocusReturn = false;'));
+  assert.ok(client.includes('pendingSourceActionFocus = null;'));
+  assert.ok(client.includes('Otherwise preserve the intent recorded by the native submit listener.'));
   assert.ok(client.includes('if (form?.matches(".source-add-form"))'));
   assert.ok(client.includes('document.getElementById("add-folder-dialog")?.open === true'));
   assert.ok(client.includes('const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");'));

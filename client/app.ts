@@ -2049,12 +2049,24 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     return element?.closest<HTMLFormElement>("form") || null;
   }
 
-  // Capture the source-add intent from the native form submit itself. HTMX lifecycle
-  // events may report a nested swap/request element rather than the originating form.
+  // Capture source-action intent from the native form submit itself. HTMX swap
+  // events may identify the settings-panel DIV rather than the originating form.
   document.addEventListener("submit", (event) => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.matches(".source-add-form")) return;
-    pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (form.matches(".source-add-form")) {
+      pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
+      pendingSourceActionFocus = null;
+      return;
+    }
+
+    const action = form.dataset.sourceAction;
+    if (action !== "edit" && action !== "visibility" && action !== "remove") return;
+    const sourceRow = form.closest<HTMLElement>(".source-row");
+    const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
+    pendingSourceActionFocus = sourceRow?.dataset.sourceId && rowIndex >= 0
+      ? { action, sourceId: sourceRow.dataset.sourceId, rowIndex }
+      : null;
   }, true);
 
   document.body.addEventListener("htmx:afterRequest", (event) => {
@@ -2063,8 +2075,10 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     }
     const form = htmxRequestForm(event.detail.elt);
     if (form?.dataset.projectSidebarAction) pendingProjectSidebarFocus = null;
-    if (!event.detail.successful && pendingAddFolderFocusReturn) pendingAddFolderFocusReturn = false;
-    if (form?.dataset.sourceAction) pendingSourceActionFocus = null;
+    if (!event.detail.successful) {
+      pendingAddFolderFocusReturn = false;
+      pendingSourceActionFocus = null;
+    }
     const pinButton = form?.querySelector("[data-project-pin-toggle]") || null;
     if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {
       pendingProjectPinId = null;
@@ -2148,14 +2162,17 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     const target = event.detail.target;
     const form = htmxRequestForm(event.detail.elt);
     if (target?.id === "settings-panel-content") {
-      const sourceActionForm = form?.dataset.sourceAction ? form : null;
-      const sourceRow = sourceActionForm?.closest<HTMLElement>(".source-row");
-      const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
-      const action = sourceActionForm?.dataset.sourceAction;
-      pendingSourceActionFocus = sourceRow?.dataset.sourceId && rowIndex >= 0 &&
-        (action === "edit" || action === "visibility" || action === "remove")
-        ? { action, sourceId: sourceRow.dataset.sourceId, rowIndex }
-        : null;
+      // Fall back to the request element only when it is the actual source form.
+      // Otherwise preserve the intent recorded by the native submit listener.
+      if (form?.dataset.sourceAction) {
+        const sourceRow = form.closest<HTMLElement>(".source-row");
+        const rowIndex = sourceRow?.parentElement ? Array.from(sourceRow.parentElement.children).indexOf(sourceRow) : -1;
+        const action = form.dataset.sourceAction;
+        if (sourceRow?.dataset.sourceId && rowIndex >= 0 &&
+            (action === "edit" || action === "visibility" || action === "remove")) {
+          pendingSourceActionFocus = { action, sourceId: sourceRow.dataset.sourceId, rowIndex };
+        }
+      }
       if (form?.matches(".source-add-form")) {
         pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
       }

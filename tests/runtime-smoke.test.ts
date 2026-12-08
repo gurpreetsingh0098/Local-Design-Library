@@ -485,47 +485,6 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(baseUrl + "/settings", { waitUntil: "domcontentloaded" });
-    await page.evaluate(() => {
-      const record = (message: string) => {
-        const current = JSON.parse(document.body.dataset.folioSourceActionDebug || "[]") as string[];
-        current.push(message);
-        document.body.dataset.folioSourceActionDebug = JSON.stringify(current);
-      };
-      document.body.addEventListener("htmx:beforeSwap", (event) => {
-        const detail = (event as unknown as CustomEvent<{ target?: Element; elt?: Element; xhr?: XMLHttpRequest }>).detail;
-        if (detail.target?.id !== "settings-panel-content") return;
-        const requestElement = detail.elt;
-        const form = requestElement instanceof HTMLFormElement ? requestElement :
-          requestElement instanceof Element ? requestElement.closest("form") : null;
-        const row = form?.closest<HTMLElement>(".source-row");
-        record("beforeSwap status=" + (detail.xhr?.status ?? "missing") +
-          " elt=" + (requestElement?.tagName ?? "missing") +
-          " class=" + (requestElement instanceof HTMLElement ? requestElement.className : "missing") +
-          " form=" + (form?.className ?? "missing") +
-          " action=" + (form instanceof HTMLFormElement ? form.dataset.sourceAction ?? "" : "missing") +
-          " sourceId=" + (row?.dataset.sourceId ?? "missing") +
-          " error=" + Boolean(document.querySelector("[data-source-form-error]")));
-      }, true);
-      document.body.addEventListener("htmx:afterSwap", (event) => {
-        const detail = (event as unknown as CustomEvent<{ target?: Element; xhr?: XMLHttpRequest }>).detail;
-        if (detail.target?.id !== "settings-panel-content") return;
-        const row = document.querySelector<HTMLElement>(".source-row");
-        const editForm = row?.querySelector<HTMLFormElement>(".source-edit-form");
-        const button = editForm?.querySelector<HTMLElement>("[data-confirmation-pulse]");
-        record("afterSwap status=" + (detail.xhr?.status ?? "missing") +
-          " targetConnected=" + detail.target.isConnected +
-          " editForm=" + Boolean(editForm) +
-          " action=" + (editForm?.dataset.sourceAction ?? "missing") +
-          " pulsing=" + Boolean(button?.classList.contains("is-confirmation-pulsing")) +
-          " focused=" + (document.activeElement?.tagName ?? "missing"));
-      }, true);
-      document.addEventListener("animationstart", (event) => {
-        const animation = event as AnimationEvent;
-        if (animation.animationName.includes("folio-confirmation-pulse")) {
-          record("animationStart " + animation.animationName);
-        }
-      }, true);
-    });
     const sourceRow = page.locator(".source-row").first();
     await sourceRow.waitFor({ state: "visible" });
     assert.equal(await sourceRow.locator('.source-edit-form input[name="path"]').inputValue(), sourcePath);
@@ -565,27 +524,7 @@ async function verifySourceActionConfirmationPulse(baseUrl: string, sourcePath: 
     await page.locator(saveButtonSelector).click();
     const saveResponse = await saveResponsePromise;
     assert.equal(saveResponse.status(), 200, "saving a valid source path succeeds before confirmation");
-    try {
-      await assertConfirmationPulse(page, saveButtonSelector);
-    } catch (error) {
-      const diagnostic = await page.evaluate((selector) => {
-        const button = document.querySelector<HTMLElement>(selector);
-        const row = button?.closest<HTMLElement>(".source-row");
-        const pseudo = button ? getComputedStyle(button, "::after") : null;
-        return {
-          events: document.body.dataset.folioSourceActionDebug || "[]",
-          button: Boolean(button),
-          buttonClass: button?.className ?? null,
-          animationName: pseudo?.animationName ?? null,
-          connected: Boolean(button?.isConnected),
-          rowError: Boolean(row?.querySelector("[data-source-form-error]")),
-          focusTarget: document.activeElement?.outerHTML.slice(0, 220) ?? null,
-          sourceRows: document.querySelectorAll(".source-row").length,
-        };
-      }, saveButtonSelector);
-      throw new Error("Save-path pulse diagnostics: " + JSON.stringify(diagnostic) +
-        "; " + (error instanceof Error ? error.message : String(error)));
-    }
+    await assertConfirmationPulse(page, saveButtonSelector);
     await page.waitForFunction(({ selector, expectedPath }) =>
       document.querySelector<HTMLInputElement>(selector)?.value === expectedPath,
     { selector: '.source-row[data-source-id="' + addedSourceId + '"] .source-edit-form input[name="path"]', expectedPath: savedSourcePath });
