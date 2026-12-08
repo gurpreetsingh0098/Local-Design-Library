@@ -94,6 +94,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   // Also close ordinary auto-dismiss details menus on outside pointer presses.
   // Measure each panel once; re-prime the shared dropdown frame on native disclosure reopens.
   // A newly HTMX-rendered panel is a new element and receives its own initialization.
+  // Native details does not reliably replay @starting-style after its first open; re-prime the shared entry state on reopens.
   const initializedGalleryFilterPanels = new WeakSet<HTMLElement>();
 
   function initializeGalleryFilterPanelMotion(disclosure: HTMLDetailsElement): void {
