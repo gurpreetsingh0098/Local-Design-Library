@@ -19,6 +19,7 @@ export type RecoveryBackupScope = 'database' | 'recovery-set';
 export interface RecoveryManifestComponent {
   kind: RecoveryComponentKind;
   archiveFilename: string;
+  /** Exact byte size and SHA-256 of the published encrypted archive component. */
   sizeBytes: number;
   sha256: string;
   encryption: {
@@ -65,7 +66,85 @@ export type RecoveryManifestValidation =
 
 const COMPONENT_KIND_SET = new Set<string>(RECOVERY_COMPONENT_KINDS);
 const ORIGIN_SET = new Set<string>(['manual', 'scheduled', 'pre-update', 'imported']);
+const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+const BECH32_GENERATORS = [
+  0x3b6a57b2,
+  0x26508e6d,
+  0x1ea119fa,
+  0x3d4233dd,
+  0x2a1462b3,
+] as const;
 type UnknownRecord = Record<string, unknown>;
+
+function bech32Polymod(values: readonly number[]): number {
+  let checksum = 1;
+
+  for (const value of values) {
+    const top = checksum >>> 25;
+    checksum = ((checksum & 0x1ffffff) << 5) ^ value;
+
+    for (let index = 0; index < BECH32_GENERATORS.length; index += 1) {
+      if (((top >>> index) & 1) === 1) {
+        checksum ^= BECH32_GENERATORS[index]!;
+      }
+    }
+  }
+
+  return checksum >>> 0;
+}
+
+function isAgeX25519Recipient(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length !== 62) {
+    return false;
+  }
+
+  const normalized = value.toLowerCase();
+  if (value !== normalized && value !== value.toUpperCase()) {
+    return false;
+  }
+
+  if (!normalized.startsWith('age1')) {
+    return false;
+  }
+
+  const words = Array.from(
+    normalized.slice(4),
+    (character) => BECH32_CHARSET.indexOf(character),
+  );
+  if (words.length !== 58 || words.some((word) => word < 0)) {
+    return false;
+  }
+
+  const humanReadablePart = 'age';
+  const expandedHumanReadablePart = [
+    ...Array.from(humanReadablePart, (character) => character.charCodeAt(0) >>> 5),
+    0,
+    ...Array.from(humanReadablePart, (character) => character.charCodeAt(0) & 31),
+  ];
+
+  if (bech32Polymod([...expandedHumanReadablePart, ...words]) !== 1) {
+    return false;
+  }
+
+  // This manifest contract currently supports age's standard 32-byte X25519 recipient form.
+  let accumulator = 0;
+  let bits = 0;
+  let decodedByteCount = 0;
+
+  for (const word of words.slice(0, -6)) {
+    accumulator = ((accumulator << 5) | word) & 0xfff;
+    bits += 5;
+
+    if (bits >= 8) {
+      bits -= 8;
+      decodedByteCount += 1;
+    }
+  }
+
+  return decodedByteCount === 32
+    && bits === 4
+    && (accumulator & ((1 << bits) - 1)) === 0;
+}
 
 function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -240,8 +319,7 @@ function validateComponent(value: unknown, index: number, issues: RecoveryManife
       !Array.isArray(recipients)
       || recipients.length < 1
       || recipients.length > 8
-      || recipients.some((recipient) => typeof recipient !== 'string'
-        || !/^age1[023456789acdefghjklmnpqrstuvwxyz]{20,124}$/.test(recipient))
+      || recipients.some((recipient) => !isAgeX25519Recipient(recipient))
       || new Set(recipients).size !== recipients.length
     ) {
       issues.push({ path: `${encryptionPath}.recipientIds`, code: 'invalid_public_recipients' });
