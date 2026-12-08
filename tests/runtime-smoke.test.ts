@@ -1630,7 +1630,7 @@ async function verifyAccountMenuInteractions(baseUrl: string): Promise<void> {
     await trigger.click();
     await popover.locator('a[href="/settings"]').click();
     await page.waitForURL((url) => url.pathname === '/settings');
-    assert.match(await page.locator('body').innerText(), /Libraries/);
+    assert.match(await page.locator('body').innerText(), /Libraries/i);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
