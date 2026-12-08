@@ -2049,13 +2049,21 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     return element?.closest<HTMLFormElement>("form") || null;
   }
 
+  // Capture the source-add intent from the native form submit itself. HTMX lifecycle
+  // events may report a nested swap/request element rather than the originating form.
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches(".source-add-form")) return;
+    pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;
+  }, true);
+
   document.body.addEventListener("htmx:afterRequest", (event) => {
     if (event.detail.target?.id === "inspector-content" && !event.detail.successful) {
       pendingInspectorNavigationUrl = null;
     }
     const form = htmxRequestForm(event.detail.elt);
     if (form?.dataset.projectSidebarAction) pendingProjectSidebarFocus = null;
-    if (form?.matches(".source-add-form") && !event.detail.successful) pendingAddFolderFocusReturn = false;
+    if (!event.detail.successful && pendingAddFolderFocusReturn) pendingAddFolderFocusReturn = false;
     if (form?.dataset.sourceAction) pendingSourceActionFocus = null;
     const pinButton = form?.querySelector("[data-project-pin-toggle]") || null;
     if (pinButton && !event.detail.successful && pendingProjectPinId === pinButton.dataset.projectId) {

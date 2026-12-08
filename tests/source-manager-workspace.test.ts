@@ -49,6 +49,10 @@ test("successful Add folder swaps restore focus to the replacement trigger", () 
   assert.ok(client.includes("pendingAddFolderFocusReturn"));
   assert.ok(client.includes('function htmxRequestForm(element: Element | null | undefined): HTMLFormElement | null'));
   assert.equal(client.split('htmxRequestForm(event.detail.elt)').length - 1, 2);
+  assert.ok(client.includes('document.addEventListener("submit", (event) =>'));
+  assert.ok(client.includes('form.matches(".source-add-form")'));
+  assert.ok(client.includes('pendingAddFolderFocusReturn = document.getElementById("add-folder-dialog")?.open === true;'));
+  assert.ok(client.includes('if (!event.detail.successful && pendingAddFolderFocusReturn) pendingAddFolderFocusReturn = false;'));
   assert.ok(client.includes('if (form?.matches(".source-add-form"))'));
   assert.ok(client.includes('document.getElementById("add-folder-dialog")?.open === true'));
   assert.ok(client.includes('const hasSourceFormError = !!sourceRoot.querySelector("[data-source-form-error]");'));
