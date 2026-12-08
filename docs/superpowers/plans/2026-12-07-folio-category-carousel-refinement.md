@@ -157,3 +157,12 @@ Do not:
 - Starting this slice before its defined automated prerequisites are ready.
 
 **Implementation status:** MERGED — VERIFIED on `main` as squash commit `f269d4bd3b11089b5c8e80b78050125a883f8d68` from exact PR head `24802c564f44df1be0d335e8218487284fb84118`. On that exact head, application CI #47852593129, MariaDB/Chromium + Docker Compose #47852593126, full-history secret scan #47852593137, migration recovery #47852593139 and advisory Biome lint #47852593114 all passed. Visual-evidence artifact #16072791826 was downloaded and inspected; its 12 PNGs and README include Gallery, Project Collection, suggestions, and category-rail start/middle/end in light and dark themes. Representative category-rail imagery was visually inspected. Chromium covers measured geometry (≤1 CSS px), overflow/focus states, 5px backdrop blur and fallback, themes/forced-colors, narrow layouts, 44px coarse-pointer targets, swipe-style scrolling and reduced motion. Physical touch and live screen-reader checks were not run; optional and non-blocking. The native category anchors, HTMX/history behavior, overflow controller, ResizeObserver lifecycle and scroll state remain authoritative.
+
+
+## 7. Follow-up refinement — persistent arrows and fading edge veils (PR #357)
+
+The first implementation deliberately kept fine-pointer arrows hidden until hover/focus and exposed them on coarse pointers. The follow-up keeps the same direction-aware disabled state but makes every enabled arrow continuously visible, so the available action is discoverable without hover. The unavailable direction remains visually hidden and cannot intercept pointer input.
+
+The edge veil keeps its narrow 38px footprint and 5px backdrop blur, but its theme-aware canvas tint is reduced to a low-opacity gradient. A directional CSS mask fades both the tint and the backdrop blur from the rail edge toward the chips. The arrow button stays above this veil, while a focused chip continues to suppress the veils. The gradient remains a graceful fallback when masking or backdrop filtering is unsupported.
+
+Verification adds real Chromium assertions for pre-hover arrow visibility/operability, hidden disabled-direction controls, directional masks, existing alignment and scroll states, coarse-pointer 44px targets, and reduced-motion behavior. No controller rewrite, new dependency, markup change or carousel library is required.
