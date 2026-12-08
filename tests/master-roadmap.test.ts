@@ -327,7 +327,7 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(roadmap, /Phase 3 Tasks 2–3.*MERGED — VERIFIED in PR #301/);
   assert.match(roadmap, /Phase 3 Tasks 2–3.*operator procedures/);
   assert.match(roadmap, /Complete Docker readiness Phase 4 — data durability and recovery/);
-  assert.match(roadmap, /\\| 3 \\| Production network and secret boundary \\| \\*\\*Tasks 1–3 MERGED — VERIFIED/);
+  assert.ok(roadmap.includes("| 3 | Production network and secret boundary | **Tasks 1–3 MERGED — VERIFIED"));
   assert.match(readiness, /Phase 3 Tasks 1–3 are MERGED — VERIFIED: Task 1 file-backed credentials in/);
   assert.match(readiness, /Task 2 — isolated Caddy ingress.*MERGED — VERIFIED/);
   assert.match(readiness, /Task 3 — operator setup, rotation and recovery.*MERGED — VERIFIED/);
