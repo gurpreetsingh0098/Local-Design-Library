@@ -498,6 +498,37 @@ jobs:
           safety_data_archive="$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-pre-restore-*.tar.age' -print -quit)"
           test -s "$safety_data_archive" && test -s "$safety_data_archive.sha256" && test -s "$safety_data_archive.meta"
 
+          # Inject a failure after the destination has been partially cleared/extracted.
+          # The helper must roll back the target volume from its encrypted pre-restore archive.
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\\n" rollback-marker > /target/folio-recovery-rollback-marker'
+          mkdir -m 700 "$RUNNER_TEMP/folio-tar-fault"
+          cat > "$RUNNER_TEMP/folio-tar-fault/tar" <<'SH'
+#!/bin/bash
+set -euo pipefail
+for arg in "$@"; do
+  if [[ "$arg" == "--extract" ]]; then
+    attempts=0
+    [[ ! -f /tmp/folio-tar-extract-count ]] || attempts="$(cat /tmp/folio-tar-extract-count)"
+    attempts=$((attempts + 1))
+    printf '%s' "$attempts" > /tmp/folio-tar-extract-count
+    if (( attempts == 1 )); then
+      printf '%s\\n' partial > /target/folio-recovery-partial-marker
+      cat >/dev/null
+      exit 42
+    fi
+  fi
+done
+exec /usr/bin/tar "$@"
+SH
+          chmod 700 "$RUNNER_TEMP/folio-tar-fault/tar"
+          set +e
+          docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps --volume "$RUNNER_TEMP/folio-tar-fault/tar:/usr/local/bin/tar:ro" caddy-data-restore restore "$caddy_data_archive" --replace-component
+          rollback_status=$?
+          set -e
+          test "$rollback_status" -eq 1
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test -s /target/folio-recovery-rollback-marker'
+          docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/folio-recovery-partial-marker'
+
           docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/folio-recovery-smoke-marker'
           docker compose --file compose.yaml --file compose.recovery.yaml --profile component-restore run --rm --no-deps caddy-config-restore restore "$caddy_config_archive" --replace-component
           docker run --rm --network none --user 10001:10001 --volume "$config_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'test ! -e /target/folio-recovery-smoke-marker'
