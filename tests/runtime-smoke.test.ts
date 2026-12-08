@@ -167,6 +167,18 @@ interface GalleryFilterMotionAuditEvent {
   timeStamp: number;
 }
 
+async function waitForGalleryFilterMotionPhaseEnd(page: Page, phase: string): Promise<void> {
+  await page.waitForFunction((phaseName) => {
+    const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+    if (!panel) return false;
+    const events = JSON.parse(panel.dataset.filterMotionAuditEvents || "[]") as GalleryFilterMotionAuditEvent[];
+    return ["opacity", "transform"].every((propertyName) =>
+      events.some((event) => event.phase === phaseName &&
+        event.type === "transitionend" && event.propertyName === propertyName),
+    );
+  }, phase);
+}
+
 function assertGalleryFilterMotionDuration(
   events: GalleryFilterMotionAuditEvent[],
   phase: string,
@@ -1960,6 +1972,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       Boolean(document.querySelector('.gallery-filter-form--panel')?.getAttribute('data-popover-origin-x')),
     );
     await waitForGalleryFilterTransformEnd(page);
+    await waitForGalleryFilterMotionPhaseEnd(page, 'first-open');
     const firstOpenMotionEvents = await filterPanel.evaluate((panel) =>
       JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
     );
@@ -1982,6 +1995,9 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     );
     for (let reopen = 0; reopen < 2; reopen += 1) {
       // The open panel overlays its summary; close through its dedicated close action.
+      await filterPanel.evaluate((panel) => {
+        (panel as HTMLElement).dataset.filterMotionAuditPhase = 'settled-close';
+      });
       await page.locator('.gallery-filter-panel-close').click();
       await page.waitForFunction(() =>
         document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
@@ -1998,6 +2014,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
       );
       await waitForGalleryFilterTransformEnd(page);
+      await waitForGalleryFilterMotionPhaseEnd(page, 'settled-reopen');
       const settledReopenEvents = await filterPanel.evaluate((panel) =>
         JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
       );
@@ -2027,16 +2044,6 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         'reopened Filters finishes at its full unscaled size');
     }
 
-    await filterPanel.evaluate((panel) => {
-      const element = panel as HTMLElement & {
-        filterMotionAuditObserver?: MutationObserver;
-        filterMotionAuditListeners?: Array<{ type: string; listener: EventListener }>;
-      };
-      element.filterMotionAuditObserver?.disconnect();
-      delete element.filterMotionAuditObserver;
-      element.filterMotionAuditListeners?.forEach(({ type, listener }) => element.removeEventListener(type, listener));
-      delete element.filterMotionAuditListeners;
-    });
     await page.evaluate(() => new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     ));
@@ -2072,6 +2079,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
     );
     await waitForGalleryFilterTransformEnd(page);
+    await waitForGalleryFilterMotionPhaseEnd(page, 'rapid-reopen');
     const rapidReopenEvents = await filterPanel.evaluate((panel) =>
       JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
     );
@@ -2080,6 +2088,26 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       event.phase === 'rapid-reopen' && event.type === 'transitioncancel' && event.propertyName === 'transform',
     ), 'the rapid-reopen regression interrupts the in-flight exit instead of waiting for it');
 
+    const rapidReopenOriginAudit = await filterPanel.evaluate((panel) => {
+      const element = panel as HTMLElement;
+      return {
+        measurements: Number(element.dataset.filterMotionMeasurementCount),
+        initializations: Number(element.dataset.filterMotionInitializationCount),
+      };
+    });
+    assert.deepEqual(rapidReopenOriginAudit, { measurements: 1, initializations: 1 },
+      'rapid reopening restarts the reveal without remeasuring the anchor origin');
+
+    await filterPanel.evaluate((panel) => {
+      const element = panel as HTMLElement & {
+        filterMotionAuditObserver?: MutationObserver;
+        filterMotionAuditListeners?: Array<{ type: string; listener: EventListener }>;
+      };
+      element.filterMotionAuditObserver?.disconnect();
+      delete element.filterMotionAuditObserver;
+      element.filterMotionAuditListeners?.forEach(({ type, listener }) => element.removeEventListener(type, listener));
+      delete element.filterMotionAuditListeners;
+    });
     const desktopFilterMotion = await page.locator(".gallery-filter-form--panel").evaluate((panel) => {
       const style = getComputedStyle(panel);
       return { transitionProperty: style.transitionProperty, transitionDuration: style.transitionDuration };

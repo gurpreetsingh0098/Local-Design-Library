@@ -96,11 +96,27 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   // A newly HTMX-rendered panel is a new element and receives its own initialization.
   const initializedGalleryFilterPanels = new WeakSet<HTMLElement>();
 
-  function initializeGalleryFilterPanelMotion(disclosure: HTMLDetailsElement): void {
+  function restartGalleryFilterPanelReveal(panel: HTMLElement): void {
+    // Reversing an in-flight CSS transition can shorten its next leg. Reset
+    // only the visual start frame so every opening receives the full 440ms
+    // reveal; the anchor origin remains measured once for this panel.
+    panel.setAttribute("data-popover-motion-restarting", "");
+    panel.getBoundingClientRect();
+    panel.removeAttribute("data-popover-motion-restarting");
+  }
+
+  function initializeGalleryFilterPanelMotion(
+    disclosure: HTMLDetailsElement,
+    restartOnOpen = false,
+  ): void {
     if (!disclosure.open) return;
     const trigger = disclosure.querySelector<HTMLElement>(":scope > .gallery-filter-trigger");
     const panel = disclosure.querySelector<HTMLElement>(":scope > .gallery-filter-form--panel");
-    if (!trigger || !panel || initializedGalleryFilterPanels.has(panel)) return;
+    if (!trigger || !panel) return;
+    if (initializedGalleryFilterPanels.has(panel)) {
+      if (restartOnOpen) restartGalleryFilterPanelReveal(panel);
+      return;
+    }
     initializePopoverMotionOriginFromAnchor(panel, trigger);
     initializedGalleryFilterPanels.add(panel);
   }
@@ -186,7 +202,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   document.addEventListener("toggle", (event) => {
     const target = event.target;
     if (target instanceof HTMLDetailsElement && target.matches("details.gallery-filter-disclosure--panel")) {
-      initializeGalleryFilterPanelMotion(target);
+      initializeGalleryFilterPanelMotion(target, true);
       return;
     }
     if (!(target instanceof HTMLElement) || !target.hasAttribute("data-project-popover")) return;
