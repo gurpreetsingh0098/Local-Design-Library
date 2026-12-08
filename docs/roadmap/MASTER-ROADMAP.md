@@ -238,7 +238,7 @@ The approved Phase 6 visual-refinement sequence is complete (PRs #325, #328, #32
 
 ### Cross-phase refinement: success-confirmation pulse
 
-**Status: APPROVED — IMPLEMENTATION IN PROGRESS.** The user requested a restrained success pulse for buttons that benefit from explicit completion feedback. The implementation is tracked in [Folio success-confirmation pulse](../superpowers/plans/2026-12-08-folio-success-confirmation-pulse.md). The pulse is opt-in and success-only for persistent state-changing controls (project membership, pin/unpin and Settings source actions); controls whose state is already obvious, navigation/disclosure actions and disappearing destructive actions are excluded. It is separate from the existing press response, preserves notifications as the single announcement authority, and uses an opacity-only reduced-motion treatment. No animation dependency is added.
+**Status: IMPLEMENTED IN DRAFT PR #342 — LATEST-HEAD VERIFICATION PENDING.** The user requested a restrained success pulse for buttons that benefit from explicit completion feedback. The implementation is tracked in [Folio success-confirmation pulse](../superpowers/plans/2026-12-08-folio-success-confirmation-pulse.md). The pulse is opt-in and success-only for persistent state-changing controls (project membership, pin/unpin and Settings source actions); controls whose state is already obvious, navigation/disclosure actions and disappearing destructive actions are excluded. It is separate from the existing press response, preserves notifications as the single announcement authority, and uses an opacity-only reduced-motion treatment. No animation dependency is added.
 
 ### Cross-phase refinement: circular colour swatches and inline selection state
 

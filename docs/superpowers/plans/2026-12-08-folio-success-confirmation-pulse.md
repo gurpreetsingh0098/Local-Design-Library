@@ -1,6 +1,6 @@
 # Folio success-confirmation pulse
 
-**Status:** IMPLEMENTED ON TOPIC BRANCH — DRAFT PR VERIFICATION PENDING
+**Status:** IMPLEMENTED ON TOPIC BRANCH — DRAFT PR #342; LATEST-HEAD VERIFICATION PENDING
 **Requested:** 2026-12-08
 **Scope:** Reusable, restrained confirmation feedback for state-changing Folio actions whose controls remain available after success.
 **Baseline:** `main` at `aff9247e2c36e27d1bc750940d8655df255d92e2`
@@ -61,9 +61,9 @@ Remove the opt-in attributes, helper calls and isolated CSS block. No routes, pe
 ## Implementation evidence — 2026-12-08
 
 - Source changes: `client/app.ts`, `static/css/app.css`, `views/project-sidebar-row.html`, `views/inspector-project-picker-results.html`, `views/source-manager.html`, and app/login stylesheet/script cache keys.
-- Browser regressions: `tests/runtime-smoke.test.ts` now covers project membership Add/Remove, sidebar and picker pin/unpin, Add folder, Save path, Show/Hide folder, reduced-motion opacity-only feedback, unchanged membership button hitbox, rejected source-path validation and an HTTP-200 membership error fragment that must not pulse.
-- Membership success now requires both a response without an error fragment and a server-rendered state transition (Add to Remove, or Remove to Add). A response that merely returns HTTP 200 is not sufficient.
-- Pin feedback targets only the control invoked: sidebar pin actions pulse the sidebar control; shared-picker pin actions pulse the refreshed picker control, not the synchronized sidebar copy.
-- Generated asset synchronization passed on source head `c7c533dda0e1064c4a077c7b82b166c0ceadc595` in [run #47943308002](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/47943308002); the successful bot commit is `1f020d0`. The earlier non-fast-forward retry is recorded in `docs/development/recurring-errors.md`.
-- The code/test implementation head before the final evidence-documentation updates was `837f6c5e7b9743f77fc5305b30f209618d69cdb1`; the PR head will be the final topic-branch tip at PR creation. Full PR CI, MariaDB/Chromium, Docker Compose and full-history scan remain pending until the draft PR is opened.
-- Local hooks and local checkout tests were not run; GitHub Actions is the verification boundary.
+- Browser regressions: `tests/runtime-smoke.test.ts` covers membership Add/Remove, sidebar and picker pin/unpin, Settings Add folder, Save path and Show/Hide folder, reduced-motion opacity-only feedback, unchanged membership-button geometry, rejected source-path validation and an HTTP-200 membership error fragment that must not pulse. Settings pulse assertions pin normal motion explicitly; the separate reduced-motion test verifies its fixed-size opacity-only treatment.
+- Membership success requires both a response without an error fragment and the server-rendered opposite action state. A 200 response alone is insufficient. Pin feedback targets only the control the user invoked; the synchronized duplicate is not pulsed.
+- **Add-folder root cause and correction:** the real Chromium trace showed `htmx:beforeSwap` with `event.detail.elt.tagName === "DIV"` inside the Add-folder form, despite HTTP 200 and a successful source-row replacement. Form-only event handling dropped the pending dialog focus-return intent. The client now resolves the enclosing HTML form from the nested HTMX request element in both `beforeSwap` and `afterRequest`; it retains the success intent through swap completion and clears it for unsuccessful requests. The temporary trace listener and diagnostic error wrapper were removed after the cause was isolated. A focused source-contract test protects the resolver.
+- **Generated assets:** latest source build and sync passed in [run #47950311716](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47950311716); bot commit `a791860` is included. A previous bot push hit a non-fast-forward race and the successful retry is recorded in `docs/development/recurring-errors.md`.
+- The PR is [#342](https://github.com/gurpreetsing0098/Local-Design-Library/pull/342), currently draft. On bot-generated head `a791860f18b852664f7162a9f5d41622dd096540`, the PR workflow API returned `action_required` with no jobs, which is not a passing verification result. This documentation synchronization is intended to start fresh PR checks on a regular connected-integration commit. Only exact-head completed green gates count.
+- No local checkout, local hooks, local commands, production database or configured image library were accessed.
