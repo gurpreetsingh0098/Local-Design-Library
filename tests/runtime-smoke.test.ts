@@ -2064,7 +2064,10 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
     await page.waitForFunction(() =>
       document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
     );
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    await page.waitForFunction(() => {
+      const panel = document.querySelector<HTMLElement>(".gallery-filter-form--panel");
+      return Boolean(panel && Number(getComputedStyle(panel).opacity) > 0.99);
+    });
     const reducedFilterReveal = await filterPanel.evaluate((panel) => ({
       opacity: Number(getComputedStyle(panel).opacity),
       transform: getComputedStyle(panel).transform,
