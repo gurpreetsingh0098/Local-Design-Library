@@ -2063,6 +2063,21 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === false,
     );
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    await filterPanel.evaluate((panel) => {
+      (panel as HTMLElement).dataset.filterMotionAuditPhase = 'rapid-reopen';
+    });
+    await armGalleryFilterTransformEnd(page);
+    await page.locator('.gallery-filter-trigger').click();
+    await page.waitForFunction(() =>
+      document.querySelector<HTMLDetailsElement>('.gallery-filter-disclosure--panel')?.open === true,
+    );
+    await waitForGalleryFilterTransformEnd(page);
+    await waitForGalleryFilterMotionPhaseEnd(page, 'rapid-reopen');
+    const rapidReopenEvents = await filterPanel.evaluate((panel) =>
+      JSON.parse((panel as HTMLElement).dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[],
+    );
+    assertGalleryFilterMotionDuration(rapidReopenEvents, 'rapid-reopen', 'an immediate reopen after closing Filters');
+
     const rapidReopenOriginAudit = await filterPanel.evaluate((panel) => {
       const element = panel as HTMLElement;
       return {
