@@ -170,9 +170,14 @@ test('read-only component archive mounts remain usable for verify and staging re
   assert.ok(script.includes('[[ -d "$BACKUP_DIR" && -r "$BACKUP_DIR" && -x "$BACKUP_DIR" ]]'));
   assert.ok(script.includes('if [[ "$require_write" == "true" && ! -w "$BACKUP_DIR" ]]'));
   assert.ok(script.includes('prepare_backup_storage "${1:-false}"'));
-  assert.match(script, /backup\)\\n[\\s\\S]*?acquire_maintenance_lock true/);
-  assert.match(script, /verify\)\\n[\\s\\S]*?acquire_maintenance_lock\\n/);
-  assert.match(script, /if \\[\\[ "\\$COMPONENT" == "caddy-data"/);
+  const backupBlock = script.slice(script.indexOf('    backup)'), script.indexOf('    verify)'));
+  const verifyBlock = script.slice(script.indexOf('    verify)'), script.indexOf('    restore)'));
+  const restoreBlock = script.slice(script.indexOf('    restore)'), script.indexOf('    *)'));
+  assert.ok(backupBlock.includes('acquire_maintenance_lock true'));
+  assert.ok(verifyBlock.includes('acquire_maintenance_lock\\n'));
+  assert.ok(restoreBlock.includes('if [[ "$COMPONENT" == "caddy-data"'));
+  assert.ok(restoreBlock.includes('acquire_maintenance_lock true'));
+  assert.ok(restoreBlock.includes('acquire_maintenance_lock\\n'));
 });
 
 test('runtime config export refuses known secret-bearing environment variable names', () => {
