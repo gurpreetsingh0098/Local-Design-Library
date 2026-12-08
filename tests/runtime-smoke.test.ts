@@ -2579,32 +2579,56 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
     assert.ok(await thumbnail.evaluate((node) => (node as HTMLImageElement).naturalWidth > 0),
       "the clicked thumbnail must be decoded before opening the inspector");
 
-    await card.locator(".image-link").click();
+    await page.evaluate(() => {
+      const original = document.startViewTransition.bind(document);
+      const instrumented: typeof document.startViewTransition = (callback) => {
+        const root = document.documentElement;
+        root.dataset.inspectorTransitionCount = String(Number(root.dataset.inspectorTransitionCount || "0") + 1);
+        return original(callback);
+      };
+      document.startViewTransition = instrumented;
+    });
+
     const dialog = page.locator("#inspector");
+    await card.locator(".image-link").click();
     await dialog.waitFor({ state: "visible" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
-    const openState = await page.evaluate(() => ({
+    const openState = await page.evaluate((expectedId) => ({
       dialogOpen: (document.querySelector("#inspector") as HTMLDialogElement | null)?.open === true,
-      sourceName: getComputedStyle(document.querySelector(".image-tile[data-image-id] .image-frame img")!).viewTransitionName,
+      sourceName: getComputedStyle(document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)!).viewTransitionName,
       targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
-      sourceNameCleared: !document.querySelector(".image-tile[data-image-id] .image-frame img")?.classList.contains("inspector-shared-image-origin"),
+      sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
       targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
-    }));
+      transitionCount: document.documentElement.dataset.inspectorTransitionCount,
+    }), imageId);
     assert.equal(openState.dialogOpen, true);
     assert.equal(openState.sourceName, "none", "the source name is cleared after the open transition");
     assert.equal(openState.targetName, "none", "the inspector name is cleared after the open transition");
     assert.equal(openState.sourceNameCleared, true);
     assert.equal(openState.targetNameCleared, true);
+    assert.equal(openState.transitionCount, "1", "opening a gallery card runs one shared transition");
 
+    // The inspector close action follows its paired history entry back to the gallery.
     await page.locator("[data-close-inspector]").click();
     await dialog.waitFor({ state: "hidden" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
-    assert.equal(await card.isVisible(), true, "the original gallery card remains mounted after closing");
-    assert.equal(await page.locator("#inspector").evaluate((node) => (node as HTMLDialogElement).open), false);
+    assert.equal(await card.isVisible(), true, "closing preserves the original gallery card");
+    assert.equal(await page.evaluate(() => location.pathname), "/", "closing returns to the gallery URL");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "2",
+      "closing runs the reverse shared transition");
 
+    // Browser Forward restores the same viewer; Back then reverses it again.
+    await page.goForward();
+    await dialog.waitFor({ state: "visible" });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
+    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "3",
+      "browser Forward reuses the same gallery image identity");
     await page.goBack();
     await dialog.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
     assert.equal(await card.isVisible(), true, "browser Back preserves the originating card in the gallery");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "4",
+      "browser Back reverses the shared transition");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await card.locator(".image-link").click();
@@ -2612,6 +2636,8 @@ async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: 
     assert.equal(await page.locator("html").getAttribute("class").then((value) =>
       value?.includes("is-inspector-image-transitioning") ?? false), false,
     "reduced motion opens the existing inspector without a shared spatial transition");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "4",
+      "reduced motion bypasses the View Transition API");
     await page.locator("[data-close-inspector]").click();
     await dialog.waitFor({ state: "hidden" });
     await context.close();
@@ -5376,8 +5402,6 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
       );
     }
 
-    await verifyInspectorSharedElementTransition(authenticatedBaseUrl, String(indexedImage.id));
-
     const inspector = await fetch(`${baseUrl}/images/${indexedImage.id}`);
     assert.equal(inspector.status, 200);
     const inspectorHtml = await inspector.text();
@@ -5427,6 +5451,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     });
     const authenticatedPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
     const authenticatedBaseUrl = `http://127.0.0.1:${authenticatedPort}`;
+    await verifyInspectorSharedElementTransition(authenticatedBaseUrl, String(indexedImage.id));
     const healthResponse = await fetch(`${authenticatedBaseUrl}/health`);
     assert.equal(healthResponse.status, 200);
     assert.equal(await healthResponse.text(), 'ok');
