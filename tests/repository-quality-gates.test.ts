@@ -77,7 +77,7 @@ test('CodeQL scans first-party JavaScript and TypeScript with least-privilege pe
   assert.ok(!workflow.includes('pull_request_target:'));
   assert.ok(!workflow.includes('write-all'));
 
-  const actionLines = workflow.split('\\n').filter((line) => line.includes('uses: github/codeql-action/'));
+  const actionLines = workflow.split(String.fromCharCode(10)).filter((line) => line.includes('uses: github/codeql-action/'));
   assert.equal(actionLines.length, 2, 'init and analyze must both use the pinned CodeQL Action');
   const actionPins = actionLines.map((line) => line.match(/@([a-f0-9]{40})/)?.[1]);
   assert.ok(actionPins.every((pin) => typeof pin === 'string'));
