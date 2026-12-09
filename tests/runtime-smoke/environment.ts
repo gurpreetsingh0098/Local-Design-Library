@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { delay } from './shared.ts';
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 export interface SmokeImageRow extends RowDataPacket {
   id: string;
