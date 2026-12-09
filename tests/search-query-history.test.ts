@@ -151,3 +151,17 @@ test('uses a usable in-memory fallback when storage is absent or throws', () => 
   assert.deepEqual(fallback.savedQueries(), ['Still usable']);
   assert.deepEqual(fallback.recentQueries(), ['Still usable']);
 });
+
+test('returns isolated snapshots so callers cannot mutate persisted history', () => {
+  const history = createSearchQueryHistoryStore(new MemoryStorage());
+  history.save('Original saved query');
+  history.commitRecent('Original recent query');
+
+  const saved = history.savedQueries();
+  const recent = history.recentQueries();
+  saved.push('Injected saved query');
+  recent.splice(0, 1);
+
+  assert.deepEqual(history.savedQueries(), ['Original saved query']);
+  assert.deepEqual(history.recentQueries(), ['Original recent query']);
+});
