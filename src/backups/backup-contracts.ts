@@ -373,7 +373,7 @@ export function validateBackupScheduleInput(value: unknown): ValidationResult<Ba
   }
 
   const retention = validateRetentionPolicy(value.retention);
-  if (!retention.ok) {
+  if (retention.ok === false) {
     issues.push(...retention.issues);
   }
   if (issues.length > 0 || !retention.ok) return { ok: false, issues };
@@ -665,7 +665,7 @@ export function validateRetentionPreview(
   const known = new Map<string, BackupSummary>();
   for (const candidate of summaries) {
     const parsedSummary = validateBackupSummary(candidate);
-    if (parsedSummary.ok) known.set(parsedSummary.value.id, parsedSummary.value);
+    if (parsedSummary.ok === true) known.set(parsedSummary.value.id, parsedSummary.value);
   }
 
   const eligible: RetentionPreviewEntry[] = [];
@@ -676,7 +676,7 @@ export function validateRetentionPreview(
 
   for (let index = 0; index < value.eligible.length; index += 1) {
     const parsed = validateRetentionEntry(value.eligible[index], 'eligible.' + index, false);
-    if (!parsed.ok) {
+    if (parsed.ok === false) {
       issues.push(...parsed.issues);
       continue;
     }
@@ -692,7 +692,7 @@ export function validateRetentionPreview(
 
   for (let index = 0; index < value.protected.length; index += 1) {
     const parsed = validateRetentionEntry(value.protected[index], 'protected.' + index, true);
-    if (!parsed.ok) {
+    if (parsed.ok === false) {
       issues.push(...parsed.issues);
       continue;
     }

@@ -157,7 +157,7 @@ test('backup, job, upload and idempotency identifiers accept only canonical opaq
   assert.equal(parseBackupId(backupId), backupId);
   assert.equal(parseBackupJobId(jobId), jobId);
   assert.equal(parseStagedUploadId(uploadId), uploadId);
-  assert.equal(parseIdempotencyKey(retryToken), idempotencyKey);
+  assert.equal(parseIdempotencyKey(retryToken), retryToken);
 
   for (const unsafe of [
     '../backup',
