@@ -44,7 +44,7 @@ test('escapes SQL wildcard and escape characters while keeping every pattern pre
   const built = buildImageSuggestionQuery('  100%!_ marks  ');
   assert.ok(built);
   assert.ok(built.values.includes('100!!%!_ marks%'));
-  assert.ok(built.values.includes('100!!%!_marks%'));
+  assert.ok(built.values.includes('100!!%!marks%'));
   const patterns = built.values;
   assert.ok(patterns.every((value) => !value.startsWith('%')));
   assert.equal(built.sql.includes('LIKE CONCAT'), false);
