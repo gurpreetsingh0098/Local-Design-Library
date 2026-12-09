@@ -59,6 +59,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
           const header = getComputedStyle(root, "::view-transition-new(inspector-header)");
           const details = getComputedStyle(root, "::view-transition-new(inspector-details)");
           const controls = getComputedStyle(root, "::view-transition-new(inspector-zoom-controls)");
+          const headerExit = getComputedStyle(root, "::view-transition-old(inspector-header)");
           root.dataset.inspectorTransitionReady = "true";
           root.dataset.inspectorTransitionAnimationName = group.animationName;
           root.dataset.inspectorTransitionAnimationDuration = group.animationDuration;
@@ -66,6 +67,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
           root.dataset.inspectorHeaderAnimationDelay = header.animationDelay;
           root.dataset.inspectorDetailsAnimationDuration = details.animationDuration;
           root.dataset.inspectorControlsAnimationDuration = controls.animationDuration;
+          root.dataset.inspectorHeaderExitAnimationDuration = headerExit.animationDuration;
         }).catch(() => {
           root.dataset.inspectorTransitionReady = "rejected";
         });
@@ -171,6 +173,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
     assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), null,
       "closing clears persistent shared-entry mode only after the dialog is closed");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-header-exit-animation-duration"), "100ms",
+      "closing fades the viewer chrome out while the image morph reverses");
     assert.equal(await card.isVisible(), true, "closing preserves the original gallery card");
     assert.equal(await page.evaluate(() => location.pathname), "/", "closing returns to the gallery URL");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "2",
@@ -183,6 +187,14 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     await delay(180);
     assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), "true",
       "browser Forward restores the persistent shared-entry state");
+    const forwardAnimationEvents = JSON.parse(await page.locator("html").getAttribute("data-inspector-dialog-animation-events") || "[]") as Array<{
+      name: string;
+      pseudoElement: string;
+    }>;
+    assert.equal(forwardAnimationEvents.filter((event) => event.name === "inspector-enter").length, 0,
+      "browser Forward never replays the dialog entrance");
+    assert.equal(forwardAnimationEvents.filter((event) => event.name === "inspector-backdrop").length, 2,
+      "each shared opening gets one backdrop fade");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "3",
       "browser Forward reuses the same gallery image identity");
     await page.goBack();
