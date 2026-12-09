@@ -857,6 +857,8 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
     dialog?.querySelector<HTMLImageElement>("[data-inspector-image]")
       ?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
     document.documentElement.classList.remove("is-inspector-image-transitioning");
+    // The capture marker is temporary; shared-entry mode remains until native close so
+    // dropping this class cannot make the dialog's ordinary entrance animation restart.
     if (!dialog?.open) dialog?.removeAttribute("data-inspector-shared-transition");
   }
 
