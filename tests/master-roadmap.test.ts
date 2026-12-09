@@ -24,10 +24,10 @@ test('verified main baseline records inspector navigation and the superseding fa
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `3d0b88222ef2a9864887a39c7d13bfde40730f91`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `6ed333a7f302bd66337dab8ae6274de324cb5d37`/);
   assert.match(roadmap, /PR #395[\s\S]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
-  assert.match(checkpoint, /Latest verified main:\*\* `3d0b88222ef2a9864887a39c7d13bfde40730f91`/);
+  assert.match(checkpoint, /Latest verified main:\*\* `6ed333a7f302bd66337dab8ae6274de324cb5d37`/);
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-MORPH-QUALITY[\s\S]*?PR #398[\s\S]*?MERGED — VERIFIED/);
   assert.match(roadmap, /PR #398[\s\S]*?d2adaaa23660a7e2ebff5b232f984a480d44b56d/);
@@ -36,6 +36,15 @@ test('verified main baseline records inspector navigation and the superseding fa
   assert.match(checkpoint, /P1-INSPECTOR-KEYSET[\s\S]*?COMPLETED — VERIFIED[\s\S]*?PR #387/);
 });
 
+test('latest coordinator close-outs record the inspector runtime correction and Phase 6 sidebar touch targets', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
+
+  assert.match(checkpoint, /P1-INSPECTOR-THUMBNAIL-FAILURE-ORDERING[\s\S]*?PR #410[\s\S]*?COMPLETED — VERIFIED[\s\S]*?15117185194d3f33d7b0c6fc93fbc16a80270e80/);
+  assert.match(checkpoint, /P6-SIDEBAR-PROJECT-TOUCH-TARGETS[\s\S]*?PR #409[\s\S]*?COMPLETED — VERIFIED[\s\S]*?6ed333a7f302bd66337dab8ae6274de324cb5d37/);
+  assert.match(roadmap, /Phase 6 coarse-pointer sidebar project controls — MERGED — VERIFIED[\s\S]*?PR #409[\s\S]*?6ed333a7f302bd66337dab8ae6274de324cb5d37/);
+  assert.match(roadmap, /PR #410's test-only inspector thumbnail-failure ordering correction/);
+});
 
 test('smart global search foundations are tracked separately from the not-yet-integrated combobox UI', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
