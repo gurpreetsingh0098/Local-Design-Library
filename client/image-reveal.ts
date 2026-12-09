@@ -80,7 +80,11 @@ function settleImage(image: HTMLImageElement, state: "shown" | "fallback"): void
  */
 export function settleThumbnailRevealForSharedTransition(image: HTMLImageElement): void {
   const state = image.dataset.imageRevealState;
-  if (state === "pending" || state === "revealing") settleImage(image, "shown");
+  if (state !== "pending" && state !== "revealing") return;
+
+  const imageId = image.dataset.imageRevealId;
+  if (imageId) seenImageIds.add(imageId);
+  settleImage(image, "shown");
 }
 
 function revealDecodedImage(image: HTMLImageElement): void {
