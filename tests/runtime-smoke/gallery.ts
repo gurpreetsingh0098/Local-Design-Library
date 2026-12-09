@@ -382,8 +382,10 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
     try {
       const touchPage = await touchContext.newPage();
       await touchPage.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
-      const touchSearchButton = touchPage.getByRole("button", { name: "Search", exact: true });
+      const touchSearchButton = touchPage.locator("wa-button.search-submit");
       await touchSearchButton.waitFor({ state: "visible" });
+      assert.equal(await touchPage.getByRole("button", { name: "Search", exact: true }).count(), 1,
+        "the touch Search-submit remains one accessible action");
       const touchHeight = await touchSearchButton.evaluate((element) => {
         const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
         return button ? button.getBoundingClientRect().height : null;
