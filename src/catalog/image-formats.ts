@@ -7,12 +7,17 @@ import type { PreviewFailure, ImageDimensions } from '../../types/domain.ts';
 import type { ColorSample, ImageInspection } from '../../types/image.ts';
 type SharpInputOptions = NonNullable<Parameters<typeof sharp>[1]>;
 import { decodeBmp, parseBmpHeader } from './bmp-decoder.ts';
+import { withSharpOperationLimit } from './sharp-operation-limit.ts';
 
 const MAX_IMAGE_PIXELS = 50_000_000;
 const MAX_VECTOR_SOURCE_BYTES = 16 * 1024 * 1024;
 const MAX_EXPANDED_SVG_BYTES = 32 * 1024 * 1024;
 const MAX_BMP_SOURCE_BYTES = 256 * 1024 * 1024;
 const MAX_AI_SOURCE_BYTES = 64 * 1024 * 1024;
+const SHARP_THREADS_PER_OPERATION = 1;
+
+// Limit per-image libvips threads as well as the number of active decode pipelines.
+sharp.concurrency(SHARP_THREADS_PER_OPERATION);
 
 const FORMAT_REGISTRY = Object.freeze({
   jpg: { mimeType: 'image/jpeg', renderer: 'sharp', preview: true },
@@ -200,7 +205,7 @@ async function inspectForIndex(filePath: string, extension: string): Promise<Ima
   }
 
   let input: string | Buffer = filePath;
-  let options: SharpInputOptions = { failOn: 'none', limitInputPixels: MAX_IMAGE_PIXELS };
+  let options: SharpInputOptions = { failOn: 'warning', limitInputPixels: MAX_IMAGE_PIXELS };
   if (info.renderer === 'svg' || info.renderer === 'svgz') {
     input = await readSvgBuffer(filePath, info.renderer === 'svgz');
     options = { ...options, density: 96 };
@@ -208,7 +213,7 @@ async function inspectForIndex(filePath: string, extension: string): Promise<Ima
     options = { ...options, page: 0, pages: 1 };
   }
 
-  const metadata = await sharp(input, options).metadata();
+  const metadata = await withSharpOperationLimit(() => sharp(input, options).metadata());
   const dimensions = dimensionsFromMetadata(metadata);
   return { ...dimensions, previewStatus: 'pending', previewError: '' };
 }
@@ -234,7 +239,7 @@ async function createThumbnail(sourceFile: string, targetFile: string): Promise<
     });
   } else if (info.renderer === 'svg' || info.renderer === 'svgz') {
     const svg = await readSvgBuffer(sourceFile, info.renderer === 'svgz');
-    const svgOptions: SharpInputOptions = { failOn: 'none', density: 96, limitInputPixels: MAX_IMAGE_PIXELS };
+    const svgOptions: SharpInputOptions = { failOn: 'warning', density: 96, limitInputPixels: MAX_IMAGE_PIXELS };
     const svgMetadata = await sharp(svg, svgOptions).metadata();
     const svgDimensions = dimensionsFromMetadata(svgMetadata);
     if (!svgDimensions.width || !svgDimensions.height) {
@@ -244,26 +249,26 @@ async function createThumbnail(sourceFile: string, targetFile: string): Promise<
   } else if (info.renderer === 'illustrator-pdf') {
     const pdf = await readIllustratorPdf(sourceFile);
     try {
-      image = sharp(pdf, { failOn: 'none', page: 0, pages: 1, limitInputPixels: MAX_IMAGE_PIXELS });
+      image = sharp(pdf, { failOn: 'warning', page: 0, pages: 1, limitInputPixels: MAX_IMAGE_PIXELS });
     } catch {
       throw formatError('PREVIEW_UNSUPPORTED', 'The available image engine cannot render this Illustrator PDF preview.');
     }
   } else if (ext === 'tif' || ext === 'tiff') {
     image = sharp(sourceFile, {
-      failOn: 'none',
+      failOn: 'warning',
       page: 0,
       pages: 1,
       limitInputPixels: MAX_IMAGE_PIXELS,
     });
   } else {
-    image = sharp(sourceFile, { failOn: 'none', limitInputPixels: MAX_IMAGE_PIXELS });
+    image = sharp(sourceFile, { failOn: 'warning', limitInputPixels: MAX_IMAGE_PIXELS });
   }
 
-  await image
+  await withSharpOperationLimit(() => image
     .rotate()
     .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 80, effort: 4 })
-    .toFile(targetFile);
+    .toFile(targetFile));
 }
 
 
@@ -289,38 +294,38 @@ async function createColorSample(sourceFile: string): Promise<ColorSample> {
   } else if (info.renderer === 'svg' || info.renderer === 'svgz') {
     const svg = await readSvgBuffer(sourceFile, info.renderer === 'svgz');
     image = sharp(svg, {
-      failOn: 'none',
+      failOn: 'warning',
       density: 96,
       limitInputPixels: MAX_IMAGE_PIXELS,
     });
   } else if (info.renderer === 'illustrator-pdf') {
     const pdf = await readIllustratorPdf(sourceFile);
     image = sharp(pdf, {
-      failOn: 'none',
+      failOn: 'warning',
       page: 0,
       pages: 1,
       limitInputPixels: MAX_IMAGE_PIXELS,
     });
   } else if (ext === 'tif' || ext === 'tiff') {
     image = sharp(sourceFile, {
-      failOn: 'none',
+      failOn: 'warning',
       page: 0,
       pages: 1,
       limitInputPixels: MAX_IMAGE_PIXELS,
     });
   } else {
     image = sharp(sourceFile, {
-      failOn: 'none',
+      failOn: 'warning',
       limitInputPixels: MAX_IMAGE_PIXELS,
     });
   }
 
-  const result = await image
+  const result = await withSharpOperationLimit(() => image
     .rotate()
     .resize({ width: 96, height: 96, fit: 'inside', withoutEnlargement: true })
     .ensureAlpha()
     .raw()
-    .toBuffer({ resolveWithObject: true });
+    .toBuffer({ resolveWithObject: true }));
 
   if (!result.info.width || !result.info.height || result.info.channels !== 4) {
     throw formatError('ANALYSIS_EMPTY', 'The image did not produce a usable colour sample.');
