@@ -58,6 +58,6 @@ test('project inspector navigation uses keyset neighbours without materializing 
   assert.match(navigation, /SELECT pi\.image_id, pi\.sort_order, pi\.added_at FROM project_images/);
   assert.match(navigation, /projectKeys: KeysetColumn\[\]/);
   assert.match(navigation, /buildKeysetPredicate\(projectKeys, movement\)/);
-  assert.match(navigation, /'WHERE pi\\.project_id = \\? AND s\\.visible = 1 AND \\(' \\+ predicate\\.sql \\+ '\\) '/);
+  assert.match(navigation, /'WHERE pi\.project_id = \? AND s\.visible = 1 AND \(' \+ predicate\.sql \+ '\) '/);
   assert.doesNotMatch(navigation, /const ids = projectRows\.map/);
 });
