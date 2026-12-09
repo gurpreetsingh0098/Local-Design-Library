@@ -240,7 +240,7 @@ async function createThumbnail(sourceFile: string, targetFile: string): Promise<
   } else if (info.renderer === 'svg' || info.renderer === 'svgz') {
     const svg = await readSvgBuffer(sourceFile, info.renderer === 'svgz');
     const svgOptions: SharpInputOptions = { failOn: 'warning', density: 96, limitInputPixels: MAX_IMAGE_PIXELS };
-    const svgMetadata = await sharp(svg, svgOptions).metadata();
+    const svgMetadata = await withSharpOperationLimit(() => sharp(svg, svgOptions).metadata());
     const svgDimensions = dimensionsFromMetadata(svgMetadata);
     if (!svgDimensions.width || !svgDimensions.height) {
       throw formatError('INVALID_VECTOR', 'This SVG does not declare usable dimensions.');
