@@ -1024,14 +1024,15 @@ html.is-inspector-image-transitioning { view-transition-name: none; }
 .inspector-shared-image-origin,
 .inspector-shared-image-target { view-transition-name: inspector-shared-image; }
 ::view-transition-group(inspector-shared-image) {
-  animation-duration: 360ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 ::view-transition-old(inspector-shared-image),
 ::view-transition-new(inspector-shared-image) {
   animation: none;
   height: 100%;
   object-fit: contain;
+  mix-blend-mode: normal;
 }
 ::view-transition-group(inspector-header),
 ::view-transition-group(inspector-details),
