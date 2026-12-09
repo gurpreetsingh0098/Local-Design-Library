@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import * as path from 'node:path';
 import { chromium } from 'playwright';
 import { delay } from './shared.ts';
 import {
   assertConfirmationPulse,
-  assertPopoverOriginMatchesAnchor,
   armGalleryFilterTransformEnd,
   waitForGalleryFilterTransformEnd,
 } from './shared.ts';
