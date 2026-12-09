@@ -47,6 +47,17 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         events.push({ name: animation.animationName, pseudoElement: animation.pseudoElement });
         root.dataset.inspectorDialogAnimationEvents = JSON.stringify(events);
       }, true);
+      document.addEventListener("transitionstart", (event) => {
+        const transition = event as TransitionEvent;
+        if (transition.target !== dialog || transition.pseudoElement !== "::backdrop" ||
+            transition.propertyName !== "opacity") return;
+        const events = JSON.parse(root.dataset.inspectorBackdropTransitionEvents || "[]") as Array<{
+          propertyName: string;
+          pseudoElement: string;
+        }>;
+        events.push({ propertyName: transition.propertyName, pseudoElement: transition.pseudoElement });
+        root.dataset.inspectorBackdropTransitionEvents = JSON.stringify(events);
+      }, true);
       const originalTransition = document.startViewTransition.bind(document);
       const instrumented: typeof document.startViewTransition = (callback) => {
         root.dataset.inspectorTransitionCount = String(Number(root.dataset.inspectorTransitionCount || "0") + 1);
@@ -153,6 +164,10 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         sourceImageTransform: document.documentElement.dataset.inspectorSourceImageTransform,
         sourceTileTransform: document.documentElement.dataset.inspectorSourceTileTransform,
         animationEvents,
+        backdropTransitionEvents: JSON.parse(document.documentElement.dataset.inspectorBackdropTransitionEvents || "[]") as Array<{
+          propertyName: string;
+          pseudoElement: string;
+        }>,
       };
     }, imageId);
     assert.equal(openState.dialogOpen, true);
@@ -186,8 +201,10 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(transitionDurationMs, 360, "the image morph uses the authored 360ms motion");
     assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-enter").length, 0,
       "the shared path never runs the dialog entrance animation");
-    assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-backdrop").length, 1,
-      "the shared path fades its backdrop once, not again after transition cleanup");
+    assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-backdrop").length, 0,
+      "supported top-layer browsers use the backdrop opacity transition rather than a competing keyframe");
+    assert.equal(openState.backdropTransitionEvents.length, 1,
+      "the shared path fades its backdrop once on open");
 
     // The inspector close action follows its paired history entry back to the gallery.
     await page.locator("[data-close-inspector]").click();
@@ -197,6 +214,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
       "closing clears persistent shared-entry mode only after the dialog is closed");
     assert.equal(await page.locator("html").getAttribute("data-inspector-header-exit-animation-duration"), "100ms",
       "closing fades the viewer chrome out while the image morph reverses");
+    assert.equal(JSON.parse(await page.locator("html").getAttribute("data-inspector-backdrop-transition-events") || "[]").length, 2,
+      "closing fades the native backdrop out exactly once");
     assert.equal(await card.isVisible(), true, "closing preserves the original gallery card");
     assert.equal(await page.evaluate(() => location.pathname), "/", "closing returns to the gallery URL");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "2",
@@ -215,8 +234,10 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     }>;
     assert.equal(forwardAnimationEvents.filter((event) => event.name === "inspector-enter").length, 0,
       "browser Forward never replays the dialog entrance");
-    assert.equal(forwardAnimationEvents.filter((event) => event.name === "inspector-backdrop").length, 2,
-      "each shared opening gets one backdrop fade");
+    assert.equal(forwardAnimationEvents.filter((event) => event.name === "inspector-backdrop").length, 0,
+      "supported top-layer browsers avoid the legacy backdrop keyframe");
+    assert.equal(JSON.parse(await page.locator("html").getAttribute("data-inspector-backdrop-transition-events") || "[]").length, 3,
+      "browser Forward fades the native backdrop in once more");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "3",
       "browser Forward reuses the same gallery image identity");
     await page.goBack();
@@ -227,6 +248,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(await card.isVisible(), true, "browser Back preserves the originating card in the gallery");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "4",
       "browser Back reverses the shared transition");
+    assert.equal(JSON.parse(await page.locator("html").getAttribute("data-inspector-backdrop-transition-events") || "[]").length, 4,
+      "browser Back fades the native backdrop out exactly once");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await card.locator(".image-link").click();
