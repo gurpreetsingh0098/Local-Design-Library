@@ -260,7 +260,7 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
       const form = element.closest<HTMLFormElement>('form.search-form');
       return {
         tagName: element.localName,
-        type: element.getAttribute('type') || '',
+        type: (element as HTMLElement & { type?: string }).type || '',
         accessibleName: element.getAttribute('aria-label'),
         formOwned: Boolean(form),
         formMethod: form?.method.toLowerCase() || '',

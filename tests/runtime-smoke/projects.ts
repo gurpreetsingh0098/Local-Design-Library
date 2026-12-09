@@ -72,7 +72,7 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
       'the Nunjucks More-options trigger exposes its project-specific accessible name');
     const menuButtonContract = await menuTrigger.evaluate((element) => ({
       tagName: element.localName,
-      type: element.getAttribute("type"),
+      type: (element as HTMLElement & { type?: string }).type,
       variant: element.getAttribute("variant"),
       appearance: element.getAttribute("appearance"),
       size: element.getAttribute("size"),
@@ -84,7 +84,7 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
       appearance: "plain",
       size: "small",
     }, "the Nunjucks adapter renders the Folio ghost/icon-sm Button contract as Web Awesome Core");
-    assert.equal(await menuTrigger.getAttribute('type'), 'button',
+    assert.equal(await menuTrigger.evaluate((element) => (element as HTMLElement & { type?: string }).type), 'button',
       'the More-options trigger is an explicit non-submit action');
     assert.equal(await page.getByRole('button', { name: menuAccessibleName || '', exact: true }).count(), 1,
       'the Nunjucks renderer exposes the More-options trigger as one named button');
@@ -174,7 +174,7 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
     const refreshedMenuName = await refreshedMenuTrigger.getAttribute('aria-label');
     assert.match(refreshedMenuName || '', /^More options for .+$/,
       'the HTMX-replaced sidebar retains the accessible More-options button');
-    assert.equal(await refreshedMenuTrigger.getAttribute('type'), 'button');
+    assert.equal(await refreshedMenuTrigger.evaluate((element) => (element as HTMLElement & { type?: string }).type), 'button');
     assert.equal(await refreshedMenuTrigger.evaluate((element) => element.localName), "wa-button",
       "the HTMX-replaced project menu retains the registered Web Awesome Button host");
     const refreshedMenuId = await refreshedMenuTrigger.getAttribute('aria-controls');
