@@ -492,6 +492,17 @@ async function verifyInspectorKeysetNavigation(
   );
   assert.equal(projectNeighbors.previous, orderedProjectRows[projectTargetIndex - 1].image_id, 'project predecessor retains manual order and descending image-id tie break');
   assert.equal(projectNeighbors.next, orderedProjectRows[projectTargetIndex + 1].image_id, 'project successor retains manual order and descending image-id tie break');
+
+  // Keep this DB-backed fixture isolated from later gallery screenshots and smoke checks.
+  // Cascades remove project membership and visual-analysis rows; palette rows have no FK.
+  await pool.execute(
+    "DELETE FROM image_palette_colors WHERE image_id IN (SELECT id FROM images WHERE source_id = ? AND (relative_path LIKE 'keyset-gallery/%' OR relative_path LIKE 'keyset-search/%'))",
+    [sourceId],
+  );
+  await pool.execute(
+    "DELETE FROM images WHERE source_id = ? AND (relative_path LIKE 'keyset-gallery/%' OR relative_path LIKE 'keyset-search/%')",
+    [sourceId],
+  );
 }
 
 async function runCommand(
