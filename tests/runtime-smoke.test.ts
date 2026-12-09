@@ -194,30 +194,37 @@ function assertGalleryFilterMotionDuration(
   expectSingleEntrance = false,
 ): void {
   for (const propertyName of ["opacity", "transform"] as const) {
-    const completion = events.findLast((event) =>
-      event.phase === phase && event.type === "transitionend" && event.propertyName === propertyName,
+    const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
+    // Native <details> can dispatch a transition event for the closed state
+    // at the edge of a reopen. The reopening marker also deliberately suppresses
+    // transition while it primes the 0.8-scale frame. Neither is a visible
+    // entrance: count only transitions while the disclosure is open and the
+    // priming marker has been released.
+    const entranceEvents = expectSingleEntrance
+      ? phaseEvents.filter((event) => event.disclosureOpen === true && event.reopeningMarker !== true)
+      : phaseEvents;
+    const completion = entranceEvents.findLast((event) =>
+      event.type === "transitionend",
     );
     assert.ok(completion, `${context} completes its ${propertyName} transition`);
 
-    const start = events.findLast((event) =>
-      event.phase === phase && event.type === "transitionrun" &&
-      event.propertyName === propertyName && event.timeStamp <= completion.timeStamp,
+    const start = entranceEvents.findLast((event) =>
+      event.type === "transitionrun" && event.timeStamp <= completion.timeStamp,
     );
     assert.ok(start, `${context} starts a fresh ${propertyName} transition`);
 
     if (expectSingleEntrance) {
-      const phaseEvents = events.filter((event) => event.phase === phase && event.propertyName === propertyName);
-      assert.equal(phaseEvents.filter((event) => event.type === "transitionrun").length, 1,
-        context + " starts exactly one " + propertyName + " entrance: " +
-        JSON.stringify(phaseEvents));
-      const interruptedEntrance = phaseEvents.find((event) =>
+      assert.equal(entranceEvents.filter((event) => event.type === "transitionrun").length, 1,
+        context + " starts exactly one visible " + propertyName + " entrance: " +
+        JSON.stringify({ allPhaseEvents: phaseEvents, visibleEntranceEvents: entranceEvents }));
+      const interruptedEntrance = entranceEvents.find((event) =>
         event.type === "transitioncancel" && event.timeStamp > start.timeStamp,
       );
       assert.equal(interruptedEntrance, undefined,
-        context + " does not cancel/restart its " + propertyName + " entrance: " +
-        JSON.stringify(phaseEvents));
-      assert.equal(phaseEvents.filter((event) => event.type === "transitionend").length, 1,
-        context + " completes exactly one " + propertyName + " entrance");
+        context + " does not cancel/restart its visible " + propertyName + " entrance: " +
+        JSON.stringify({ allPhaseEvents: phaseEvents, visibleEntranceEvents: entranceEvents }));
+      assert.equal(entranceEvents.filter((event) => event.type === "transitionend").length, 1,
+        context + " completes exactly one visible " + propertyName + " entrance");
     }
 
     const wallDuration = completion.timeStamp - start.timeStamp;
