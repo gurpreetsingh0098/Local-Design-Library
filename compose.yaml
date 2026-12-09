@@ -229,6 +229,9 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    cpus: 2.0
+    mem_limit: 2g
+    memswap_limit: 2g
     pids_limit: 128
     stop_grace_period: 60s
     networks:

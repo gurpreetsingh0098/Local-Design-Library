@@ -29,6 +29,9 @@ A preview failure is stored on the image record; it does not fail the folder sca
 ## Rendering boundaries
 
 - Raster output is capped at 1280 × 1280 while preserving aspect ratio.
+- Sharp rejects decoder warnings as well as errors for file-backed inputs (`failOn: 'warning'`); malformed/truncated content fails preview or analysis without removing the discovered source from the library.
+- A process-wide FIFO limiter allows at most two Sharp decode/transform operations at once; libvips uses one thread per image operation. Metadata inspection, thumbnail generation and colour sampling share this budget.
+- The Docker Compose indexing worker is capped at 2 CPU cores and 2 GiB of memory; its memory-plus-swap limit is also 2 GiB. Its read-only library mount and existing container security boundaries remain unchanged.
 - Image decoding has a 50-megapixel input limit.
 - BMP source files are limited to 256 MiB for preview decoding.
 - SVG/SVGZ source files are limited to 16 MiB compressed or uncompressed, with a 32 MiB maximum expanded SVG.
