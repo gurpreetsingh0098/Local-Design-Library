@@ -58,7 +58,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
           const group = getComputedStyle(root, "::view-transition-group(inspector-shared-image)");
           const header = getComputedStyle(root, "::view-transition-new(inspector-header)");
           const details = getComputedStyle(root, "::view-transition-new(inspector-details)");
-          const controls = getComputedStyle(root, "::view-transition-new(inspector-viewer-chrome)");
+          const controls = getComputedStyle(root, "::view-transition-new(inspector-zoom-controls)");
           root.dataset.inspectorTransitionReady = "true";
           root.dataset.inspectorTransitionAnimationName = group.animationName;
           root.dataset.inspectorTransitionAnimationDuration = group.animationDuration;
@@ -119,7 +119,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
         headerName: getComputedStyle(document.querySelector(".inspector-header")!).viewTransitionName,
         detailsName: getComputedStyle(document.querySelector(".inspector-details")!).viewTransitionName,
-        controlsName: getComputedStyle(document.querySelector(".inspector-viewer-chrome")!).viewTransitionName,
+        controlsName: getComputedStyle(document.querySelector(".inspector-zoom-controls")!).viewTransitionName,
         sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
         targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
         transitionCount: document.documentElement.dataset.inspectorTransitionCount,
