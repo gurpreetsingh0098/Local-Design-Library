@@ -177,7 +177,6 @@ const MAX_MESSAGE_LENGTH = 240;
 const SAFE_OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;
 const SAFE_REASON_CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const SAFE_FILENAME = /^[a-z0-9][a-z0-9._-]{0,123}$/;
-const SAFE_REASON_CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const COMPONENT_KIND_SET = new Set<string>(RECOVERY_COMPONENT_KINDS);
 const ORIGIN_SET = new Set<string>(['manual', 'scheduled', 'pre-update', 'imported']);
@@ -363,7 +362,7 @@ export function sanitizeBackupJobMessage(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\b(password|passwd|secret|token|api[_ -]?key|private[_ -]?key|credential)\b\s*[:=]\s*[^\s;,]+/gi, '$1=[redacted]')
+    .replace(/(password|passwd|secret|token|api[_ -]?key|private[_ -]?key|credential)\\b\\s*[:=]\\s*[^\\s;,]+/gi, '$1=[redacted]')
     .replace(/\b(?:[A-Za-z]:\\|\/)(?:[^\\/\s]+[\\/])+[^\s;,)]*/g, '[path]')
     .trim()
     .slice(0, MAX_MESSAGE_LENGTH);
