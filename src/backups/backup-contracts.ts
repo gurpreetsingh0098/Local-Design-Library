@@ -362,7 +362,7 @@ export function sanitizeBackupJobMessage(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/(password|passwd|secret|token|api[_ -]?key|private[_ -]?key|credential)\\b\\s*[:=]\\s*[^\\s;,]+/gi, '$1=[redacted]')
+    .replace(/(password|passwd|secret|token|api[_ -]?key|private[_ -]?key|credential)\b\s*[:=]\s*[^\s;,]+/gi, '$1=[redacted]')
     .replace(/\b(?:[A-Za-z]:\\|\/)(?:[^\\/\s]+[\\/])+[^\s;,)]*/g, '[path]')
     .trim()
     .slice(0, MAX_MESSAGE_LENGTH);
