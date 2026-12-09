@@ -56,6 +56,8 @@ test("schedule partial makes manager unavailability recoverable without blocking
   assert.match(html, /Automatic backups/);
   assert.match(html, /role="status"/);
   assert.match(html, /backup manager is unavailable/i);
+  assert.match(html, /retention policy details are unavailable/i);
+  assert.doesNotMatch(html, /Maximum backup sets|30 days|100 GB|Retention impact preview/);
   assert.match(html, /Libraries settings remain available/i);
   assert.doesNotMatch(html, /<form\b|name="intervalHours"|name="timeZone"/i);
 });
@@ -75,6 +77,11 @@ test("schedule and retention remain unavailable when the backup manager is offli
       maxBackupSets: 8,
       maxAgeDays: 30,
       maxBytesLabel: "100 GB",
+    },
+    retentionPreview: {
+      eligibleCount: 1,
+      protectedCount: 1,
+      estimatedReclaimedLabel: "512 MB",
     },
   });
 
