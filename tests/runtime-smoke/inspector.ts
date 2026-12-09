@@ -70,6 +70,9 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         const sourceTile = source?.closest<HTMLElement>(".image-tile");
         root.dataset.inspectorSourceImageTransform = source ? getComputedStyle(source).transform : "missing";
         root.dataset.inspectorSourceTileTransform = sourceTile ? getComputedStyle(sourceTile).transform : "missing";
+        root.dataset.inspectorSourceImageAnimationName = source ? getComputedStyle(source).animationName : "missing";
+        root.dataset.inspectorSourceImageOpacity = source ? getComputedStyle(source).opacity : "missing";
+        root.dataset.inspectorSourceImageFilter = source ? getComputedStyle(source).filter : "missing";
         root.dataset.inspectorRootViewTransitionName = getComputedStyle(root).viewTransitionName;
         const transition = originalTransition(callback);
         void transition.ready.then(() => {
@@ -168,6 +171,9 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         controlsAnimationDuration: document.documentElement.dataset.inspectorControlsAnimationDuration,
         sourceImageTransform: document.documentElement.dataset.inspectorSourceImageTransform,
         sourceTileTransform: document.documentElement.dataset.inspectorSourceTileTransform,
+        sourceImageAnimationName: document.documentElement.dataset.inspectorSourceImageAnimationName,
+        sourceImageOpacity: document.documentElement.dataset.inspectorSourceImageOpacity,
+        sourceImageFilter: document.documentElement.dataset.inspectorSourceImageFilter,
         animationEvents,
         backdropTransitionEvents: JSON.parse(document.documentElement.dataset.inspectorBackdropTransitionEvents || "[]") as Array<{
           propertyName: string;
@@ -197,7 +203,13 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(openState.rootTransitionName, "none",
       "the document-wide root snapshot is excluded so only named inspector elements animate");
     assert.equal(openState.sourceImageTransform, "none",
-      "the gallery thumbnail hover scale is frozen for the shared morph");
+      "the gallery thumbnail reveal/hover transform is frozen for the shared morph");
+    assert.equal(openState.sourceImageAnimationName, "none",
+      "the one-time thumbnail Blur Fade is stopped before the shared image snapshot");
+    assert.equal(openState.sourceImageOpacity, "1",
+      "stopping thumbnail reveal leaves the source image visibly complete");
+    assert.equal(openState.sourceImageFilter, "none",
+      "thumbnail blur is removed before the image becomes the shared hero");
     assert.equal(openState.sourceTileTransform, "none",
       "the gallery card hover lift is frozen for the shared morph");
     const transitionDurationMs = openState.transitionAnimationDuration?.endsWith("ms")
