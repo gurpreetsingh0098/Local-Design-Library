@@ -122,7 +122,7 @@ test("schedule partial renders explicit current schedule and retention values", 
   assert.match(html, /Folio recovery set/i);
   assert.match(html, /8 Dec 2026, 21:15/);
   assert.match(html, /9 Dec 2026, 21:15/);
-  assert.match(html, /Keep 8 backup sets/i);
+  assert.match(html, /Keep at least<\/dt>\s*<dd>8 backup sets/i);
   assert.match(html, /30 days/i);
   assert.match(html, /100 GB/);
 });
@@ -372,7 +372,7 @@ test("upload selector stays inactive until a staging route is provided", () => {
   assert.match(configured, /<form[^>]+action="\/settings\/backup\/upload"/);
   assert.match(configured, /type="file"/);
   assert.match(configured, /name="backupBundle"/);
-  assert.match(configured, /accept=".folio-backup"/);
+  assert.match(configured, /accept="\.folio-backup,application\/vnd\.folio\.backup"/);
   assert.match(configured, /Stage package for validation/i);
   assert.match(configured, /name="_csrf"/);
 
