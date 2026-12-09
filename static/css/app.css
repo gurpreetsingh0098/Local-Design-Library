@@ -992,6 +992,9 @@ html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-nav-arr
   view-transition-name: inspector-nav-next;
 }
 
+/* Exclude the document-wide root snapshot: only the named image and viewer chrome move. */
+html.is-inspector-image-transitioning { view-transition-name: none; }
+
 /* The image is the only spatial morph. Chrome is one quiet, opacity-only arrival. */
 .inspector-shared-image-origin,
 .inspector-shared-image-target { view-transition-name: inspector-shared-image; }
