@@ -19,10 +19,12 @@ import { scanProgressPercent } from './src/catalog/scan-progress.ts';
 import { runOneVisualAnalysisBatch } from './src/catalog/visual-analysis.ts';
 import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } from './src/catalog/image-formats.ts';
 import { buildImageSearch } from './src/catalog/search.ts';
+import { buildKeysetOrderBy, buildKeysetPredicate, type KeysetColumn } from './src/catalog/keyset-navigation.ts';
 import { buildGalleryPaginationItems } from './src/catalog/gallery-pagination.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './src/catalog/gallery-filters.ts';
-import type { ResultSetHeader } from 'mysql2/promise';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import type {
+  DatabaseBigInt,
   GalleryCategoryCountRow,
   GalleryImageRow,
   ImageRecordRow,
@@ -58,10 +60,10 @@ function galleryOffsetFromPage(value: unknown): number {
 const MAX_FILTER_LENGTH = 160;
 const MAX_SOURCE_PATH_LENGTH = 4096;
 const SORT_ORDERS = Object.freeze({
-  name: "i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
-  name_desc: "i.file_name COLLATE utf8mb4_unicode_ci DESC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
-  changed: "i.modified_ns DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
-  size: "i.size_bytes DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC",
+  name: "i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC, i.id ASC",
+  name_desc: "i.file_name COLLATE utf8mb4_unicode_ci DESC, i.relative_path COLLATE utf8mb4_unicode_ci ASC, i.id ASC",
+  changed: "i.modified_ns DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC, i.id ASC",
+  size: "i.size_bytes DESC, i.file_name COLLATE utf8mb4_unicode_ci ASC, i.relative_path COLLATE utf8mb4_unicode_ci ASC, i.id ASC",
 } satisfies Record<GallerySortOrder, string>);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_PASSWORD_SECRET = readSecret('AUTH_PASSWORD');
@@ -261,6 +263,17 @@ interface ImageNavigation {
   previous_request_url: string;
   next_url: string;
   next_request_url: string;
+}
+
+interface ProjectImageNavigationCursorRow extends RowDataPacket {
+  image_id: DatabaseBigInt;
+  sort_order: number;
+  added_at: Date;
+}
+
+interface GalleryNavigationTargetRow extends RowDataPacket {
+  id: DatabaseBigInt;
+  search_rank?: number | string;
 }
 
 async function imageView(
@@ -826,9 +839,13 @@ async function findImage(imageId: number): Promise<GalleryImageRow | null> {
 
 async function imageNavigation(
   imageId: number,
+  row: ImageRecordRow,
   page: GalleryPageData,
   projectId: number | null = null,
 ): Promise<ImageNavigation> {
+  const emptyNavigation: ImageNavigation = {
+    previous_url: '', previous_request_url: '', next_url: '', next_request_url: '',
+  };
   const { q, category, sort, filter_state: filters } = page;
   const filterParams: GalleryQuery = { ...serializeGalleryFilters(filters) };
   const detailLink = (id: number, offset = 0): { href: string; request: string } => {
@@ -842,16 +859,38 @@ async function imageNavigation(
   };
 
   if (projectId) {
-    const [projectRows] = await pool.execute<ProjectImageIdRow[]>(
-      'SELECT pi.image_id FROM project_images pi JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
-      'WHERE pi.project_id = ? AND s.visible = 1 ORDER BY pi.sort_order, pi.added_at DESC, pi.image_id DESC',
-      [projectId],
+    const [cursorRows] = await pool.execute<ProjectImageNavigationCursorRow[]>(
+      'SELECT pi.image_id, pi.sort_order, pi.added_at FROM project_images pi ' +
+      'JOIN images i ON i.id = pi.image_id JOIN sources s ON s.id = i.source_id ' +
+      'WHERE pi.project_id = ? AND pi.image_id = ? AND s.visible = 1 LIMIT 1',
+      [projectId, imageId],
     );
-    const ids = projectRows.map((item) => Number(item.image_id));
-    const index = ids.indexOf(imageId);
-    if (index >= 0) {
-      const previous = index > 0 ? detailLink(ids[index - 1]) : null;
-      const next = index < ids.length - 1 ? detailLink(ids[index + 1]) : null;
+    const cursor = cursorRows[0];
+    if (cursor) {
+      const projectKeys: KeysetColumn[] = [
+        { expression: 'pi.sort_order', order: 'asc', value: cursor.sort_order },
+        { expression: 'pi.added_at', order: 'desc', value: cursor.added_at },
+        { expression: 'pi.image_id', order: 'desc', value: cursor.image_id },
+      ];
+      const findProjectNeighbor = async (movement: 'previous' | 'next'): Promise<number | null> => {
+        const predicate = buildKeysetPredicate(projectKeys, movement);
+        const order = buildKeysetOrderBy(projectKeys, movement);
+        const [neighbors] = await pool.execute<ProjectImageIdRow[]>(
+          'SELECT pi.image_id FROM project_images pi JOIN images i ON i.id = pi.image_id ' +
+          'JOIN sources s ON s.id = i.source_id ' +
+          'WHERE pi.project_id = ? AND s.visible = 1 AND (' + predicate.sql + ') ' +
+          'ORDER BY ' + order + ' LIMIT 1',
+          [projectId, ...predicate.values],
+        );
+        return neighbors.length ? Number(neighbors[0].image_id) : null;
+      };
+
+      const [previousId, nextId] = await Promise.all([
+        findProjectNeighbor('previous'),
+        findProjectNeighbor('next'),
+      ]);
+      const previous = previousId === null ? null : detailLink(previousId);
+      const next = nextId === null ? null : detailLink(nextId);
       return {
         previous_url: previous?.href || '',
         previous_request_url: previous?.request || '',
@@ -887,34 +926,94 @@ async function imageNavigation(
     };
   }
 
-  let activeSources = (await sourceRecords()).filter((source) => source.visible && source.available);
-  if (filters.sourceFilterActive) activeSources = activeSources.filter((source) => filters.sourceIds.includes(source.id));
-  if (!activeSources.length) return {
-    previous_url: '', previous_request_url: '', next_url: '', next_request_url: '',
-  };
-  const ids = activeSources.map((source) => source.id);
+  const activeSources = (await sourceRecords()).filter((source) => source.visible && source.available);
+  const selectedSources = filters.sourceFilterActive
+    ? activeSources.filter((source) => filters.sourceIds.includes(source.id))
+    : activeSources;
+  if (!selectedSources.length) return emptyNavigation;
+
+  const ids = selectedSources.map((source) => source.id);
   const conditions = ['i.source_id IN (' + ids.map(() => '?').join(',') + ')'];
   const values: Array<string | number> = [...ids];
-  if (category) { conditions.push('i.category = ?'); values.push(category); }
+  if (category) {
+    conditions.push('i.category = ?');
+    values.push(category);
+  }
   const imageSearch = q ? buildImageSearch(q) : null;
-  if (imageSearch) { conditions.push(imageSearch.condition); values.push(...imageSearch.whereValues); }
+  if (imageSearch) {
+    conditions.push(imageSearch.condition);
+    values.push(...imageSearch.whereValues);
+  }
   const filterWhere = buildGalleryFilterWhere(filters);
   conditions.push(...filterWhere.conditions);
   values.push(...filterWhere.values);
-  const [rows] = await pool.execute<ImageIdRow[]>(
-    'SELECT i.id FROM images i JOIN sources s ON s.id = i.source_id WHERE ' + conditions.join(' AND ') + ' ORDER BY ' + SORT_ORDERS[sort],
-    values,
+
+  const targetSelect = 'SELECT i.id' + (imageSearch ? ', ' + imageSearch.orderBy + ' AS search_rank' : '') +
+    ' FROM images i JOIN sources s ON s.id = i.source_id WHERE ' + conditions.join(' AND ') + ' AND i.id = ? LIMIT 1';
+  const [targetRows] = await pool.execute<GalleryNavigationTargetRow[]>(
+    targetSelect,
+    [...(imageSearch?.orderValues || []), ...values, imageId],
   );
-  const resultIds = rows.map((item) => Number(item.id));
-  const resultIndex = resultIds.indexOf(imageId);
-  const previousLink = resultIndex > 0 ? detailLink(resultIds[resultIndex - 1]) : null;
-  const nextLink = resultIndex >= 0 && resultIndex < resultIds.length - 1
-    ? detailLink(resultIds[resultIndex + 1]) : null;
+  if (!targetRows.length) return emptyNavigation;
+
+  const keys: KeysetColumn[] = [];
+  if (imageSearch) {
+    keys.push({
+      expression: imageSearch.orderBy,
+      order: 'asc',
+      value: Number(targetRows[0].search_rank || 0),
+      expressionValues: imageSearch.orderValues,
+    });
+  }
+
+  const sortKeys: Record<GallerySortOrder, KeysetColumn[]> = {
+    name: [
+      { expression: 'i.file_name COLLATE utf8mb4_unicode_ci', order: 'asc', value: row.file_name },
+      { expression: 'i.relative_path COLLATE utf8mb4_unicode_ci', order: 'asc', value: row.relative_path },
+      { expression: 'i.id', order: 'asc', value: row.id },
+    ],
+    name_desc: [
+      { expression: 'i.file_name COLLATE utf8mb4_unicode_ci', order: 'desc', value: row.file_name },
+      { expression: 'i.relative_path COLLATE utf8mb4_unicode_ci', order: 'asc', value: row.relative_path },
+      { expression: 'i.id', order: 'asc', value: row.id },
+    ],
+    changed: [
+      { expression: 'i.modified_ns', order: 'desc', value: row.modified_ns },
+      { expression: 'i.file_name COLLATE utf8mb4_unicode_ci', order: 'asc', value: row.file_name },
+      { expression: 'i.relative_path COLLATE utf8mb4_unicode_ci', order: 'asc', value: row.relative_path },
+      { expression: 'i.id', order: 'asc', value: row.id },
+    ],
+    size: [
+      { expression: 'i.size_bytes', order: 'desc', value: row.size_bytes },
+      { expression: 'i.file_name COLLATE utf8mb4_unicode_ci', order: 'asc', value: row.file_name },
+      { expression: 'i.relative_path COLLATE utf8mb4_unicode_ci', order: 'asc', value: row.relative_path },
+      { expression: 'i.id', order: 'asc', value: row.id },
+    ],
+  };
+  keys.push(...sortKeys[sort]);
+
+  const findGalleryNeighbor = async (movement: 'previous' | 'next'): Promise<number | null> => {
+    const predicate = buildKeysetPredicate(keys, movement);
+    const order = buildKeysetOrderBy(keys, movement);
+    const [neighbors] = await pool.execute<ImageIdRow[]>(
+      'SELECT i.id FROM images i JOIN sources s ON s.id = i.source_id WHERE ' +
+      conditions.join(' AND ') + ' AND (' + predicate.sql + ') ORDER BY ' + order + ' LIMIT 1',
+      [...values, ...predicate.values, ...(imageSearch?.orderValues || [])],
+    );
+    return neighbors.length ? Number(neighbors[0].id) : null;
+  };
+
+  const [previousId, nextId] = await Promise.all([
+    findGalleryNeighbor('previous'),
+    findGalleryNeighbor('next'),
+  ]);
+  const previous = previousId === null ? null : detailLink(previousId);
+  const next = nextId === null ? null : detailLink(nextId);
   return {
-    previous_url: previousLink?.href || '',
-    previous_request_url: previousLink?.request || '',
-    next_url: nextLink?.href || '',
-    next_request_url: nextLink?.request || '',
+    previous_url: previous?.href || '',
+    previous_request_url: previous?.request || '',
+    next_url: next?.href || '',
+    next_request_url: next?.request || '',
   };
 }
 
@@ -932,7 +1031,7 @@ app.get('/images/:imageId', async (req, res, next) => {
     const page = await pageData(req.query.q, req.query.category, offset, req.query.sort, isHtmx(req) ? req.query : {});
     const image: ImageView = await imageView(row, page.q, page.category, page.offset, page.sort, projectId, page.filter_state);
     // Reuse this normalized page for adjacent-image lookup; only boundary navigation loads another page.
-    Object.assign(image, await imageNavigation(image.id, page, projectId));
+    Object.assign(image, await imageNavigation(image.id, row, page, projectId));
     const [projectChoices] = await pool.execute<ProjectChoiceRow[]>(
       'SELECT p.id, p.name, p.color, pi.image_id AS included_image_id FROM projects p ' +
       'LEFT JOIN project_images pi ON pi.project_id = p.id AND pi.image_id = ? ' +
