@@ -132,3 +132,10 @@ The first implementation packet pins `@awesome.me/webawesome@3.15.0` with the re
 ### Global style isolation correction — 2026-12-10
 
 The first real-app runtime pass exposed that `webawesome.css` is not a component-only stylesheet: it includes native element resets (including a fixed height for every native `button`). Loading it globally collapsed Folio's independent fixed-position mobile navigation backdrop. The production entry now imports only `button/button.js`; it does not load the Web Awesome global stylesheet. The two `wa-button` instances use their shadow-DOM component styles and Folio's explicit `::part(button)` CSS. A source-level regression assertion prevents the global reset import from returning. This correction is intentionally kept in scope because it protects every existing native button and overlay across the app.
+
+
+### Shadow button accessible-name correction — 2026-12-10
+
+The first production MariaDB/Chromium runtime run on PR #405 failed the existing More-options role/name assertion in `tests/runtime-smoke/projects.ts` (`0 !== 1`). The rendered `wa-button` host carried `aria-label`, but the accessible button is the native control inside Web Awesome's Shadow DOM. Web Awesome documents the default slot as the button's label; a host-level label is not a substitute for slotted button text. The Nunjucks macro now places its existing project-specific label in Folio's `.visually-hidden` span inside the default slot and removes the misleading host-level `aria-label`. The decorative Material Symbol remains `aria-hidden`. This preserves the icon-only appearance while making the actual button name available to assistive technology and Playwright's role/name query.
+
+Regression coverage asserts the macro's slotted-label contract and keeps the real Chromium checks for the initial render, keyboard activation, Escape/focus return, and the HTMX-replaced trigger. No role query was weakened and no native popover/delegation behavior was changed.

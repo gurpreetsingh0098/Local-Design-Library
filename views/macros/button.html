@@ -25,7 +25,8 @@
   {% else %}
     {% set wa_size = "medium" %}
   {% endif %}
-  <wa-button class="{{ class_name }}" type="{{ type }}" variant="{{ wa_variant }}" appearance="{{ wa_appearance }}" size="{{ wa_size }}" aria-label="{{ label }}" title="{{ title }}"{% if disabled %} disabled{% endif %}{% if loading %} loading{% endif %}{% if project_id %} data-project-action-trigger data-project-id="{{ project_id }}"{% endif %}{% if controls %} aria-expanded="false" aria-controls="{{ controls }}"{% endif %}>
+  <wa-button class="{{ class_name }}" type="{{ type }}" variant="{{ wa_variant }}" appearance="{{ wa_appearance }}" size="{{ wa_size }}" title="{{ title }}"{% if disabled %} disabled{% endif %}{% if loading %} loading{% endif %}{% if project_id %} data-project-action-trigger data-project-id="{{ project_id }}"{% endif %}{% if controls %} aria-expanded="false" aria-controls="{{ controls }}"{% endif %}>
     {{ caller() }}
+    <span class="visually-hidden">{{ label }}</span>
   </wa-button>
 {% endmacro %}

@@ -70,6 +70,11 @@ test("production Web Awesome use stays limited to the two approved Button pilot 
 
   assert.match(read("ui/src/components/search-submit.tsx"), /<WebAwesomeButton[\s\S]*?type="submit"/);
   assert.match(read("views/project-actions-menu.html"), /folio_button\("project-action-trigger"/);
+  const buttonMacro = read("views/macros/button.html");
+  assert.match(buttonMacro, /<wa-button\\b[\\s\\S]*?>\\s*\\{\\{\\s*caller\\(\\)\\s*\\}\\}\\s*<span class="visually-hidden">\\{\\{\\s*label\\s*\\}\\}<\\/span>\\s*<\\/wa-button>/,
+    "the Nunjucks adapter slots its label so the native button inside Web Awesome receives an accessible name");
+  assert.doesNotMatch(buttonMacro, /aria-label="{{ label }}"/,
+    "the custom-element host label must not substitute for the shadow button label");
   assert.doesNotMatch(read("ui/src/main.tsx"), /@awesome\.me\/webawesome\/dist\/styles\/webawesome\.css/,
     "the pilot must not load Web Awesome's global native-button reset stylesheet");
 });
