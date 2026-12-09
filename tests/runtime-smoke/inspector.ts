@@ -147,6 +147,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
       }>;
       return {
         dialogOpen: dialog?.open === true,
+        backdropFilter: dialog ? getComputedStyle(dialog, "::backdrop").backdropFilter : "missing",
         sharedTransitionMarker: dialog?.dataset.inspectorSharedTransition === "true",
         sourceName: getComputedStyle(document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)!).viewTransitionName,
         targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
@@ -188,6 +189,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
       };
     }, imageId);
     assert.equal(openState.dialogOpen, true);
+    assert.equal(openState.backdropFilter, "blur(2px)",
+      "the open image inspector uses the same 2px backdrop blur as the Create Project dialog");
     assert.equal(openState.sourceName, "none", "the source name is cleared after the open transition");
     assert.equal(openState.targetName, "none", "the inspector name is cleared after the open transition");
     assert.equal(openState.sourceNameCleared, true);
