@@ -246,6 +246,85 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
       "the unpinned row should animate into its new group position");
     assert.ok(liveUnpinMoves.some((animation) => animation.projectId === displacedProjectId),
       "the displaced unpinned row should animate as the row leaves the Pinned group");
+
+    const touchPage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await touchPage.goto(baseUrl + "/projects/" + routeProjectId, { waitUntil: "load" });
+    const touchMode = await touchPage.evaluate(() => ({
+      coarse: window.matchMedia("(pointer: coarse)").matches,
+      noHover: window.matchMedia("(hover: none)").matches,
+    }));
+    assert.ok(touchMode.coarse || touchMode.noHover,
+      "the mobile browser context activates coarse-pointer project styles: " + JSON.stringify(touchMode));
+    const mobileToggle = touchPage.locator(".sidebar-mobile-toggle");
+    await mobileToggle.click();
+    await touchPage.waitForFunction(() =>
+      document.querySelector<HTMLButtonElement>(".sidebar-mobile-toggle")?.getAttribute("aria-expanded") === "true",
+    );
+    const touchRow = touchPage.locator(
+      '#project-sidebar-list .sidebar-project-row[data-project-id="' + routeProjectId + '"]',
+    );
+    await touchRow.waitFor({ state: "visible" });
+    const touchMetrics = await touchPage.evaluate((projectId) => {
+      const bounds = (element: Element | null) => {
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+      };
+      const row = document.querySelector<HTMLElement>(
+        '#project-sidebar-list .sidebar-project-row[data-project-id="' + projectId + '"]',
+      );
+      const heading = document.querySelector<HTMLElement>(".sidebar-projects-heading");
+      const toggle = heading?.querySelector<HTMLButtonElement>(".sidebar-project-toggle");
+      const create = heading?.querySelector<HTMLButtonElement>(".sidebar-project-add");
+      const pin = row?.querySelector<HTMLButtonElement>(".sidebar-project-pin");
+      const menu = row?.querySelector<HTMLElement>(".project-actions-menu");
+      const menuTrigger = menu?.querySelector<HTMLButtonElement>(".project-action-trigger");
+      const link = row?.querySelector<HTMLElement>(".sidebar-project-link");
+      const list = row?.closest<HTMLElement>(".sidebar-project-list");
+      const detailTrigger = document.querySelector<HTMLButtonElement>(
+        ".project-detail-actions .project-action-trigger",
+      );
+      return {
+        sidebarOverflow: (document.querySelector<HTMLElement>(".sidebar")?.scrollWidth ?? 0) <=
+          (document.querySelector<HTMLElement>(".sidebar")?.clientWidth ?? 0) + 1,
+        heading: bounds(heading),
+        toggle: bounds(toggle ?? null),
+        create: bounds(create ?? null),
+        listRowGap: list ? getComputedStyle(list).rowGap : null,
+        row: bounds(row ?? null),
+        link: bounds(link ?? null),
+        pin: bounds(pin ?? null),
+        menu: bounds(menu ?? null),
+        menuTrigger: bounds(menuTrigger ?? null),
+        detailTrigger: bounds(detailTrigger ?? null),
+      };
+    }, routeProjectId);
+    assert.equal(touchMetrics.heading?.height, 28,
+      "the Projects heading keeps its 28px footprint on coarse pointers: " + JSON.stringify(touchMetrics));
+    assert.ok(touchMetrics.toggle && touchMetrics.toggle.width >= 44 && touchMetrics.toggle.height >= 44,
+      "the Projects disclosure button meets the 44px touch target: " + JSON.stringify(touchMetrics));
+    assert.ok(touchMetrics.create && touchMetrics.create.width >= 44 && touchMetrics.create.height >= 44,
+      "the Create project button meets the 44px touch target: " + JSON.stringify(touchMetrics));
+    assert.equal(touchMetrics.row?.height, 40,
+      "project navigation rows retain their 40px height on coarse pointers: " + JSON.stringify(touchMetrics));
+    assert.equal(touchMetrics.listRowGap, "6px",
+      "touch targets have enough separation between compact project rows: " + JSON.stringify(touchMetrics));
+    assert.ok(touchMetrics.pin && touchMetrics.pin.width >= 44 && touchMetrics.pin.height >= 44,
+      "the project Pin button meets the 44px touch target: " + JSON.stringify(touchMetrics));
+    assert.ok(touchMetrics.menuTrigger && touchMetrics.menuTrigger.width >= 44 && touchMetrics.menuTrigger.height >= 44,
+      "the sidebar More options button meets the 44px touch target: " + JSON.stringify(touchMetrics));
+    assert.ok(touchMetrics.detailTrigger && touchMetrics.detailTrigger.width >= 44 && touchMetrics.detailTrigger.height >= 44,
+      "the project detail More options button meets the 44px touch target: " + JSON.stringify(touchMetrics));
+    assert.ok(touchMetrics.link && touchMetrics.pin &&
+      touchMetrics.link.right <= touchMetrics.pin.left + 1 &&
+      touchMetrics.pin.right <= (touchMetrics.menu?.left ?? Number.POSITIVE_INFINITY) + 1,
+      "the 44px project actions remain adjacent without horizontal overlap: " + JSON.stringify(touchMetrics));
+    assert.ok(touchMetrics.sidebarOverflow,
+      "expanded project touch controls do not create horizontal sidebar overflow: " + JSON.stringify(touchMetrics));
   } finally {
     await browser.close();
   }
