@@ -53,6 +53,12 @@ test('image inspector shares the clicked gallery image on open and reverses to i
   assert.match(app, /showInspectorDialog\(inspectorSharedImageOrigin\)/);
   assert.match(app, /closeInspectorDialog\(\)/);
   assert.match(css, /::view-transition-group\(inspector-shared-image\)/);
+  assert.match(app, /dialog\.dataset\.inspectorSharedTransition = "true"/);
+  assert.match(app, /if \(!dialog\?\.open\) dialog\?\.removeAttribute\("data-inspector-shared-transition"\)/);
+  assert.match(css, /\.inspector-dialog\[data-inspector-shared-transition="true"\]\[open\]\s*\{\s*animation:\s*none/s);
+  assert.match(css, /\.inspector-header\s*\{[^}]*view-transition-name:\s*inspector-header/s);
+  assert.match(css, /\.inspector-details\s*\{[^}]*view-transition-name:\s*inspector-details/s);
+  assert.match(css, /\.inspector-viewer-chrome\s*\{[^}]*view-transition-name:\s*inspector-viewer-chrome/s);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?view-transition-name:\s*none/);
   // HTMX swap completion must never substitute for decoded preview readiness.
   assert.match(product, /wait for the inspector preview to decode, then transition the clicked gallery image into it as one shared visual element/);
