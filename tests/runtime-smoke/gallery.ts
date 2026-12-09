@@ -339,19 +339,35 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
     assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
       'the Search-submit island remains mounted after the HTMX content replacement');
 
-    const lightHostColor = await searchButton.evaluate((element) => {
-      const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-      return button ? getComputedStyle(button).color : null;
+    const readThemeButtonMetrics = () => searchButton.evaluate((element) => {
+      const part = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
+      const rootStyle = getComputedStyle(document.documentElement);
+      const partStyle = part ? getComputedStyle(part) : null;
+      return {
+        rootInk: rootStyle.getPropertyValue("--ink").trim(),
+        rootSurface: rootStyle.getPropertyValue("--surface").trim(),
+        partBackground: partStyle?.backgroundColor ?? null,
+        partColor: partStyle?.color ?? null,
+      };
     });
-    assert.ok(lightHostColor, "the registered Web Awesome Button exposes its documented button part");
+    const lightThemeMetrics = await readThemeButtonMetrics();
+    assert.ok(lightThemeMetrics.partBackground, "the registered Web Awesome Button exposes its documented button part");
+    assert.ok(lightThemeMetrics.partColor, "the Web Awesome button part has a computed foreground color");
+    assert.equal(lightThemeMetrics.partBackground, "rgb(40, 42, 48)",
+      "the light Search button uses Folio's light ink token as its background");
+    assert.equal(lightThemeMetrics.partColor, "rgb(255, 255, 255)",
+      "the light Search button uses Folio's light surface token as its foreground");
+
     await page.locator("html").evaluate((element) => element.setAttribute("data-theme", "dark"));
-    const darkHostColor = await searchButton.evaluate((element) => {
-      const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-      return button ? getComputedStyle(button).color : null;
-    });
-    assert.ok(darkHostColor, "the Web Awesome button part remains available in dark appearance");
-    assert.notEqual(darkHostColor, lightHostColor,
-      "the Web Awesome Button host follows Folio's theme tokens in dark appearance");
+    const darkThemeMetrics = await readThemeButtonMetrics();
+    assert.notEqual(darkThemeMetrics.rootInk, lightThemeMetrics.rootInk,
+      "the root ink token changes with Folio's dark appearance");
+    assert.notEqual(darkThemeMetrics.rootSurface, lightThemeMetrics.rootSurface,
+      "the root surface token changes with Folio's dark appearance");
+    assert.equal(darkThemeMetrics.partBackground, "rgb(247, 248, 248)",
+      "the dark Search button uses Folio's dark ink token as its background");
+    assert.equal(darkThemeMetrics.partColor, "rgb(15, 16, 17)",
+      "the dark Search button uses Folio's dark surface token as its foreground");
     await page.emulateMedia({ reducedMotion: "reduce" });
     const reducedMotionDuration = await searchButton.evaluate((element) => {
       const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
