@@ -56,11 +56,11 @@ test('image inspector shares the clicked gallery image on open and reverses to i
   assert.match(app, /dialog\.dataset\.inspectorSharedTransition = "true"/);
   assert.match(app, /if \(!dialog\?\.open\) dialog\?\.removeAttribute\("data-inspector-shared-transition"\)/);
   assert.match(css, /\.inspector-dialog\[data-inspector-shared-transition="true"\]\[open\]\s*\{\s*animation:\s*none/s);
-  assert.match(css, /\.inspector-header\s*\{[^}]*view-transition-name:\s*inspector-header/s);
-  assert.match(css, /\.inspector-details\s*\{[^}]*view-transition-name:\s*inspector-details/s);
-  assert.match(css, /\.inspector-zoom-controls\s*\{[^}]*view-transition-name:\s*inspector-zoom-controls/s);
-  assert.match(css, /\.inspector-nav-arrow--previous\s*\{[^}]*view-transition-name:\s*inspector-nav-previous/s);
-  assert.match(css, /\.inspector-nav-arrow--next\s*\{[^}]*view-transition-name:\s*inspector-nav-next/s);
+  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-header\s*\{[^}]*view-transition-name:\s*inspector-header/s);
+  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-details\s*\{[^}]*view-transition-name:\s*inspector-details/s);
+  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-zoom-controls\s*\{[^}]*view-transition-name:\s*inspector-zoom-controls/s);
+  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-nav-arrow--previous\s*\{[^}]*view-transition-name:\s*inspector-nav-previous/s);
+  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-nav-arrow--next\s*\{[^}]*view-transition-name:\s*inspector-nav-next/s);
   assert.match(css, /::view-transition-old\(inspector-header\)[\s\S]*?inspector-chrome-exit 100ms/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?view-transition-name:\s*none/);
   // HTMX swap completion must never substitute for decoded preview readiness.
