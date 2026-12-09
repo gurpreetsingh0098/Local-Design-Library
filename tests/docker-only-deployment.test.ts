@@ -130,6 +130,21 @@ test("only app and Caddy join the opt-in ingress network", () => {
   }
 });
 
+test("indexing worker resources are explicitly bounded without weakening isolation", () => {
+  const compose = read("compose.yaml");
+  const worker = composeService(compose, "worker");
+
+  assert.match(worker, /^    cpus: 2\.0$/m);
+  assert.match(worker, /^    mem_limit: 2g$/m);
+  assert.match(worker, /^    memswap_limit: 2g$/m);
+  assert.match(worker, /pids_limit: 128/);
+  assert.match(worker, /cap_drop:\\n      - ALL/);
+  assert.match(worker, /no-new-privileges:true/);
+  assert.match(worker, /target: \/library\\n        read_only: true/);
+  assert.match(worker, /^    networks:\\n      - folio$/m);
+  assert.doesNotMatch(worker, /docker\\.sock|privileged: true|network_mode: host/);
+});
+
 test("ingress IPAM declares the strict configurable IPv4 subnet and gateway", () => {
   const compose = read("compose.yaml");
   assert.match(compose, /ingress:\n    driver: bridge\n    ipam:\n      config:\n        - subnet: "\$\{FOLIO_PROXY_SUBNET:-10\.255\.240\.0\/24\}"\n          gateway: "\$\{FOLIO_PROXY_GATEWAY:-10\.255\.240\.1\}"/);
