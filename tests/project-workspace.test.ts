@@ -110,3 +110,16 @@ test("project details use a neutral heading with a separate decorative color mar
   assert.match(css, /\.project-title-name\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
   assert.match(css, /\.project-color-marker\s*\{[^}]*border-radius:\s*50%/s);
 });
+
+
+test("sidebar project controls provide full coarse-pointer hit areas without changing navigation geometry", () => {
+  assert.match(css, /\/\* Coarse-pointer project controls retain the compact row while providing full-size hit areas\. \*\/[\s\S]*?@media \(hover: none\), \(pointer: coarse\) \{/);
+  assert.match(css, /\.sidebar-projects-heading\s*\{[^}]*height:\s*var\(--sidebar-action-size\);[^}]*min-height:\s*var\(--sidebar-action-size\);/s);
+  assert.match(css, /\.sidebar-projects-title-group,\s*\.sidebar-projects-controls\s*\{[^}]*margin-block:\s*-8px;/s);
+  assert.match(css, /\.sidebar-project-toggle,\s*\.sidebar-project-add\s*\{[^}]*width:\s*var\(--control-height-touch\);[^}]*height:\s*var\(--control-height-touch\);/s);
+  assert.match(css, /\.sidebar-project-list\s*\{\s*row-gap:\s*6px;\s*\}/);
+  assert.match(css, /\.sidebar-project-row\s*\{[^}]*height:\s*var\(--sidebar-row-size\);[^}]*min-height:\s*var\(--sidebar-row-size\);/s);
+  assert.match(css, /\.sidebar-project-pin\s*\{[^}]*width:\s*var\(--control-height-touch\);[^}]*height:\s*var\(--control-height-touch\);[^}]*margin-block:\s*-2px;/s);
+  assert.match(css, /\.sidebar-project-row \.project-actions-menu\s*\{\s*margin-block:\s*-2px;\s*\}/);
+  assert.match(css, /\.sidebar-project-row \.project-action-trigger,\s*\.project-detail-actions \.project-action-trigger\s*\{[^}]*width:\s*var\(--control-height-touch\);[^}]*height:\s*var\(--control-height-touch\);/s);
+});

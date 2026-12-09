@@ -1377,6 +1377,55 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .sidebar-project-row:hover .sidebar-project-pin, .sidebar-project-row:focus-within .sidebar-project-pin, .sidebar-project-row:hover .project-action-trigger, .sidebar-project-row:focus-within .project-action-trigger, .sidebar-project-row .project-action-trigger[aria-expanded="true"] { opacity: 1; pointer-events: auto; }
 .sidebar-project-row .project-action-trigger { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, transform var(--motion-fast) cubic-bezier(0.23, 1, 0.32, 1); }
 @media (hover: none) { .sidebar-project-pin, .sidebar-project-row .project-action-trigger { opacity: 1; pointer-events: auto; } }
+
+/* Coarse-pointer project controls retain the compact row while providing full-size hit areas. */
+@media (hover: none), (pointer: coarse) {
+  .sidebar-projects-heading {
+    height: var(--sidebar-action-size);
+    min-height: var(--sidebar-action-size);
+  }
+
+  .sidebar-projects-title-group,
+  .sidebar-projects-controls {
+    margin-block: -8px;
+  }
+
+  .sidebar-project-toggle,
+  .sidebar-project-add {
+    width: var(--control-height-touch);
+    height: var(--control-height-touch);
+    min-width: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+  }
+
+  .sidebar-project-list { row-gap: 6px; }
+
+  .sidebar-project-row {
+    height: var(--sidebar-row-size);
+    min-height: var(--sidebar-row-size);
+  }
+
+  .sidebar-project-pin {
+    width: var(--control-height-touch);
+    height: var(--control-height-touch);
+    min-width: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    flex-basis: var(--control-height-touch);
+    margin-block: -2px;
+  }
+
+  .sidebar-project-row .project-actions-menu {
+    margin-block: -2px;
+  }
+
+  .sidebar-project-row .project-action-trigger,
+  .project-detail-actions .project-action-trigger {
+    width: var(--control-height-touch);
+    height: var(--control-height-touch);
+    min-width: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+  }
+}
 .sidebar-project-pin:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
 .sidebar-project-pin.is-pinned { color: var(--accent-strong); }
 .sidebar-project-pin.is-pinned:hover .material-symbols-outlined { transform: rotate(-24deg) scale(.9); }
