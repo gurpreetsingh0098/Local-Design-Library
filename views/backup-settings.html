@@ -8,6 +8,9 @@
       scope?: "database"|"recovery-set", lastSuccessAtLabel?: string, nextDueAtLabel?: string } | null
     retention: { enabled: boolean, maxBackupSets?: number, maxAgeDays?: number,
       maxBytesLabel?: string } | null
+    retentionPreview?: { eligibleCount: number, protectedCount: number,
+      estimatedReclaimedLabel: string, protectedEntries?: Array<{ label: string, reason: string }> } | null
+    scheduleErrors?: { intervalHours?: string, timeZone?: string, scope?: string, summary?: string }
     scheduleAction?: string  Authenticated POST route; omit to keep the view read-only.
     csrfToken?: string       CSRF token used only when scheduleAction is supplied.
 #}
@@ -82,6 +85,24 @@
       {% endif %}
     </dl>
     <p class="backup-helper">Only complete, verified recovery points are eligible. The last known-good and in-use recovery points remain protected.</p>
+    {% if retentionPreview %}
+    <div class="backup-retention-preview" aria-label="Read-only retention preview">
+      <p class="backup-retention-preview-title">Impact preview</p>
+      <dl class="backup-facts">
+        <div><dt>Eligible for pruning</dt><dd>{{ retentionPreview.eligibleCount }}</dd></div>
+        <div><dt>Protected</dt><dd>{{ retentionPreview.protectedCount }}</dd></div>
+        <div><dt>Estimated space to reclaim</dt><dd>{{ retentionPreview.estimatedReclaimedLabel }}</dd></div>
+      </dl>
+      {% if retentionPreview.protectedEntries and retentionPreview.protectedEntries.length %}
+      <ul class="backup-warning-list">
+        {% for entry in retentionPreview.protectedEntries %}
+        <li>{{ entry.label }} — {{ entry.reason }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <p class="backup-field-help">Preview only. Eligibility is recalculated under the maintenance lock before any pruning; this view does not delete files.</p>
+    </div>
+    {% endif %}
     {% else %}
     <p class="backup-helper">Automatic pruning is off. Recovery points will not be removed automatically.</p>
     {% endif %}
@@ -96,14 +117,17 @@
         <label for="backup-schedule-interval">Interval in hours</label>
         <input id="backup-schedule-interval" name="intervalHours" type="number" min="1" max="720" step="1" required
           {% if schedule and schedule.intervalHours %}value="{{ schedule.intervalHours }}"{% endif %}
-          aria-describedby="backup-schedule-interval-help">
+          {% if scheduleErrors and scheduleErrors.intervalHours %}aria-invalid="true" aria-describedby="backup-schedule-interval-help backup-schedule-interval-error"{% else %}aria-describedby="backup-schedule-interval-help"{% endif %}>
         <p class="backup-field-help" id="backup-schedule-interval-help">Choose a whole number from 1 to 720 hours.</p>
+        {% if scheduleErrors and scheduleErrors.intervalHours %}<p class="backup-form-error" id="backup-schedule-interval-error" role="alert">{{ scheduleErrors.intervalHours }}</p>{% endif %}
       </div>
       <div class="backup-field">
         <label for="backup-schedule-time-zone">Display timezone</label>
         <input id="backup-schedule-time-zone" name="timeZone" type="text" maxlength="128" required
           value="{{ schedule.timeZone if schedule and schedule.timeZone else '' }}"
-          placeholder="For example, Asia/Kolkata" autocomplete="off" spellcheck="false">
+          placeholder="For example, Asia/Kolkata" autocomplete="off" spellcheck="false"
+          {% if scheduleErrors and scheduleErrors.timeZone %}aria-invalid="true" aria-describedby="backup-schedule-time-zone-error"{% endif %}>
+        {% if scheduleErrors and scheduleErrors.timeZone %}<p class="backup-form-error" id="backup-schedule-time-zone-error" role="alert">{{ scheduleErrors.timeZone }}</p>{% endif %}
       </div>
     </div>
     <fieldset class="backup-scope-fieldset">
@@ -117,6 +141,8 @@
         <span><strong>Folio recovery set</strong><small>Database plus the supported runtime and service components.</small></span>
       </label>
     </fieldset>
+    {% if scheduleErrors and scheduleErrors.scope %}<p class="backup-form-error" role="alert">{{ scheduleErrors.scope }}</p>{% endif %}
+    {% if scheduleErrors and scheduleErrors.summary %}<p class="backup-form-error" role="alert">{{ scheduleErrors.summary }}</p>{% endif %}
     <button class="backup-button backup-button--primary" type="submit">Save schedule</button>
   </form>
   {% endif %}

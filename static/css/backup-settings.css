@@ -87,8 +87,7 @@
 }
 .backup-status[data-state="failed"],
 .backup-status[data-state="rejected"],
-.backup-evidence-value[data-state="failed"],
-.backup-evidence-value[data-state="incompatible"] {
+.backup-evidence-value[data-state="failed"] {
   border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
   background: color-mix(in srgb, var(--danger) 8%, var(--surface));
   color: var(--danger);
@@ -168,6 +167,18 @@
 }
 .backup-retention[open] > summary { margin-bottom: 12px; }
 .backup-facts--retention { margin-bottom: 9px; }
+.backup-retention-preview {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.backup-retention-preview-title {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+}
 .backup-schedule-form,
 .backup-upload-form {
   display: grid;
@@ -214,6 +225,11 @@
   outline-offset: var(--focus-ring-offset);
 }
 .backup-field-help { margin-top: 1px !important; }
+.backup-form-error {
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.45;
+}
 .backup-scope-fieldset {
   display: grid;
   gap: 9px;
@@ -332,6 +348,7 @@
 .backup-evidence-list dd small { color: var(--muted); font-size: 11px; }
 .backup-job-progress { display: grid; gap: 5px; margin-top: 13px; }
 .backup-job-progress p { color: var(--muted); font-size: 11px; }
+.backup-progress-value { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .backup-job-progress progress {
   display: block;
   width: 100%;
@@ -452,12 +469,11 @@
   .backup-retention > summary { min-height: var(--control-height-touch); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .backup-section,
   .backup-section *,
   .backup-section *::before,
   .backup-section *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0ms !important;
-    animation-duration: 0ms !important;
-    animation-iteration-count: 1 !important;
+    transition: none !important;
+    animation: none !important;
   }
 }

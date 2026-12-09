@@ -45,8 +45,8 @@
     <h3 id="backup-upload-form-heading">Choose a Folio backup package</h3>
     <div class="backup-upload-picker">
       <label for="backup-package-file">Backup package</label>
-      <input id="backup-package-file" name="backupBundle" type="file" accept=".folio-backup,application/vnd.folio.backup" required>
-      <p class="backup-field-help">Select one portable <code>.folio-backup</code> package. The file is staged privately and validated before it can be reviewed.</p>
+      <input id="backup-package-file" name="backupBundle" type="file" accept=".folio-backup,application/vnd.folio.backup" aria-describedby="backup-package-help" required>
+      <p class="backup-field-help" id="backup-package-help">Select one portable <code>.folio-backup</code> package. The file is staged privately and validated before it can be reviewed.</p>
     </div>
     <button class="backup-button backup-button--primary" type="submit">Stage package for validation</button>
   </form>

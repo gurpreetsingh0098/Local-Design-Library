@@ -176,6 +176,8 @@ test("history keeps status, integrity, restore-test and provenance separate", ()
           progress: {
             kind: "determinate",
             phase: "Checking component checksums",
+            completedUnits: 40,
+            totalUnits: 100,
             percentage: 40,
           },
         },
@@ -205,7 +207,8 @@ test("history keeps status, integrity, restore-test and provenance separate", ()
   assert.match(html, /Source not authenticated/);
   assert.match(html, /Encrypting runtime secrets/);
   assert.match(html, /<progress[^>]*>/);
-  assert.match(html, /value="40"/);
+  assert.match(html, /max="100" value="40"/);
+  assert.match(html, /40%/);
   assert.doesNotMatch(html, /<button[^>]*>\s*Restore\s*<\/button>/i);
 });
 

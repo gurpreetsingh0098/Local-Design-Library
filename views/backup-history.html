@@ -73,8 +73,9 @@
       {% if backup.job %}
       <div class="backup-job-progress">
         <p>{{ backup.job.phase }}</p>
-        {% if backup.job.progress.kind == "determinate" and backup.job.progress.percentage is defined %}
-        <progress max="100" value="{{ backup.job.progress.percentage }}" aria-label="{{ backup.job.phase }}"></progress>
+        {% if backup.job.progress.kind == "determinate" and backup.job.progress.completedUnits is defined and backup.job.progress.totalUnits is defined and backup.job.progress.totalUnits > 0 and backup.job.progress.completedUnits >= 0 and backup.job.progress.completedUnits <= backup.job.progress.totalUnits %}
+        <progress max="{{ backup.job.progress.totalUnits }}" value="{{ backup.job.progress.completedUnits }}" aria-label="{{ backup.job.phase }}"></progress>
+        <span class="backup-progress-value">{{ backup.job.progress.percentage }}%</span>
         {% else %}
         <progress max="100" aria-label="{{ backup.job.phase }}"></progress>
         {% endif %}
