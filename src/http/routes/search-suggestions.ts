@@ -12,11 +12,21 @@ export interface SearchSuggestion {
 
 export type SearchSuggestionLookup = (query: string) => Promise<SearchSuggestionDbRow[]>;
 
+function isSafeFileName(value: unknown): value is string {
+  return typeof value === 'string' &&
+    Boolean(value) &&
+    value !== '.' &&
+    value !== '..' &&
+    !value.includes('/') &&
+    !value.includes('\\') &&
+    !/[\u0000-\u001f\u007f-\u009f]/.test(value);
+}
+
 export function relativeFolderHint(relativePath: unknown, fileName: string): string {
   if (
     typeof relativePath !== 'string' ||
     !relativePath ||
-    !fileName ||
+    !isSafeFileName(fileName) ||
     /[\u0000-\u001f\u007f-\u009f]/.test(relativePath) ||
     relativePath.startsWith('/') ||
     relativePath.startsWith('\\') ||
@@ -52,22 +62,17 @@ export function createSearchSuggestionsRouter(lookup: SearchSuggestionLookup): e
 
     try {
       const rows = await lookup(normalized.query);
-      const suggestions: SearchSuggestion[] = rows
-        .slice(0, MAX_SEARCH_SUGGESTION_RESULTS)
-        .flatMap((row) => {
-          if (
-            typeof row?.file_name !== 'string' ||
-            !row.file_name ||
-            /[\u0000-\u001f\u007f-\u009f]/.test(row.file_name)
-          ) {
-            return [];
-          }
+      const suggestions: SearchSuggestion[] = [];
+      for (const row of rows) {
+        const fileName = row?.file_name;
+        if (!isSafeFileName(fileName)) continue;
 
-          return [{
-            fileName: row.file_name,
-            relativeFolder: relativeFolderHint(row.relative_path, row.file_name),
-          }];
+        suggestions.push({
+          fileName,
+          relativeFolder: relativeFolderHint(row.relative_path, fileName),
         });
+        if (suggestions.length === MAX_SEARCH_SUGGESTION_RESULTS) break;
+      }
 
       res.json({ suggestions });
     } catch (error) {
