@@ -25,8 +25,8 @@ test("image inspector shared morph avoids additive snapshot blending and uses ca
   assert.ok(group.includes("animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1)"));
   assert.ok(snapshots.includes("animation: none"));
   assert.ok(snapshots.includes("mix-blend-mode: normal"));
-  assert.ok(css.includes("html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open])) ::view-transition-old(inspector-shared-image) { z-index: 1; }"));
-  assert.ok(css.includes("html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open])) ::view-transition-new(inspector-shared-image) { z-index: 0; }"));
+  assert.ok(css.includes("html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-old(inspector-shared-image) { z-index: 1; }"));
+  assert.ok(css.includes("html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-new(inspector-shared-image) { z-index: 0; }"));
 });
 
 test("inspector metadata uses readable labels, values, and category text", () => {
