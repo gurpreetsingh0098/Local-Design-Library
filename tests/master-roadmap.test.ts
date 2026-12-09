@@ -46,7 +46,7 @@ test('smart global search foundations are tracked separately from the not-yet-in
   assert.match(plan, /\*\*Status:\*\* IN PROGRESS — FOUNDATION PACKETS \(UI NOT INTEGRATED\)/);
   assert.match(plan, /separate from redesign Phase 6/);
   assert.match(plan, /PR #402[\s\S]*?all passed on this exact head/);
-  assert.match(plan, /PR #403[\s\S]*?p95 result remain pending/);
+  assert.match(plan, /PR #403[\s\S]*?p95 34\\.04ms over 25 warmed HTTP samples[\s\S]*?full exact-head runtime passes/);
   assert.match(plan, /Steps 3–5 — NOT STARTED/);
   assert.match(plan, /up to 20 saved searches/);
   assert.match(plan, /up to 8 recent queries/);
