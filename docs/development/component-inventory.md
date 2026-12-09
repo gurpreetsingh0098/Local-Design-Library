@@ -20,7 +20,7 @@ Folio deliberately keeps its current server-first architecture:
 - **React 19** is limited to three feature islands: `CategoryFilter`, `DensityControl` and `SearchSubmit`. The shared React primitives are `Button` and `Input`; they do not automatically supply the equivalent Nunjucks implementation.
 - **TypeScript client controllers** own page-level behavior such as sidebar state, gallery filter coordination, inspector navigation and notification lifecycle.
 - **CSS ownership is split intentionally:** `DESIGN.md` is the visual contract; `static/css/app.css` styles the main Nunjucks/HTMX surface and shared Folio control classes; `ui/src/index.css` and the Vite UI build provide the React island stylesheet. The app loads both built stylesheets.
-- **Web Awesome Core 3.15.0 is now installed for the two scoped Button adapters only.** The production UI entry loads the button definition and shared stylesheet; no other Web Awesome component, Pro package, or animation runtime is enabled. Existing native and React Button consumers outside the pilot remain unchanged.
+- **Web Awesome Core 3.15.0 is now installed for the two scoped Button adapters only.** The production UI entry loads only the button definition; the global Web Awesome native-reset stylesheet is intentionally excluded to keep native buttons isolated; no other Web Awesome component, Pro package, or animation runtime is enabled. Existing native and React Button consumers outside the pilot remain unchanged.
 
 A `data-slot` attribute is currently a styling/identification hook in server markup. It is not evidence that the server-rendered and React controls share one component implementation.
 

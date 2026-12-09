@@ -27,7 +27,7 @@ Only these two controls are in pilot scope. Other React Button consumers (Catego
    - The native inspector remains an `HTMLDialogElement`; the shared project-membership picker still re-parents into the open dialog, opens/dismisses without closing its parent, and restores the expected focus.
    - Notification history/timers/pausing/live-region announcements continue to have exactly one owner in `client/notifications.ts`; no Web Awesome Toast is introduced.
 3. Implement one thin renderer adapter per boundary:
-   - Exact dependency pin `@awesome.me/webawesome@3.15.0` only; load the small Web Awesome button definition and stylesheet once from the production UI entrypoint.
+   - Exact dependency pin `@awesome.me/webawesome@3.15.0` only; load only the Web Awesome button definition from the production UI entrypoint; do not load the global native-element reset stylesheet.
    - Map Folio `variant`, `size`, `type`, disabled/loading and accessible naming into the documented button API and CSS parts. Default action type stays `button`; search declares `submit` explicitly.
    - Use a small Nunjucks macro as the server-rendered adapter. Do not change unrelated React Button consumers or replace the native nested menu actions.
    - Use Folio theme tokens and scoped CSS parts; no global `!important`, remote assets, second icon library or second component/animation runtime.
@@ -120,10 +120,10 @@ The corrected exact-head runtime run [#47942263797](https://github.com/gurpreets
 
 **Base:** `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`
 
-The first implementation packet pins `@awesome.me/webawesome@3.15.0` with the registry tarball integrity recorded in `package-lock.json`, adds the UI entrypoint's single button-definition/stylesheet import, and introduces:
+The first implementation packet pins `@awesome.me/webawesome@3.15.0` with the registry tarball integrity recorded in `package-lock.json`, adds the UI entrypoint's button-definition import without the global native-element reset stylesheet, and introduces:
 - `WebAwesomeButton` for the React Search-submit island, mapping the Folio Button variant/size/type contract to Core attributes.
 - `folio_button` for the Nunjucks Projects More-options trigger, preserving its explicit action type, project-specific accessible name, `aria-expanded`, `aria-controls` and document-level `data-project-action-trigger` delegation.
-- Scoped CSS-part styling that uses Folio theme tokens and retains the existing button dimensions, reduced-motion policy and touch target requirements.
+- Scoped CSS-part styling that uses Folio theme tokens and retains the existing button dimensions, reduced-motion policy and touch target requirements. The global Web Awesome native reset stylesheet is intentionally excluded because it changes unrelated native button geometry across the app.
 - Runtime assertions for the custom-element tag/attributes, the existing GET/HTMX form owner and URL behavior, dark theme, reduced motion, 200% zoom and coarse-pointer dimensions. The project smoke test also exercises the HTMX-replaced trigger and touch drawer path.
 - A `FOLIO_ASSET_BASELINE` override for the asset report so the pilot can measure the exact incremental delta against the PR's main base, rather than only the historical project baseline.
 

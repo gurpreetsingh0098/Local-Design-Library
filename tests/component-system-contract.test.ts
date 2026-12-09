@@ -70,4 +70,6 @@ test("production Web Awesome use stays limited to the two approved Button pilot 
 
   assert.match(read("ui/src/components/search-submit.tsx"), /<WebAwesomeButton[\s\S]*?type="submit"/);
   assert.match(read("views/project-actions-menu.html"), /folio_button\("project-action-trigger"/);
+  assert.doesNotMatch(read("ui/src/main.tsx"), /@awesome\.me\/webawesome\/dist\/styles\/webawesome\.css/,
+    "the pilot must not load Web Awesome's global native-button reset stylesheet");
 });

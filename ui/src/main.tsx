@@ -1,4 +1,3 @@
-import "@awesome.me/webawesome/dist/styles/webawesome.css";
 import "@awesome.me/webawesome/dist/components/button/button.js";
 import { createRoot, type Root } from "react-dom/client";
 import type { ComponentType } from "react";
