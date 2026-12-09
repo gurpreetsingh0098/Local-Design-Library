@@ -61,7 +61,7 @@ function canonicalManifestArchiveFilename(filename: string): string {
   // The existing manifest contract accepts lowercase filename characters only.
   // Preserve the producer's timestamped source filename, but use a canonical
   // lowercase-safe member name inside the portable recovery package.
-  return filename.replace(/T(?=[0-9]{15}\\.)/, '-');
+  return filename.replace(/T(?=[0-9]{15}\.)/, '-');
 }
 
 function writeArchive(directory: string, filename: string, kind: string, payload: string): string {
@@ -366,7 +366,7 @@ test('complete recovery set packages required runtime components and both Caddy 
         )),
       ].sort());
       for (const component of validation.manifest.components) {
-        assert.match(component.archiveFilename, /^[a-z0-9][a-z0-9._-]{0,123}\\.age$/);
+        assert.match(component.archiveFilename, /^[a-z0-9][a-z0-9._-]{0,123}\.age$/);
       }
     }
 
