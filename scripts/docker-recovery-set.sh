@@ -413,7 +413,7 @@ create_package() {
   created_at="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
   create_manifest "$backup_set_id" "$created_at"
 
-  package_name="folio-$SCOPE-$backup_set_id.tar"
+  package_name="folio-$SCOPE-$backup_set_id.folio-backup"
   FINAL_PACKAGE_DIR="$PACKAGE_DIR/$backup_set_id"
   PARTIAL_PACKAGE_DIR="$PACKAGE_DIR/.$backup_set_id.partial.${BASHPID}"
   PARTIAL_PACKAGE="$PARTIAL_PACKAGE_DIR/$package_name"
