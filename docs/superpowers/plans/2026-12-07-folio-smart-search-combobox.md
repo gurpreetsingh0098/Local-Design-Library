@@ -1,10 +1,20 @@
 # Folio smart global-search combobox
 
-**Status:** PLANNED — NOT STARTED
+**Status:** IN PROGRESS — FOUNDATION PACKETS (UI NOT INTEGRATED)
 **Planned:** 2026-12-07
 **Surface:** Global search in the Folio top bar
 **Scope:** Search interaction, saved/recent query suggestions, indexed filename/path autocomplete and accessibility
 **Scheduling:** A standalone product enhancement, separate from redesign Phase 6 and its five approved visual refinements. This plan does not complete, replace or bypass the Phase 5 manual-acceptance gate.
+
+## Current implementation status — 2026-12-10
+
+The first two delivery steps are being implemented as independent, reviewable foundation packets from the verified main baseline `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`. They remain draft PRs and must not be merged independently before coordinator review.
+
+- **Step 1 — saved/recent history helper:** issue #393, [PR #402](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/402), branch `feat/search-query-history-20261210`, exact head `ef1ece6864b7d6680e1cc304f9a3d2804014a91a`. The typed browser-storage helper and unit contracts are implemented; generated `static/js/search-query-history.js` is synchronized. Application CI, MariaDB/Chromium + Docker runtime, migration recovery, CodeQL, full-history secret scan and Biome all passed on this exact head. It intentionally has no UI wiring.
+- **Step 2 — indexed suggestions endpoint:** issue #392, [PR #403](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/403), branch `feat/search-suggestions-20261210`, current exact head `fa7f03695daa81ec05a74047c0f2c6b1030df416`. The bounded, authenticated, read-only endpoint and disposable 10k-image MariaDB benchmark are implemented. Application CI, CodeQL, full-history secret scan and Biome have passed; MariaDB/Chromium, Docker Compose, migration recovery and the executed query-plan/p95 result remain pending. The endpoint must not be used by UI until the representative 10k-image response p95 is demonstrated at or below 150ms.
+- **Steps 3–5 — NOT STARTED:** combobox behavior, removal of the Search-submit React island and end-to-end regression/polish remain separate follow-on work. They are not represented as completed by the foundation PRs.
+
+The host has no independent Ruflo/sub-agent runner or Copilot agent assignment. These packets are coordinated sequentially by the session, with separate branches and disjoint ownership; no independent agent execution is claimed.
 
 ## Goal
 
