@@ -5733,6 +5733,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.equal(scanProgressRows[0].processed, 1);
     assert.equal(scanProgressRows[0].queue_built, 1);
     await verifySourceActionConfirmationPulse(baseUrl, sourceRoot);
+    await verifyInspectorKeysetNavigation(baseUrl, runtimePool, sourceRoot, projectId);
 
     const evidenceDirectory = process.env.FOLIO_VISUAL_EVIDENCE_DIR;
     if (evidenceDirectory) {
