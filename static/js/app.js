@@ -815,6 +815,10 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         dialog?.querySelector("[data-inspector-image]")
             ?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
         document.documentElement.classList.remove("is-inspector-image-transitioning");
+        // The capture marker is temporary; shared-entry mode remains until native close so
+        // dropping this class cannot make the dialog's ordinary entrance animation restart.
+        if (!dialog?.open)
+            dialog?.removeAttribute("data-inspector-shared-transition");
     }
     function runInspectorViewTransition(update) {
         if (!supportsInspectorSharedTransition() || inspectorTransitionPromise)
@@ -861,6 +865,8 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
                 // card image. Promote the decoded inspector preview inside the update.
                 sharedOrigin.classList.add("inspector-shared-image-origin");
                 const started = runInspectorViewTransition(() => {
+                    if (dialog)
+                        dialog.dataset.inspectorSharedTransition = "true";
                     sharedOrigin.classList.remove("inspector-shared-image-origin");
                     target.classList.add("inspector-shared-image-target");
                     dialog?.showModal();
@@ -874,6 +880,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         }
         if (!dialog || dialog.open)
             return;
+        dialog.removeAttribute("data-inspector-shared-transition");
         dialog.showModal();
         notifications.pauseForDialog();
     }
@@ -888,6 +895,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         const target = dialog.querySelector("[data-inspector-image]");
         const canReverse = Boolean(origin?.isConnected && target?.complete && target.naturalWidth > 0);
         if (!canReverse || !origin || !target) {
+            dialog.removeAttribute("data-inspector-shared-transition");
             dialog.close();
             return;
         }
@@ -902,6 +910,7 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
         if (!started) {
             target.classList.remove("inspector-shared-image-origin");
             origin.classList.remove("inspector-shared-image-target");
+            dialog.removeAttribute("data-inspector-shared-transition");
             dialog.close();
         }
     }
@@ -1697,7 +1706,8 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             show();
         }
     }
-    dialog?.addEventListener("close", () => {
+    dialog?.addEventListener("close", (event) => {
+        event.currentTarget.removeAttribute("data-inspector-shared-transition");
         const picker = document.querySelector("[data-inspector-project-picker]");
         if (picker) {
             if (picker.matches(":popover-open"))
