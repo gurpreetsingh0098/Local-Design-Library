@@ -30,7 +30,8 @@
   {% if not managerAvailable %}
   <p class="backup-notice" role="status">
     <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
-    <span>{{ managerMessage or "Backup management is unavailable. You can continue using Libraries settings." }}</span>
+    <span>{{ managerMessage or "Backup management is unavailable." }}</span>
+    <span>Libraries settings remain available while backup services recover.</span>
   </p>
   {% elif schedule and schedule.enabled %}
   <dl class="backup-facts backup-facts--schedule">

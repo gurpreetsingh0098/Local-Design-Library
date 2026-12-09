@@ -116,7 +116,7 @@ test("schedule partial renders explicit current schedule and retention values", 
     },
   });
 
-  assert.match(html, /Automatic backups are on/i);
+  assert.match(html, /data-state="enabled">On/);
   assert.match(html, /Every 24 hours/i);
   assert.match(html, /Asia\/Kolkata/);
   assert.match(html, /Folio recovery set/i);
@@ -149,7 +149,7 @@ test("schedule edit form only appears when an explicit route is supplied and has
   assert.match(html, /<legend>Backup scope<\/legend>/);
   assert.match(html, /name="scope"[^>]+value="database"/);
   assert.match(html, /name="scope"[^>]+value="recovery-set"/);
-  assert.match(html, /Choose an interval/i);
+  assert.match(html, /whole number from 1 to 720 hours/i);
   assert.match(html, /Save schedule/i);
 
   const withoutCsrf = render("backup-settings.html", {
@@ -368,7 +368,7 @@ test("upload selector stays inactive until a staging route is provided", () => {
   });
 
   assert.doesNotMatch(unconfigured, /<input\b[^>]*type="file"/i);
-  assert.match(unconfigured, /staging controls are not connected/i);
+  assert.match(unconfigured, /Package staging is not connected yet/i);
   assert.match(configured, /<form[^>]+action="\/settings\/backup\/upload"/);
   assert.match(configured, /type="file"/);
   assert.match(configured, /name="backupBundle"/);
