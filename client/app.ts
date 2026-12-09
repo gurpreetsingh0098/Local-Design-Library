@@ -232,6 +232,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       const panel = target.querySelector<HTMLElement>(":scope > .gallery-filter-form--panel");
       if (!target.open) {
         panel?.removeAttribute("data-popover-origin-initializing");
+        panel?.removeAttribute("data-gallery-filter-reopening");
         return;
       }
       initializeGalleryFilterPanelMotion(target);

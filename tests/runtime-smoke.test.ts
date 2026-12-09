@@ -2054,7 +2054,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
               Number(element.dataset.filterMotionMeasurementCount) + 1,
             );
           }
-          if (record.attributeName === 'data-popover-origin-initializing') {
+          if (record.attributeName === 'data-popover-origin-initializing'
+            || record.attributeName === 'data-gallery-filter-reopening') {
             element.dataset.filterMotionInitializationCount = String(
               Number(element.dataset.filterMotionInitializationCount) + 1,
             );
@@ -2064,7 +2065,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       observer.observe(element, {
         attributes: true,
         attributeOldValue: true,
-        attributeFilter: ['data-popover-origin-measuring', 'data-popover-origin-initializing'],
+        attributeFilter: ['data-popover-origin-measuring', 'data-popover-origin-initializing', 'data-gallery-filter-reopening'],
       });
       element.filterMotionAuditObserver = observer;
 

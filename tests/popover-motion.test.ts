@@ -127,25 +127,24 @@ test("Projects More uses a fresh application bundle after its delegated opener c
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
 });
 
-test("native Filters reopens keep the entry guard until the disclosure closes", () => {
+test("native Filters reopens commit one guarded frame before revealing", () => {
   assert.match(popoverMotion, /export function restartPopoverMotionFromOrigin\(panel: HTMLElement\): void/);
   const restartStart = popoverMotion.indexOf("export function restartPopoverMotionFromOrigin");
   const restartEnd = popoverMotion.indexOf("export function showPopoverFromAnchor", restartStart);
   const restart = popoverMotion.slice(restartStart, restartEnd);
-  assert.match(restart, /panel\.setAttribute\("data-popover-origin-initializing", ""\)/);
-  assert.doesNotMatch(restart, /requestAnimationFrame|setTimeout|setInterval/,
-    "the guard must not be released by a timer while the disclosure is still open");
+  assert.match(restart, /panel\.setAttribute\("data-gallery-filter-reopening", ""\)/);
+  assert.match(restart, /queueMicrotask\([\s\S]*?getBoundingClientRect\(\)[\s\S]*?requestAnimationFrame/);
   assert.match(app, /details\.gallery-filter-disclosure--panel > \.gallery-filter-trigger/);
   assert.match(app, /restartPopoverMotionFromOrigin\(panel\)/);
   assert.match(app, /if \(!trigger \|\| !panel \|\| initializedGalleryFilterPanels\.has\(panel\)\) return;/);
   const toggleHandler = app.slice(app.indexOf('document.addEventListener("toggle"'));
-  assert.match(toggleHandler, /if \(!target\.open\) \{[\s\S]*?removeAttribute\("data-popover-origin-initializing"\)/,
-    "closing the disclosure releases the guard for the next open");
+  assert.match(toggleHandler, /if \(!target\.open\) \{[\s\S]*?removeAttribute\("data-gallery-filter-reopening"\)/,
+    "closing the disclosure clears a cancelled reopen frame");
   assert.doesNotMatch(toggleHandler, /restartPopoverMotionFromOrigin/,
     "the asynchronous toggle event must not restart an entrance already in flight");
-  assert.ok(css.includes("[data-popover-origin-initializing] {"));
-  assert.ok(css.includes(".gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel:not([data-popover-origin-initializing])"),
-    "a primed Filters reopen must not also receive the native @starting-style frame");
+  assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel\[data-gallery-filter-reopening\]\s*\{[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*scale\(\.8\);/);
+  assert.ok(css.includes(".gallery-filter-form--panel:not([data-popover-origin-initializing]):not([data-gallery-filter-reopening])"),
+    "native @starting-style is excluded only while the manually committed reopen frame is active");
 });
 
 test("Filters uses the shared dropdown motion without a separate restart animation", () => {
