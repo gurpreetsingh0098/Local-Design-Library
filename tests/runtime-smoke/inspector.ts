@@ -36,15 +36,36 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
 
     await page.evaluate(() => {
       const root = document.documentElement;
+      const dialog = document.querySelector<HTMLDialogElement>("#inspector");
+      dialog?.addEventListener("animationstart", (event) => {
+        const animation = event as AnimationEvent;
+        const events = JSON.parse(root.dataset.inspectorDialogAnimationEvents || "[]") as Array<{
+          name: string;
+          pseudoElement: string;
+        }>;
+        events.push({ name: animation.animationName, pseudoElement: animation.pseudoElement });
+        root.dataset.inspectorDialogAnimationEvents = JSON.stringify(events);
+      });
       const originalTransition = document.startViewTransition.bind(document);
       const instrumented: typeof document.startViewTransition = (callback) => {
         root.dataset.inspectorTransitionCount = String(Number(root.dataset.inspectorTransitionCount || "0") + 1);
+        const source = document.querySelector<HTMLImageElement>(".inspector-shared-image-origin");
+        const sourceTile = source?.closest<HTMLElement>(".image-tile");
+        root.dataset.inspectorSourceImageTransform = source ? getComputedStyle(source).transform : "missing";
+        root.dataset.inspectorSourceTileTransform = sourceTile ? getComputedStyle(sourceTile).transform : "missing";
         const transition = originalTransition(callback);
         void transition.ready.then(() => {
           const group = getComputedStyle(root, "::view-transition-group(inspector-shared-image)");
+          const header = getComputedStyle(root, "::view-transition-new(inspector-header)");
+          const details = getComputedStyle(root, "::view-transition-new(inspector-details)");
+          const controls = getComputedStyle(root, "::view-transition-new(inspector-viewer-chrome)");
           root.dataset.inspectorTransitionReady = "true";
           root.dataset.inspectorTransitionAnimationName = group.animationName;
           root.dataset.inspectorTransitionAnimationDuration = group.animationDuration;
+          root.dataset.inspectorHeaderAnimationDuration = header.animationDuration;
+          root.dataset.inspectorHeaderAnimationDelay = header.animationDelay;
+          root.dataset.inspectorDetailsAnimationDuration = details.animationDuration;
+          root.dataset.inspectorControlsAnimationDuration = controls.animationDuration;
         }).catch(() => {
           root.dataset.inspectorTransitionReady = "rejected";
         });
@@ -84,17 +105,36 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     });
     await dialog.waitFor({ state: "visible" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
-    const openState = await page.evaluate((expectedId) => ({
-      dialogOpen: (document.querySelector("#inspector") as HTMLDialogElement | null)?.open === true,
-      sourceName: getComputedStyle(document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)!).viewTransitionName,
-      targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
-      sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
-      targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
-      transitionCount: document.documentElement.dataset.inspectorTransitionCount,
-      transitionReady: document.documentElement.dataset.inspectorTransitionReady,
-      transitionAnimationName: document.documentElement.dataset.inspectorTransitionAnimationName,
-      transitionAnimationDuration: document.documentElement.dataset.inspectorTransitionAnimationDuration,
-    }), imageId);
+    await delay(180);
+    const openState = await page.evaluate((expectedId) => {
+      const dialog = document.querySelector<HTMLDialogElement>("#inspector");
+      const animationEvents = JSON.parse(document.documentElement.dataset.inspectorDialogAnimationEvents || "[]") as Array<{
+        name: string;
+        pseudoElement: string;
+      }>;
+      return {
+        dialogOpen: dialog?.open === true,
+        sharedTransitionMarker: dialog?.dataset.inspectorSharedTransition === "true",
+        sourceName: getComputedStyle(document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)!).viewTransitionName,
+        targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
+        headerName: getComputedStyle(document.querySelector(".inspector-header")!).viewTransitionName,
+        detailsName: getComputedStyle(document.querySelector(".inspector-details")!).viewTransitionName,
+        controlsName: getComputedStyle(document.querySelector(".inspector-viewer-chrome")!).viewTransitionName,
+        sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
+        targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
+        transitionCount: document.documentElement.dataset.inspectorTransitionCount,
+        transitionReady: document.documentElement.dataset.inspectorTransitionReady,
+        transitionAnimationName: document.documentElement.dataset.inspectorTransitionAnimationName,
+        transitionAnimationDuration: document.documentElement.dataset.inspectorTransitionAnimationDuration,
+        headerAnimationDuration: document.documentElement.dataset.inspectorHeaderAnimationDuration,
+        headerAnimationDelay: document.documentElement.dataset.inspectorHeaderAnimationDelay,
+        detailsAnimationDuration: document.documentElement.dataset.inspectorDetailsAnimationDuration,
+        controlsAnimationDuration: document.documentElement.dataset.inspectorControlsAnimationDuration,
+        sourceImageTransform: document.documentElement.dataset.inspectorSourceImageTransform,
+        sourceTileTransform: document.documentElement.dataset.inspectorSourceTileTransform,
+        animationEvents,
+      };
+    }, imageId);
     assert.equal(openState.dialogOpen, true);
     assert.equal(openState.sourceName, "none", "the source name is cleared after the open transition");
     assert.equal(openState.targetName, "none", "the inspector name is cleared after the open transition");
@@ -103,15 +143,34 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(openState.transitionCount, "1", "opening a gallery card runs one shared transition");
     assert.equal(openState.transitionReady, "true", "Chromium creates the named shared-element transition group");
     assert.notEqual(openState.transitionAnimationName, "none", "the shared-element group has a live CSS animation");
+    assert.equal(openState.sharedTransitionMarker, true,
+      "shared-entry mode must remain active after temporary transition classes are cleaned up");
+    assert.equal(openState.headerName, "inspector-header");
+    assert.equal(openState.detailsName, "inspector-details");
+    assert.equal(openState.controlsName, "inspector-viewer-chrome");
+    assert.equal(openState.headerAnimationDuration, "160ms");
+    assert.equal(openState.headerAnimationDelay, "60ms");
+    assert.equal(openState.detailsAnimationDuration, "160ms");
+    assert.equal(openState.controlsAnimationDuration, "160ms");
+    assert.equal(openState.sourceImageTransform, "none",
+      "the gallery thumbnail hover scale is frozen for the shared morph");
+    assert.equal(openState.sourceTileTransform, "none",
+      "the gallery card hover lift is frozen for the shared morph");
     const transitionDurationMs = openState.transitionAnimationDuration?.endsWith("ms")
       ? Number.parseFloat(openState.transitionAnimationDuration)
       : Number.parseFloat(openState.transitionAnimationDuration || "") * 1000;
-    assert.equal(transitionDurationMs, 420, "the image morph uses the authored 420ms motion");
+    assert.equal(transitionDurationMs, 360, "the image morph uses the authored 360ms motion");
+    assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-enter").length, 0,
+      "the shared path never runs the dialog entrance animation");
+    assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-backdrop").length, 1,
+      "the shared path fades its backdrop once, not again after transition cleanup");
 
     // The inspector close action follows its paired history entry back to the gallery.
     await page.locator("[data-close-inspector]").click();
     await dialog.waitFor({ state: "hidden" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
+    assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), null,
+      "closing clears persistent shared-entry mode only after the dialog is closed");
     assert.equal(await card.isVisible(), true, "closing preserves the original gallery card");
     assert.equal(await page.evaluate(() => location.pathname), "/", "closing returns to the gallery URL");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "2",
@@ -121,11 +180,16 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     await page.goForward();
     await dialog.waitFor({ state: "visible" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
+    await delay(180);
+    assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), "true",
+      "browser Forward restores the persistent shared-entry state");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "3",
       "browser Forward reuses the same gallery image identity");
     await page.goBack();
     await dialog.waitFor({ state: "hidden" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
+    assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), null,
+      "browser Back clears shared-entry mode after returning to the gallery");
     assert.equal(await card.isVisible(), true, "browser Back preserves the originating card in the gallery");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "4",
       "browser Back reverses the shared transition");
