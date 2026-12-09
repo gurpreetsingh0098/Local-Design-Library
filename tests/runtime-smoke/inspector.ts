@@ -147,7 +147,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
       "shared-entry mode must remain active after temporary transition classes are cleaned up");
     assert.equal(openState.headerName, "inspector-header");
     assert.equal(openState.detailsName, "inspector-details");
-    assert.equal(openState.controlsName, "inspector-viewer-chrome");
+    assert.equal(openState.controlsName, "inspector-zoom-controls");
     assert.equal(openState.headerAnimationDuration, "160ms");
     assert.equal(openState.headerAnimationDelay, "60ms");
     assert.equal(openState.detailsAnimationDuration, "160ms");
