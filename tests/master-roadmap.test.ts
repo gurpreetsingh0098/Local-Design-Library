@@ -24,10 +24,10 @@ test('verified main baseline records inspector navigation and the superseding fa
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `353a8fb9ae95f3cf292f52601c0ec9f47e90a970`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `9fb873e4aef1c50c970aaecdc44e297ad7a8a284`/);
   assert.match(roadmap, /PR #395[\s\S]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
-  assert.match(checkpoint, /Latest verified main:\*\* `353a8fb9ae95f3cf292f52601c0ec9f47e90a970`/);
+  assert.match(checkpoint, /Latest verified main:\*\* `9fb873e4aef1c50c970aaecdc44e297ad7a8a284`/);
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-MORPH-QUALITY[\s\S]*?PR #398[\s\S]*?MERGED — VERIFIED/);
   assert.match(roadmap, /PR #398[\s\S]*?d2adaaa23660a7e2ebff5b232f984a480d44b56d/);

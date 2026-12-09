@@ -4,7 +4,7 @@
 
 **Repository:** `gurpreetsingh0098/Local-Design-Library`
 **Default branch:** `main`
-**Latest verified main:** `353a8fb9ae95f3cf292f52601c0ec9f47e90a970`
+**Latest verified main:** `9fb873e4aef1c50c970aaecdc44e297ad7a8a284`
 
 ## Coordinator record
 
