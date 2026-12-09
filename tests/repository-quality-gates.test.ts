@@ -58,3 +58,32 @@ test('the quality roadmap and error ledger require evidence and exclude cancelle
   assert.match(ledger, /Prevention/);
   assert.match(ledger, /Do not count `cancelled`/);
 });
+
+test('CodeQL scans first-party JavaScript and TypeScript with least-privilege permissions', () => {
+  const workflow = read('.github/workflows/codeql.yml');
+  const config = read('.github/codeql/codeql-config.yml');
+  const quality = read('docs/development/repository-quality-gates.md');
+
+  assert.match(workflow, /^  pull_request:/m);
+  assert.match(workflow, /^  push:/m);
+  assert.match(workflow, /^  workflow_dispatch:/m);
+  assert.match(workflow, /^  schedule:/m);
+  assert.match(workflow, /languages: javascript-typescript/);
+  assert.match(workflow, /build-mode: none/);
+  assert.match(workflow, /contents: read/);
+  assert.match(workflow, /security-events: write/);
+  assert.match(workflow, /actions: read/);
+  assert.match(workflow, /pull-requests: read/);
+  assert.doesNotMatch(workflow, /pull_request_target:|permissions:\\s*write-all/);
+
+  const actionPins = [...workflow.matchAll(/github\\/codeql-action\\/(?:init|analyze)@([a-f0-9]{40})/g)]
+    .map((match) => match[1]);
+  assert.equal(actionPins.length, 2, 'init and analyze must both use an immutable full commit pin');
+  assert.equal(new Set(actionPins).size, 1, 'init and analyze must use the same CodeQL Action revision');
+  assert.ok(workflow.includes('# v4.39.5'));
+
+  assert.match(config, /paths-ignore:/);
+  assert.match(config, /static\\/js\\/\\*\\*/);
+  assert.match(config, /static\\/ui\\/\\*\\*/);
+  assert.match(quality, /CodeQL/);
+});
