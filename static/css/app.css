@@ -4268,21 +4268,3 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
 }
 
-/* A clicked thumbnail can still be in its one-time Blur Fade reveal.
-   End that animation in its visible final state before it becomes the shared hero. */
-html.is-inspector-image-transitioning .image-tile:hover,
-html.is-inspector-image-transitioning .image-tile:focus-within,
-html.is-inspector-image-transitioning .image-tile.is-project-picker-open {
-  transition: none !important;
-  transform: none !important;
-}
-html.is-inspector-image-transitioning .image-tile .image-frame img,
-html.is-inspector-image-transitioning .image-link:hover .image-frame img,
-html.is-inspector-image-transitioning .image-link:focus-visible .image-frame img,
-html.is-inspector-image-transitioning .image-tile.is-project-picker-open .image-link .image-frame img {
-  animation: none !important;
-  transition: none !important;
-  opacity: 1 !important;
-  filter: none !important;
-  transform: none !important;
-}
