@@ -358,7 +358,7 @@ test('complete recovery set packages required runtime components and both Caddy 
       );
       const members = spawnSync('tar', ['-tf', packagePath], { encoding: 'utf8' as const });
       assert.equal(members.status, 0);
-      assert.deepEqual(members.stdout.trim().split('\\n').sort(), [
+      assert.deepEqual(members.stdout.trim().split(String.fromCharCode(10)).sort(), [
         'manifest.json',
         'manifest.sha256',
         ...validation.manifest.components.map((component) => (
