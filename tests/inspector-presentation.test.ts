@@ -11,6 +11,13 @@ const design = read("DESIGN.md");
 const index = read("views/index.html");
 const login = read("views/login.html");
 
+test("image inspector backdrop matches the Create Project dialog blur", () => {
+  const projectBackdrop = css.match(/\.app-dialog::backdrop\s*\{([^}]*)\}/)?.[1] || "";
+  const inspectorBackdrop = css.match(/\.inspector-dialog::backdrop\s*\{\s*overflow: hidden;([^}]*)\}/)?.[1] || "";
+  assert.match(projectBackdrop, /backdrop-filter:\s*blur\(2px\)/);
+  assert.match(inspectorBackdrop, /backdrop-filter:\s*blur\(2px\)/);
+});
+
 test("inspector metadata uses readable labels, values, and category text", () => {
   const sectionStart = css.indexOf("/* Inspector metadata readability and touch ergonomics. */");
   assert.notEqual(sectionStart, -1);
