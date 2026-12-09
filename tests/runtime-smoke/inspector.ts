@@ -7,6 +7,11 @@ import {
   waitForGalleryFilterTransformEnd,
 } from './shared.ts';
 
+function durationMilliseconds(value: string | undefined): number {
+  const parsed = Number.parseFloat(value ?? "");
+  return value?.trim().endsWith("ms") ? parsed : parsed * 1000;
+}
+
 export async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -185,10 +190,10 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(openState.controlsName, "inspector-zoom-controls");
     assert.equal(openState.chromeNamesCleared, true,
       "temporary chrome transition names are removed after the morph completes");
-    assert.equal(openState.headerAnimationDuration, "160ms");
-    assert.equal(openState.headerAnimationDelay, "60ms");
-    assert.equal(openState.detailsAnimationDuration, "160ms");
-    assert.equal(openState.controlsAnimationDuration, "160ms");
+    assert.equal(durationMilliseconds(openState.headerAnimationDuration), 160);
+    assert.equal(durationMilliseconds(openState.headerAnimationDelay), 60);
+    assert.equal(durationMilliseconds(openState.detailsAnimationDuration), 160);
+    assert.equal(durationMilliseconds(openState.controlsAnimationDuration), 160);
     assert.equal(openState.rootTransitionName, "none",
       "the document-wide root snapshot is excluded so only named inspector elements animate");
     assert.equal(openState.sourceImageTransform, "none",
@@ -212,7 +217,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
     assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), null,
       "closing clears persistent shared-entry mode only after the dialog is closed");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-header-exit-animation-duration"), "100ms",
+    assert.equal(durationMilliseconds(await page.locator("html").getAttribute("data-inspector-header-exit-animation-duration") ?? undefined), 100,
       "closing fades the viewer chrome out while the image morph reverses");
     assert.equal(JSON.parse(await page.locator("html").getAttribute("data-inspector-backdrop-transition-events") || "[]").length, 2,
       "closing fades the native backdrop out exactly once");
