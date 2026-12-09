@@ -52,28 +52,6 @@ export function initializePopoverMotionOriginFromAnchor(panel, source) {
     panel.getBoundingClientRect();
     panel.removeAttribute("data-popover-origin-initializing");
 }
-const pendingPopoverMotionFrames = new WeakMap();
-/**
- * Prime a native disclosure's shared CSS entry frame before its summary's
- * default action opens the panel. Keep the frame through one committed paint,
- * then release it on the following paint so native starting-style and the
- * manual reveal cannot both restart the same transition. No layout read needed.
- */
-export function restartPopoverMotionFromOrigin(panel) {
-    const pendingFrame = pendingPopoverMotionFrames.get(panel);
-    if (pendingFrame !== undefined)
-        window.cancelAnimationFrame(pendingFrame);
-    panel.setAttribute("data-popover-origin-initializing", "");
-    const frame = window.requestAnimationFrame(() => {
-        const releaseFrame = window.requestAnimationFrame(() => {
-            pendingPopoverMotionFrames.delete(panel);
-            if (panel.isConnected)
-                panel.removeAttribute("data-popover-origin-initializing");
-        });
-        pendingPopoverMotionFrames.set(panel, releaseFrame);
-    });
-    pendingPopoverMotionFrames.set(panel, frame);
-}
 /** Open a native popover with its implicit anchor and initialize its origin. */
 export function showPopoverFromAnchor(popover, source) {
     const anchoredPopover = popover;
