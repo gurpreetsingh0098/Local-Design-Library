@@ -30,7 +30,7 @@ export type BackupRecordStatus =
   | 'incomplete'
   | 'incompatible';
 export type BackupJobState = 'queued' | 'running' | 'verifying' | 'completed' | 'failed' | 'cancelled';
-export type BackupJobOperation = 'backup' | 'verify' | 'upload' | 'delete';
+export type BackupJobOperation = 'backup' | 'verify' | 'upload' | 'delete' | 'retention';
 export type BackupFailureCode =
   | 'manager-unavailable'
   | 'operation-failed'
@@ -644,6 +644,33 @@ function validateRetentionEntry(
   return valid({ backupId: id, sizeBytes: value.sizeBytes, reason });
 }
 
+/**
+ * Retention may only target a complete recovery point. Recovery sets always
+ * contain the database and both runtime archives; Caddy data/config are an
+ * all-or-nothing pair when ingress is part of the recovery set.
+ */
+function hasCompleteComponentInventory(summary: BackupSummary): boolean {
+  const components = new Map(summary.components.map((component) => [component.kind, component]));
+
+  if (summary.type === 'database') {
+    return summary.components.length === 1 && components.get('database')?.required === true;
+  }
+
+  const requiredKinds = ['database', 'runtime-config', 'runtime-secrets'] as const;
+  if (!requiredKinds.every((kind) => components.get(kind)?.required === true)) return false;
+
+  const hasCaddyData = components.has('caddy-data');
+  const hasCaddyConfig = components.has('caddy-config');
+  if (hasCaddyData !== hasCaddyConfig) return false;
+  if (hasCaddyData
+    && (components.get('caddy-data')?.required !== true
+      || components.get('caddy-config')?.required !== true)) {
+    return false;
+  }
+
+  return true;
+}
+
 export function validateRetentionPreview(
   value: unknown,
   summaries: readonly unknown[],
@@ -690,8 +717,22 @@ export function validateRetentionPreview(
     }
     const entry = parsed.value as RetentionPreviewEntry;
     const summary = known.get(entry.backupId);
-    if (!summary) issues.push(issue('eligible.' + index + '.backupId', 'unknown-backup'));
-    else if (summary.sizeBytes !== entry.sizeBytes) issues.push(issue('eligible.' + index + '.sizeBytes', 'size-mismatch'));
+    if (!summary) {
+      issues.push(issue('eligible.' + index + '.backupId', 'unknown-backup'));
+    } else {
+      if (summary.sizeBytes !== entry.sizeBytes) {
+        issues.push(issue('eligible.' + index + '.sizeBytes', 'size-mismatch'));
+      }
+      if (summary.status !== 'verified') {
+        issues.push(issue('eligible.' + index + '.status', 'backup-not-verified'));
+      }
+      if (summary.integrityState !== 'verified') {
+        issues.push(issue('eligible.' + index + '.integrityState', 'integrity-not-verified'));
+      }
+      if (!hasCompleteComponentInventory(summary)) {
+        issues.push(issue('eligible.' + index + '.components', 'incomplete-component-inventory'));
+      }
+    }
     if (eligibleIds.has(entry.backupId)) issues.push(issue('eligible.' + index + '.backupId', 'duplicate-id'));
     eligibleIds.add(entry.backupId);
     reclaimedBytes += entry.sizeBytes;
