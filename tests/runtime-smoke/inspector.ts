@@ -12,7 +12,7 @@ function durationMilliseconds(value: string | undefined): number {
   return value?.trim().endsWith("ms") ? parsed : parsed * 1000;
 }
 
-export async function verifyInspectorSharedElementTransition(baseUrl: string, imageId: string): Promise<void> {
+export async function verifyInspectorDialogFadeTransition(baseUrl: string, imageId: string): Promise<void> {
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -27,296 +27,132 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
 
     const card = page.locator(`.image-tile[data-image-id="${imageId}"]`).first();
     await card.waitFor({ state: "visible" });
-    const thumbnail = card.locator(".image-frame img");
-    await thumbnail.evaluate(async (node) => {
-      const image = node as HTMLImageElement;
-      if (!image.complete) await new Promise<void>((resolve) => {
-        image.addEventListener("load", () => resolve(), { once: true });
-        image.addEventListener("error", () => resolve(), { once: true });
-      });
-      if (image.naturalWidth > 0) await image.decode().catch(() => undefined);
-    });
-    assert.ok(await thumbnail.evaluate((node) => (node as HTMLImageElement).naturalWidth > 0),
-      "the clicked thumbnail must be decoded before opening the inspector");
-
     await page.evaluate(() => {
       const root = document.documentElement;
       const dialog = document.querySelector<HTMLDialogElement>("#inspector");
-      document.addEventListener("animationstart", (event) => {
-        const animation = event as AnimationEvent;
-        if (animation.target !== dialog) return;
-        const events = JSON.parse(root.dataset.inspectorDialogAnimationEvents || "[]") as Array<{
-          name: string;
-          pseudoElement: string;
-        }>;
-        events.push({ name: animation.animationName, pseudoElement: animation.pseudoElement });
-        root.dataset.inspectorDialogAnimationEvents = JSON.stringify(events);
-      }, true);
-      document.addEventListener("transitionstart", (event) => {
+      root.dataset.inspectorViewTransitionCount = "0";
+      const record = (event: Event) => {
         const transition = event as TransitionEvent;
-        if (transition.target !== dialog || transition.pseudoElement !== "::backdrop" ||
-            transition.propertyName !== "opacity") return;
-        const events = JSON.parse(root.dataset.inspectorBackdropTransitionEvents || "[]") as Array<{
-          propertyName: string;
-          pseudoElement: string;
+        if (transition.target !== dialog || transition.propertyName !== "opacity") return;
+        const events = JSON.parse(root.dataset.inspectorFadeEvents || "[]") as Array<{
+          type: string; pseudoElement: string; propertyName: string;
         }>;
-        events.push({ propertyName: transition.propertyName, pseudoElement: transition.pseudoElement });
-        root.dataset.inspectorBackdropTransitionEvents = JSON.stringify(events);
-      }, true);
-      const originalTransition = document.startViewTransition.bind(document);
-      const instrumented: typeof document.startViewTransition = (callback) => {
-        root.dataset.inspectorTransitionCount = String(Number(root.dataset.inspectorTransitionCount || "0") + 1);
-        const source = document.querySelector<HTMLImageElement>(".inspector-shared-image-origin");
-        const sourceTile = source?.closest<HTMLElement>(".image-tile");
-        root.dataset.inspectorSourceImageTransform = source ? getComputedStyle(source).transform : "missing";
-        root.dataset.inspectorSourceTileTransform = sourceTile ? getComputedStyle(sourceTile).transform : "missing";
-        root.dataset.inspectorSourceImageAnimationName = source ? getComputedStyle(source).animationName : "missing";
-        root.dataset.inspectorSourceImageOpacity = source ? getComputedStyle(source).opacity : "missing";
-        root.dataset.inspectorSourceImageFilter = source ? getComputedStyle(source).filter : "missing";
-        root.dataset.inspectorRootViewTransitionName = getComputedStyle(root).viewTransitionName;
-        const transition = originalTransition(callback);
-        void transition.ready.then(() => {
-          const group = getComputedStyle(root, "::view-transition-group(inspector-shared-image)");
-          const oldImage = getComputedStyle(root, "::view-transition-old(inspector-shared-image)");
-          const newImage = getComputedStyle(root, "::view-transition-new(inspector-shared-image)");
-          const header = getComputedStyle(root, "::view-transition-new(inspector-header)");
-          const details = getComputedStyle(root, "::view-transition-new(inspector-details)");
-          const controls = getComputedStyle(root, "::view-transition-new(inspector-zoom-controls)");
-          const headerExit = getComputedStyle(root, "::view-transition-old(inspector-header)");
-          const dialog = document.querySelector<HTMLDialogElement>("#inspector");
-          root.dataset.inspectorHeaderViewTransitionName = dialog?.querySelector(".inspector-header")
-            ? getComputedStyle(dialog.querySelector(".inspector-header")!).viewTransitionName
-            : "missing";
-          root.dataset.inspectorDetailsViewTransitionName = dialog?.querySelector(".inspector-details")
-            ? getComputedStyle(dialog.querySelector(".inspector-details")!).viewTransitionName
-            : "missing";
-          root.dataset.inspectorControlsViewTransitionName = dialog?.querySelector(".inspector-zoom-controls")
-            ? getComputedStyle(dialog.querySelector(".inspector-zoom-controls")!).viewTransitionName
-            : "missing";
-          root.dataset.inspectorTransitionReady = "true";
-          root.dataset.inspectorTransitionAnimationName = group.animationName;
-          root.dataset.inspectorTransitionAnimationDuration = group.animationDuration;
-          root.dataset.inspectorTransitionAnimationTimingFunction = group.animationTimingFunction;
-          root.dataset.inspectorOldImageMixBlendMode = oldImage.mixBlendMode;
-          root.dataset.inspectorNewImageMixBlendMode = newImage.mixBlendMode;
-          root.dataset.inspectorOldImageZIndex = oldImage.zIndex;
-          root.dataset.inspectorNewImageZIndex = newImage.zIndex;
-          root.dataset.inspectorHeaderAnimationDuration = header.animationDuration;
-          root.dataset.inspectorHeaderAnimationDelay = header.animationDelay;
-          root.dataset.inspectorDetailsAnimationDuration = details.animationDuration;
-          root.dataset.inspectorControlsAnimationDuration = controls.animationDuration;
-          root.dataset.inspectorHeaderExitAnimationDuration = headerExit.animationDuration;
-        }).catch(() => {
-          root.dataset.inspectorTransitionReady = "rejected";
-        });
-        return transition;
+        events.push({ type: event.type, pseudoElement: transition.pseudoElement, propertyName: transition.propertyName });
+        root.dataset.inspectorFadeEvents = JSON.stringify(events);
       };
-      document.startViewTransition = instrumented;
-
-      const originalDecode = HTMLImageElement.prototype.decode;
-      let holdFirstPreviewDecode = true;
-      let releasePreviewDecode: (() => void) | null = null;
-      HTMLImageElement.prototype.decode = function () {
-        if (!this.matches("[data-inspector-image]") || !holdFirstPreviewDecode) {
-          return originalDecode.call(this);
-        }
-        // Hold only the initial open. History navigation must use native decode.
-        holdFirstPreviewDecode = false;
-        root.dataset.inspectorPreviewDecodePending = "true";
-        return new Promise<void>((resolve, reject) => {
-          releasePreviewDecode = () => {
-            releasePreviewDecode = null;
-            originalDecode.call(this).then(resolve, reject);
-          };
-        });
-      };
-      Object.assign(window, {
-        releaseInspectorPreviewDecode: () => releasePreviewDecode?.(),
-      });
+      document.addEventListener("transitionrun", record, true);
+      document.addEventListener("transitionend", record, true);
+      if (typeof document.startViewTransition === "function") {
+        const original = document.startViewTransition.bind(document);
+        document.startViewTransition = ((callback) => {
+          root.dataset.inspectorViewTransitionCount =
+            String(Number(root.dataset.inspectorViewTransitionCount || "0") + 1);
+          return original(callback);
+        }) as typeof document.startViewTransition;
+      }
     });
 
     const dialog = page.locator("#inspector");
+    const waitForCompletedFade = async (open: boolean, expectedCount: number): Promise<void> => {
+      await page.waitForFunction(({ expectedOpen, count }) => {
+        const dialog = document.querySelector<HTMLDialogElement>("#inspector");
+        const events = JSON.parse(document.documentElement.dataset.inspectorFadeEvents || "[]") as Array<{
+          type: string; pseudoElement: string; propertyName: string;
+        }>;
+        const completed = (pseudo: string) => events.filter(event =>
+          event.type === "transitionend" && event.propertyName === "opacity" && event.pseudoElement === pseudo,
+        ).length;
+        return dialog?.open === expectedOpen && completed("") >= count && completed("::backdrop") >= count;
+      }, { expectedOpen: open, count: expectedCount });
+    };
+
     await card.locator(".image-link").click();
-    await page.waitForFunction(() => document.documentElement.dataset.inspectorPreviewDecodePending === "true");
-    assert.equal(await dialog.evaluate((node) => (node as HTMLDialogElement).open), false,
-      "the inspector must wait for its preview to decode before starting the shared transition");
-    await page.evaluate(() => {
-      (window as Window & { releaseInspectorPreviewDecode?: () => void }).releaseInspectorPreviewDecode?.();
-    });
     await dialog.waitFor({ state: "visible" });
-    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
-    await delay(180);
+    await waitForCompletedFade(true, 1);
     const openState = await page.evaluate((expectedId) => {
-      const dialog = document.querySelector<HTMLDialogElement>("#inspector");
-      const animationEvents = JSON.parse(document.documentElement.dataset.inspectorDialogAnimationEvents || "[]") as Array<{
-        name: string;
-        pseudoElement: string;
-      }>;
+      const dialog = document.querySelector<HTMLDialogElement>("#inspector")!;
+      const dialogStyle = getComputedStyle(dialog);
+      const backdropStyle = getComputedStyle(dialog, "::backdrop");
+      const thumbnail = document.querySelector<HTMLImageElement>(
+        `.image-tile[data-image-id="${expectedId}"] .image-frame img`,
+      );
+      const preview = dialog.querySelector<HTMLImageElement>("[data-inspector-image]");
       return {
-        dialogOpen: dialog?.open === true,
-        backdropFilter: dialog ? getComputedStyle(dialog, "::backdrop").backdropFilter : "missing",
-        sharedTransitionMarker: dialog?.dataset.inspectorSharedTransition === "true",
-        sourceName: getComputedStyle(document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)!).viewTransitionName,
-        targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
-        headerName: document.documentElement.dataset.inspectorHeaderViewTransitionName,
-        detailsName: document.documentElement.dataset.inspectorDetailsViewTransitionName,
-        controlsName: document.documentElement.dataset.inspectorControlsViewTransitionName,
-        chromeNamesCleared: [
-          ".inspector-header",
-          ".inspector-details",
-          ".inspector-zoom-controls",
-        ].every((selector) => getComputedStyle(document.querySelector(selector)!).viewTransitionName === "none"),
-        sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
-        targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
-        transitionCount: document.documentElement.dataset.inspectorTransitionCount,
-        rootTransitionName: document.documentElement.dataset.inspectorRootViewTransitionName,
-        transitionReady: document.documentElement.dataset.inspectorTransitionReady,
-        transitionAnimationName: document.documentElement.dataset.inspectorTransitionAnimationName,
-        transitionAnimationDuration: document.documentElement.dataset.inspectorTransitionAnimationDuration,
-        transitionAnimationTimingFunction: document.documentElement.dataset.inspectorTransitionAnimationTimingFunction,
-        oldImageMixBlendMode: document.documentElement.dataset.inspectorOldImageMixBlendMode,
-        newImageMixBlendMode: document.documentElement.dataset.inspectorNewImageMixBlendMode,
-        headerAnimationDuration: document.documentElement.dataset.inspectorHeaderAnimationDuration,
-        headerAnimationDelay: document.documentElement.dataset.inspectorHeaderAnimationDelay,
-        detailsAnimationDuration: document.documentElement.dataset.inspectorDetailsAnimationDuration,
-        controlsAnimationDuration: document.documentElement.dataset.inspectorControlsAnimationDuration,
-        sourceImageTransform: document.documentElement.dataset.inspectorSourceImageTransform,
-        sourceTileTransform: document.documentElement.dataset.inspectorSourceTileTransform,
-        sourceImageAnimationName: document.documentElement.dataset.inspectorSourceImageAnimationName,
-        sourceImageOpacity: document.documentElement.dataset.inspectorSourceImageOpacity,
-        sourceImageFilter: document.documentElement.dataset.inspectorSourceImageFilter,
-        sourceRevealState: document.querySelector<HTMLImageElement>(
-          `.image-tile[data-image-id="${expectedId}"] .image-frame img[data-image-reveal-id]`,
-        )?.dataset.imageRevealState,
-        sourceRevealAnimationName: getComputedStyle(document.querySelector<HTMLImageElement>(
-          `.image-tile[data-image-id="${expectedId}"] .image-frame img[data-image-reveal-id]`,
-        )!).animationName,
-        animationEvents,
-        backdropTransitionEvents: JSON.parse(document.documentElement.dataset.inspectorBackdropTransitionEvents || "[]") as Array<{
-          propertyName: string;
-          pseudoElement: string;
-        }>,
+        open: dialog.open,
+        opacity: dialogStyle.opacity,
+        transform: dialogStyle.transform,
+        transitionProperty: dialogStyle.transitionProperty,
+        transitionDuration: dialogStyle.transitionDuration,
+        transitionTimingFunction: dialogStyle.transitionTimingFunction,
+        backdropOpacity: backdropStyle.opacity,
+        backdropFilter: backdropStyle.backdropFilter,
+        backdropTransitionDuration: backdropStyle.transitionDuration,
+        backdropTransitionTimingFunction: backdropStyle.transitionTimingFunction,
+        thumbnailTransitionName: thumbnail ? getComputedStyle(thumbnail).viewTransitionName : "missing",
+        previewTransitionName: preview ? getComputedStyle(preview).viewTransitionName : "missing",
+        viewTransitionCount: document.documentElement.dataset.inspectorViewTransitionCount,
+        events: JSON.parse(document.documentElement.dataset.inspectorFadeEvents || "[]"),
       };
     }, imageId);
-    assert.equal(openState.dialogOpen, true);
+    assert.equal(openState.open, true);
+    assert.equal(openState.opacity, "1");
+    assert.equal(openState.transform, "none", "the inspector does not translate or scale during entry");
+    const properties = openState.transitionProperty.split(",").map(part => part.trim());
+    assert.ok(properties.includes("opacity"));
+    assert.ok(properties.includes("display"), "the dialog stays rendered through the exit fade");
+    assert.ok(properties.includes("overlay"), "the dialog stays in the top layer through the exit fade");
+    assert.equal(durationMilliseconds(openState.transitionDuration.split(",")[0]?.trim()), 180);
+    assert.equal(openState.transitionTimingFunction.split(",")[0]?.trim(), "ease-in-out");
+    assert.equal(openState.backdropOpacity, "1");
     assert.equal(openState.backdropFilter, "blur(2px)",
-      "the open image inspector uses the same 2px backdrop blur as the Create Project dialog");
-    assert.equal(openState.sourceName, "none", "the source name is cleared after the open transition");
-    assert.equal(openState.targetName, "none", "the inspector name is cleared after the open transition");
-    assert.equal(openState.sourceNameCleared, true);
-    assert.equal(openState.targetNameCleared, true);
-    assert.equal(openState.transitionCount, "1", "opening a gallery card runs one shared transition");
-    assert.equal(openState.transitionReady, "true", "Chromium creates the named shared-element transition group");
-    assert.notEqual(openState.transitionAnimationName, "none", "the shared-element group has a live CSS animation");
-    assert.equal(openState.sharedTransitionMarker, true,
-      "shared-entry mode must remain active after temporary transition classes are cleaned up");
-    assert.equal(openState.headerName, "inspector-header");
-    assert.equal(openState.detailsName, "inspector-details");
-    assert.equal(openState.controlsName, "inspector-zoom-controls");
-    assert.equal(openState.chromeNamesCleared, true,
-      "temporary chrome transition names are removed after the morph completes");
-    assert.equal(durationMilliseconds(openState.headerAnimationDuration), 160);
-    assert.equal(durationMilliseconds(openState.headerAnimationDelay), 60);
-    assert.equal(durationMilliseconds(openState.detailsAnimationDuration), 160);
-    assert.equal(durationMilliseconds(openState.controlsAnimationDuration), 160);
-    assert.equal(openState.rootTransitionName, "none",
-      "the document-wide root snapshot is excluded so only named inspector elements animate");
-    assert.equal(openState.sourceImageTransform, "none",
-      "the gallery thumbnail reveal/hover transform is frozen for the shared morph");
-    assert.equal(openState.sourceImageAnimationName, "none",
-      "the one-time thumbnail Blur Fade is stopped before the shared image snapshot");
-    assert.equal(openState.sourceImageOpacity, "1",
-      "stopping thumbnail reveal leaves the source image visibly complete");
-    assert.equal(openState.sourceImageFilter, "none",
-      "thumbnail blur is removed before the image becomes the shared hero");
-    assert.equal(openState.sourceRevealState, "shown",
-      "the source thumbnail remains permanently settled after shared-transition cleanup");
-    assert.equal(openState.sourceRevealAnimationName, "none",
-      "the canceled one-time Blur Fade does not restart while the viewer is open");
-    assert.equal(openState.sourceTileTransform, "none",
-      "the gallery card hover lift is frozen for the shared morph");
-    const transitionDurationMs = openState.transitionAnimationDuration?.endsWith("ms")
-      ? Number.parseFloat(openState.transitionAnimationDuration)
-      : Number.parseFloat(openState.transitionAnimationDuration || "") * 1000;
-    assert.equal(transitionDurationMs, 480, "the image morph uses the authored 480ms motion");
-    assert.equal(openState.transitionAnimationTimingFunction, "cubic-bezier(0.4, 0, 0.2, 1)",
-      "the image morph uses a balanced ease-in-out curve rather than rushing into its travel");
-    assert.equal(openState.oldImageMixBlendMode, "normal",
-      "the thumbnail snapshot stays at normal opacity beneath the incoming image");
-    assert.equal(openState.newImageMixBlendMode, "normal",
-      "the incoming preview covers the thumbnail without additive crossfade blending");
-    assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-enter").length, 0,
-      "the shared path never runs the dialog entrance animation");
-    assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-backdrop").length, 0,
-      "supported top-layer browsers use the backdrop opacity transition rather than a competing keyframe");
-    assert.equal(openState.backdropTransitionEvents.length, 1,
-      "the shared path fades its backdrop once on open");
+      "the inspector retains the same 2px backdrop blur as the Create Project dialog");
+    assert.equal(durationMilliseconds(openState.backdropTransitionDuration.split(",")[0]?.trim()), 180);
+    assert.equal(openState.backdropTransitionTimingFunction.split(",")[0]?.trim(), "ease-in-out");
+    assert.equal(openState.thumbnailTransitionName, "none");
+    assert.equal(openState.previewTransitionName, "none");
+    assert.equal(openState.viewTransitionCount, "0", "opening does not invoke the View Transition API");
+    assert.ok(openState.events.some(event => event.type === "transitionend" && event.pseudoElement === ""));
+    assert.ok(openState.events.some(event => event.type === "transitionend" && event.pseudoElement === "::backdrop"));
 
-    // The inspector close action follows its paired history entry back to the gallery.
     await page.locator("[data-close-inspector]").click();
-    await dialog.waitFor({ state: "hidden" });
-    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
-    assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), null,
-      "closing clears persistent shared-entry mode only after the dialog is closed");
-    assert.equal(durationMilliseconds(await page.locator("html").getAttribute("data-inspector-header-exit-animation-duration") ?? undefined), 100,
-      "closing fades the viewer chrome out while the image morph reverses");
-    assert.equal(JSON.parse(await page.locator("html").getAttribute("data-inspector-backdrop-transition-events") || "[]").length, 2,
-      "closing fades the native backdrop out exactly once");
-    assert.equal(await card.isVisible(), true, "closing preserves the original gallery card");
+    await waitForCompletedFade(false, 2);
+    assert.equal(await card.isVisible(), true, "closing preserves the originating gallery card");
     assert.equal(await page.evaluate(() => location.pathname), "/", "closing returns to the gallery URL");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "2",
-      "closing runs the reverse shared transition");
-    assert.equal(durationMilliseconds(await page.locator("html").getAttribute("data-inspector-transition-animation-duration") ?? undefined), 480,
-      "closing uses the same smoother morph duration in reverse");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-animation-timing-function"), "cubic-bezier(0.4, 0, 0.2, 1)",
-      "closing uses the same balanced easing curve");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-old-image-mix-blend-mode"), "normal");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-new-image-mix-blend-mode"), "normal");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-old-image-z-index"), "1",
-      "the high-resolution inspector snapshot stays above the thumbnail while closing");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-new-image-z-index"), "0",
-      "the lower-resolution thumbnail is revealed only as the reverse morph completes");
+    const closedState = await dialog.evaluate(node => ({
+      open: (node as HTMLDialogElement).open,
+      opacity: getComputedStyle(node).opacity,
+      display: getComputedStyle(node).display,
+    }));
+    assert.equal(closedState.open, false);
+    assert.equal(closedState.opacity, "0");
+    assert.equal(closedState.display, "none");
 
-    // Browser Forward restores the same viewer; Back then reverses it again.
     await page.goForward();
-    await dialog.waitFor({ state: "visible" });
-    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
-    await delay(180);
-    assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), "true",
-      "browser Forward restores the persistent shared-entry state");
-    const forwardAnimationEvents = JSON.parse(await page.locator("html").getAttribute("data-inspector-dialog-animation-events") || "[]") as Array<{
-      name: string;
-      pseudoElement: string;
-    }>;
-    assert.equal(forwardAnimationEvents.filter((event) => event.name === "inspector-enter").length, 0,
-      "browser Forward never replays the dialog entrance");
-    assert.equal(forwardAnimationEvents.filter((event) => event.name === "inspector-backdrop").length, 0,
-      "supported top-layer browsers avoid the legacy backdrop keyframe");
-    assert.equal(JSON.parse(await page.locator("html").getAttribute("data-inspector-backdrop-transition-events") || "[]").length, 3,
-      "browser Forward fades the native backdrop in once more");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "3",
-      "browser Forward reuses the same gallery image identity");
+    await waitForCompletedFade(true, 3);
     await page.goBack();
-    await dialog.waitFor({ state: "hidden" });
-    await page.waitForFunction(() => !document.documentElement.classList.contains("is-inspector-image-transitioning"));
-    assert.equal(await dialog.getAttribute("data-inspector-shared-transition"), null,
-      "browser Back clears shared-entry mode after returning to the gallery");
-    assert.equal(await card.isVisible(), true, "browser Back preserves the originating card in the gallery");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "4",
-      "browser Back reverses the shared transition");
-    assert.equal(JSON.parse(await page.locator("html").getAttribute("data-inspector-backdrop-transition-events") || "[]").length, 4,
-      "browser Back fades the native backdrop out exactly once");
+    await waitForCompletedFade(false, 4);
+    assert.equal(await page.locator("html").getAttribute("data-inspector-view-transition-count"), "0");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await card.locator(".image-link").click();
     await dialog.waitFor({ state: "visible" });
-    assert.equal(await page.locator("html").getAttribute("class").then((value) =>
-      value?.includes("is-inspector-image-transitioning") ?? false), false,
-    "reduced motion opens the existing inspector without a shared spatial transition");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "4",
-      "reduced motion bypasses the View Transition API");
+    await waitForCompletedFade(true, 5);
+    const reducedState = await dialog.evaluate(node => {
+      const style = getComputedStyle(node);
+      return {
+        open: (node as HTMLDialogElement).open,
+        opacity: style.opacity,
+        transform: style.transform,
+        transitionDuration: style.transitionDuration,
+      };
+    });
+    assert.equal(reducedState.open, true);
+    assert.equal(reducedState.opacity, "1");
+    assert.equal(reducedState.transform, "none");
+    assert.equal(durationMilliseconds(reducedState.transitionDuration.split(",")[0]?.trim()), 100);
     await page.locator("[data-close-inspector]").click();
-    await dialog.waitFor({ state: "hidden" });
+    await waitForCompletedFade(false, 6);
+    assert.equal(await page.locator("html").getAttribute("data-inspector-view-transition-count"), "0");
     await context.close();
   } finally {
     await browser.close();

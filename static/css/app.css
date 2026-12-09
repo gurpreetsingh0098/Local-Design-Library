@@ -959,139 +959,32 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   .load-more:hover, .empty-action:hover, .open-original:hover { transform: translateY(-1px); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .inspector-dialog[open] { animation: inspector-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .inspector-dialog[open]::backdrop { animation: inspector-backdrop 180ms ease-out both; }
-  @keyframes inspector-enter {
-    from { opacity: 0; transform: translateY(7px) scale(0.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  @keyframes inspector-backdrop {
-    from { background: rgb(0 0 0 / 0%); }
-    to { background: var(--overlay); }
-  }
-}
-
-/* Keep the native dialog and backdrop in the top layer while their exit fades finish. */
+/* The inspector stays in place; only the native dialog and backdrop fade. */
 @supports (transition-behavior: allow-discrete) and (overlay: auto) {
   .inspector-dialog {
-    transition-property: display, overlay;
-    transition-duration: 360ms, 360ms;
-    transition-timing-function: ease-out, ease-out;
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: 180ms, 180ms, 180ms;
+    transition-timing-function: ease-in-out;
     transition-behavior: allow-discrete;
   }
+  .inspector-dialog[open] { opacity: 1; }
   .inspector-dialog::backdrop {
     opacity: 0;
-    transition: opacity 140ms ease-out;
+    transition-property: opacity, display, overlay;
+    transition-duration: 180ms, 180ms, 180ms;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
   }
-  .inspector-dialog[open]::backdrop {
-    opacity: 1;
-    animation: none;
-  }
+  .inspector-dialog[open]::backdrop { opacity: 1; }
   @starting-style {
+    .inspector-dialog[open] { opacity: 0; }
     .inspector-dialog[open]::backdrop { opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .inspector-dialog { transition-duration: 100ms, 100ms; }
-    .inspector-dialog::backdrop { transition-duration: 100ms; }
+    .inspector-dialog { transition-duration: 100ms, 100ms, 100ms; }
+    .inspector-dialog::backdrop { transition-duration: 100ms, 100ms, 100ms; }
   }
-}
-
-/* Persistent state prevents the dialog entrance from reactivating after shared-transition cleanup.
-   Temporary root state owns snapshot names and stabilizes the clicked gallery source. */
-.inspector-dialog[data-inspector-shared-transition="true"][open] { animation: none; }
-.inspector-dialog[data-inspector-shared-transition="true"][open]::backdrop { animation-duration: 140ms; }
-html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-header {
-  view-transition-name: inspector-header;
-}
-html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-details {
-  view-transition-name: inspector-details;
-}
-html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-zoom-controls {
-  view-transition-name: inspector-zoom-controls;
-}
-html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-nav-arrow--previous {
-  view-transition-name: inspector-nav-previous;
-}
-html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-nav-arrow--next {
-  view-transition-name: inspector-nav-next;
-}
-
-/* Exclude the document-wide root snapshot: only the named image and viewer chrome move. */
-html.is-inspector-image-transitioning { view-transition-name: none; }
-
-/* The image is the only spatial morph. Chrome is one quiet, opacity-only arrival. */
-.inspector-shared-image-origin,
-.inspector-shared-image-target { view-transition-name: inspector-shared-image; }
-::view-transition-group(inspector-shared-image) {
-  animation-duration: 480ms;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-::view-transition-old(inspector-shared-image),
-::view-transition-new(inspector-shared-image) {
-  animation: none;
-  height: 100%;
-  object-fit: contain;
-  mix-blend-mode: normal;
-}
-
-/* On close, keep the full-resolution inspector snapshot above the gallery thumbnail. */
-html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-old(inspector-shared-image) { z-index: 1; }
-html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-new(inspector-shared-image) { z-index: 0; }
-::view-transition-group(inspector-header),
-::view-transition-group(inspector-details),
-::view-transition-group(inspector-zoom-controls),
-::view-transition-group(inspector-nav-previous),
-::view-transition-group(inspector-nav-next) { animation: none; }
-::view-transition-new(inspector-header),
-::view-transition-new(inspector-details),
-::view-transition-new(inspector-zoom-controls),
-::view-transition-new(inspector-nav-previous),
-::view-transition-new(inspector-nav-next) {
-  animation: inspector-chrome-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
-}
-::view-transition-old(inspector-header),
-::view-transition-old(inspector-details),
-::view-transition-old(inspector-zoom-controls),
-::view-transition-old(inspector-nav-previous),
-::view-transition-old(inspector-nav-next) {
-  animation: inspector-chrome-exit 100ms ease-in both;
-}
-@keyframes inspector-chrome-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes inspector-chrome-exit {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-/* Remove card-hover transforms from the source snapshot; the shared image owns its scale. */
-html.is-inspector-image-transitioning .image-tile:hover {
-  transition: none;
-  transform: none;
-}
-html.is-inspector-image-transitioning .image-link:hover .image-frame img,
-html.is-inspector-image-transitioning .image-link:focus-visible .image-frame img {
-  transition: none;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .inspector-shared-image-origin, .inspector-shared-image-target { view-transition-name: none; }
-  ::view-transition-group(inspector-shared-image),
-  ::view-transition-group(inspector-header),
-  ::view-transition-group(inspector-details),
-  ::view-transition-group(inspector-zoom-controls),
-  ::view-transition-group(inspector-nav-previous),
-  ::view-transition-group(inspector-nav-next) { animation: none !important; }
-  .image-tile, .image-frame img, .inspector-dialog,
-  .search-submit, .icon-button, .source-button, .density-button,
-  .load-more, .empty-action, .open-original {
-    animation: none !important;
-    transform: none !important;
-  }
-  .image-tile:hover { box-shadow: none; }
 }
 
 /* Folder management and its Settings entry. */

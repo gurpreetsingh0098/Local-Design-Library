@@ -35,7 +35,7 @@ import {
   verifyGalleryFilterSubmission,
 } from './runtime-smoke/gallery.ts';
 import {
-  verifyInspectorSharedElementTransition,
+  verifyInspectorDialogFadeTransition,
   verifyResponsiveLayoutMatrix,
   verifyInspectorProjectPickerInteractions,
   verifyInspectorPreviewFailureAndZoomRecovery,
@@ -763,7 +763,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     });
     const authenticatedPort = await waitForListeningPort(server.child, () => server?.output() + server?.errors());
     const authenticatedBaseUrl = `http://127.0.0.1:${authenticatedPort}`;
-    await verifyInspectorSharedElementTransition(authenticatedBaseUrl, String(indexedImage.id));
+    await verifyInspectorDialogFadeTransition(authenticatedBaseUrl, String(indexedImage.id));
     const healthResponse = await fetch(`${authenticatedBaseUrl}/health`);
     assert.equal(healthResponse.status, 200);
     assert.equal(await healthResponse.text(), 'ok');

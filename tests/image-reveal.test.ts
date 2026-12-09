@@ -3,41 +3,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { test } from "node:test";
-import {
-  calculateThumbnailRevealStagger,
-  settleThumbnailRevealForSharedTransition,
-} from "../client/image-reveal.ts";
+import { calculateThumbnailRevealStagger } from "../client/image-reveal.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
-
-test("settling a thumbnail for inspector marks its stable image identity as seen", () => {
-  const source = read("client/image-reveal.ts");
-  assert.match(source, /if \(imageId\) seenImageIds\.add\(imageId\)/);
-});
-
-test("inspector shared transition settles a pending or revealing thumbnail exactly once", () => {
-  for (const state of ["pending", "revealing"] as const) {
-    const dataset = {
-      imageRevealId: "shared-image-42",
-      imageRevealState: state,
-      imageRevealStagger: "4",
-    } as DOMStringMap;
-    const image = { dataset } as HTMLImageElement;
-
-    settleThumbnailRevealForSharedTransition(image);
-
-    assert.equal(dataset.imageRevealState, "shown");
-    assert.equal("imageRevealStagger" in dataset, false);
-  }
-
-  const alreadyShown = { dataset: { imageRevealState: "shown" } as DOMStringMap } as HTMLImageElement;
-  const fallback = { dataset: { imageRevealState: "fallback" } as DOMStringMap } as HTMLImageElement;
-  settleThumbnailRevealForSharedTransition(alreadyShown);
-  settleThumbnailRevealForSharedTransition(fallback);
-  assert.equal(alreadyShown.dataset.imageRevealState, "shown");
-  assert.equal(fallback.dataset.imageRevealState, "fallback");
-});
 
 test("thumbnail reveal stagger follows visual row order and resets between rows", () => {
   const delays = calculateThumbnailRevealStagger([

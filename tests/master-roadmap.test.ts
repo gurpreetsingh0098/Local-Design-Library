@@ -20,7 +20,7 @@ test('one canonical Folio product roadmap is linked from repository entry points
   assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
 });
 
-test('verified main baseline records inspector navigation and shared-transition motion quality', () => {
+test('verified main baseline records inspector navigation and the superseding fade-only motion decision', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
@@ -31,8 +31,11 @@ test('verified main baseline records inspector navigation and shared-transition 
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-MORPH-QUALITY[\s\S]*?PR #398[\s\S]*?MERGED — VERIFIED/);
   assert.match(roadmap, /PR #398[\s\S]*?d2adaaa23660a7e2ebff5b232f984a480d44b56d/);
+  assert.match(checkpoint, /P1-INSPECTOR-FADE[\s\S]*?PR #399[\s\S]*?IN PROGRESS/);
+  assert.match(roadmap, /Owner-approved inspector motion change — IN PROGRESS[\s\S]*?180ms opacity-only ease-in-out fade/);
   assert.match(checkpoint, /P1-INSPECTOR-KEYSET[\s\S]*?COMPLETED — VERIFIED[\s\S]*?PR #387/);
 });
+
 
 test('smart global search is registered as a separate planned feature', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
