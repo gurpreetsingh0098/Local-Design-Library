@@ -1149,6 +1149,21 @@ export async function verifyInspectorProjectPickerInteractions(
     const addAction = row.locator('[data-inspector-project-picker-action]');
     assert.equal(await addAction.getAttribute('data-project-action'), 'add');
     assert.equal(await addAction.getAttribute('aria-label'), `Add image to ${projectName}`);
+
+    // Capture the initial hitbox only after the parent popover's entrance scale
+    // has settled; otherwise the animated panel makes the baseline smaller.
+    await page.waitForFunction(() => {
+      const panel = document.querySelector<HTMLElement>('[data-inspector-project-picker]');
+      if (!panel?.matches(':popover-open')) return false;
+      const transform = getComputedStyle(panel).transform;
+      if (transform === 'none') return true;
+      const matrix = new DOMMatrixReadOnly(transform);
+      return Math.abs(matrix.a - 1) < 0.0001 &&
+        Math.abs(matrix.b) < 0.0001 &&
+        Math.abs(matrix.c) < 0.0001 &&
+        Math.abs(matrix.d - 1) < 0.0001;
+    });
+
     const inspectorAddBounds = await addAction.boundingBox();
     await addAction.click();
     await page.waitForFunction((expectedProjectId) => {
