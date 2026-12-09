@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { BackupJob } from '../src/backups/backup-contracts.ts';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,6 +27,11 @@ const otherBackupId = '8a2b3c4d-5e6f-4789-8abc-123456789012';
 const jobId = '7a2b3c4d-5e6f-4789-8abc-123456789012';
 const uploadId = '6a2b3c4d-5e6f-4789-8abc-123456789012';
 const retryToken = ['5a2b3c4d', '5e6f', '4789', '8abc', '123456789012'].join('-');
+
+test('retention has a distinct durable job operation', () => {
+  const retentionJob: Pick<BackupJob, 'operation'> = { operation: 'retention' };
+  assert.equal(retentionJob.operation, 'retention');
+});
 
 function validSummary(overrides: Record<string, unknown> = {}) {
   return {
@@ -307,6 +313,50 @@ test('retention preview rejects overlapping IDs, stale index revisions and in-us
     ...preview,
     eligible: [...preview.eligible, { backupId, sizeBytes: 1024 }],
   }, summaries).ok, false, 'the same backup cannot be eligible and protected');
+});
+
+test('retention preview only marks verified backups with complete component inventories as eligible', () => {
+  const preview = {
+    generatedAtUtc: '2026-12-08T14:00:00.000Z',
+    indexRevision: 'revision-42',
+    eligible: [{ backupId: otherBackupId, sizeBytes: 1024 }],
+    protected: [{ backupId, sizeBytes: 1024, reason: 'last-known-good' }],
+    estimatedReclaimedBytes: 1024,
+  };
+  const completeRecoveryComponents = [
+    { kind: 'database', sizeBytes: 512, encrypted: true, required: true },
+    { kind: 'runtime-config', sizeBytes: 128, encrypted: true, required: true },
+    { kind: 'runtime-secrets', sizeBytes: 256, encrypted: true, required: true },
+  ];
+
+  const completeRecoverySet = validSummary({
+    id: otherBackupId,
+    type: 'recovery-set',
+    components: completeRecoveryComponents,
+  });
+  assert.equal(validateRetentionPreview(preview, [validSummary(), completeRecoverySet]).ok, true);
+
+  const rejectedCandidates = [
+    validSummary({ id: otherBackupId, status: 'failed' }),
+    validSummary({ id: otherBackupId, integrityState: 'unchecked' }),
+    validSummary({ id: otherBackupId, type: 'recovery-set' }),
+    validSummary({
+      id: otherBackupId,
+      type: 'recovery-set',
+      components: [
+        ...completeRecoveryComponents,
+        { kind: 'caddy-data', sizeBytes: 64, encrypted: true, required: true },
+      ],
+    }),
+  ];
+
+  for (const candidate of rejectedCandidates) {
+    const result = validateRetentionPreview(preview, [validSummary(), candidate]);
+    assert.equal(result.ok, false);
+    if (result.ok === false) {
+      assert.ok(result.issues.some((entry) => entry.path.startsWith('eligible.0')));
+    }
+  }
 });
 
 test('the public management contract contains no live restore operation', () => {
