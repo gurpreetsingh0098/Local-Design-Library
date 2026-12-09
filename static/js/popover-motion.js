@@ -54,13 +54,26 @@ export function initializePopoverMotionOriginFromAnchor(panel, source) {
 }
 /** Open a native popover with its implicit anchor and initialize its origin. */
 /**
- * Prime a native disclosure's shared CSS entry frame before its summary's
- * default action opens the panel. Keep the guard for the full open lifetime:
- * releasing it while open makes @starting-style trigger a second transition.
- * The owning disclosure's toggle handler removes it after the panel closes.
+ * Seed a native disclosure's first visible frame before its summary opens.
+ * The click handler runs before the native default action. A microtask observes
+ * the opened disclosure, forces its guarded 0.8-scale frame to resolve, then
+ * releases the marker on the next frame. The already-rendered panel can now
+ * transition to its open state without a second @starting-style transition.
  */
 export function restartPopoverMotionFromOrigin(panel) {
-    panel.setAttribute("data-popover-origin-initializing", "");
+    panel.setAttribute("data-gallery-filter-reopening", "");
+    queueMicrotask(() => {
+        const disclosure = panel.closest("details.gallery-filter-disclosure--panel");
+        if (!panel.isConnected || !disclosure?.open) {
+            panel.removeAttribute("data-gallery-filter-reopening");
+            return;
+        }
+        panel.getBoundingClientRect();
+        window.requestAnimationFrame(() => {
+            if (panel.isConnected)
+                panel.removeAttribute("data-gallery-filter-reopening");
+        });
+    });
 }
 export function showPopoverFromAnchor(popover, source) {
     const anchoredPopover = popover;
