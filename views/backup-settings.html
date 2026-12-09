@@ -1,0 +1,123 @@
+{#
+  Backup settings partial — view-only until the management adapter is integrated.
+
+  Context:
+    managerAvailable: boolean
+    managerMessage?: string
+    schedule: { enabled: boolean, intervalHours?: number|null, timeZone?: string|null,
+      scope?: "database"|"recovery-set", lastSuccessAtLabel?: string, nextDueAtLabel?: string } | null
+    retention: { enabled: boolean, maxBackupSets?: number, maxAgeDays?: number,
+      maxBytesLabel?: string } | null
+    scheduleAction?: string  Authenticated POST route; omit to keep the view read-only.
+    csrfToken?: string       CSRF token used only when scheduleAction is supplied.
+#}
+<section class="backup-section backup-schedule" aria-labelledby="backup-settings-heading">
+  <header class="backup-section-header">
+    <div>
+      <h2 id="backup-settings-heading">Automatic backups</h2>
+      <p>Choose when Folio creates recovery points without a browser session.</p>
+    </div>
+    {% if managerAvailable and schedule and schedule.enabled %}
+    <span class="backup-status" data-state="enabled">On</span>
+    {% else %}
+    <span class="backup-status" data-state="disabled">Off</span>
+    {% endif %}
+  </header>
+
+  {% if not managerAvailable %}
+  <p class="backup-notice" role="status">
+    <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+    <span>{{ managerMessage or "Backup management is unavailable. You can continue using Libraries settings." }}</span>
+  </p>
+  {% elif schedule and schedule.enabled %}
+  <dl class="backup-facts backup-facts--schedule">
+    <div>
+      <dt>Interval</dt>
+      <dd>{% if schedule.intervalHours == 1 %}Every hour{% elif schedule.intervalHours %}Every {{ schedule.intervalHours }} hours{% else %}Not configured{% endif %}</dd>
+    </div>
+    <div>
+      <dt>Display timezone</dt>
+      <dd>{{ schedule.timeZone or "Not configured" }}</dd>
+    </div>
+    <div>
+      <dt>Backup scope</dt>
+      <dd>{% if schedule.scope == "recovery-set" %}Folio recovery set{% elif schedule.scope == "database" %}Database only{% else %}Not configured{% endif %}</dd>
+    </div>
+    <div>
+      <dt>Last successful backup</dt>
+      <dd>{{ schedule.lastSuccessAtLabel or "No successful run yet" }}</dd>
+    </div>
+    <div>
+      <dt>Next due</dt>
+      <dd>{{ schedule.nextDueAtLabel or "Not scheduled yet" }}</dd>
+    </div>
+  </dl>
+  <p class="backup-helper">The next run is measured from the last successful backup. Missed runs are coalesced rather than started in a burst.</p>
+  {% else %}
+  <div class="backup-empty-state">
+    <p class="backup-empty-title">Automatic backups are off</p>
+    <p>No schedule is configured. Folio will not create scheduled backups until you explicitly enable one.</p>
+  </div>
+  {% endif %}
+
+  <details class="backup-retention">
+    <summary>
+      <span>Retention policy</span>
+      {% if retention and retention.enabled %}
+      <span class="backup-status" data-state="enabled">Configured</span>
+      {% else %}
+      <span class="backup-status" data-state="disabled">Off</span>
+      {% endif %}
+    </summary>
+    {% if retention and retention.enabled %}
+    <dl class="backup-facts backup-facts--retention">
+      {% if retention.maxBackupSets %}
+      <div><dt>Keep at least</dt><dd>{{ retention.maxBackupSets }} backup sets</dd></div>
+      {% endif %}
+      {% if retention.maxAgeDays %}
+      <div><dt>Age window</dt><dd>{{ retention.maxAgeDays }} days</dd></div>
+      {% endif %}
+      {% if retention.maxBytesLabel %}
+      <div><dt>Storage ceiling</dt><dd>{{ retention.maxBytesLabel }}</dd></div>
+      {% endif %}
+    </dl>
+    <p class="backup-helper">Only complete, verified recovery points are eligible. The last known-good and in-use recovery points remain protected.</p>
+    {% else %}
+    <p class="backup-helper">Automatic pruning is off. Recovery points will not be removed automatically.</p>
+    {% endif %}
+  </details>
+
+  {% if managerAvailable and scheduleAction %}
+  <form class="backup-schedule-form" action="{{ scheduleAction }}" method="post" aria-labelledby="backup-schedule-form-heading">
+    {% if csrfToken %}<input type="hidden" name="_csrf" value="{{ csrfToken }}">{% endif %}
+    <h3 id="backup-schedule-form-heading">Schedule settings</h3>
+    <div class="backup-form-grid">
+      <div class="backup-field">
+        <label for="backup-schedule-interval">Interval in hours</label>
+        <input id="backup-schedule-interval" name="intervalHours" type="number" min="1" max="720" step="1" required
+          {% if schedule and schedule.intervalHours %}value="{{ schedule.intervalHours }}"{% endif %}
+          aria-describedby="backup-schedule-interval-help">
+        <p class="backup-field-help" id="backup-schedule-interval-help">Choose a whole number from 1 to 720 hours.</p>
+      </div>
+      <div class="backup-field">
+        <label for="backup-schedule-time-zone">Display timezone</label>
+        <input id="backup-schedule-time-zone" name="timeZone" type="text" maxlength="128" required
+          value="{{ schedule.timeZone if schedule and schedule.timeZone else '' }}"
+          placeholder="For example, Asia/Kolkata" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <fieldset class="backup-scope-fieldset">
+      <legend>Backup scope</legend>
+      <label class="backup-choice">
+        <input type="radio" name="scope" value="database" required{% if schedule and schedule.scope == "database" %} checked{% endif %}>
+        <span><strong>Database only</strong><small>Catalog and Folio database state.</small></span>
+      </label>
+      <label class="backup-choice">
+        <input type="radio" name="scope" value="recovery-set" required{% if schedule and schedule.scope == "recovery-set" %} checked{% endif %}>
+        <span><strong>Folio recovery set</strong><small>Database plus the supported runtime and service components.</small></span>
+      </label>
+    </fieldset>
+    <button class="backup-button backup-button--primary" type="submit">Save schedule</button>
+  </form>
+  {% endif %}
+</section>

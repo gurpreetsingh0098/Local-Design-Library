@@ -1,0 +1,91 @@
+{#
+  Backup details partial.
+
+  Context:
+    managerAvailable: boolean
+    managerMessage?: string
+    backup: BackupSummary plus createdAtLabel, sourceProvenanceLabel,
+      integrityLabel, restoreTest.statusLabel, restoreTest.lastTestedAtLabel,
+      restoreTest.failureLabel, compatibility.stateLabel, components[]
+#}
+{% if not managerAvailable %}
+<section class="backup-section" aria-labelledby="backup-details-heading">
+  <h2 id="backup-details-heading">Backup details</h2>
+  <p class="backup-notice" role="status">{{ managerMessage or "Backup details are temporarily unavailable." }}</p>
+</section>
+{% elif not backup %}
+<section class="backup-section" aria-labelledby="backup-details-heading">
+  <h2 id="backup-details-heading">Backup details</h2>
+  <p class="backup-empty-state">Choose a recovery point to inspect its components and verification evidence.</p>
+</section>
+{% else %}
+<section class="backup-section backup-details" aria-labelledby="backup-details-heading">
+  <header class="backup-section-header">
+    <div>
+      <h2 id="backup-details-heading">Backup details</h2>
+      <p class="backup-details-id">{{ backup.id }}</p>
+    </div>
+    <span class="backup-status" data-state="{{ backup.status }}">{{ backup.statusLabel }}</span>
+  </header>
+
+  <dl class="backup-facts">
+    <div><dt>Created</dt><dd>{{ backup.createdAtLabel }}</dd></div>
+    <div><dt>Type</dt><dd>{{ backup.typeLabel }}</dd></div>
+    <div><dt>Origin</dt><dd>{{ backup.originLabel }}</dd></div>
+    <div><dt>Package size</dt><dd>{{ backup.sizeLabel }}</dd></div>
+    <div><dt>Folio version</dt><dd>{{ backup.folioVersion }}</dd></div>
+    <div><dt>MariaDB version</dt><dd>{{ backup.databaseVersion }}</dd></div>
+    <div><dt>Schema version</dt><dd>{{ backup.schemaVersion }}</dd></div>
+  </dl>
+
+  <div class="backup-detail-evidence">
+    <section aria-labelledby="backup-detail-integrity">
+      <h3 id="backup-detail-integrity">Integrity</h3>
+      <p class="backup-evidence-value" data-state="{{ backup.integrityState }}">{{ backup.integrityLabel }}</p>
+      <p class="backup-helper">Integrity checks describe the package and its components. They do not prove that a restore has been tested or authenticate who created an unsigned manifest.</p>
+    </section>
+    <section aria-labelledby="backup-detail-provenance">
+      <h3 id="backup-detail-provenance">Source provenance</h3>
+      <p class="backup-evidence-value" data-state="{{ backup.sourceProvenance }}">{{ backup.sourceProvenanceLabel }}</p>
+      {% if backup.sourceProvenance == "unverified-import" %}
+      <p class="backup-helper">Source not authenticated. Component checksums do not authenticate the publisher or origin of this imported package.</p>
+      {% else %}
+      <p class="backup-helper">{{ backup.sourceProvenanceDescription or "Source provenance is recorded separately from component integrity." }}</p>
+      {% endif %}
+    </section>
+    <section aria-labelledby="backup-detail-restore-test">
+      <h3 id="backup-detail-restore-test">Restore test</h3>
+      <p class="backup-evidence-value" data-state="{{ backup.restoreTest.status }}">{{ backup.restoreTest.statusLabel }}</p>
+      {% if backup.restoreTest.lastTestedAtLabel %}<p class="backup-helper">Last tested {{ backup.restoreTest.lastTestedAtLabel }}</p>{% endif %}
+      {% if backup.restoreTest.failureLabel %}<p class="backup-detail-warning">{{ backup.restoreTest.failureLabel }}</p>{% endif %}
+    </section>
+  </div>
+
+  {% if backup.compatibility %}
+  <section class="backup-component-section" aria-labelledby="backup-detail-compatibility">
+    <h3 id="backup-detail-compatibility">Compatibility</h3>
+    <p class="backup-evidence-value" data-state="{{ backup.compatibility.state }}">{{ backup.compatibility.stateLabel }}</p>
+    {% if backup.compatibility.warnings and backup.compatibility.warnings.length %}
+    <ul class="backup-warning-list">{% for warning in backup.compatibility.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="backup-component-section" aria-labelledby="backup-component-heading">
+    <h3 id="backup-component-heading">Included components</h3>
+    {% if backup.components and backup.components.length %}
+    <ul class="backup-component-list">
+      {% for component in backup.components %}
+      <li>
+        <span>{{ component.label }}</span>
+        <span class="backup-component-meta">{{ component.sizeLabel }}{% if component.required %} <small>Required</small>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="backup-helper">No component inventory is available.</p>
+    {% endif %}
+  </section>
+  <p class="backup-helper">Original image folders are not included in this package. They remain a separate host/operator backup responsibility.</p>
+</section>
+{% endif %}

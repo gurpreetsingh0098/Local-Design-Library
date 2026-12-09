@@ -1,0 +1,64 @@
+{#
+  Backup upload/staging partial.
+
+  Context:
+    managerAvailable: boolean
+    managerMessage?: string
+    upload: { fileName: string, sizeLabel: string, state: string, stateLabel: string,
+      message: string, summary?: BackupSummary|null } | null
+    uploadAction?: string  Authenticated multipart POST route; omit until integrated.
+    csrfToken?: string
+#}
+<section class="backup-section backup-upload" aria-labelledby="backup-upload-heading">
+  <header class="backup-section-header">
+    <div>
+      <h2 id="backup-upload-heading">Upload and validate</h2>
+      <p>Uploads are staged for validation. Selecting a package never starts a restore.</p>
+    </div>
+  </header>
+
+  {% if not managerAvailable %}
+  <p class="backup-notice" role="status">
+    <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+    <span>{{ managerMessage or "The upload staging service is unavailable." }}</span>
+  </p>
+  {% elif upload %}
+  <div class="backup-upload-state" data-state="{{ upload.state }}">
+    <div class="backup-upload-state-header">
+      <span class="backup-status" data-state="{{ upload.state }}">{{ upload.stateLabel }}</span>
+      <strong>Staged — not restored</strong>
+    </div>
+    <dl class="backup-facts backup-facts--upload">
+      <div><dt>Package</dt><dd>{{ upload.fileName }}</dd></div>
+      <div><dt>Size</dt><dd>{{ upload.sizeLabel }}</dd></div>
+    </dl>
+    <p class="backup-helper">{{ upload.message }}</p>
+    {% if upload.state == "rejected" %}
+    <p class="backup-detail-warning" role="status">This package was not accepted. Live data has not been changed.</p>
+    {% elif upload.state == "validated" %}
+    <p class="backup-helper">Validation is complete. This package remains staged; it has not been restored.</p>
+    {% endif %}
+  </div>
+  {% elif uploadAction %}
+  <form class="backup-upload-form" action="{{ uploadAction }}" method="post" enctype="multipart/form-data" aria-labelledby="backup-upload-form-heading">
+    {% if csrfToken %}<input type="hidden" name="_csrf" value="{{ csrfToken }}">{% endif %}
+    <h3 id="backup-upload-form-heading">Choose a Folio backup package</h3>
+    <div class="backup-upload-picker">
+      <label for="backup-package-file">Backup package</label>
+      <input id="backup-package-file" name="backupBundle" type="file" accept=".folio-backup,application/vnd.folio.backup" required>
+      <p class="backup-field-help">Select one portable <code>.folio-backup</code> package. The file is staged privately and validated before it can be reviewed.</p>
+    </div>
+    <button class="backup-button backup-button--primary" type="submit">Stage package for validation</button>
+  </form>
+  {% else %}
+  <div class="backup-upload-unavailable">
+    <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+    <div>
+      <p class="backup-empty-title">Package staging is not connected yet</p>
+      <p>Upload controls will appear when the backup manager provides a staging route. No package is uploaded from this view.</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <p class="backup-upload-boundary">Upload does not restore or replace live data. Any live Restore action remains unavailable until the separate restore-orchestration gate is accepted and verified.</p>
+</section>
