@@ -1158,15 +1158,30 @@ export async function verifyInspectorProjectPickerInteractions(
     }, projectId);
     const removeAction = row.locator('[data-inspector-project-picker-action]');
     assert.equal(await removeAction.getAttribute('aria-label'), `Remove image from ${projectName}`);
-    await assertConfirmationPulse(
-      page,
-      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-inspector-project-picker-action]',
-    );
+    const removeActionSelector =
+      '[data-inspector-project-option][data-project-id="' + projectId + '"] [data-inspector-project-picker-action]';
+    await assertConfirmationPulse(page, removeActionSelector);
+
+    // The shared native-button press feedback briefly scales the host while its
+    // transform transition settles. Measure the stable hitbox, not that press frame.
+    await page.waitForFunction((selector) => {
+      const button = document.querySelector<HTMLElement>(selector);
+      if (!button) return false;
+      const transform = getComputedStyle(button).transform;
+      if (transform === 'none') return true;
+      const matrix = new DOMMatrixReadOnly(transform);
+      return Math.abs(matrix.a - 1) < 0.0001 &&
+        Math.abs(matrix.b) < 0.0001 &&
+        Math.abs(matrix.c) < 0.0001 &&
+        Math.abs(matrix.d - 1) < 0.0001;
+    }, removeActionSelector);
+
     const inspectorAddAfterBounds = await removeAction.boundingBox();
     assert.ok(inspectorAddBounds && inspectorAddAfterBounds &&
       Math.abs(inspectorAddBounds.width - inspectorAddAfterBounds.width) < 0.5 &&
       Math.abs(inspectorAddBounds.height - inspectorAddAfterBounds.height) < 0.5,
-      'the membership confirmation ring does not change the button hitbox');
+      'the membership confirmation ring does not change the stable button hitbox: ' +
+      JSON.stringify({ before: inspectorAddBounds, after: inspectorAddAfterBounds }));
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await removeAction.click();
