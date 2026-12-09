@@ -594,7 +594,7 @@ export function validateStagedBackupUpload(value: unknown): ValidationResult<Sta
   if (typeof value.fileName !== 'string'
     || !FILE_NAME_PATTERN.test(value.fileName)
     || value.fileName.includes('..')
-    || value.fileName.includes('/') 
+    || value.fileName.includes('/')
     || value.fileName.includes('\\')) {
     issues.push(issue('fileName', 'unsafe-file-name'));
   }
@@ -638,7 +638,7 @@ function validateRetentionEntry(
 
 export function validateRetentionPreview(
   value: unknown,
-  summaries: readonly BackupSummary[],
+  summaries: readonly unknown[],
   context: RetentionPreviewValidationContext = {},
 ): ValidationResult<RetentionPreview> {
   if (!isRecord(value)
@@ -663,7 +663,10 @@ export function validateRetentionPreview(
   }
 
   const known = new Map<string, BackupSummary>();
-  for (const summary of summaries) known.set(summary.id, summary);
+  for (const candidate of summaries) {
+    const parsedSummary = validateBackupSummary(candidate);
+    if (parsedSummary.ok) known.set(parsedSummary.value.id, parsedSummary.value);
+  }
 
   const eligible: RetentionPreviewEntry[] = [];
   const protectedEntries: ProtectedRetentionEntry[] = [];
@@ -711,7 +714,7 @@ export function validateRetentionPreview(
     if (eligibleIds.has(id)) issues.push(issue('eligible', 'backup-in-use'));
   }
 
-  const lastKnownGood = summaries
+  const lastKnownGood = [...known.values()]
     .filter((summary) => summary.status === 'verified' && summary.integrityState === 'verified')
     .sort((left, right) => right.createdAtUtc.localeCompare(left.createdAtUtc))[0];
   if (lastKnownGood && eligibleIds.has(lastKnownGood.id)) {
