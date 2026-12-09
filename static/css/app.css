@@ -1507,7 +1507,7 @@ html.is-inspector-image-transitioning .image-link:focus-visible .image-frame img
   box-shadow: var(--shadow-dialog);
 }
 .inspector-dialog:modal { overscroll-behavior: contain; }
-.inspector-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: var(--overlay); }
+.inspector-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: var(--overlay); backdrop-filter: blur(2px); }
 .inspector-panel { min-height: 0; background: var(--surface); }
 .inspector-header { position: sticky; z-index: 3; top: 0; display: flex; min-height: 70px; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px 12px 22px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .inspector-heading { min-width: 0; display: grid; gap: 4px; }
