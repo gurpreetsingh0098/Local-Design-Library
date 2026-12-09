@@ -144,7 +144,8 @@ test("native Filters reopens commit one guarded frame before revealing", () => {
     "closing the disclosure clears a cancelled reopen frame");
   assert.doesNotMatch(toggleHandler, /restartPopoverMotionFromOrigin/,
     "the asynchronous toggle event must not restart an entrance already in flight");
-  assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel\[data-gallery-filter-reopening\]\s*\{[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*scale\(\.8\);/);
+  assert.match(css, /\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel\[data-gallery-filter-reopening\]\s*\{[\s\S]*?opacity:\s*0\s*!important;[\s\S]*?transform:\s*scale\(\.8\)\s*!important;[\s\S]*?transition:\s*none\s*!important;/,
+    "the guarded open frame must suppress its own transition before the single reveal");
   assert.ok(css.includes(".gallery-filter-form--panel:not([data-popover-origin-initializing]):not([data-gallery-filter-reopening])"),
     "native @starting-style is excluded only while the manually committed reopen frame is active");
 });

@@ -3877,8 +3877,9 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   }
 
   .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel[data-gallery-filter-reopening] {
-    opacity: 0;
-    transform: scale(.8);
+    opacity: 0 !important;
+    transform: scale(.8) !important;
+    transition: none !important;
   }
 
   @supports (transition-behavior: allow-discrete) {
