@@ -176,7 +176,7 @@ export interface BackupManagementPort {
 const MAX_MESSAGE_LENGTH = 240;
 const SAFE_OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;
 const SAFE_REASON_CODE = /^[a-z][a-z0-9_]{0,63}$/;
-const SAFE_FILENAME = /^[a-z0-9][a-z0-9._-]{0,123}$/;
+const SAFE_FILENAME = /^[a-z0-9][a-z0-9T._-]{0,123}$/;
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const COMPONENT_KIND_SET = new Set<string>(RECOVERY_COMPONENT_KINDS);
 const ORIGIN_SET = new Set<string>(['manual', 'scheduled', 'pre-update', 'imported']);
