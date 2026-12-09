@@ -358,6 +358,7 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
     assert.equal(lightThemeMetrics.partColor, "rgb(255, 255, 255)",
       "the light Search button uses Folio's light surface token as its foreground");
 
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.locator("html").evaluate((element) => element.setAttribute("data-theme", "dark"));
     const darkThemeMetrics = await readThemeButtonMetrics();
     assert.notEqual(darkThemeMetrics.rootInk, lightThemeMetrics.rootInk,
