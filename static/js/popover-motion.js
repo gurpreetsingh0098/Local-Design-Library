@@ -55,8 +55,9 @@ export function initializePopoverMotionOriginFromAnchor(panel, source) {
 const pendingPopoverMotionFrames = new WeakMap();
 /**
  * Prime a native disclosure's shared CSS entry frame before its summary's
- * default action opens the panel. Release the frame on the next paint so the
- * browser starts one transition from the closed state, without forced layout.
+ * default action opens the panel. Keep the frame through one committed paint,
+ * then release it on the following paint so native starting-style and the
+ * manual reveal cannot both restart the same transition. No layout read needed.
  */
 export function restartPopoverMotionFromOrigin(panel) {
     const pendingFrame = pendingPopoverMotionFrames.get(panel);
@@ -64,9 +65,12 @@ export function restartPopoverMotionFromOrigin(panel) {
         window.cancelAnimationFrame(pendingFrame);
     panel.setAttribute("data-popover-origin-initializing", "");
     const frame = window.requestAnimationFrame(() => {
-        pendingPopoverMotionFrames.delete(panel);
-        if (panel.isConnected)
-            panel.removeAttribute("data-popover-origin-initializing");
+        const releaseFrame = window.requestAnimationFrame(() => {
+            pendingPopoverMotionFrames.delete(panel);
+            if (panel.isConnected)
+                panel.removeAttribute("data-popover-origin-initializing");
+        });
+        pendingPopoverMotionFrames.set(panel, releaseFrame);
     });
     pendingPopoverMotionFrames.set(panel, frame);
 }
