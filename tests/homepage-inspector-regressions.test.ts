@@ -43,42 +43,26 @@ test('project picker suppresses success copy but retains actionable errors', () 
   );
 });
 
-test('image inspector shares the clicked gallery image on open and reverses to it on close', () => {
+test('image inspector uses a simple opacity-only native dialog fade', () => {
   const app = read('client/app.ts');
   const css = read('static/css/app.css');
   const product = read('PRODUCT.md');
-  assert.match(app, /inspectorSharedImageOrigin/);
-  assert.match(app, /runInspectorViewTransition\(\(\) =>/);
-  assert.match(app, /document\.startViewTransition\(update\)/);
-  assert.match(app, /showInspectorDialog\(inspectorSharedImageOrigin\)/);
-  assert.match(app, /closeInspectorDialog\(\)/);
-  assert.match(css, /::view-transition-group\(inspector-shared-image\)/);
-  assert.match(css, /html\.is-inspector-image-transitioning\s*\{\s*view-transition-name:\s*none/s);
-  assert.match(css, /\.inspector-dialog\s*\{\s*transition-property:\s*display, overlay;[\s\S]*?transition-behavior:\s*allow-discrete/s);
-  assert.match(css, /\.inspector-dialog::backdrop\s*\{\s*opacity:\s*0;\s*transition:\s*opacity 140ms ease-out/s);
-  assert.match(css, /@starting-style\s*\{\s*\.inspector-dialog\[open\]::backdrop\s*\{\s*opacity:\s*0;/s);
-  assert.match(app, /settleThumbnailRevealForSharedTransition\(sharedOrigin\)/);
-  assert.match(app, /dialog\.dataset\.inspectorSharedTransition = "true"/);
-  assert.match(app, /if \(!dialog\?\.open\) dialog\?\.removeAttribute\("data-inspector-shared-transition"\)/);
-  assert.match(css, /\.inspector-dialog\[data-inspector-shared-transition="true"\]\[open\]\s*\{\s*animation:\s*none/s);
-  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-header\s*\{[^}]*view-transition-name:\s*inspector-header/s);
-  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-details\s*\{[^}]*view-transition-name:\s*inspector-details/s);
-  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-zoom-controls\s*\{[^}]*view-transition-name:\s*inspector-zoom-controls/s);
-  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-nav-arrow--previous\s*\{[^}]*view-transition-name:\s*inspector-nav-previous/s);
-  assert.match(css, /html\.is-inspector-image-transitioning \.inspector-dialog\[open\] \.inspector-nav-arrow--next\s*\{[^}]*view-transition-name:\s*inspector-nav-next/s);
-  assert.match(css, /::view-transition-old\(inspector-header\)[\s\S]*?inspector-chrome-exit 100ms/);
-  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?view-transition-name:\s*none/);
-  // HTMX swap completion must never substitute for decoded preview readiness.
-  assert.match(product, /wait for the inspector preview to decode, then transition the clicked gallery image into it as one shared visual element/);
-  assert.match(app, /async function showInspectorDialog\(sharedOrigin: HTMLImageElement \| null = null\): Promise<void>/);
-  assert.match(app, /await target\.decode\(\)/);
-  assert.match(app, /if \(!dialog \|\| dialog\.open \|\| !target\.isConnected\) return/);
-});
+  const design = read('DESIGN.md');
 
-test('gallery card origin is not recaptured during previous/next inspector navigation', () => {
-  const app = read('client/app.ts');
-  const navBranch = app.indexOf('trigger instanceof HTMLAnchorElement && trigger.hasAttribute("data-inspector-nav")');
-  const originCapture = app.indexOf('inspectorSharedImageOrigin = trigger instanceof HTMLAnchorElement');
-  assert.ok(navBranch >= 0 && originCapture > navBranch);
-  assert.match(app, /trigger\.closest<HTMLElement>\("\.image-tile\[data-image-id\]"\)/);
+  assert.match(app, /function showInspectorDialog\(\): void\s*\{\s*if \(!dialog \|\| dialog\.open\) return;\s*dialog\.showModal\(\);\s*notifications\.pauseForDialog\(\);/s);
+  assert.match(app, /function closeInspectorDialog\(\): void\s*\{\s*if \(!dialog\?\.open\) return;\s*dialog\.close\(\);/s);
+  assert.match(app, /showInspectorDialog\(\)/);
+  assert.doesNotMatch(app, /inspectorSharedImageOrigin|inspectorTransitionPromise|startViewTransition|settleThumbnailRevealForSharedTransition|data-inspector-shared-transition|is-inspector-image-transitioning/);
+
+  assert.match(css, /\.inspector-dialog\s*\{\s*opacity:\s*0;\s*transition-property:\s*opacity,\s*display,\s*overlay;[\s\S]*?transition-duration:\s*180ms,\s*180ms,\s*180ms;[\s\S]*?transition-timing-function:\s*ease-in-out;[\s\S]*?transition-behavior:\s*allow-discrete;/s);
+  assert.match(css, /\.inspector-dialog\[open\]\s*\{\s*opacity:\s*1;/s);
+  assert.match(css, /\.inspector-dialog::backdrop\s*\{\s*opacity:\s*0;[\s\S]*?transition-property:\s*opacity,\s*display,\s*overlay;[\s\S]*?transition-duration:\s*180ms,\s*180ms,\s*180ms;[\s\S]*?transition-timing-function:\s*ease-in-out;/s);
+  assert.match(css, /@starting-style\s*\{\s*\.inspector-dialog\[open\]\s*\{\s*opacity:\s*0;/s);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inspector-dialog::backdrop\s*\{\s*transition-duration:\s*0\.01ms !important;/s);
+  assert.match(css, /\*::before, \*::after \{ scroll-behavior: auto !important; animation-duration: 0\.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0\.01ms !important;/);
+  assert.doesNotMatch(css, /inspector-shared-image|is-inspector-image-transitioning|inspector-chrome-|::view-transition-(group|old|new)\(inspector-/);
+
+  assert.match(product, /simple 180ms opacity-only fade using an ease-in-out curve/);
+  assert.match(design, /simple 180ms opacity-only fade with an ease-in-out curve/);
+  assert.doesNotMatch(product, /shared visual element|shared-element View Transition|image morph/);
 });

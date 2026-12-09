@@ -4,7 +4,7 @@ import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
 import { initializePopoverMotionOriginFromAnchor, restartPopoverMotionFromOrigin, showPopoverFromAnchor } from './popover-motion.js';
-import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } from './image-reveal.js';
+import { setupThumbnailImageReveal } from './image-reveal.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
     if (!initialShell)
@@ -17,7 +17,6 @@ import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } f
     let inspectorBackgroundUrl = null;
     let inspectorViewerUrl = null;
     let pendingInspectorNavigationUrl = null;
-    let inspectorSharedImageOrigin = null;
     let pendingAddFolderFocusReturn = false;
     let pendingSourceActionFocus = null;
     let inspectorNavPointer = null;
@@ -805,121 +804,16 @@ import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } f
         if (field)
             window.requestAnimationFrame(() => field.focus({ preventScroll: true }));
     }
-    const inspectorMotionReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let inspectorTransitionPromise = null;
-    function supportsInspectorSharedTransition() {
-        return !inspectorMotionReduced() && typeof document.startViewTransition === "function";
-    }
-    function clearInspectorTransitionNames() {
-        inspectorSharedImageOrigin?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
-        dialog?.querySelector("[data-inspector-image]")
-            ?.classList.remove("inspector-shared-image-origin", "inspector-shared-image-target");
-        document.documentElement.classList.remove("is-inspector-image-transitioning");
-        // The capture marker is temporary; shared-entry mode remains until native close so
-        // dropping this class cannot make the dialog's ordinary entrance animation restart.
-        if (!dialog?.open)
-            dialog?.removeAttribute("data-inspector-shared-transition");
-    }
-    function runInspectorViewTransition(update) {
-        if (!supportsInspectorSharedTransition() || inspectorTransitionPromise)
-            return false;
-        let transition;
-        document.documentElement.classList.add("is-inspector-image-transitioning");
-        try {
-            transition = document.startViewTransition(update);
-        }
-        catch {
-            clearInspectorTransitionNames();
-            return false;
-        }
-        inspectorTransitionPromise = transition.finished
-            .catch(() => undefined)
-            .then(() => {
-            clearInspectorTransitionNames();
-            inspectorTransitionPromise = null;
-        });
-        return true;
-    }
-    async function showInspectorDialog(sharedOrigin = null) {
+    function showInspectorDialog() {
         if (!dialog || dialog.open)
             return;
-        if (inspectorTransitionPromise) {
-            await inspectorTransitionPromise;
-            if (!dialog || dialog.open)
-                return;
-        }
-        const target = dialog.querySelector("[data-inspector-image]");
-        if (sharedOrigin?.isConnected && target && supportsInspectorSharedTransition()) {
-            // HTMX swap completion is not image decode readiness; wait
-            // for the actual preview before asking the browser to snapshot the new view.
-            try {
-                await target.decode();
-            }
-            catch {
-                // Keep the existing native-dialog fallback when the preview cannot decode.
-            }
-            if (!dialog || dialog.open || !target.isConnected)
-                return;
-            if (sharedOrigin.isConnected &&
-                sharedOrigin.complete &&
-                sharedOrigin.naturalWidth > 0 &&
-                target.complete &&
-                target.naturalWidth > 0) {
-                // Stop the one-time thumbnail reveal as a completed image, not a canceled
-                // animation that could restart after the shared transition is cleaned up.
-                settleThumbnailRevealForSharedTransition(sharedOrigin);
-                // The pre-transition snapshot has exactly one named element: the clicked
-                // card image. Promote the decoded inspector preview inside the update.
-                sharedOrigin.classList.add("inspector-shared-image-origin");
-                const started = runInspectorViewTransition(() => {
-                    if (dialog)
-                        dialog.dataset.inspectorSharedTransition = "true";
-                    sharedOrigin.classList.remove("inspector-shared-image-origin");
-                    target.classList.add("inspector-shared-image-target");
-                    dialog?.showModal();
-                    notifications.pauseForDialog();
-                });
-                if (started)
-                    return;
-                sharedOrigin.classList.remove("inspector-shared-image-origin");
-                target.classList.remove("inspector-shared-image-target");
-            }
-        }
-        if (!dialog || dialog.open)
-            return;
-        dialog.removeAttribute("data-inspector-shared-transition");
         dialog.showModal();
         notifications.pauseForDialog();
     }
     function closeInspectorDialog() {
         if (!dialog?.open)
             return;
-        if (inspectorTransitionPromise) {
-            void inspectorTransitionPromise.then(closeInspectorDialog);
-            return;
-        }
-        const origin = inspectorSharedImageOrigin;
-        const target = dialog.querySelector("[data-inspector-image]");
-        const canReverse = Boolean(origin?.isConnected && target?.complete && target.naturalWidth > 0);
-        if (!canReverse || !origin || !target) {
-            dialog.removeAttribute("data-inspector-shared-transition");
-            dialog.close();
-            return;
-        }
-        // The pre-transition snapshot has exactly one named element: the visible
-        // inspector preview. Restore the card as the named element after closing.
-        target.classList.add("inspector-shared-image-origin");
-        const started = runInspectorViewTransition(() => {
-            target.classList.remove("inspector-shared-image-origin");
-            origin.classList.add("inspector-shared-image-target");
-            dialog?.close();
-        });
-        if (!started) {
-            target.classList.remove("inspector-shared-image-origin");
-            origin.classList.remove("inspector-shared-image-target");
-            dialog.removeAttribute("data-inspector-shared-transition");
-            dialog.close();
-        }
+        dialog.close();
     }
     function bindCurrentPage() {
         const currentShell = document.getElementById("app-shell");
@@ -973,7 +867,7 @@ import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } f
             // Forward back into the same viewer entry while its gallery is still
             // mounted. The inspector content is retained in the dialog.
             event.stopImmediatePropagation();
-            showInspectorDialog(inspectorSharedImageOrigin);
+            showInspectorDialog();
             return;
         }
         if (inspectorOpenedViaHtmx && currentUrl !== inspectorBackgroundUrl && currentUrl !== inspectorViewerUrl) {
@@ -1713,8 +1607,7 @@ import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } f
             show();
         }
     }
-    dialog?.addEventListener("close", (event) => {
-        event.currentTarget.removeAttribute("data-inspector-shared-transition");
+    dialog?.addEventListener("close", () => {
         const picker = document.querySelector("[data-inspector-project-picker]");
         if (picker) {
             if (picker.matches(":popover-open"))
@@ -2259,9 +2152,6 @@ import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } f
         pendingInspectorNavigationUrl = null;
         inspectorBackgroundUrl = location.href;
         inspectorViewerUrl = trigger instanceof HTMLAnchorElement ? trigger.href : null;
-        inspectorSharedImageOrigin = trigger instanceof HTMLAnchorElement
-            ? trigger.closest(".image-tile[data-image-id]")?.querySelector(".image-frame img[data-image-reveal-id]") || null
-            : null;
     });
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const target = event.detail.target;
@@ -2306,7 +2196,7 @@ import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } f
             formatInspectorDates(target);
             enableInspectorZoom(target);
             if (dialog && !dialog.open)
-                showInspectorDialog(inspectorSharedImageOrigin);
+                showInspectorDialog();
             if (dialog)
                 dialog.scrollTop = 0;
             target.querySelector("[data-inspector-viewport]")?.scrollTo(0, 0);
