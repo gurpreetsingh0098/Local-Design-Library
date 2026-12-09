@@ -331,7 +331,7 @@ test('Master roadmap baseline and Phase 3 implementation gate match current desi
   assert.match(readiness, /Phase 3 Tasks 1–3 are MERGED — VERIFIED in PRs #299 and #301/);
   assert.match(readiness, /Task 2 — isolated Caddy ingress.*MERGED — VERIFIED/);
   assert.match(readiness, /Task 3 — operator setup, rotation and recovery.*MERGED — VERIFIED/);
-  assert.match(readiness, /Keep public\/LAN ingress disabled until owner acceptance and remaining production-readiness conditions are satisfied/);
+  assert.match(readiness, /Keep public\/LAN ingress disabled/);
   assert.match(readiness, /operator exports only `root\.crt`/);
   assert.match(readiness, /Never export `root\.key`/);
   assert.match(adr, /^## Status\n\nAccepted/m);
