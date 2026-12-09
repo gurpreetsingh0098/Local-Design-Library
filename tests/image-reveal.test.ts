@@ -11,9 +11,15 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
+test("settling a thumbnail for inspector marks its stable image identity as seen", () => {
+  const source = read("client/image-reveal.ts");
+  assert.match(source, /if \(imageId\) seenImageIds\.add\(imageId\)/);
+});
+
 test("inspector shared transition settles a pending or revealing thumbnail exactly once", () => {
   for (const state of ["pending", "revealing"] as const) {
     const dataset = {
+      imageRevealId: "shared-image-42",
       imageRevealState: state,
       imageRevealStagger: "4",
     } as DOMStringMap;
