@@ -20,6 +20,16 @@ test('one canonical Folio product roadmap is linked from repository entry points
   assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
 });
 
+test('verified main baseline records the bounded inspector-navigation completion', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
+
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `633b6cb92c39db785141ff19de052b80073cac5c`/);
+  assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
+  assert.match(checkpoint, /Latest verified main:\*\* `633b6cb92c39db785141ff19de052b80073cac5c`/);
+  assert.match(checkpoint, /P1-INSPECTOR-KEYSET[\s\S]*?COMPLETED — VERIFIED[\s\S]*?PR #387/);
+});
+
 test('smart global search is registered as a separate planned feature', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const plan = read('docs/superpowers/plans/2026-12-07-folio-smart-search-combobox.md');
