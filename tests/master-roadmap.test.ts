@@ -24,10 +24,10 @@ test('verified main baseline records inspector navigation and the superseding fa
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `9fb873e4aef1c50c970aaecdc44e297ad7a8a284`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `6ed333a7f302bd66337dab8ae6274de324cb5d37`/);
   assert.match(roadmap, /PR #395[\s\S]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
-  assert.match(checkpoint, /Latest verified main:\*\* `9fb873e4aef1c50c970aaecdc44e297ad7a8a284`/);
+  assert.match(checkpoint, /Latest verified main:\*\* `6ed333a7f302bd66337dab8ae6274de324cb5d37`/);
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-MORPH-QUALITY[\s\S]*?PR #398[\s\S]*?MERGED — VERIFIED/);
   assert.match(roadmap, /PR #398[\s\S]*?d2adaaa23660a7e2ebff5b232f984a480d44b56d/);
@@ -36,14 +36,30 @@ test('verified main baseline records inspector navigation and the superseding fa
   assert.match(checkpoint, /P1-INSPECTOR-KEYSET[\s\S]*?COMPLETED — VERIFIED[\s\S]*?PR #387/);
 });
 
+test('latest coordinator close-outs record the inspector runtime correction and Phase 6 sidebar touch targets', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-test('smart global search is registered as a separate planned feature', () => {
+  assert.match(checkpoint, /P1-INSPECTOR-THUMBNAIL-FAILURE-ORDERING[\s\S]*?PR #410[\s\S]*?COMPLETED — VERIFIED[\s\S]*?15117185194d3f33d7b0c6fc93fbc16a80270e80/);
+  assert.match(checkpoint, /P6-SIDEBAR-PROJECT-TOUCH-TARGETS[\s\S]*?PR #409[\s\S]*?COMPLETED — VERIFIED[\s\S]*?6ed333a7f302bd66337dab8ae6274de324cb5d37/);
+  assert.match(roadmap, /Phase 6 coarse-pointer sidebar project controls — MERGED — VERIFIED[\s\S]*?PR #409[\s\S]*?6ed333a7f302bd66337dab8ae6274de324cb5d37/);
+  assert.match(roadmap, /PR #410's test-only inspector thumbnail-failure ordering correction/);
+});
+
+test('smart global search foundations are tracked separately from the not-yet-integrated combobox UI', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const plan = read('docs/superpowers/plans/2026-12-07-folio-smart-search-combobox.md');
 
-  assert.match(roadmap, /Planned product enhancement — NOT STARTED.*smart global-search combobox/);
-  assert.match(plan, /\*\*Status:\*\* PLANNED — NOT STARTED/);
+  assert.match(roadmap, /Smart global-search combobox — IN PROGRESS \(foundation packets; UI integration not started\)/);
+  assert.match(roadmap, /PR #402[\s\S]*?PR #403[\s\S]*?p95 32\.98ms[\s\S]*?100k\/500k/);
+  assert.match(plan, /\*\*Status:\*\* IN PROGRESS — FOUNDATION PACKETS \(UI NOT INTEGRATED\)/);
   assert.match(plan, /separate from redesign Phase 6/);
+  assert.match(plan, /PR #402[\s\S]*?all passed on this exact head/);
+  assert.match(plan, /PR #403/);
+  assert.match(plan, /runtime workflow rerun attempt 2/);
+  assert.match(plan, /p95 32\.98ms/);
+  assert.match(plan, /100k\/500k/);
+  assert.match(plan, /Steps 3–5 — NOT STARTED/);
   assert.match(plan, /up to 20 saved searches/);
   assert.match(plan, /up to 8 recent queries/);
   assert.match(plan, /Only query text is saved/);
@@ -88,7 +104,7 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   assert.ok(imageReveal.includes('**Status:** MERGED — VERIFIED'));
   assert.ok(roadmap.split('\n').some((line) => line.startsWith('**Status: MERGED — VERIFIED — PR #325.** [Circular colour swatches and inline selection')));
   assert.ok(!roadmap.includes('Status: IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-circular-swatches-20261207`'));
-  assert.ok(roadmap.includes('PHASE 4 PRODUCTION BUTTON ADAPTER PILOT NOT STARTED (PR #341 IS TESTS-ONLY); BROADER PRODUCTION ADOPTION REMAINS GATED'));
+  assert.match(roadmap, /Phase 4 production Button adapter pilot — STOPPED — NOT ACCEPTED/);
   assert.ok(roadmap.includes("PR #331"));
   assert.match(radio, /\*\*Status:\*\* MERGED — VERIFIED/);
   assert.match(checkbox, /\*\*Status:\*\* MERGED — VERIFIED/);
@@ -110,7 +126,7 @@ test('Architecture Workstream A4 records Linux verification and the outstanding 
   assert.match(checkpoint, /owner-run Windows Docker Desktop file-watcher acceptance/);
 });
 
-test('Phase 4 Button pilot records the merged real-app contract baseline and gated production adapter', () => {
+test('Phase 4 production Button adoption remains gated after the failed Web Awesome accessibility pilot', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const pilot = read('docs/superpowers/plans/2026-12-07-folio-phase4-button-pilot.md');
 
@@ -118,6 +134,11 @@ test('Phase 4 Button pilot records the merged real-app contract baseline and gat
   assert.match(pilot, /real-app renderer-contract baseline MERGED in PR #341/);
   assert.match(pilot, /PR #341 was merged on 2026-12-08/);
   assert.doesNotMatch(pilot, /PR #341 remains draft|draft PR #341/);
+  assert.match(roadmap, /Phase 4 production Button adapter pilot — STOPPED — NOT ACCEPTED/);
+  assert.match(roadmap, /PR #405.*closed unmerged/);
+  assert.match(roadmap, /issue #407/);
+  assert.match(roadmap, /actual focusable button.*aria-expanded/);
+  assert.match(roadmap, /native-backed controls/);
   assert.match(pilot, /production adapter pilot remains NOT STARTED/);
 });
 
