@@ -60,6 +60,30 @@ test("schedule partial makes manager unavailability recoverable without blocking
   assert.doesNotMatch(html, /<form\b|name="intervalHours"|name="timeZone"/i);
 });
 
+test("schedule and retention remain unavailable when the backup manager is offline", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: false,
+    managerMessage: "The backup manager is unavailable.",
+    schedule: {
+      enabled: true,
+      intervalHours: 24,
+      timeZone: "Asia/Kolkata",
+      scope: "recovery-set",
+    },
+    retention: {
+      enabled: true,
+      maxBackupSets: 8,
+      maxAgeDays: 30,
+      maxBytesLabel: "100 GB",
+    },
+  });
+
+  assert.equal((html.match(/data-state="unknown">Unavailable/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /data-state="disabled">Off|data-state="enabled">On/);
+  assert.match(html, /backup manager is unavailable/i);
+  assert.doesNotMatch(html, /<form\b/);
+});
+
 test("schedule partial explicitly shows disabled scheduling and disabled-by-default retention", () => {
   const html = render("backup-settings.html", {
     managerAvailable: true,
@@ -122,7 +146,7 @@ test("schedule partial renders explicit current schedule and retention values", 
   assert.match(html, /Folio recovery set/i);
   assert.match(html, /8 Dec 2026, 21:15/);
   assert.match(html, /9 Dec 2026, 21:15/);
-  assert.match(html, /Keep at least<\/dt>\s*<dd>8 backup sets/i);
+  assert.match(html, /Maximum backup sets<\/dt>\s*<dd>8 backup sets/i);
   assert.match(html, /30 days/i);
   assert.match(html, /100 GB/);
 });
