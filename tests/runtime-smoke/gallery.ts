@@ -255,20 +255,24 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
     assert.equal(await searchButton.count(), 1, 'the Search-submit island exposes exactly one named button');
 
     const contract = await searchButton.evaluate((element) => {
-      const button = element as HTMLButtonElement;
-      const form = button.form;
+      const form = element.closest<HTMLFormElement>('form.search-form');
       return {
-        type: button.type,
-        accessibleName: button.getAttribute('aria-label'),
-        formOwned: Boolean(form && form.classList.contains('search-form')),
+        tagName: element.localName,
+        type: element.getAttribute('type') || '',
+        accessibleName: element.getAttribute('aria-label'),
+        formOwned: Boolean(form),
         formMethod: form?.method.toLowerCase() || '',
         hxGet: form?.getAttribute('hx-get') || '',
         hxTarget: form?.getAttribute('hx-target') || '',
         hxPushUrl: form?.getAttribute('hx-push-url') || '',
         widget: element.closest('[data-shadcn-widget]')?.getAttribute('data-shadcn-widget') || '',
+        variant: element.getAttribute('variant') || '',
+        appearance: element.getAttribute('appearance') || '',
+        size: element.getAttribute('size') || '',
       };
     });
     assert.deepEqual(contract, {
+      tagName: 'wa-button',
       type: 'submit',
       accessibleName: 'Search',
       formOwned: true,
@@ -277,7 +281,10 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
       hxTarget: '#content-region',
       hxPushUrl: 'false',
       widget: 'search-submit',
-    }, 'the React island preserves the canonical named-submit and owning-form contract');
+      variant: 'neutral',
+      appearance: 'plain',
+      size: 'small',
+    }, 'the React adapter preserves the named-submit contract and existing owning form');
 
     await page.locator('#global-search').evaluate((element) => {
       (element as HTMLInputElement).value = 'folio-renderer-contract-query';
@@ -329,6 +336,42 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
       'Folio applies the swapped gallery canonical URL after HTMX disables its own URL push');
     assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
       'the Search-submit island remains mounted after the HTMX content replacement');
+
+    const lightHostColor = await searchButton.evaluate((element) => getComputedStyle(element).color);
+    await page.locator("html").evaluate((element) => element.setAttribute("data-theme", "dark"));
+    const darkHostColor = await searchButton.evaluate((element) => getComputedStyle(element).color);
+    assert.notEqual(darkHostColor, lightHostColor,
+      "the Web Awesome Button host follows Folio's theme tokens in dark appearance");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reducedMotionDuration = await searchButton.evaluate((element) => getComputedStyle(element).transitionDuration);
+    assert.ok(reducedMotionDuration.split(",").every((duration) => {
+      const value = Number.parseFloat(duration);
+      return !Number.isFinite(value) || value <= 0.0001 || (duration.trim().endsWith("ms") && value <= 0.01);
+    }), "the Search-submit adapter respects the reduced-motion policy");
+
+    await page.evaluate(() => { document.documentElement.style.zoom = "2"; });
+    const zoomedBounds = await searchButton.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, width: rect.width, viewport: window.innerWidth };
+    });
+    assert.ok(zoomedBounds.width > 0 && zoomedBounds.left >= -1 && zoomedBounds.right <= zoomedBounds.viewport + 1,
+      "the Search-submit remains visible within the viewport at 200% zoom");
+
+    const touchContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      const touchPage = await touchContext.newPage();
+      await touchPage.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+      const touchSearchButton = touchPage.getByRole("button", { name: "Search", exact: true });
+      await touchSearchButton.waitFor({ state: "visible" });
+      const touchHeight = await touchSearchButton.evaluate((element) => element.getBoundingClientRect().height);
+      assert.ok(touchHeight >= 44, "the Search-submit adapter exposes a 44px coarse-pointer touch target");
+    } finally {
+      await touchContext.close();
+    }
   } finally {
     await browser.close();
   }

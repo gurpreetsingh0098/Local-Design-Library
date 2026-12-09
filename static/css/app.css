@@ -434,35 +434,13 @@ a { color: inherit; text-underline-offset: 3px; }
 .search-form input[type="search"] { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
 .search-form input[type="search"]:focus-visible { outline: none; box-shadow: none; }
 .search-form input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
-.search-submit {
-  display: inline-flex;
-  width: auto;
-  min-width: 0;
-  height: 36px;
-  min-height: 36px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 13px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--surface);
-  cursor: pointer;
-  white-space: nowrap;
-}
+.search-submit { display: inline-flex; width: auto; min-width: 0; height: 36px; min-height: 36px; flex: 0 0 auto; color: var(--surface); }
+.search-submit::part(button) { display: inline-flex; width: auto; min-width: 0; height: 36px; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--ink); color: var(--surface); font: 650 12px var(--font-ui); white-space: nowrap; box-shadow: none; transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+.search-submit:hover::part(button) { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--accent-ink); }
+.search-submit::part(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .search-submit .material-symbols-outlined { font-size: 17px; }
 .search-submit-label { font-size: 12px; font-weight: 650; line-height: 1; }
-.search-submit:hover { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--accent-ink); }
-.search-submit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.search-form .search-submit {
-  width: auto; min-width: 0; height: 36px; min-height: 36px; padding: 0 13px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--ink); color: var(--surface); white-space: nowrap;
-}
-.search-form .search-submit:hover:not(:disabled) {
-  border-color: var(--accent-strong); background: var(--accent-strong); color: var(--accent-ink);
-}
+
 .icon-sun { display: none; }
 .icon-moon { display: block; }
 :root[data-theme="dark"] .icon-sun { display: block; }
@@ -715,7 +693,8 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   .search-form input[type="search"] { font-size: 12px; }
   .topbar-utilities { padding-inline-start: 4px; }
   .topbar-account { margin-inline-start: 1px; padding-inline-start: 3px; }
-  .search-submit { min-height: 31px; gap: 4px; padding-inline: 8px; font-size: 12px; }
+  .search-submit { min-height: 31px; }
+  .search-submit::part(button) { min-height: 31px; gap: 4px; padding-inline: 8px; font-size: 12px; }
   .library-header { flex-direction: column; gap: 11px; }
   .result-count { margin: 0; }
   .active-filters { gap: 6px; }
@@ -1148,6 +1127,7 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .sidebar-project-row.is-active .sidebar-project-link { background: transparent; color: var(--sidebar-active-ink); font-weight: 600; }
 .sidebar-project-row.is-active :is(.sidebar-project-link, .sidebar-project-pin, .project-action-trigger) { background: transparent; border-color: transparent; }
 .sidebar-project-row.is-active .sidebar-project-pin, .sidebar-project-row.is-active .project-action-trigger { color: var(--sidebar-active-ink); }
+.sidebar-project-row.is-active .project-action-trigger::part(button) { border-color: transparent; background: transparent; color: var(--sidebar-active-ink); }
 .sidebar-project-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .project-color-marker { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard); }
 .project-color-marker--detail { width: 10px; height: 10px; flex-basis: 10px; }
@@ -1248,9 +1228,10 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 }
 
 .project-actions-menu { position: relative; display: flex; flex: 0 0 auto; align-items: center; }
-.project-action-trigger { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
-.project-action-trigger:hover, .project-action-trigger[aria-expanded="true"] { border-color: var(--line); background: var(--surface-raised); color: var(--ink); }
-.project-action-trigger:focus-visible, .project-actions-panel button:focus-visible, .project-color-panel button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.project-action-trigger { display: inline-flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; padding: 0; color: var(--muted); cursor: pointer; }
+.project-action-trigger::part(button) { display: inline-flex; width: 100%; min-width: 32px; height: 100%; min-height: 32px; align-items: center; justify-content: center; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; box-shadow: none; transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+.project-action-trigger:hover::part(button), .project-action-trigger[aria-expanded="true"]::part(button) { border-color: var(--line); background: var(--surface-raised); color: var(--ink); }
+.project-action-trigger::part(button):focus-visible, .project-actions-panel button:focus-visible, .project-color-panel button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .project-action-trigger .material-symbols-outlined { font-size: 20px; }
 .project-actions-panel, .project-color-panel { position: fixed; inset: 0; z-index: 1100; margin: auto; padding: 5px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-floating-surface); }
 .project-actions-panel:popover-open { display: grid; width: min(232px, calc(100vw - 20px)); gap: 2px; }
@@ -4163,4 +4144,20 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .gallery-filter-section .gallery-color-custom-entry .gallery-color-preview {
     width: 44px; min-width: 44px; height: 44px;
   }
+}
+
+
+/* Phase 4 button adapters: preserve Folio touch targets and press motion inside the Web Component parts. */
+@media (pointer: coarse) {
+  .project-action-trigger { width: 44px; height: 44px; flex-basis: 44px; }
+  .project-action-trigger::part(button) { min-width: 44px; min-height: 44px; }
+  .search-submit { min-height: 44px; }
+  .search-submit::part(button) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-action-trigger::part(button) { transition: transform var(--motion-fast) cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+  .project-action-trigger::part(button):active { transform: scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-action-trigger::part(button), .search-submit::part(button) { transition: none; animation: none; transform: none; }
 }

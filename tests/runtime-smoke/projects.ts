@@ -70,6 +70,20 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
     const menuAccessibleName = await menuTrigger.getAttribute("aria-label");
     assert.match(menuAccessibleName || '', /^More options for .+$/,
       'the Nunjucks More-options trigger exposes its project-specific accessible name');
+    const menuButtonContract = await menuTrigger.evaluate((element) => ({
+      tagName: element.localName,
+      type: element.getAttribute("type"),
+      variant: element.getAttribute("variant"),
+      appearance: element.getAttribute("appearance"),
+      size: element.getAttribute("size"),
+    }));
+    assert.deepEqual(menuButtonContract, {
+      tagName: "wa-button",
+      type: "button",
+      variant: "neutral",
+      appearance: "plain",
+      size: "small",
+    }, "the Nunjucks adapter renders the Folio ghost/icon-sm Button contract as Web Awesome Core");
     assert.equal(await menuTrigger.getAttribute('type'), 'button',
       'the More-options trigger is an explicit non-submit action');
     assert.equal(await page.getByRole('button', { name: menuAccessibleName || '', exact: true }).count(), 1,
@@ -161,6 +175,8 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
     assert.match(refreshedMenuName || '', /^More options for .+$/,
       'the HTMX-replaced sidebar retains the accessible More-options button');
     assert.equal(await refreshedMenuTrigger.getAttribute('type'), 'button');
+    assert.equal(await refreshedMenuTrigger.evaluate((element) => element.localName), "wa-button",
+      "the HTMX-replaced project menu retains the registered Web Awesome Button host");
     const refreshedMenuId = await refreshedMenuTrigger.getAttribute('aria-controls');
     assert.ok(refreshedMenuId, 'the HTMX-inserted trigger retains its controlled popover reference');
     assert.equal(await page.locator('#' + refreshedMenuId).getAttribute('popover'), 'auto',
@@ -180,6 +196,30 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
       return popover?.matches(':popover-open') !== true && trigger?.getAttribute('aria-expanded') === 'false';
     }, refreshedMenuId);
     assert.equal(await refreshedMenuTrigger.getAttribute('aria-expanded'), 'false');
+
+    const touchContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      storageState: await page.context().storageState(),
+    });
+    try {
+      const touchPage = await touchContext.newPage();
+      await touchPage.goto(baseUrl + "/projects/" + routeProjectId, { waitUntil: "load" });
+      await touchPage.locator(".sidebar-mobile-toggle").click();
+      const touchTrigger = touchPage.locator("#project-sidebar-list .sidebar-project-row").first()
+        .locator("[data-project-action-trigger]");
+      await touchTrigger.waitFor({ state: "visible" });
+      const touchMetrics = await touchTrigger.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return { width: rect.width, height: rect.height, coarse: matchMedia("(pointer: coarse)").matches };
+      });
+      assert.equal(touchMetrics.coarse, true, "the touch browser context exposes a coarse pointer");
+      assert.ok(touchMetrics.width >= 44 && touchMetrics.height >= 44,
+        "the Web Awesome project action retains a 44px touch target");
+    } finally {
+      await touchContext.close();
+    }
 
     const finalOrder = await page.locator("#project-sidebar-list .sidebar-project-row").evaluateAll((rows) =>
       rows.map((row) => (row as HTMLElement).dataset.projectId || ""),
