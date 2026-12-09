@@ -266,7 +266,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(await page.evaluate(() => location.pathname), "/", "closing returns to the gallery URL");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "2",
       "closing runs the reverse shared transition");
-    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-animation-duration"), "480ms",
+    assert.equal(durationMilliseconds(await page.locator("html").getAttribute("data-inspector-transition-animation-duration") ?? undefined), 480,
       "closing uses the same smoother morph duration in reverse");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-animation-timing-function"), "cubic-bezier(0.4, 0, 0.2, 1)",
       "closing uses the same balanced easing curve");
