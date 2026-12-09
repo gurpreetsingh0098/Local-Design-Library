@@ -77,6 +77,16 @@ export function initializePopoverMotionOriginFromAnchor(panel: HTMLElement, sour
 }
 
 /** Open a native popover with its implicit anchor and initialize its origin. */
+/**
+ * Prime a native disclosure's shared CSS entry frame before its summary's
+ * default action opens the panel. Keep the guard for the full open lifetime:
+ * releasing it while open makes @starting-style trigger a second transition.
+ * The owning disclosure's toggle handler removes it after the panel closes.
+ */
+export function restartPopoverMotionFromOrigin(panel: HTMLElement): void {
+  panel.setAttribute("data-popover-origin-initializing", "");
+}
+
 export function showPopoverFromAnchor(popover: HTMLElement, source: HTMLElement): void {
   const anchoredPopover = popover as HTMLElement & {
     showPopover: (options?: { source?: HTMLElement }) => void;
