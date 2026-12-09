@@ -1,0 +1,93 @@
+{#
+  Recovery history partial.
+
+  Context:
+    managerAvailable: boolean
+    managerMessage?: string
+    backups: Array<{
+      id: string, createdAtLabel: string, originLabel: string, type: string,
+      typeLabel: string, sizeLabel: string, status: string, statusLabel: string,
+      integrityState: string, integrityLabel: string, restoreTest: { status: string,
+        statusLabel: string, lastTestedAtLabel?: string },
+      sourceProvenance: string, sourceProvenanceLabel: string,
+      compatibility?: { state: string, stateLabel: string },
+      downloadUrl?: string, detailsUrl?: string,
+      job?: { phase: string, progress: { kind: "indeterminate"|"determinate",
+        completedUnits?: number, totalUnits?: number, percentage?: number } }
+    }>
+#}
+<section class="backup-section backup-history" aria-labelledby="backup-history-heading">
+  <header class="backup-section-header">
+    <div>
+      <h2 id="backup-history-heading">Recent recovery points</h2>
+      <p>Review what each backup contains and what has—and has not—been verified.</p>
+    </div>
+  </header>
+
+  {% if not managerAvailable %}
+  <p class="backup-notice" role="status">
+    <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+    <span>{{ managerMessage or "Backup history is temporarily unavailable. Libraries settings remain usable." }}</span>
+  </p>
+  {% elif not backups or backups.length == 0 %}
+  <div class="backup-empty-state">
+    <p class="backup-empty-title">No recovery points yet</p>
+    <p>Create a backup to establish your first recovery point. Original image folders remain the host operator’s separate backup responsibility.</p>
+  </div>
+  {% else %}
+  <ol class="backup-history-list">
+    {% for backup in backups %}
+    <li class="backup-history-row" data-backup-id="{{ backup.id }}">
+      <div class="backup-history-topline">
+        <div>
+          <h3>{{ backup.typeLabel or ("Database only" if backup.type == "database" else "Folio recovery set") }}</h3>
+          <p class="backup-history-meta">{{ backup.createdAtLabel }} <span aria-hidden="true">·</span> {{ backup.originLabel }} <span aria-hidden="true">·</span> {{ backup.sizeLabel }}</p>
+        </div>
+        <span class="backup-status" data-state="{{ backup.status }}">{{ backup.statusLabel }}</span>
+      </div>
+
+      <dl class="backup-evidence-list">
+        <div>
+          <dt>Integrity</dt>
+          <dd><span class="backup-evidence-value" data-state="{{ backup.integrityState }}">{{ backup.integrityLabel }}</span></dd>
+        </div>
+        <div>
+          <dt>Source provenance</dt>
+          <dd><span class="backup-evidence-value" data-state="{{ backup.sourceProvenance }}">{{ backup.sourceProvenanceLabel }}</span></dd>
+        </div>
+        <div>
+          <dt>Restore test</dt>
+          <dd>
+            <span class="backup-evidence-value" data-state="{{ backup.restoreTest.status }}">{{ backup.restoreTest.statusLabel }}</span>
+            {% if backup.restoreTest.lastTestedAtLabel %}<small>{{ backup.restoreTest.lastTestedAtLabel }}</small>{% endif %}
+          </dd>
+        </div>
+        {% if backup.compatibility %}
+        <div>
+          <dt>Compatibility</dt>
+          <dd><span class="backup-evidence-value" data-state="{{ backup.compatibility.state }}">{{ backup.compatibility.stateLabel }}</span></dd>
+        </div>
+        {% endif %}
+      </dl>
+
+      {% if backup.job %}
+      <div class="backup-job-progress">
+        <p>{{ backup.job.phase }}</p>
+        {% if backup.job.progress.kind == "determinate" and backup.job.progress.completedUnits is defined and backup.job.progress.totalUnits is defined and backup.job.progress.totalUnits > 0 and backup.job.progress.completedUnits >= 0 and backup.job.progress.completedUnits <= backup.job.progress.totalUnits %}
+        <progress max="{{ backup.job.progress.totalUnits }}" value="{{ backup.job.progress.completedUnits }}" aria-label="{{ backup.job.phase }}"></progress>
+        <span class="backup-progress-value">{{ backup.job.progress.percentage }}%</span>
+        {% else %}
+        <progress max="100" aria-label="{{ backup.job.phase }}"></progress>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div class="backup-history-actions">
+        {% if backup.downloadUrl %}<a class="backup-button" href="{{ backup.downloadUrl }}">Download</a>{% endif %}
+        {% if backup.detailsUrl %}<a class="backup-button" href="{{ backup.detailsUrl }}">Details</a>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</section>
