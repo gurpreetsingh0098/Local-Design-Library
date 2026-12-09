@@ -128,3 +128,7 @@ The first implementation packet pins `@awesome.me/webawesome@3.15.0` with the re
 - A `FOLIO_ASSET_BASELINE` override for the asset report so the pilot can measure the exact incremental delta against the PR's main base, rather than only the historical project baseline.
 
 **Not yet verified:** root `npm ci`, the generated UI build, exact-head MariaDB/Chromium and Docker runtime, package signatures/provenance, transitive lifecycle scripts, SPDX SBOM, real shipped asset delta, full accessibility/keyboard/focus behavior, inspector/shared-picker non-regression and all required security/recovery gates. The PR must remain draft until every acceptance row is evidenced on the latest PR head. A failed gate means keep the affected control native; do not widen scope or weaken assertions.
+
+### Global style isolation correction — 2026-12-10
+
+The first real-app runtime pass exposed that `webawesome.css` is not a component-only stylesheet: it includes native element resets (including a fixed height for every native `button`). Loading it globally collapsed Folio's independent fixed-position mobile navigation backdrop. The production entry now imports only `button/button.js`; it does not load the Web Awesome global stylesheet. The two `wa-button` instances use their shadow-DOM component styles and Folio's explicit `::part(button)` CSS. A source-level regression assertion prevents the global reset import from returning. This correction is intentionally kept in scope because it protects every existing native button and overlay across the app.
