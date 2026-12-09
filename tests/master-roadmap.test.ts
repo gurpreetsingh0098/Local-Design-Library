@@ -20,13 +20,15 @@ test('one canonical Folio product roadmap is linked from repository entry points
   assert.match(roadmap, /## 5\. Repository quality and test-quality plan/);
 });
 
-test('verified main baseline records the bounded inspector-navigation completion', () => {
+test('verified main baseline records inspector navigation and shared-transition completion', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `633b6cb92c39db785141ff19de052b80073cac5c`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `7a53d42b315479425b68fabaa762a2381111cb84`/);
+  assert.match(roadmap, /PR #395[sS]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
-  assert.match(checkpoint, /Latest verified main:\*\* `633b6cb92c39db785141ff19de052b80073cac5c`/);
+  assert.match(checkpoint, /Latest verified main:\*\* `7a53d42b315479425b68fabaa762a2381111cb84`/);
+  assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-KEYSET[\s\S]*?COMPLETED — VERIFIED[\s\S]*?PR #387/);
 });
 
