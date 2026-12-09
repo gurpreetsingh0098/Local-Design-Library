@@ -61,6 +61,7 @@ test('image inspector shares the clicked gallery image on open and reverses to i
   assert.match(css, /\.inspector-zoom-controls\s*\{[^}]*view-transition-name:\s*inspector-zoom-controls/s);
   assert.match(css, /\.inspector-nav-arrow--previous\s*\{[^}]*view-transition-name:\s*inspector-nav-previous/s);
   assert.match(css, /\.inspector-nav-arrow--next\s*\{[^}]*view-transition-name:\s*inspector-nav-next/s);
+  assert.match(css, /::view-transition-old\(inspector-header\)[\s\S]*?inspector-chrome-exit 100ms/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?view-transition-name:\s*none/);
   // HTMX swap completion must never substitute for decoded preview readiness.
   assert.match(product, /wait for the inspector preview to decode, then transition the clicked gallery image into it as one shared visual element/);
