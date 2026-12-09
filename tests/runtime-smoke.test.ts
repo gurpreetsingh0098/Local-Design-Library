@@ -483,13 +483,15 @@ async function verifyInspectorKeysetNavigation(
     'WHERE pi.project_id = ? AND s.visible = 1 ORDER BY pi.sort_order ASC, pi.added_at DESC, pi.image_id DESC',
     [Number(projectId)],
   );
-  const projectTarget = orderedProjectRows[2];
-  assert.ok(projectTarget);
+  const projectTargetIndex = orderedProjectRows.findIndex((row) => row.image_id === projectFixtureRows[2].id);
+  assert.ok(projectTargetIndex > 0 && projectTargetIndex < orderedProjectRows.length - 1,
+    'the selected fixture is inside the three-member sort-order tie group');
+  const projectTarget = orderedProjectRows[projectTargetIndex];
   const projectNeighbors = await readNavigation(
     `${baseUrl}/images/${projectTarget.image_id}?page=1&project_id=${projectId}`,
   );
-  assert.equal(projectNeighbors.previous, orderedProjectRows[1].image_id, 'project predecessor retains manual order and descending image-id tie break');
-  assert.equal(projectNeighbors.next, orderedProjectRows[3].image_id, 'project successor retains manual order and descending image-id tie break');
+  assert.equal(projectNeighbors.previous, orderedProjectRows[projectTargetIndex - 1].image_id, 'project predecessor retains manual order and descending image-id tie break');
+  assert.equal(projectNeighbors.next, orderedProjectRows[projectTargetIndex + 1].image_id, 'project successor retains manual order and descending image-id tie break');
 }
 
 async function runCommand(
