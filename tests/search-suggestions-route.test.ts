@@ -17,6 +17,8 @@ test('derives only a safe relative folder hint from an indexed relative path', (
   assert.equal(relativeFolderHint('../private/logo.svg', 'logo.svg'), '');
   assert.equal(relativeFolderHint('brand/../private/logo.svg', 'logo.svg'), '');
   assert.equal(relativeFolderHint('brand/other.svg', 'logo.svg'), '');
+  assert.equal(relativeFolderHint('brand/marks/logo.svg', '../logo.svg'), '');
+  assert.equal(relativeFolderHint('brand/marks/logo.svg', 'folder/logo.svg'), '');
   assert.equal(relativeFolderHint('brand/\u0000/logo.svg', 'logo.svg'), '');
 });
 
