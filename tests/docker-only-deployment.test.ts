@@ -138,11 +138,11 @@ test("indexing worker resources are explicitly bounded without weakening isolati
   assert.match(worker, /^    mem_limit: 2g$/m);
   assert.match(worker, /^    memswap_limit: 2g$/m);
   assert.match(worker, /pids_limit: 128/);
-  assert.match(worker, /cap_drop:\\n      - ALL/);
+  assert.match(worker, /cap_drop:\n      - ALL/);
   assert.match(worker, /no-new-privileges:true/);
-  assert.match(worker, /target: \/library\\n        read_only: true/);
-  assert.match(worker, /^    networks:\\n      - folio$/m);
-  assert.doesNotMatch(worker, /docker\\.sock|privileged: true|network_mode: host/);
+  assert.match(worker, /target: \/library\n        read_only: true/);
+  assert.match(worker, /^    networks:\n      - folio$/m);
+  assert.doesNotMatch(worker, /docker\.sock|privileged: true|network_mode: host/);
 });
 
 test("ingress IPAM declares the strict configurable IPv4 subnet and gateway", () => {
