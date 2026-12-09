@@ -127,24 +127,20 @@ test("Projects More uses a fresh application bundle after its delegated opener c
   assert.match(app, /showPopoverFromAnchor\(popover, actionTrigger\)/);
 });
 
-test("native Filters reopens are primed before the summary default action", () => {
-  assert.ok(popoverMotion.includes("export function restartPopoverMotionFromOrigin(panel: HTMLElement): void"));
-  const restartStart = popoverMotion.indexOf("export function restartPopoverMotionFromOrigin");
-  const restartEnd = popoverMotion.indexOf("/** Open a native popover", restartStart);
-  const restart = popoverMotion.slice(restartStart, restartEnd);
-  assert.ok(restart.includes("window.requestAnimationFrame"));
-  assert.ok(restart.includes("window.cancelAnimationFrame"));
-  assert.doesNotMatch(restart, /getBoundingClientRect/,
-    "reopen priming must not force layout after the panel has become visible");
-  assert.ok(app.includes('details.gallery-filter-disclosure--panel > .gallery-filter-trigger'));
-  assert.ok(app.includes("restartPopoverMotionFromOrigin(panel)"));
-  assert.ok(app.includes("if (!trigger || !panel || initializedGalleryFilterPanels.has(panel)) return;"));
+test("native Filters reopens rely on CSS entry transitions after one anchor measurement", () => {
+  assert.doesNotMatch(popoverMotion, /restartPopoverMotionFromOrigin/,
+    "reopening must not mutate the panel to restart an entrance already owned by CSS");
+  assert.doesNotMatch(app, /restartPopoverMotionFromOrigin|details\.gallery-filter-disclosure--panel > \.gallery-filter-trigger/,
+    "Filters reopens must not install a second capture-phase animation path");
+  assert.match(app, /if \(!trigger \|\| !panel \|\| initializedGalleryFilterPanels\.has\(panel\)\) return;/);
+  assert.match(app, /initializePopoverMotionOriginFromAnchor\(panel, trigger\)/,
+    "the panel's anchor origin is measured when it first opens");
   const toggleHandler = app.slice(app.indexOf('document.addEventListener("toggle"'));
-  assert.doesNotMatch(toggleHandler, /restartPopoverMotionFromOrigin/,
-    "the asynchronous toggle event must not restart an entrance already in flight");
+  assert.match(toggleHandler, /initializeGalleryFilterPanelMotion\(target\)/,
+    "native disclosure changes still initialize the first visible panel");
   assert.ok(css.includes("[data-popover-origin-initializing] {"));
-  assert.ok(css.includes(".gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel:not([data-popover-origin-initializing])"),
-    "a capture-primed Filters reopen must not also receive the native @starting-style frame");
+  assert.match(css, /@starting-style[\s\S]*?\.gallery-filter-disclosure--panel\[open\] > \.gallery-filter-form--panel:not\(\[data-popover-origin-initializing\]\)[\s\S]*?opacity:\s*0;[\s\S]*?transform:\s*scale\(\.8\);/,
+    "native @starting-style supplies the Filters entrance on initial open and subsequent reopens");
 });
 
 test("Filters uses the shared dropdown motion without a separate restart animation", () => {
