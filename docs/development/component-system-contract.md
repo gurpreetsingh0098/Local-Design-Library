@@ -1,6 +1,6 @@
 # Folio component-system contract
 
-**Status:** Phase 3 canonical API/token contract — COMPLETE (PR #264); production adoption remains gated by the Phase 4 pilot
+**Status:** Phase 3 canonical API/token contract — COMPLETE (PR #264); Phase 4 Button adapter pilot implementation is in progress; broader component adoption remains gated
 **Selected runtime:** Web Awesome Core 3.15.0, recorded in [ADR-002](../decisions/ADR-002-web-awesome-core-component-runtime.md)
 **Scope:** Shared visual primitives across Nunjucks/HTMX and React 19, without moving product behavior into the component layer.
 
@@ -20,11 +20,13 @@ The public Folio contract is semantic. Web Awesome attributes, CSS parts and eve
 
 The server-first architecture remains: Nunjucks renders most surfaces, HTMX owns server round-trips and fragment swaps, React 19 remains limited to feature islands, and TypeScript controllers own cross-surface behavior. React must not become a prerequisite for Nunjucks.
 
+The production Button pilot adds only two Web Awesome Core 3.15.0 renderer adapters: the Nunjucks Projects More-options trigger and the React Search-submit island. The existing server form, client-side project-popover delegation and search route remain authoritative. The shared React Button remains native for CategoryFilter, DensityControl and every other consumer until the pilot's separate acceptance gates pass.
+
 ## 2. Canonical component catalogue
 
 | Folio component | Canonical API and states | Renderer / selected-runtime mapping | Deliberate boundary |
 |---|---|---|---|
-| **Button** | variant: default, destructive, outline, secondary, ghost, link. size: default, xs, sm, lg, icon, icon-sm. type: button, submit, reset. Disabled and loading states. | wa-button; adapter maps Folio variant/size to library appearance, variant and CSS parts. Existing React Button defines current Folio names. | Every server action has an explicit type. Submit/reset are never inferred from appearance. |
+| **Button** | variant: default, destructive, outline, secondary, ghost, link. size: default, xs, sm, lg, icon, icon-sm. type: button, submit, reset. Disabled and loading states. | wa-button through the Nunjucks `folio_button` macro and React `WebAwesomeButton` adapter. | The pilot is limited to Projects More-options and Search-submit. Every server action has an explicit type; submit/reset are never inferred from appearance. Other button consumers remain native. |
 | **IconButton** | Button contract plus required accessible name, decorative icon slot and optional pressed/expanded/haspopup state. | Compose from Button and self-hosted Material Symbols. | No unnamed icon-only actions or second icon package. |
 | **Field** | Label, control ID, optional hint, required/disabled state and one adjacent validation message. Invalid state is derived from the error. | Folio field composition around wa-input or a native control. | Field does not own submission, validation policy, server errors or persistence. Preserve focus after HTMX validation. |
 | **Input** | Native name/value/type, autocomplete, placeholder, required, disabled, read-only and browser constraints; label and hint are explicit. | wa-input for a proven single-line text use case; preserve form association and value/event behavior in Nunjucks, HTMX and React. | Date filters, color inputs, file-related and specialized controls remain native unless separately proven. |
