@@ -11,7 +11,10 @@ import {
   sanitizeBackupJobMessage,
   validateBackupJob,
   validateBackupJobProgress,
+  validateBackupManagementError,
   validateBackupScheduleInput,
+  validateRetentionPreview,
+  validateStagedBackupUpload,
   validateBackupSummary,
   validateRetentionPolicy,
 } from '../src/backups/backup-contracts.ts';
@@ -196,6 +199,53 @@ test('sanitizes bounded job messages without exposing secret assignments or file
   assert.equal(message.includes('/var/lib/folio/backups'), false);
   assert.ok(message.length <= 240);
   assert.equal(sanitizeBackupJobMessage(''), '');
+});
+
+test('exposes maintenance-manager outage as a typed retryable error state', () => {
+  const result = validateBackupManagementError({
+    name: 'BackupManagementError',
+    code: 'manager_unavailable',
+    retryable: true,
+    message: 'The backup maintenance service is unavailable',
+  });
+  assert.equal(result.ok, true);
+  assert.equal(validateBackupManagementError({
+    name: 'BackupManagementError',
+    code: 'unknown',
+    retryable: true,
+    message: 'Failure',
+  }).ok, false);
+});
+
+test('validates staged uploads without accepting host paths or untrusted file names', () => {
+  const input = {
+    idempotencyKey: 'upload-2026-12-09-0001',
+    originalFilename: 'folio-recovery-set.tar',
+    sizeBytes: 1024,
+    sha256: 'a'.repeat(64),
+    contentType: 'application/x-tar',
+  };
+  assert.equal(validateStagedBackupUpload(input).ok, true);
+  assert.equal(validateStagedBackupUpload({ ...input, originalFilename: '../../etc/passwd' }).ok, false);
+  assert.equal(validateStagedBackupUpload({ ...input, sizeBytes: 0 }).ok, false);
+  assert.equal(validateStagedBackupUpload({ ...input, sha256: 'bad' }).ok, false);
+  assert.equal(validateStagedBackupUpload({ ...input, contentType: 'text/plain' }).ok, false);
+});
+
+test('retention preview distinguishes eligible and protected recovery points', () => {
+  const preview = {
+    evaluatedAtUtc: '2026-12-09T00:00:00.000Z',
+    policy: { enabled: true, maxBackupSets: 5 },
+    eligible: [{ backupId: 'backup-2026-12-01', sizeBytes: 1024, reasonCode: 'outside_retention_limit' }],
+    protected: [{ backupId: 'backup-2026-12-08', sizeBytes: 2048, reasonCode: 'last_verified_recovery_point' }],
+    estimatedReclaimedBytes: 1024,
+  };
+  assert.equal(validateRetentionPreview(preview).ok, true);
+  assert.equal(validateRetentionPreview({ ...preview, estimatedReclaimedBytes: -1 }).ok, false);
+  assert.equal(validateRetentionPreview({
+    ...preview,
+    eligible: [{ ...preview.eligible[0], backupId: '../outside' }],
+  }).ok, false);
 });
 
 test('job transition rejects unknown or terminal-state transitions', () => {
