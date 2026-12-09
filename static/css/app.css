@@ -971,15 +971,26 @@ html[data-mobile-navigation-open] { overflow: hidden; }
     to { background: var(--overlay); }
   }
 }
-/* One shared image identity links a clicked card to the inspector preview. */
+
+/* A shared-image open suppresses the dialog entrance for its entire open lifetime.
+   The temporary root marker is only for stabilizing the gallery source during capture. */
+.inspector-dialog[data-inspector-shared-transition="true"][open] { animation: none; }
+.inspector-dialog[data-inspector-shared-transition="true"][open]::backdrop { animation-duration: 140ms; }
+.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-header {
+  view-transition-name: inspector-header;
+}
+.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-details {
+  view-transition-name: inspector-details;
+}
+.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-viewer-chrome {
+  view-transition-name: inspector-viewer-chrome;
+}
+
+/* The image is the only spatial morph. Chrome is one quiet, opacity-only arrival. */
 .inspector-shared-image-origin,
 .inspector-shared-image-target { view-transition-name: inspector-shared-image; }
-
-/* The shared preview owns the one image geometry morph; keep the dialog backdrop steady. */
-html.is-inspector-image-transitioning .inspector-dialog[open] { animation: none; }
-html.is-inspector-image-transitioning .inspector-dialog[open]::backdrop { animation: none; }
 ::view-transition-group(inspector-shared-image) {
-  animation-duration: 420ms;
+  animation-duration: 360ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 ::view-transition-old(inspector-shared-image),
@@ -988,10 +999,45 @@ html.is-inspector-image-transitioning .inspector-dialog[open]::backdrop { animat
   height: 100%;
   object-fit: contain;
 }
+::view-transition-group(inspector-header),
+::view-transition-group(inspector-details),
+::view-transition-group(inspector-viewer-chrome) { animation: none; }
+::view-transition-new(inspector-header),
+::view-transition-new(inspector-details),
+::view-transition-new(inspector-viewer-chrome) {
+  animation: inspector-chrome-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+::view-transition-old(inspector-header),
+::view-transition-old(inspector-details),
+::view-transition-old(inspector-viewer-chrome) {
+  animation: inspector-chrome-exit 100ms ease-in both;
+}
+@keyframes inspector-chrome-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes inspector-chrome-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Remove card-hover transforms from the source snapshot; the shared image owns its scale. */
+html.is-inspector-image-transitioning .image-tile:hover {
+  transition: none;
+  transform: none;
+}
+html.is-inspector-image-transitioning .image-link:hover .image-frame img,
+html.is-inspector-image-transitioning .image-link:focus-visible .image-frame img {
+  transition: none;
+  transform: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .inspector-shared-image-origin, .inspector-shared-image-target { view-transition-name: none; }
-  ::view-transition-group(inspector-shared-image) { animation: none !important; }
+  ::view-transition-group(inspector-shared-image),
+  ::view-transition-group(inspector-header),
+  ::view-transition-group(inspector-details),
+  ::view-transition-group(inspector-viewer-chrome) { animation: none !important; }
   .image-tile, .image-frame img, .inspector-dialog,
   .search-submit, .icon-button, .source-button, .density-button,
   .load-more, .empty-action, .open-original {
@@ -1432,6 +1478,8 @@ html.is-inspector-image-transitioning .inspector-dialog[open]::backdrop { animat
 .detail-category { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--accent-wash); color: var(--ink-soft); font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
 .inspector-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 330px); align-items: stretch; overflow: visible; background: var(--surface); }
 .inspector-preview-shell { position: relative; display: grid; height: min(740px, calc(100dvh - 150px)); min-width: 0; min-height: 350px; grid-template-rows: minmax(0, 1fr); background: var(--surface); }
+.inspector-viewer-chrome { position: absolute; z-index: 7; inset: 0; pointer-events: none; }
+.inspector-viewer-chrome > * { pointer-events: auto; }
 .inspector-nav-arrow { position: absolute; z-index: 6; top: 50%; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-floating-surface); opacity: .22; pointer-events: auto; transform: translateY(-50%) scale(.96); transition: opacity 160ms ease-out, transform 180ms cubic-bezier(.2,.8,.2,1), background-color 160ms ease-out, border-color 160ms ease-out; text-decoration: none; cursor: pointer; }
 .inspector-nav-arrow--previous { left: clamp(12px, 5%, 36px); }
 .inspector-nav-arrow--next { right: clamp(12px, 5%, 36px); }
