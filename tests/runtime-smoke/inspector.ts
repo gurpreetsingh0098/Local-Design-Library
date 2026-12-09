@@ -174,6 +174,12 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         sourceImageAnimationName: document.documentElement.dataset.inspectorSourceImageAnimationName,
         sourceImageOpacity: document.documentElement.dataset.inspectorSourceImageOpacity,
         sourceImageFilter: document.documentElement.dataset.inspectorSourceImageFilter,
+        sourceRevealState: document.querySelector<HTMLImageElement>(
+          `.image-tile[data-image-id="${expectedId}"] .image-frame img[data-image-reveal-id]`,
+        )?.dataset.imageRevealState,
+        sourceRevealAnimationName: getComputedStyle(document.querySelector<HTMLImageElement>(
+          `.image-tile[data-image-id="${expectedId}"] .image-frame img[data-image-reveal-id]`,
+        )!).animationName,
         animationEvents,
         backdropTransitionEvents: JSON.parse(document.documentElement.dataset.inspectorBackdropTransitionEvents || "[]") as Array<{
           propertyName: string;
@@ -210,6 +216,10 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
       "stopping thumbnail reveal leaves the source image visibly complete");
     assert.equal(openState.sourceImageFilter, "none",
       "thumbnail blur is removed before the image becomes the shared hero");
+    assert.equal(openState.sourceRevealState, "shown",
+      "the source thumbnail remains permanently settled after shared-transition cleanup");
+    assert.equal(openState.sourceRevealAnimationName, "none",
+      "the canceled one-time Blur Fade does not restart while the viewer is open");
     assert.equal(openState.sourceTileTransform, "none",
       "the gallery card hover lift is frozen for the shared morph");
     const transitionDurationMs = openState.transitionAnimationDuration?.endsWith("ms")
