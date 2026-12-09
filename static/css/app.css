@@ -1036,8 +1036,8 @@ html.is-inspector-image-transitioning { view-transition-name: none; }
 }
 
 /* On close, keep the full-resolution inspector snapshot above the gallery thumbnail. */
-html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open])) ::view-transition-old(inspector-shared-image) { z-index: 1; }
-html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open])) ::view-transition-new(inspector-shared-image) { z-index: 0; }
+html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-old(inspector-shared-image) { z-index: 1; }
+html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-new(inspector-shared-image) { z-index: 0; }
 ::view-transition-group(inspector-header),
 ::view-transition-group(inspector-details),
 ::view-transition-group(inspector-zoom-controls),
