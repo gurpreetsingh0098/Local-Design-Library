@@ -250,9 +250,11 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
 
     const searchForm = page.locator('form.search-form');
-    const searchButton = page.getByRole('button', { name: 'Search', exact: true });
+    const searchButton = page.locator('wa-button.search-submit');
     await searchButton.waitFor({ state: 'visible' });
-    assert.equal(await searchButton.count(), 1, 'the Search-submit island exposes exactly one named button');
+    assert.equal(await searchButton.count(), 1, 'the React Search-submit island mounts one Web Awesome Button host');
+    assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
+      'the Web Awesome shadow button remains exposed as one accessible Search action');
 
     const contract = await searchButton.evaluate((element) => {
       const form = element.closest<HTMLFormElement>('form.search-form');
