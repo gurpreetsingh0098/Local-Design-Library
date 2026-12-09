@@ -3,7 +3,7 @@ import { appendGalleryFilterParams, cleanGalleryLocation, galleryFilterParameter
 import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
-import { initializePopoverMotionOriginFromAnchor, showPopoverFromAnchor } from './popover-motion.js';
+import { initializePopoverMotionOriginFromAnchor, restartPopoverMotionFromOrigin, showPopoverFromAnchor } from './popover-motion.js';
 import { setupThumbnailImageReveal } from './image-reveal.js';
 (() => {
     const initialShell = document.getElementById("app-shell");
@@ -40,8 +40,8 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     // Native auto popovers light-dismiss on pointerdown, before the click event.
     // Capture the pre-dismiss state so a second trigger click still toggles closed.
     // Also close ordinary auto-dismiss details menus on outside pointer presses.
-    // Measure each rendered Filters panel once. Native CSS entry transitions
-    // handle future disclosure reopens from the saved anchor origin.
+    // Measure each Filters panel once. Reopens retain their primed entry guard for
+    // the entire open state so native @starting-style cannot restart the transition.
     const initializedGalleryFilterPanels = new WeakSet();
     function initializeGalleryFilterPanelMotion(disclosure) {
         if (!disclosure.open)
@@ -62,6 +62,21 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
             .forEach((disclosure) => disclosures.push(disclosure));
         disclosures.forEach((disclosure) => initializeGalleryFilterPanelMotion(disclosure));
     }
+    // Capture before <summary>'s built-in activation: its later asynchronous
+    // toggle event is too late to seed the panel's entry frame without a flash.
+    document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const trigger = target?.closest("details.gallery-filter-disclosure--panel > .gallery-filter-trigger");
+        const disclosure = trigger?.parentElement;
+        if (!(disclosure instanceof HTMLDetailsElement) || disclosure.open)
+            return;
+        const panel = disclosure.querySelector(":scope > .gallery-filter-form--panel");
+        if (panel && initializedGalleryFilterPanels.has(panel)) {
+            // Suppress @starting-style for this open state. The guard is removed only
+            // after the disclosure closes, never midway through its entrance.
+            restartPopoverMotionFromOrigin(panel);
+        }
+    }, true);
     document.addEventListener("pointerdown", (event) => {
         pendingNativePopoverToggle = null;
         const target = event.target instanceof Element ? event.target : null;
@@ -162,6 +177,11 @@ import { setupThumbnailImageReveal } from './image-reveal.js';
     document.addEventListener("toggle", (event) => {
         const target = event.target;
         if (target instanceof HTMLDetailsElement && target.matches("details.gallery-filter-disclosure--panel")) {
+            const panel = target.querySelector(":scope > .gallery-filter-form--panel");
+            if (!target.open) {
+                panel?.removeAttribute("data-popover-origin-initializing");
+                return;
+            }
             initializeGalleryFilterPanelMotion(target);
             return;
         }
