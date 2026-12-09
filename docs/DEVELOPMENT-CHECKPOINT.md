@@ -12,6 +12,7 @@
 - **Execution mode:** Sequential coordinator work. No sub-agent/Ruflo runner or GitHub Copilot user-token agent assignment is available through this host, so no independent workers are claimed or marked running.
 - **Active work packets:** Issues #373, #374 and #375 now have isolated draft PRs #378, #380 and #381 respectively. Their branch/path ownership remains separate; the host cannot spawn independent workers or assign Copilot agents.
 - **Safety boundary:** No production database, original image-library files, private age identity, live Docker volumes or host ACLs have been accessed.
+- **Separate Architecture Workstream A4 gate:** PR #277 remains OPEN / DRAFT. The implementation and Linux smoke are complete at source head `b9776d0f2611bca2921ea3b56896a7c07b6edf5a`; a later checkpoint-only commit is on the PR branch. Exact-source application CI, MariaDB/Chromium + Compose (including development overlay watcher smoke), full-history secret scan, Biome and generated asset synchronization passed. The remaining gate is owner-run Windows Docker Desktop file-watcher acceptance; keep #277 draft until that host-bound behavior is verified.
 - **Merge authority:** Coordinator only. Keep #378, #380 and #381 draft and preserve each issue's explicit no-merge boundary; do not rewrite another workstream's branch.
 - **Local execution constraint:** This session has no mounted repository checkout, package-install environment or local Docker runtime. No repository tests were run locally; exact-head GitHub Actions are the available verification evidence.
 
