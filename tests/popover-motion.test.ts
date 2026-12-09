@@ -133,7 +133,9 @@ test("native Filters reopens commit one guarded frame before revealing", () => {
   const restartEnd = popoverMotion.indexOf("export function showPopoverFromAnchor", restartStart);
   const restart = popoverMotion.slice(restartStart, restartEnd);
   assert.match(restart, /panel\.setAttribute\("data-gallery-filter-reopening", ""\)/);
-  assert.match(restart, /queueMicrotask\([\s\S]*?getBoundingClientRect\(\)[\s\S]*?requestAnimationFrame/);
+  assert.match(restart, /requestAnimationFrame\([\s\S]*?getBoundingClientRect\(\)[\s\S]*?requestAnimationFrame/);
+  assert.doesNotMatch(restart, /queueMicrotask/,
+    "native summary activation must finish before the guarded frame is measured");
   assert.match(app, /details\.gallery-filter-disclosure--panel > \.gallery-filter-trigger/);
   assert.match(app, /restartPopoverMotionFromOrigin\(panel\)/);
   assert.match(app, /if \(!trigger \|\| !panel \|\| initializedGalleryFilterPanels\.has\(panel\)\) return;/);

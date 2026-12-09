@@ -86,13 +86,15 @@ export function initializePopoverMotionOriginFromAnchor(panel: HTMLElement, sour
  */
 export function restartPopoverMotionFromOrigin(panel: HTMLElement): void {
   panel.setAttribute("data-gallery-filter-reopening", "");
-  queueMicrotask(() => {
+  window.requestAnimationFrame(() => {
     const disclosure = panel.closest<HTMLDetailsElement>("details.gallery-filter-disclosure--panel");
     if (!panel.isConnected || !disclosure?.open) {
       panel.removeAttribute("data-gallery-filter-reopening");
       return;
     }
 
+    // The first frame runs after native <summary> activation. Resolve the
+    // guarded 0.8-scale style before releasing it on the following frame.
     panel.getBoundingClientRect();
     window.requestAnimationFrame(() => {
       if (panel.isConnected) panel.removeAttribute("data-gallery-filter-reopening");
