@@ -1318,22 +1318,27 @@ export async function verifyInspectorPreviewFailureAndZoomRecovery(baseUrl: stri
       releaseAppScript = resolve;
     });
     await alreadyFailedPage.route(thumbnailPattern, async (route) => {
-      try {
-        await route.fulfill({ status: 404, contentType: 'image/png', body: '' });
-        await alreadyFailedPage.waitForFunction(() => {
-          const image = document.querySelector<HTMLImageElement>('[data-inspector-image]');
-          return Boolean(image?.complete && image.naturalWidth === 0 && image.naturalHeight === 0);
-        });
-        thumbnailFailedBeforeController = true;
-      } finally {
-        releaseAppScript();
-      }
+      await route.fulfill({ status: 404, contentType: 'image/png', body: '' });
     });
     await alreadyFailedPage.route('**/static/js/app.js*', async (route) => {
       await thumbnailFailureObserved;
       await route.continue();
     });
-    await alreadyFailedPage.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'domcontentloaded' });
+
+    // Observe the failed image from the test flow while the controller request is
+    // held. Keeping browser polling out of the route callback prevents navigation
+    // teardown from cancelling that callback and masking the actual assertion.
+    await alreadyFailedPage.goto(`${baseUrl}/images/${imageId}`, { waitUntil: 'commit' });
+    try {
+      await alreadyFailedPage.waitForFunction(() => {
+        const image = document.querySelector<HTMLImageElement>('[data-inspector-image]');
+        return Boolean(image?.complete && image.naturalWidth === 0 && image.naturalHeight === 0);
+      });
+      thumbnailFailedBeforeController = true;
+    } finally {
+      releaseAppScript();
+    }
+    await alreadyFailedPage.waitForLoadState('domcontentloaded');
     assert.equal(thumbnailFailedBeforeController, true,
       'the real thumbnail request has completed unsuccessfully before the app controller initializes');
 
