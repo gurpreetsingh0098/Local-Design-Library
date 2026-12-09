@@ -33,6 +33,7 @@ test("project image removal and suggestion actions meet touch target sizing", ()
 });
 
 const projectActionsTemplate = readFileSync(path.join(root, "views/project-actions-menu.html"), "utf8");
+const projectButtonMacro = readFileSync(path.join(root, "views/macros/button.html"), "utf8");
 const projectSidebarTemplate = readFileSync(path.join(root, "views/project-sidebar-list.html"), "utf8");
 const projectSidebarRowTemplate = readFileSync(path.join(root, "views/project-sidebar-row.html"), "utf8");
 const client = readFileSync(path.join(root, "client/app.ts"), "utf8");
@@ -49,9 +50,14 @@ test("sidebar project mutation controls expose their action and project identity
     assert.match(form, /data-project-id="{{ project_action_item\.id }}"/);
   });
 
-  const actionTrigger = projectActionsTemplate.match(/<button class="project-action-trigger"[^>]*>/)?.[0] || "";
+  assert.match(
+    projectActionsTemplate,
+    /{% call folio_button\("project-action-trigger"[\s\S]*?project_action_item\.id[\s\S]*?%}/,
+    "the More-options call supplies the current project identity to the shared Nunjucks Button adapter",
+  );
+  const actionTrigger = projectButtonMacro.match(/<wa-button[^>]*data-project-action-trigger[^>]*>/)?.[0] || "";
   assert.match(actionTrigger, /data-project-action-trigger/);
-  assert.match(actionTrigger, /data-project-id="{{ project_action_item\.id }}"/);
+  assert.match(actionTrigger, /data-project-id="{{ project_id }}"/);
 
   const sidebarPinForm = projectSidebarRowTemplate.match(/<form class="sidebar-project-pin-form"[^>]*>/)?.[0] || "";
   assert.match(sidebarPinForm, /data-project-sidebar-action="pin"/);

@@ -3984,6 +3984,10 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
   .project-color-option .project-color-selection-check {
     transition: opacity 120ms ease-out;
   }
+  .project-action-trigger::part(button), .search-submit::part(button) {
+    transition: none;
+    transform: none;
+  }
   .gallery-filter-check-fill,
   .gallery-filter-check-indicator .gallery-filter-check-tick,
   .gallery-filter-check-indicator .gallery-filter-check-dash {
@@ -4157,7 +4161,4 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 @media (prefers-reduced-motion: no-preference) {
   .project-action-trigger::part(button) { transition: transform var(--motion-fast) cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
   .project-action-trigger::part(button):active { transform: scale(0.97); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .project-action-trigger::part(button), .search-submit::part(button) { transition: none; transform: none; }
 }
