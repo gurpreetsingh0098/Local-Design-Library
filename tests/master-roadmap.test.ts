@@ -82,6 +82,39 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   }
 });
 
+test('Architecture Workstream A4 records Linux verification and the outstanding Windows host gate', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
+
+  assert.match(roadmap, /Architecture Workstream A4 — Linux implementation verified; Windows host acceptance pending/);
+  assert.match(roadmap, /Keep #277 draft until this gate is recorded/);
+  assert.match(roadmap, /b9776d0f2611bca2921ea3b56896a7c07b6edf5a/);
+  assert.match(checkpoint, /PR #277 remains OPEN \/ DRAFT/);
+  assert.match(checkpoint, /owner-run Windows Docker Desktop file-watcher acceptance/);
+});
+
+test('Phase 4 Button pilot records the merged real-app contract baseline and gated production adapter', () => {
+  const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
+  const pilot = read('docs/superpowers/plans/2026-12-07-folio-phase4-button-pilot.md');
+
+  assert.match(roadmap, /tests-only real-app Nunjucks\/HTMX \+ React renderer-contract baseline merged in \[PR #341\]/);
+  assert.match(pilot, /real-app renderer-contract baseline MERGED in PR #341/);
+  assert.match(pilot, /PR #341 was merged on 2026-12-08/);
+  assert.doesNotMatch(pilot, /PR #341 remains draft|draft PR #341/);
+  assert.match(pilot, /production adapter pilot remains NOT STARTED/);
+});
+
+test('Phase 4 recovery checkpoint reconciles the three isolated draft workstreams', () => {
+  const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
+
+  assert.match(checkpoint, /P4-T6-ASSURANCE[\s\S]*?COMPLETED[\s\S]*?PR #376 merged/);
+  assert.match(checkpoint, /P4-RECOVERY-SET[\s\S]*?PR #378/);
+  assert.match(checkpoint, /P4-BACKUP-CONTRACTS[\s\S]*?PR #380/);
+  assert.match(checkpoint, /P4-SETTINGS-VIEWS[\s\S]*?PR #381/);
+  assert.match(checkpoint, /Keep pruning disabled/);
+  assert.match(checkpoint, /no independent workers are claimed or marked running/);
+});
+
 test('Docker-only production readiness is a first-class master-roadmap workstream', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const docker = read('docs/deployment/docker.md');

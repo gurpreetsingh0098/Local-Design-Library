@@ -1,9 +1,9 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** ISOLATED POC GATE VERIFIED — 24/24 Chromium checks; real-app renderer-contract tests are in draft PR #341 and synchronized with current `main` at `f28108778ab9de4f0528cf2394fc54c608d7ea6b`; fresh exact-head verification pending; production adapter pilot remains NOT STARTED
+**Status:** ISOLATED POC GATE VERIFIED — 24/24 Chromium checks; real-app renderer-contract baseline MERGED in PR #341 as `c1fb740c3bdc06b59963072adcdcd6a4a7679870`; production adapter pilot remains NOT STARTED and production adoption stays gated
 **Decision:** ADR-002's isolated native reset, disabled-fieldset and HTMX form/CSRF compatibility gate passes. This does not prove the real Folio renderer seams or authorize a production dependency, adapter or screen migration.
-**Branch:** current test-only baseline `test/phase4-button-real-app-contract-20261208` (draft PR #341); the stale 2026-12-07 implementation branch is not reused
-**Base:** `main` at `f28108778ab9de4f0528cf2394fc54c608d7ea6b` (after PR #342 success-pulse implementation and PR #343 continuity closeout)
+**Baseline branch:** `test/phase4-button-real-app-contract-20261208` was merged through PR #341; do not recreate or reuse it for the production adapter pilot
+**Merged baseline:** PR #341's tests-only changes are part of current `main`; merge commit `c1fb740c3bdc06b59963072adcdcd6a4a7679870`. The production adapter work must branch from the latest verified `main`, not the historical PR #341 base.
 
 ## Goal
 
@@ -50,16 +50,16 @@ Stop before broadening if:
 
 A failed gate is evidence to keep that surface native and reconsider the candidate, not permission to relax acceptance.
 
-## Real-app renderer contract baseline — PR #341 (draft)
+## Real-app renderer contract baseline — PR #341 (merged)
 
 The tests-only baseline adds production-runtime assertions before any Web Awesome production dependency or renderer adapter is installed.
 
 - The actual Nunjucks Projects More-options trigger is checked for its project-specific accessible name, button semantics, explicit `type="button"`, Enter/Escape activation, native auto-popover state, `aria-expanded` and focus retention.
 - The real project-pin HTMX sidebar replacement is checked to ensure the newly rendered More-options button still has its accessible name, controlled native popover and keyboard activation.
 - The React Search-submit island is checked for its accessible name, explicit submit type, ownership by the existing search form, the existing GET/HTMX target, query and non-empty hidden-field serialization, successful `#content-region` swap and unchanged browser URL.
-- The previous PR head `1113cf4bf73e8c22e708788db86bd3f83f268637` passed its application CI, MariaDB/Chromium + Docker, migration recovery, full-history secret scan and advisory Biome workflows. These runs used the previous `aff9247` base and are historical only. The branch is now synchronized with `main` at `f28108778ab9de4f0528cf2394fc54c608d7ea6b`; fresh exact-head workflows are required before acceptance. PR #341 remains draft.
+- PR #341 was merged on 2026-12-08. Its merged commit is `c1fb740c3bdc06b59963072adcdcd6a4a7679870`; the tests-only renderer contract is now part of `main`. The pre-merge historical failures and base-sha synchronization notes below explain the earlier test sequence; they are not current pending checks.
 
-This baseline deliberately tests user-visible semantics rather than Web Awesome implementation class names. It is designed to be retained when the native buttons are later replaced by the thin Web Awesome adapters. It does not authorize installing the production dependency, changing Nunjucks/React markup, generating production assets or migrating any other control. Keep inspector/shared-picker, notifications, the measured production asset delta and package provenance/license/SBOM as separate acceptance gates.
+The merged baseline deliberately tests user-visible semantics rather than Web Awesome implementation class names. It is designed to be retained when the native buttons are later replaced by the thin Web Awesome adapters. It does not authorize installing the production dependency, changing Nunjucks/React markup, generating production assets or migrating any other control. Keep inspector/shared-picker, notifications, the measured production asset delta and package provenance/license/SBOM as separate acceptance gates.
 
 ## Reassessment of the first red gate — 2026-12-08
 
