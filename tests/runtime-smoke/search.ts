@@ -94,7 +94,7 @@ export async function verifySearchSuggestionsRuntime(baseUrl: string, pool: Pool
 
     const query = buildImageSuggestionQuery(prefix);
     assert.ok(query);
-    const [planRows] = await pool.execute<RowDataPacket[]>(
+    const [planRows] = await pool.query<RowDataPacket[]>(
       'ANALYZE FORMAT=JSON ' + query.sql,
       query.values,
     );
