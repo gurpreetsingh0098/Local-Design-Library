@@ -4,7 +4,7 @@ import { inspectorNavigationDirection } from './inspector-navigation.js';
 import { initNotifications } from './notifications.js';
 import { inspectorPreviewState } from './inspector-preview.js';
 import { initializePopoverMotionOriginFromAnchor, restartPopoverMotionFromOrigin, showPopoverFromAnchor } from './popover-motion.js';
-import { setupThumbnailImageReveal } from './image-reveal.js';
+import { settleThumbnailRevealForSharedTransition, setupThumbnailImageReveal } from './image-reveal.js';
 
 type InspectorPoint = { x: number; y: number };
 type InspectorZoomAction = number | "in" | "out" | "reset";
@@ -897,7 +897,16 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
         // Keep the existing native-dialog fallback when the preview cannot decode.
       }
       if (!dialog || dialog.open || !target.isConnected) return;
-      if (sharedOrigin.isConnected && target.complete && target.naturalWidth > 0) {
+      if (
+        sharedOrigin.isConnected &&
+        sharedOrigin.complete &&
+        sharedOrigin.naturalWidth > 0 &&
+        target.complete &&
+        target.naturalWidth > 0
+      ) {
+        // Stop the one-time thumbnail reveal as a completed image, not a canceled
+        // animation that could restart after the shared transition is cleaned up.
+        settleThumbnailRevealForSharedTransition(sharedOrigin);
         // The pre-transition snapshot has exactly one named element: the clicked
         // card image. Promote the decoded inspector preview inside the update.
         sharedOrigin.classList.add("inspector-shared-image-origin");
