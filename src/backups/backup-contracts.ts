@@ -1,9 +1,31 @@
-import { RECOVERY_COMPONENT_KINDS } from './recovery-manifest.js';
-import type {
-  RecoveryBackupOrigin,
-  RecoveryBackupScope,
-  RecoveryComponentKind,
-} from './recovery-manifest.js';
+export const RECOVERY_COMPONENT_KINDS = [
+  'database',
+  'runtime-config',
+  'runtime-secrets',
+  'caddy-data',
+  'caddy-config',
+  'app-data',
+] as const;
+
+export type RecoveryComponentKind = (typeof RECOVERY_COMPONENT_KINDS)[number];
+export type RecoveryBackupOrigin = 'manual' | 'scheduled' | 'pre-update' | 'imported';
+export type RecoveryBackupScope = 'database' | 'recovery-set';
+
+export interface RecoveryManifestComponent {
+  kind: RecoveryComponentKind;
+  archiveFilename: string;
+  /** Exact byte size and SHA-256 of the published encrypted archive component. */
+  sizeBytes: number;
+  sha256: string;
+  encryption: {
+    algorithm: 'age';
+    recipientIds: string[];
+  };
+}
+
+export type RecoveryBackupOrigin = 'manual' | 'scheduled' | 'pre-update' | 'imported';
+export type RecoveryBackupScope = 'database' | 'recovery-set';
+export type RecoveryComponentKind = (typeof RECOVERY_COMPONENT_KINDS)[number];
 
 export type BackupId = string & { readonly __brand: 'BackupId' };
 export type BackupJobId = string & { readonly __brand: 'BackupJobId' };
