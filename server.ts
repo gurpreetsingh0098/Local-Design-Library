@@ -173,7 +173,7 @@ app.use((req, res, next) => {
 app.use(createSearchSuggestionsRouter(async (query) => {
   const suggestionQuery = buildImageSuggestionQuery(query);
   if (!suggestionQuery) return [];
-  const [rows] = await pool.execute<SearchSuggestionDbRow[]>(
+  const [rows] = await pool.execute<Array<RowDataPacket & SearchSuggestionDbRow>>(
     suggestionQuery.sql,
     suggestionQuery.values,
   );
