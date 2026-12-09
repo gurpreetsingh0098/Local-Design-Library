@@ -95,7 +95,7 @@ test('approved Phase 6 visual plans follow the colour-swatch-first priority', ()
   assert.ok(imageReveal.includes('**Status:** MERGED — VERIFIED'));
   assert.ok(roadmap.split('\n').some((line) => line.startsWith('**Status: MERGED — VERIFIED — PR #325.** [Circular colour swatches and inline selection')));
   assert.ok(!roadmap.includes('Status: IN PROGRESS — IMPLEMENTATION ON `feat/phase-6-circular-swatches-20261207`'));
-  assert.ok(roadmap.includes('PHASE 4 PRODUCTION BUTTON ADAPTER PILOT NOT STARTED (PR #341 IS TESTS-ONLY); BROADER PRODUCTION ADOPTION REMAINS GATED'));
+  assert.match(roadmap, /Phase 4 production Button adapter pilot — STOPPED — NOT ACCEPTED/);
   assert.ok(roadmap.includes("PR #331"));
   assert.match(radio, /\*\*Status:\*\* MERGED — VERIFIED/);
   assert.match(checkbox, /\*\*Status:\*\* MERGED — VERIFIED/);
