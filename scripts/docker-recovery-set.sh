@@ -273,7 +273,7 @@ validate_database_component() {
   COMPONENT_SHA[database]="$(awk '{print $1}' "$archive_path.sha256")"
   COMPONENT_RECIPIENTS[database]="${META[recipient_ids]}"
   local manifest_filename="${filename/T/-}"
-  [[ "$manifest_filename" =~ ^[a-z0-9][a-z0-9._-]{0,123}\\.age$ ]] \\
+  [[ "$manifest_filename" =~ ^[a-z0-9][a-z0-9._-]{0,123}\.age$ ]] \
     || die "Database archive filename cannot be represented by the canonical manifest contract."
   COMPONENT_SOURCE_FILENAME[database]="$filename"
   COMPONENT_FILENAME[database]="$manifest_filename"
@@ -307,7 +307,7 @@ validate_component_archive() {
   COMPONENT_SHA["$kind"]="$(awk '{print $1}' "$archive_path.sha256")"
   COMPONENT_RECIPIENTS["$kind"]="${META[recipient_ids]}"
   local manifest_filename="${filename/T/-}"
-  [[ "$manifest_filename" =~ ^[a-z0-9][a-z0-9._-]{0,123}\\.age$ ]] \\
+  [[ "$manifest_filename" =~ ^[a-z0-9][a-z0-9._-]{0,123}\.age$ ]] \
     || die "Component archive filename cannot be represented by the canonical manifest contract."
   COMPONENT_SOURCE_FILENAME["$kind"]="$filename"
   COMPONENT_FILENAME["$kind"]="$manifest_filename"
