@@ -54,6 +54,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         const sourceTile = source?.closest<HTMLElement>(".image-tile");
         root.dataset.inspectorSourceImageTransform = source ? getComputedStyle(source).transform : "missing";
         root.dataset.inspectorSourceTileTransform = sourceTile ? getComputedStyle(sourceTile).transform : "missing";
+        root.dataset.inspectorRootViewTransitionName = getComputedStyle(root).viewTransitionName;
         const transition = originalTransition(callback);
         void transition.ready.then(() => {
           const group = getComputedStyle(root, "::view-transition-group(inspector-shared-image)");
@@ -141,6 +142,7 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
         targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
         transitionCount: document.documentElement.dataset.inspectorTransitionCount,
+        rootTransitionName: document.documentElement.dataset.inspectorRootViewTransitionName,
         transitionReady: document.documentElement.dataset.inspectorTransitionReady,
         transitionAnimationName: document.documentElement.dataset.inspectorTransitionAnimationName,
         transitionAnimationDuration: document.documentElement.dataset.inspectorTransitionAnimationDuration,
@@ -172,6 +174,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(openState.headerAnimationDelay, "60ms");
     assert.equal(openState.detailsAnimationDuration, "160ms");
     assert.equal(openState.controlsAnimationDuration, "160ms");
+    assert.equal(openState.rootTransitionName, "none",
+      "the document-wide root snapshot is excluded so only named inspector elements animate");
     assert.equal(openState.sourceImageTransform, "none",
       "the gallery thumbnail hover scale is frozen for the shared morph");
     assert.equal(openState.sourceTileTransform, "none",
