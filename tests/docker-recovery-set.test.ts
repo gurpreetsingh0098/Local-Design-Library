@@ -231,7 +231,7 @@ test('the packager resolves the deployed Folio version from read-only package me
     const result = runPackage(value, 'database', [], environment);
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const packageDirectory = onlyPublishedPackageDirectory(value);
-    const packageName = readdirSync(packageDirectory).find((name) => name.endsWith('.tar'));
+    const packageName = readdirSync(packageDirectory).find((name) => name.endsWith('.folio-backup'));
     assert.ok(packageName);
     const manifestText = spawnSync('tar', ['-xOf', path.join(packageDirectory, packageName!), 'manifest.json'], { encoding: 'utf8' as const });
     assert.equal(manifestText.status, 0);
@@ -291,7 +291,7 @@ test('database-only package contains exactly one encrypted database component', 
 
     const packageDirectory = onlyPublishedPackageDirectory(value);
     const packageFiles = readdirSync(packageDirectory).sort();
-    const packageName = packageFiles.find((name) => name.endsWith('.tar'));
+    const packageName = packageFiles.find((name) => name.endsWith('.folio-backup'));
     assert.ok(packageName);
     assert.deepEqual(packageFiles, ['evidence.json', packageName, packageName + '.sha256'].sort());
     const packagePath = path.join(packageDirectory, packageName!);
@@ -338,7 +338,7 @@ test('complete recovery set packages required runtime components and both Caddy 
 
     const packageDirectory = onlyPublishedPackageDirectory(value);
     const packageFiles = readdirSync(packageDirectory).sort();
-    const packageName = packageFiles.find((name) => name.endsWith('.tar'));
+    const packageName = packageFiles.find((name) => name.endsWith('.folio-backup'));
     assert.ok(packageName);
     assert.deepEqual(packageFiles, ['evidence.json', packageName, packageName + '.sha256'].sort());
     const packagePath = path.join(packageDirectory, packageName!);
@@ -388,16 +388,19 @@ test('recovery-set package records local provenance separately from unchecked in
       integrityState: string;
       restoreTest: { state: string };
       manifestSha256: string;
+      packageFilename: string;
     };
     assert.equal(evidence.sourceProvenance, 'local-job');
     assert.equal(evidence.integrityState, 'unchecked');
     assert.equal(evidence.restoreTest.state, 'not-tested');
     assert.match(evidence.manifestSha256, /^[a-f0-9]{64}$/);
-    const packageName = readdirSync(packageDirectory).find((name) => name.endsWith('.tar'));
+    const packageName = readdirSync(packageDirectory).find((name) => name.endsWith('.folio-backup'));
     assert.ok(packageName);
     const manifestText = spawnSync('tar', ['-xOf', path.join(packageDirectory, packageName!), 'manifest.json'], { encoding: 'utf8' as const });
     assert.equal(manifestText.status, 0);
     assert.equal(evidence.manifestSha256, digest(manifestText.stdout));
+    assert.equal(evidence.packageFilename, packageName);
+    assert.match(evidence.packageFilename, /^folio-recovery-set-[0-9a-f-]+\.folio-backup$/);
     const validation = validateRecoveryManifest(JSON.parse(manifestText.stdout) as unknown);
     assert.equal(validation.ok, true, JSON.stringify(validation));
     if (validation.ok) {
