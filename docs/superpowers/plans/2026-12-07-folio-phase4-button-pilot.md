@@ -116,7 +116,8 @@ The corrected exact-head runtime run [#47942263797](https://github.com/gurpreets
 
 ## Production adapter implementation packet — 2026-12-10
 
-**Branch:** `feat/phase4-button-adapters-20261210`  
+**Branch:** `feat/phase4-button-adapters-20261210`
+
 **Base:** `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`
 
 The first implementation packet pins `@awesome.me/webawesome@3.15.0` with the registry tarball integrity recorded in `package-lock.json`, adds the UI entrypoint's single button-definition/stylesheet import, and introduces:

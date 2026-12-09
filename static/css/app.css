@@ -4148,7 +4148,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
 
 
 /* Phase 4 button adapters: preserve Folio touch targets and press motion inside the Web Component parts. */
-@media (pointer: coarse) {
+@media (hover: none), (pointer: coarse) {
   .project-action-trigger { width: 44px; height: 44px; flex-basis: 44px; }
   .project-action-trigger::part(button) { min-width: 44px; min-height: 44px; }
   .search-submit { min-height: 44px; }

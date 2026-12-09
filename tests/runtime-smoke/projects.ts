@@ -211,7 +211,9 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
         .locator("[data-project-action-trigger]");
       await touchTrigger.waitFor({ state: "visible" });
       const touchMetrics = await touchTrigger.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
+        const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
+        assert.ok(button, "the project action exposes its documented button part");
+        const rect = button.getBoundingClientRect();
         return { width: rect.width, height: rect.height, coarse: matchMedia("(pointer: coarse)").matches };
       });
       assert.equal(touchMetrics.coarse, true, "the touch browser context exposes a coarse pointer");

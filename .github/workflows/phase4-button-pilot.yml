@@ -1,6 +1,19 @@
 name: Phase 4 Button adapter package and asset evidence
 
 on:
+  push:
+    branches:
+      - feat/phase4-button-adapters-20261210
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "ui/src/**"
+      - "views/macros/button.html"
+      - "views/project-actions-menu.html"
+      - "static/css/app.css"
+      - "scripts/performance-assets.ts"
+      - "tests/runtime-smoke/**"
+      - ".github/workflows/phase4-button-pilot.yml"
   pull_request:
     branches:
       - main
@@ -104,8 +117,13 @@ jobs:
 
       - name: Measure the incremental asset delta against this PR's main base
         env:
-          FOLIO_ASSET_BASELINE: ${{ github.event.pull_request.base.sha }}
-        run: npm run perf:assets > artifacts/phase4-button-pilot/asset-report.json
+          PULL_REQUEST_BASELINE: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          BASELINE_SHA="$PULL_REQUEST_BASELINE"
+          if [ -z "$BASELINE_SHA" ]; then
+            BASELINE_SHA="$(git merge-base HEAD origin/main)"
+          fi
+          FOLIO_ASSET_BASELINE="$BASELINE_SHA" npm run perf:assets > artifacts/phase4-button-pilot/asset-report.json
 
       - name: Upload package, license, SBOM and asset evidence
         if: always()

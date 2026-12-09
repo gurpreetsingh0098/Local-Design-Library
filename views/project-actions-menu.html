@@ -1,8 +1,9 @@
 {% set action_scope = project_action_scope|default("sidebar") %}
-<div class="project-actions-menu" data-project-actions>
-  {% from "macros/button.html" import folio_button %}
+{% from "macros/button.html" import folio_button %}
 {% set project_actions_id = "project-actions-" ~ action_scope ~ "-" ~ project_action_item.id %}
-{% call folio_button("project-action-trigger", "More options for " ~ project_action_item.name, "More project options", "button", "ghost", "icon-sm", false, false, project_action_item.id, project_actions_id) %}
+
+<div class="project-actions-menu" data-project-actions>
+  {% call folio_button("project-action-trigger", "More options for " ~ project_action_item.name, "More project options", "button", "ghost", "icon-sm", false, false, project_action_item.id, project_actions_id) %}
     <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
   {% endcall %}
   <div class="project-actions-panel" id="project-actions-{{ action_scope }}-{{ project_action_item.id }}" popover="auto" data-project-popover role="group" aria-label="Actions for {{ project_action_item.name }}">
