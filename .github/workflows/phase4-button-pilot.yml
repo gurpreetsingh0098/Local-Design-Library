@@ -1,0 +1,169 @@
+name: Phase 4 Button adapter package and asset evidence
+
+on:
+  push:
+    branches:
+      - feat/phase4-button-adapters-20261210
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "ui/src/**"
+      - "views/macros/button.html"
+      - "views/project-actions-menu.html"
+      - "static/css/app.css"
+      - "scripts/performance-assets.ts"
+      - "tests/runtime-smoke/**"
+      - ".github/workflows/phase4-button-pilot.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "ui/src/**"
+      - "views/macros/button.html"
+      - "views/project-actions-menu.html"
+      - "static/css/app.css"
+      - "scripts/performance-assets.ts"
+      - "tests/runtime-smoke/**"
+      - ".github/workflows/phase4-button-pilot.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase4-button-pilot-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-and-assets:
+    name: Verify package, SPDX inventory and main-relative asset delta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out PR and base history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the exact lockfile
+        run: npm ci
+
+      - name: Verify the pinned package, lifecycle scripts and license declarations
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+          import { join } from "node:path";
+
+          const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+          const packagePath = "node_modules/@awesome.me/webawesome";
+          const entry = lock.packages[packagePath];
+          assert.equal(entry?.version, "3.15.0");
+          assert.equal(entry?.resolved, "https://registry.npmjs.org/@awesome.me/webawesome/-/webawesome-3.15.0.tgz");
+          assert.equal(entry?.integrity, "sha512-r2RWOu/QAaTShbTy3QfpOw+j2Mc7z+iY/PA1rBbsmrWOm2DMv7K2wNYe4IXt6TgTswkrKuQM19RCGC5FJh7GFg==");
+          assert.equal(entry?.license, "MIT");
+
+          const dependencyPaths = Object.keys(lock.packages).filter((path) =>
+            path === packagePath || path.startsWith(packagePath + "/node_modules/"),
+          );
+          const licenses = {};
+          const lifecycleScripts = [];
+          const prepareScripts = [];
+          const installedPackages = [];
+          const omittedOptionalPeers = [];
+          for (const path of dependencyPaths) {
+            const manifestPath = join(path, "package.json");
+            if (!existsSync(manifestPath)) {
+              const marker = path.lastIndexOf("/node_modules/");
+              const packageName = path.slice(marker + "/node_modules/".length);
+              const installScope = path.slice(0, marker);
+              const optionalPeerOwners = Object.entries(lock.packages).filter(([ownerPath, metadata]) => {
+                const ownerMarker = ownerPath.lastIndexOf("/node_modules/");
+                return ownerMarker >= 0
+                  && ownerPath.slice(0, ownerMarker) === installScope
+                  && metadata.peerDependencies?.[packageName]
+                  && metadata.peerDependenciesMeta?.[packageName]?.optional === true;
+              }).map(([ownerPath]) => ownerPath);
+              assert.ok(optionalPeerOwners.length > 0, "missing locked package is an explicitly optional peer: " + path);
+              omittedOptionalPeers.push({ package: packageName, path, declaredBy: optionalPeerOwners });
+              continue;
+            }
+
+            const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+            const license = lock.packages[path]?.license || manifest.license || "UNDECLARED";
+            licenses[license] = (licenses[license] || 0) + 1;
+            installedPackages.push({ path, version: lock.packages[path]?.version, license });
+            const resolved = lock.packages[path]?.resolved || "";
+            assert.ok(
+              resolved.startsWith("https://registry.npmjs.org/"),
+              "every installed component dependency must be pinned to an npm registry tarball: " + path,
+            );
+            for (const script of ["preinstall", "install", "postinstall"]) {
+              if (manifest.scripts?.[script]) lifecycleScripts.push({ name: manifest.name, version: manifest.version, script });
+            }
+            if (manifest.scripts?.prepare) {
+              prepareScripts.push({ name: manifest.name, version: manifest.version });
+            }
+          }
+          assert.deepEqual(lifecycleScripts, [], "registry dependencies must not execute install lifecycle hooks");
+
+          const output = "artifacts/phase4-button-pilot";
+          mkdirSync(output, { recursive: true });
+          writeFileSync(join(output, "license-inventory.json"), JSON.stringify({
+            package: "@awesome.me/webawesome",
+            version: entry.version,
+            lockedPackagePaths: dependencyPaths.length,
+            installedPackageCount: installedPackages.length,
+            omittedOptionalPeers,
+            executableInstallScripts: lifecycleScripts,
+            nonExecutingPrepareScripts: prepareScripts,
+            declaredLicenseCounts: licenses,
+            packages: installedPackages,
+          }, null, 2) + "\n");
+          console.log(JSON.stringify({
+            version: entry.version,
+            installedPackageCount: installedPackages.length,
+            omittedOptionalPeers,
+            executableInstallScripts: lifecycleScripts,
+            nonExecutingPrepareScripts: prepareScripts,
+            declaredLicenseCounts: licenses,
+          }));
+          NODE
+
+      - name: Verify npm registry signatures and published provenance attestations
+        run: npm audit signatures
+
+      - name: Generate an SPDX SBOM
+        run: |
+          mkdir -p artifacts/phase4-button-pilot
+          npm_config_legacy_peer_deps=true npm sbom --omit=dev --sbom-format=spdx --sbom-type=application > artifacts/phase4-button-pilot/sbom.spdx.json
+
+      - name: Build production browser assets
+        run: npm run build:client && npm run build:ui
+
+      - name: Measure the incremental asset delta against this PR's main base
+        env:
+          PULL_REQUEST_BASELINE: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          BASELINE_SHA="$PULL_REQUEST_BASELINE"
+          if [ -z "$BASELINE_SHA" ]; then
+            BASELINE_SHA="$(git merge-base HEAD origin/main)"
+          fi
+          FOLIO_ASSET_BASELINE="$BASELINE_SHA" npm run perf:assets > artifacts/phase4-button-pilot/asset-report.json
+
+      - name: Upload package, license, SBOM and asset evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: folio-phase4-button-pilot-evidence
+          path: artifacts/phase4-button-pilot/
+          if-no-files-found: ignore
+          retention-days: 14

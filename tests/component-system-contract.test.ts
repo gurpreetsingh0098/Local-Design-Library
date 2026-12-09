@@ -37,7 +37,7 @@ test("the Folio component contract defines the selected runtime and native excep
   assert.match(design, /component-system-contract\.md/);
 });
 
-test("production stays isolated from Web Awesome until the real-app pilot is approved", () => {
+test("production Web Awesome use stays limited to the two approved Button pilot surfaces", () => {
   const manifest = JSON.parse(read("package.json")) as {
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
@@ -46,16 +46,30 @@ test("production stays isolated from Web Awesome until the real-app pilot is app
     packages?: Record<string, { version?: string }>;
   };
   const dependencies = { ...manifest.dependencies, ...manifest.devDependencies };
-  assert.equal(dependencies["@awesome.me/webawesome"], undefined);
-  assert.equal(lock.packages?.["node_modules/@awesome.me/webawesome"], undefined);
+  assert.equal(dependencies["@awesome.me/webawesome"], "3.15.0");
+  assert.equal(lock.packages?.["node_modules/@awesome.me/webawesome"]?.version, "3.15.0");
 
+  const allowedAdapters = new Set([
+    "ui/src/main.tsx",
+    "ui/src/webawesome.d.ts",
+    "ui/src/components/search-submit.tsx",
+    "ui/src/components/ui/webawesome-button.tsx",
+    "views/macros/button.html",
+    "views/project-actions-menu.html",
+  ]);
   for (const directory of ["client", "views", "ui/src"]) {
     for (const file of sourceFiles(directory)) {
+      if (allowedAdapters.has(file)) continue;
       assert.doesNotMatch(
         read(file),
         /@awesome\.me\/webawesome|<\s*\/?\s*wa-[a-z][a-z0-9-]*/i,
-        "production source must remain isolated before the pilot: " + file,
+        "Web Awesome must remain outside the two approved Button adapters: " + file,
       );
     }
   }
+
+  assert.match(read("ui/src/components/search-submit.tsx"), /<WebAwesomeButton[\s\S]*?type="submit"/);
+  assert.match(read("views/project-actions-menu.html"), /folio_button\("project-action-trigger"/);
+  assert.doesNotMatch(read("ui/src/main.tsx"), /@awesome\.me\/webawesome\/dist\/styles\/webawesome\.css/,
+    "the pilot must not load Web Awesome's global native-button reset stylesheet");
 });

@@ -1,0 +1,31 @@
+{% macro folio_button(class_name, label, title, type="button", variant="default", size="default", disabled=false, loading=false, project_id="", controls="") %}
+  {% if variant == "destructive" %}
+    {% set wa_variant = "danger" %}
+    {% set wa_appearance = "filled" %}
+  {% elif variant == "default" %}
+    {% set wa_variant = "brand" %}
+    {% set wa_appearance = "filled" %}
+  {% elif variant == "secondary" %}
+    {% set wa_variant = "neutral" %}
+    {% set wa_appearance = "filled" %}
+  {% elif variant == "outline" %}
+    {% set wa_variant = "neutral" %}
+    {% set wa_appearance = "outlined" %}
+  {% elif variant == "link" %}
+    {% set wa_variant = "brand" %}
+    {% set wa_appearance = "plain" %}
+  {% else %}
+    {% set wa_variant = "neutral" %}
+    {% set wa_appearance = "plain" %}
+  {% endif %}
+  {% if size == "lg" %}
+    {% set wa_size = "large" %}
+  {% elif size in ["xs", "sm", "icon-sm"] %}
+    {% set wa_size = "small" %}
+  {% else %}
+    {% set wa_size = "medium" %}
+  {% endif %}
+  <wa-button class="{{ class_name }}" type="{{ type }}" variant="{{ wa_variant }}" appearance="{{ wa_appearance }}" size="{{ wa_size }}" aria-label="{{ label }}" title="{{ title }}"{% if disabled %} disabled{% endif %}{% if loading %} loading{% endif %}{% if project_id %} data-project-action-trigger data-project-id="{{ project_id }}"{% endif %}{% if controls %} aria-expanded="false" aria-controls="{{ controls }}"{% endif %}>
+    {{ caller() }}
+  </wa-button>
+{% endmacro %}

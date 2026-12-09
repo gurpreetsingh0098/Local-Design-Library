@@ -1,6 +1,11 @@
 {% set action_scope = project_action_scope|default("sidebar") %}
+{% from "macros/button.html" import folio_button %}
+{% set project_actions_id = "project-actions-" ~ action_scope ~ "-" ~ project_action_item.id %}
+
 <div class="project-actions-menu" data-project-actions>
-  <button class="project-action-trigger" type="button" data-project-action-trigger data-project-id="{{ project_action_item.id }}" aria-label="More options for {{ project_action_item.name }}" title="More project options" aria-expanded="false" aria-controls="project-actions-{{ action_scope }}-{{ project_action_item.id }}"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></button>
+  {% call folio_button("project-action-trigger", "More options for " ~ project_action_item.name, "More project options", "button", "ghost", "icon-sm", false, false, project_action_item.id, project_actions_id) %}
+    <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+  {% endcall %}
   <div class="project-actions-panel" id="project-actions-{{ action_scope }}-{{ project_action_item.id }}" popover="auto" data-project-popover role="group" aria-label="Actions for {{ project_action_item.name }}">
     <button type="button" data-open-project-editor data-project-id="{{ project_action_item.id }}" data-project-name="{{ project_action_item.name }}" data-project-description="{{ project_action_item.description }}" data-project-color="{{ project_action_item.color }}" data-project-focus="description"><span class="material-symbols-outlined" aria-hidden="true">edit</span><span>Edit details</span></button>
     <button class="project-change-color-trigger" type="button" aria-expanded="false" aria-controls="project-colors-{{ action_scope }}-{{ project_action_item.id }}"><span class="material-symbols-outlined" aria-hidden="true">palette</span><span>Change color</span><span class="material-symbols-outlined project-menu-chevron" aria-hidden="true">chevron_right</span></button>

@@ -1,6 +1,6 @@
 # Folio Phase 4 — Web Awesome Button real-app pilot
 
-**Status:** ISOLATED POC GATE VERIFIED — 24/24 Chromium checks; real-app renderer-contract baseline MERGED in PR #341 as `c1fb740c3bdc06b59963072adcdcd6a4a7679870`; production adapter pilot remains NOT STARTED and production adoption stays gated
+**Status:** ISOLATED POC GATE VERIFIED — 24/24 Chromium checks; real-app renderer-contract baseline MERGED in PR #341 as `c1fb740c3bdc06b59963072adcdcd6a4a7679870`; two-surface production adapter implementation is in progress on `feat/phase4-button-adapters-20261210`; exact-head acceptance remains pending
 **Decision:** ADR-002's isolated native reset, disabled-fieldset and HTMX form/CSRF compatibility gate passes. This does not prove the real Folio renderer seams or authorize a production dependency, adapter or screen migration.
 **Baseline branch:** `test/phase4-button-real-app-contract-20261208` was merged through PR #341; do not recreate or reuse it for the production adapter pilot
 **Merged baseline:** PR #341's tests-only changes are part of current `main`; merge commit `c1fb740c3bdc06b59963072adcdcd6a4a7679870`. The production adapter work must branch from the latest verified `main`, not the historical PR #341 base.
@@ -27,7 +27,7 @@ Only these two controls are in pilot scope. Other React Button consumers (Catego
    - The native inspector remains an `HTMLDialogElement`; the shared project-membership picker still re-parents into the open dialog, opens/dismisses without closing its parent, and restores the expected focus.
    - Notification history/timers/pausing/live-region announcements continue to have exactly one owner in `client/notifications.ts`; no Web Awesome Toast is introduced.
 3. Implement one thin renderer adapter per boundary:
-   - Exact dependency pin `@awesome.me/webawesome@3.15.0` only; load the small Web Awesome button definition and stylesheet once from the production UI entrypoint.
+   - Exact dependency pin `@awesome.me/webawesome@3.15.0` only; load only the Web Awesome button definition from the production UI entrypoint; do not load the global native-element reset stylesheet.
    - Map Folio `variant`, `size`, `type`, disabled/loading and accessible naming into the documented button API and CSS parts. Default action type stays `button`; search declares `submit` explicitly.
    - Use a small Nunjucks macro as the server-rendered adapter. Do not change unrelated React Button consumers or replace the native nested menu actions.
    - Use Folio theme tokens and scoped CSS parts; no global `!important`, remote assets, second icon library or second component/animation runtime.
@@ -113,3 +113,22 @@ The first real-app PR #341 runtime run failed at the Escape-dismissal assertion 
 ## Second runtime regression follow-up — 2026-12-08
 
 The corrected exact-head runtime run [#47942263797](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942263797) passed the Docker Compose deployment job but failed the MariaDB/Chromium job in the existing project-pin layout scenario at the new HTMX replacement uniqueness assertion. The actual failure was `2 !== 1` for a page-wide role/name query after the sidebar replacement. The contract is uniqueness within the refreshed project row, not across every surface that may expose the same project-specific action name. The assertion is now scoped to `refreshedProjectRow`, retaining the accessible-name and single-trigger guarantees for the replaced component without imposing page-global uniqueness. This remains a tests-only correction; no production markup or behavior changed. On the same exact head, Verify application [#47942264047](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942264047), Docker Compose deployment (job in [#47942263797](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942263797)), migration recovery [#47942264282](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942264282), full-history secret scan [#47942264005](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942264005), and advisory Biome [#47942263842](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/47942263842) passed. Fresh exact-head CI is required; no tests are claimed locally.
+
+## Production adapter implementation packet — 2026-12-10
+
+**Branch:** `feat/phase4-button-adapters-20261210`
+
+**Base:** `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`
+
+The first implementation packet pins `@awesome.me/webawesome@3.15.0` with the registry tarball integrity recorded in `package-lock.json`, adds the UI entrypoint's button-definition import without the global native-element reset stylesheet, and introduces:
+- `WebAwesomeButton` for the React Search-submit island, mapping the Folio Button variant/size/type contract to Core attributes.
+- `folio_button` for the Nunjucks Projects More-options trigger, preserving its explicit action type, project-specific accessible name, `aria-expanded`, `aria-controls` and document-level `data-project-action-trigger` delegation.
+- Scoped CSS-part styling that uses Folio theme tokens and retains the existing button dimensions, reduced-motion policy and touch target requirements. The global Web Awesome native reset stylesheet is intentionally excluded because it changes unrelated native button geometry across the app.
+- Runtime assertions for the custom-element tag/attributes, the existing GET/HTMX form owner and URL behavior, dark theme, reduced motion, 200% zoom and coarse-pointer dimensions. The project smoke test also exercises the HTMX-replaced trigger and touch drawer path.
+- A `FOLIO_ASSET_BASELINE` override for the asset report so the pilot can measure the exact incremental delta against the PR's main base, rather than only the historical project baseline.
+
+**Not yet verified:** root `npm ci`, the generated UI build, exact-head MariaDB/Chromium and Docker runtime, package signatures/provenance, transitive lifecycle scripts, SPDX SBOM, real shipped asset delta, full accessibility/keyboard/focus behavior, inspector/shared-picker non-regression and all required security/recovery gates. The PR must remain draft until every acceptance row is evidenced on the latest PR head. A failed gate means keep the affected control native; do not widen scope or weaken assertions.
+
+### Global style isolation correction — 2026-12-10
+
+The first real-app runtime pass exposed that `webawesome.css` is not a component-only stylesheet: it includes native element resets (including a fixed height for every native `button`). Loading it globally collapsed Folio's independent fixed-position mobile navigation backdrop. The production entry now imports only `button/button.js`; it does not load the Web Awesome global stylesheet. The two `wa-button` instances use their shadow-DOM component styles and Folio's explicit `::part(button)` CSS. A source-level regression assertion prevents the global reset import from returning. This correction is intentionally kept in scope because it protects every existing native button and overlay across the app.

@@ -118,7 +118,7 @@ test('Phase 4 Button pilot records the merged real-app contract baseline and gat
   assert.match(pilot, /real-app renderer-contract baseline MERGED in PR #341/);
   assert.match(pilot, /PR #341 was merged on 2026-12-08/);
   assert.doesNotMatch(pilot, /PR #341 remains draft|draft PR #341/);
-  assert.match(pilot, /production adapter pilot remains NOT STARTED/);
+  assert.match(pilot, /two-surface production adapter implementation is in progress/);
 });
 
 test('Phase 4 recovery checkpoint reconciles the three isolated draft workstreams', () => {

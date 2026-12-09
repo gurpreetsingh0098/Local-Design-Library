@@ -208,7 +208,7 @@ test("global search uses a labeled Search pill with an accessible submit action"
   assert.match(lastRule(".search-form"), /border-radius: 999px;/);
   assert.match(css, /\.search-submit\s*\{[^}]*border-radius:\s*999px/s);
   assert.match(css, /\.search-submit-label\s*\{[^}]*font-size:\s*12px/s);
-  assert.match(searchSubmit, /type="submit" size="sm" variant="ghost" aria-label="Search"/);
+  assert.match(searchSubmit, /<WebAwesomeButton[\s\S]*?type="submit"[\s\S]*?size="sm"[\s\S]*?variant="ghost"[\s\S]*?aria-label="Search"/);
   assert.match(searchSubmit, /search-submit-label">Search/);
   assert.match(searchSubmit, /arrow_forward/);
 });

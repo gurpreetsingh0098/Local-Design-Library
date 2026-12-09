@@ -250,25 +250,31 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
 
     const searchForm = page.locator('form.search-form');
-    const searchButton = page.getByRole('button', { name: 'Search', exact: true });
+    const searchButton = page.locator('wa-button.search-submit');
     await searchButton.waitFor({ state: 'visible' });
-    assert.equal(await searchButton.count(), 1, 'the Search-submit island exposes exactly one named button');
+    assert.equal(await searchButton.count(), 1, 'the React Search-submit island mounts one Web Awesome Button host');
+    assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
+      'the Web Awesome shadow button remains exposed as one accessible Search action');
 
     const contract = await searchButton.evaluate((element) => {
-      const button = element as HTMLButtonElement;
-      const form = button.form;
+      const form = element.closest<HTMLFormElement>('form.search-form');
       return {
-        type: button.type,
-        accessibleName: button.getAttribute('aria-label'),
-        formOwned: Boolean(form && form.classList.contains('search-form')),
+        tagName: element.localName,
+        type: (element as HTMLElement & { type?: string }).type || '',
+        accessibleName: element.getAttribute('aria-label'),
+        formOwned: Boolean(form),
         formMethod: form?.method.toLowerCase() || '',
         hxGet: form?.getAttribute('hx-get') || '',
         hxTarget: form?.getAttribute('hx-target') || '',
         hxPushUrl: form?.getAttribute('hx-push-url') || '',
         widget: element.closest('[data-shadcn-widget]')?.getAttribute('data-shadcn-widget') || '',
+        variant: element.getAttribute('variant') || '',
+        appearance: element.getAttribute('appearance') || '',
+        size: element.getAttribute('size') || '',
       };
     });
     assert.deepEqual(contract, {
+      tagName: 'wa-button',
       type: 'submit',
       accessibleName: 'Search',
       formOwned: true,
@@ -277,7 +283,10 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
       hxTarget: '#content-region',
       hxPushUrl: 'false',
       widget: 'search-submit',
-    }, 'the React island preserves the canonical named-submit and owning-form contract');
+      variant: 'neutral',
+      appearance: 'plain',
+      size: 'small',
+    }, 'the React adapter preserves the named-submit contract and existing owning form');
 
     await page.locator('#global-search').evaluate((element) => {
       (element as HTMLInputElement).value = 'folio-renderer-contract-query';
@@ -329,6 +338,80 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
       'Folio applies the swapped gallery canonical URL after HTMX disables its own URL push');
     assert.equal(await page.getByRole('button', { name: 'Search', exact: true }).count(), 1,
       'the Search-submit island remains mounted after the HTMX content replacement');
+
+    const readThemeButtonMetrics = () => searchButton.evaluate((element) => {
+      const part = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
+      const rootStyle = getComputedStyle(document.documentElement);
+      const partStyle = part ? getComputedStyle(part) : null;
+      return {
+        rootInk: rootStyle.getPropertyValue("--ink").trim(),
+        rootSurface: rootStyle.getPropertyValue("--surface").trim(),
+        partBackground: partStyle?.backgroundColor ?? null,
+        partColor: partStyle?.color ?? null,
+      };
+    });
+    const lightThemeMetrics = await readThemeButtonMetrics();
+    assert.ok(lightThemeMetrics.partBackground, "the registered Web Awesome Button exposes its documented button part");
+    assert.ok(lightThemeMetrics.partColor, "the Web Awesome button part has a computed foreground color");
+    assert.equal(lightThemeMetrics.partBackground, "rgb(40, 42, 48)",
+      "the light Search button uses Folio's light ink token as its background");
+    assert.equal(lightThemeMetrics.partColor, "rgb(255, 255, 255)",
+      "the light Search button uses Folio's light surface token as its foreground");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator("html").evaluate((element) => element.setAttribute("data-theme", "dark"));
+    const darkThemeMetrics = await readThemeButtonMetrics();
+    assert.notEqual(darkThemeMetrics.rootInk, lightThemeMetrics.rootInk,
+      "the root ink token changes with Folio's dark appearance");
+    assert.notEqual(darkThemeMetrics.rootSurface, lightThemeMetrics.rootSurface,
+      "the root surface token changes with Folio's dark appearance");
+    assert.equal(darkThemeMetrics.partBackground, "rgb(247, 248, 248)",
+      "the dark Search button uses Folio's dark ink token as its background");
+    assert.equal(darkThemeMetrics.partColor, "rgb(15, 16, 17)",
+      "the dark Search button uses Folio's dark surface token as its foreground");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reducedMotionDuration = await searchButton.evaluate((element) => {
+      const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
+      return button ? getComputedStyle(button).transitionDuration : null;
+    });
+    assert.ok(reducedMotionDuration, "the Web Awesome button part exposes computed motion styles");
+    assert.ok(reducedMotionDuration.split(",").every((duration) => {
+      const value = Number.parseFloat(duration);
+      return !Number.isFinite(value) || value <= 0.0001 || (duration.trim().endsWith("ms") && value <= 0.01);
+    }), "the Search-submit adapter respects the reduced-motion policy");
+
+    await page.evaluate(() => { document.documentElement.style.zoom = "2"; });
+    const zoomedBounds = await searchButton.evaluate((element) => {
+      const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
+      if (!button) return null;
+      const rect = button.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, width: rect.width, viewport: window.innerWidth };
+    });
+    assert.ok(zoomedBounds, "the Web Awesome button part remains measurable at 200% zoom");
+    assert.ok(zoomedBounds.width > 0 && zoomedBounds.left >= -1 && zoomedBounds.right <= zoomedBounds.viewport + 1,
+      "the Search-submit remains visible within the viewport at 200% zoom");
+
+    const touchContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      const touchPage = await touchContext.newPage();
+      await touchPage.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+      const touchSearchButton = touchPage.locator("wa-button.search-submit");
+      await touchSearchButton.waitFor({ state: "visible" });
+      assert.equal(await touchPage.getByRole("button", { name: "Search", exact: true }).count(), 1,
+        "the touch Search-submit remains one accessible action");
+      const touchHeight = await touchSearchButton.evaluate((element) => {
+        const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
+        return button ? button.getBoundingClientRect().height : null;
+      });
+      assert.ok(typeof touchHeight === "number" && touchHeight >= 44,
+        "the Search-submit adapter exposes a 44px coarse-pointer touch target");
+    } finally {
+      await touchContext.close();
+    }
   } finally {
     await browser.close();
   }
