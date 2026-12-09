@@ -12,7 +12,7 @@
 - **Execution mode:** Sequential coordinator work. No sub-agent/Ruflo runner or GitHub Copilot user-token agent assignment is available through this host, so no independent workers are claimed or marked running.
 - **Active work packets:** Issues #373, #374 and #375 now have isolated draft PRs #378, #380 and #381 respectively. Their branch/path ownership remains separate; the host cannot spawn independent workers or assign Copilot agents.
 - **Safety boundary:** No production database, original image-library files, private age identity, live Docker volumes or host ACLs have been accessed.
-- **Merge authority:** Coordinator only. Keep #378–#381 draft and preserve each issue's explicit no-merge boundary; do not rewrite another workstream's branch.
+- **Merge authority:** Coordinator only. Keep #378, #380 and #381 draft and preserve each issue's explicit no-merge boundary; do not rewrite another workstream's branch.
 - **Local execution constraint:** This session has no mounted repository checkout, package-install environment or local Docker runtime. No repository tests were run locally; exact-head GitHub Actions are the available verification evidence.
 
 ## Active execution register
@@ -39,7 +39,7 @@
 - PR #371 closed the Task 5 documentation handoff and merged as `7901d94b4d6e5bcc803d2a49e231d571a77ade74`; PR #376 then merged the Task 6 assurance close-out as `97f2ab574a82b8edf2d8f6907da8a5684dcf1981`.
 - Latest `main` is PR #379 merge commit `bc17463cf1397c8cd6d151189fb19b71ac214d41`; the main line also contains the two Filters-disclosure reopen fixes in #377 and #379.
 - Web Awesome Button renderer-contract baseline PR #341 merged as `c1fb740c3bdc06b59963072adcdcd6a4a7679870`. The isolated POC is 24/24; only the measured production adapter pilot remains gated.
-- The three draft PRs #378–#381 are separate work packets, not a claim that independent subagents ran. Do not merge them until each issue's scope, coordinator review and required gates are satisfied.
+- The three draft PRs #378, #380 and #381 are separate work packets, not a claim that independent subagents ran. Do not merge them until each issue's scope, coordinator review and required gates are satisfied.
 
 
 - **Agent execution: COMPLETED — Docker readiness Phase 4, Task 4: scheduled encrypted database backups.** [PR #367](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/367) squash-merged to `main` as `4892392c20f33378a530b01e815bba337ade2692` from exact tested head `1192d7bb1aef49dcd063f8ce682a5c61cd1376c7`.
