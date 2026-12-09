@@ -86,7 +86,7 @@ test('Phase 4 Button pilot records the merged real-app contract baseline and gat
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const pilot = read('docs/superpowers/plans/2026-12-07-folio-phase4-button-pilot.md');
 
-  assert.match(roadmap, /tests-only real-app Nunjucks\/HTMX \+ React renderer-contract baseline merged in PR #341/);
+  assert.match(roadmap, /tests-only real-app Nunjucks\/HTMX \+ React renderer-contract baseline merged in \[PR #341\]/);
   assert.match(pilot, /real-app renderer-contract baseline MERGED in PR #341/);
   assert.match(pilot, /PR #341 was merged on 2026-12-08/);
   assert.doesNotMatch(pilot, /PR #341 remains draft|draft PR #341/);
