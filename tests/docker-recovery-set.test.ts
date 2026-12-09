@@ -314,7 +314,7 @@ test('database-only package contains exactly one encrypted database component', 
     }
     const members = spawnSync('tar', ['-tf', packagePath], { encoding: 'utf8' as const });
     assert.equal(members.status, 0);
-      assert.deepEqual(members.stdout.trim().split('\n').sort(), [
+      assert.deepEqual(members.stdout.trim().split(/\r?\n/).sort(), [
       'components/database/' + canonicalManifestArchiveFilename(value.databaseArchive),
       'manifest.json',
       'manifest.sha256',
