@@ -18,15 +18,25 @@ test("image inspector backdrop matches the Create Project dialog blur", () => {
   assert.ok(inspectorBackdrops.some((styles) => /backdrop-filter:\s*blur\(2px\)/.test(styles)));
 });
 
-test("image inspector shared morph avoids additive snapshot blending and uses calmer travel", () => {
-  const group = css.match(/::view-transition-group\(inspector-shared-image\)\s*\{([^}]*)\}/)?.[1] || "";
-  const snapshots = css.match(/::view-transition-old\(inspector-shared-image\),\s*::view-transition-new\(inspector-shared-image\)\s*\{([^}]*)\}/)?.[1] || "";
-  assert.ok(group.includes("animation-duration: 480ms"));
-  assert.ok(group.includes("animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1)"));
-  assert.ok(snapshots.includes("animation: none"));
-  assert.ok(snapshots.includes("mix-blend-mode: normal"));
-  assert.ok(css.includes("html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-old(inspector-shared-image) { z-index: 1; }"));
-  assert.ok(css.includes("html.is-inspector-image-transitioning:not(:has(.inspector-dialog[open]))::view-transition-new(inspector-shared-image) { z-index: 0; }"));
+test("image inspector uses a stationary opacity-only fade instead of a shared morph", () => {
+  const dialog = css.match(/\.inspector-dialog\s*\{([^}]*)\}/)?.[1] || "";
+  const backdrop = css.match(/\.inspector-dialog::backdrop\s*\{([^}]*)\}/)?.[1] || "";
+
+  assert.match(dialog, /opacity:\s*0/);
+  assert.match(dialog, /transition-property:\s*opacity,\s*display,\s*overlay/);
+  assert.match(dialog, /transition-duration:\s*180ms,\s*180ms,\s*180ms/);
+  assert.match(dialog, /transition-timing-function:\s*ease-in-out/);
+  assert.match(dialog, /transition-behavior:\s*allow-discrete/);
+  assert.match(css, /\.inspector-dialog\[open\]\s*\{\s*opacity:\s*1;/);
+  assert.match(backdrop, /opacity:\s*0/);
+  assert.match(backdrop, /transition-property:\s*opacity,\s*display,\s*overlay/);
+  assert.match(backdrop, /transition-duration:\s*180ms,\s*180ms,\s*180ms/);
+  assert.match(backdrop, /transition-timing-function:\s*ease-in-out/);
+  assert.match(css, /\.inspector-dialog\[open\]::backdrop\s*\{\s*opacity:\s*1;/);
+  assert.match(css, /@starting-style\s*\{\s*\.inspector-dialog\[open\]\s*\{\s*opacity:\s*0;/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inspector-dialog\s*\{\s*transition-duration:\s*100ms/);
+  assert.doesNotMatch(css, /::view-transition-(group|old|new)\(inspector-/);
+  assert.match(design, /simple 180ms opacity-only fade/);
 });
 
 test("inspector metadata uses readable labels, values, and category text", () => {
