@@ -20,7 +20,9 @@
       <h2 id="backup-settings-heading">Automatic backups</h2>
       <p>Choose when Folio creates recovery points without a browser session.</p>
     </div>
-    {% if managerAvailable and schedule and schedule.enabled %}
+    {% if not managerAvailable %}
+    <span class="backup-status" data-state="unknown">Unavailable</span>
+    {% elif schedule and schedule.enabled %}
     <span class="backup-status" data-state="enabled">On</span>
     {% else %}
     <span class="backup-status" data-state="disabled">Off</span>
@@ -67,7 +69,9 @@
   <details class="backup-retention">
     <summary>
       <span>Retention policy</span>
-      {% if retention and retention.enabled %}
+      {% if not managerAvailable %}
+      <span class="backup-status" data-state="unknown">Unavailable</span>
+      {% elif retention and retention.enabled %}
       <span class="backup-status" data-state="enabled">Configured</span>
       {% else %}
       <span class="backup-status" data-state="disabled">Off</span>
@@ -76,7 +80,7 @@
     {% if retention and retention.enabled %}
     <dl class="backup-facts backup-facts--retention">
       {% if retention.maxBackupSets %}
-      <div><dt>Keep at least</dt><dd>{{ retention.maxBackupSets }} backup sets</dd></div>
+      <div><dt>Maximum backup sets</dt><dd>{{ retention.maxBackupSets }} backup sets</dd></div>
       {% endif %}
       {% if retention.maxAgeDays %}
       <div><dt>Age window</dt><dd>{{ retention.maxAgeDays }} days</dd></div>
