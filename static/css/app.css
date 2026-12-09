@@ -3876,6 +3876,12 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
     pointer-events: auto;
   }
 
+  .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel[data-gallery-filter-reopening] {
+    opacity: 0 !important;
+    transform: scale(.8) !important;
+    transition: none !important;
+  }
+
   @supports (transition-behavior: allow-discrete) {
     .gallery-filter-form--panel {
       transition-property: opacity, transform, display;
@@ -3912,7 +3918,7 @@ html[data-grayscale-preview="true"] { filter: grayscale(1); }
       .account-popover,
       .notification-panel
     ):popover-open,
-    .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel:not([data-popover-origin-initializing]) {
+    .gallery-filter-disclosure--panel[open] > .gallery-filter-form--panel:not([data-popover-origin-initializing]):not([data-gallery-filter-reopening]) {
       opacity: 0;
       transform: scale(.8);
     }
