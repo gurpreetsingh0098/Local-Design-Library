@@ -60,6 +60,16 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
           const details = getComputedStyle(root, "::view-transition-new(inspector-details)");
           const controls = getComputedStyle(root, "::view-transition-new(inspector-zoom-controls)");
           const headerExit = getComputedStyle(root, "::view-transition-old(inspector-header)");
+          const dialog = document.querySelector<HTMLDialogElement>("#inspector");
+          root.dataset.inspectorHeaderViewTransitionName = dialog?.querySelector(".inspector-header")
+            ? getComputedStyle(dialog.querySelector(".inspector-header")!).viewTransitionName
+            : "missing";
+          root.dataset.inspectorDetailsViewTransitionName = dialog?.querySelector(".inspector-details")
+            ? getComputedStyle(dialog.querySelector(".inspector-details")!).viewTransitionName
+            : "missing";
+          root.dataset.inspectorControlsViewTransitionName = dialog?.querySelector(".inspector-zoom-controls")
+            ? getComputedStyle(dialog.querySelector(".inspector-zoom-controls")!).viewTransitionName
+            : "missing";
           root.dataset.inspectorTransitionReady = "true";
           root.dataset.inspectorTransitionAnimationName = group.animationName;
           root.dataset.inspectorTransitionAnimationDuration = group.animationDuration;
@@ -119,9 +129,14 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         sharedTransitionMarker: dialog?.dataset.inspectorSharedTransition === "true",
         sourceName: getComputedStyle(document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)!).viewTransitionName,
         targetName: getComputedStyle(document.querySelector("[data-inspector-image]")!).viewTransitionName,
-        headerName: getComputedStyle(document.querySelector(".inspector-header")!).viewTransitionName,
-        detailsName: getComputedStyle(document.querySelector(".inspector-details")!).viewTransitionName,
-        controlsName: getComputedStyle(document.querySelector(".inspector-zoom-controls")!).viewTransitionName,
+        headerName: document.documentElement.dataset.inspectorHeaderViewTransitionName,
+        detailsName: document.documentElement.dataset.inspectorDetailsViewTransitionName,
+        controlsName: document.documentElement.dataset.inspectorControlsViewTransitionName,
+        chromeNamesCleared: [
+          ".inspector-header",
+          ".inspector-details",
+          ".inspector-zoom-controls",
+        ].every((selector) => getComputedStyle(document.querySelector(selector)!).viewTransitionName === "none"),
         sourceNameCleared: !document.querySelector(`.image-tile[data-image-id="${expectedId}"] .image-frame img`)?.classList.contains("inspector-shared-image-origin"),
         targetNameCleared: !document.querySelector("[data-inspector-image]")?.classList.contains("inspector-shared-image-target"),
         transitionCount: document.documentElement.dataset.inspectorTransitionCount,
@@ -150,6 +165,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(openState.headerName, "inspector-header");
     assert.equal(openState.detailsName, "inspector-details");
     assert.equal(openState.controlsName, "inspector-zoom-controls");
+    assert.equal(openState.chromeNamesCleared, true,
+      "temporary chrome transition names are removed after the morph completes");
     assert.equal(openState.headerAnimationDuration, "160ms");
     assert.equal(openState.headerAnimationDelay, "60ms");
     assert.equal(openState.detailsAnimationDuration, "160ms");
