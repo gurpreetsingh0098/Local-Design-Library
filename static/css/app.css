@@ -982,8 +982,14 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 .inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-details {
   view-transition-name: inspector-details;
 }
-.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-viewer-chrome {
-  view-transition-name: inspector-viewer-chrome;
+.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-zoom-controls {
+  view-transition-name: inspector-zoom-controls;
+}
+.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-nav-arrow--previous {
+  view-transition-name: inspector-nav-previous;
+}
+.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-nav-arrow--next {
+  view-transition-name: inspector-nav-next;
 }
 
 /* The image is the only spatial morph. Chrome is one quiet, opacity-only arrival. */
@@ -1001,15 +1007,21 @@ html[data-mobile-navigation-open] { overflow: hidden; }
 }
 ::view-transition-group(inspector-header),
 ::view-transition-group(inspector-details),
-::view-transition-group(inspector-viewer-chrome) { animation: none; }
+::view-transition-group(inspector-zoom-controls),
+::view-transition-group(inspector-nav-previous),
+::view-transition-group(inspector-nav-next) { animation: none; }
 ::view-transition-new(inspector-header),
 ::view-transition-new(inspector-details),
-::view-transition-new(inspector-viewer-chrome) {
+::view-transition-new(inspector-zoom-controls),
+::view-transition-new(inspector-nav-previous),
+::view-transition-new(inspector-nav-next) {
   animation: inspector-chrome-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
 }
 ::view-transition-old(inspector-header),
 ::view-transition-old(inspector-details),
-::view-transition-old(inspector-viewer-chrome) {
+::view-transition-old(inspector-zoom-controls),
+::view-transition-old(inspector-nav-previous),
+::view-transition-old(inspector-nav-next) {
   animation: inspector-chrome-exit 100ms ease-in both;
 }
 @keyframes inspector-chrome-enter {
@@ -1037,7 +1049,9 @@ html.is-inspector-image-transitioning .image-link:focus-visible .image-frame img
   ::view-transition-group(inspector-shared-image),
   ::view-transition-group(inspector-header),
   ::view-transition-group(inspector-details),
-  ::view-transition-group(inspector-viewer-chrome) { animation: none !important; }
+  ::view-transition-group(inspector-zoom-controls),
+  ::view-transition-group(inspector-nav-previous),
+  ::view-transition-group(inspector-nav-next) { animation: none !important; }
   .image-tile, .image-frame img, .inspector-dialog,
   .search-submit, .icon-button, .source-button, .density-button,
   .load-more, .empty-action, .open-original {
@@ -1478,8 +1492,6 @@ html.is-inspector-image-transitioning .image-link:focus-visible .image-frame img
 .detail-category { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--accent-wash); color: var(--ink-soft); font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
 .inspector-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 330px); align-items: stretch; overflow: visible; background: var(--surface); }
 .inspector-preview-shell { position: relative; display: grid; height: min(740px, calc(100dvh - 150px)); min-width: 0; min-height: 350px; grid-template-rows: minmax(0, 1fr); background: var(--surface); }
-.inspector-viewer-chrome { position: absolute; z-index: 7; inset: 0; pointer-events: none; }
-.inspector-viewer-chrome > * { pointer-events: auto; }
 .inspector-nav-arrow { position: absolute; z-index: 6; top: 50%; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-floating-surface); opacity: .22; pointer-events: auto; transform: translateY(-50%) scale(.96); transition: opacity 160ms ease-out, transform 180ms cubic-bezier(.2,.8,.2,1), background-color 160ms ease-out, border-color 160ms ease-out; text-decoration: none; cursor: pointer; }
 .inspector-nav-arrow--previous { left: clamp(12px, 5%, 36px); }
 .inspector-nav-arrow--next { right: clamp(12px, 5%, 36px); }
