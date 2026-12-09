@@ -6,6 +6,10 @@ import type { Metadata } from 'sharp';
 import type { PreviewFailure, ImageDimensions } from '../../types/domain.ts';
 import type { ColorSample, ImageInspection } from '../../types/image.ts';
 type SharpInputOptions = NonNullable<Parameters<typeof sharp>[1]>;
+type SharpRawResult = {
+  data: Buffer;
+  info: { width: number; height: number; channels: number };
+};
 import { decodeBmp, parseBmpHeader } from './bmp-decoder.ts';
 import { withSharpOperationLimit } from './sharp-operation-limit.ts';
 
@@ -320,7 +324,7 @@ async function createColorSample(sourceFile: string): Promise<ColorSample> {
     });
   }
 
-  const result = await withSharpOperationLimit(() => image
+  const result = await withSharpOperationLimit<SharpRawResult>(() => image
     .rotate()
     .resize({ width: 96, height: 96, fit: 'inside', withoutEnlargement: true })
     .ensureAlpha()
