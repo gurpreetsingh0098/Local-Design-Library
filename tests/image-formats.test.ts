@@ -55,10 +55,10 @@ test('strictly decodes JPEG, PNG, WebP and TIFF fixtures for inspection, preview
   }
 
   const formats = [
-    { extension: 'jpg', encode: (image: sharp.Sharp) => image.jpeg() },
-    { extension: 'png', encode: (image: sharp.Sharp) => image.png() },
-    { extension: 'webp', encode: (image: sharp.Sharp) => image.webp() },
-    { extension: 'tiff', encode: (image: sharp.Sharp) => image.tiff() },
+    { extension: 'jpg', encoder: 'jpeg' },
+    { extension: 'png', encoder: 'png' },
+    { extension: 'webp', encoder: 'webp' },
+    { extension: 'tiff', encoder: 'tiff' },
   ] as const;
 
   try {
@@ -66,7 +66,11 @@ test('strictly decodes JPEG, PNG, WebP and TIFF fixtures for inspection, preview
       const sourceFile = path.join(directory, 'fixture.' + format.extension);
       const outputFile = path.join(directory, 'preview-' + format.extension + '.webp');
       const image = sharp(raw, { raw: { width: 24, height: 16, channels: 3 } });
-      await fs.writeFile(sourceFile, await format.encode(image).toBuffer());
+      const encoded = format.encoder === 'jpeg' ? image.jpeg()
+        : format.encoder === 'png' ? image.png()
+          : format.encoder === 'webp' ? image.webp()
+            : image.tiff();
+      await fs.writeFile(sourceFile, await encoded.toBuffer());
 
       const inspection = await inspectForIndex(sourceFile, format.extension);
       assert.equal(inspection.width, 24, format.extension);
