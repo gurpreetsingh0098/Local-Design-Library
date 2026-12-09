@@ -87,7 +87,7 @@ test('Architecture Workstream A4 records Linux verification and the outstanding 
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
   assert.match(roadmap, /Architecture Workstream A4 — Linux implementation verified; Windows host acceptance pending/);
-  assert.match(roadmap, /PR #277 draft until this gate is recorded/);
+  assert.match(roadmap, /Keep #277 draft until this gate is recorded/);
   assert.match(roadmap, /b9776d0f2611bca2921ea3b56896a7c07b6edf5a/);
   assert.match(checkpoint, /Separate Architecture Workstream A4 gate: PR #277 remains OPEN \/ DRAFT/);
   assert.match(checkpoint, /owner-run Windows Docker Desktop file-watcher acceptance/);
