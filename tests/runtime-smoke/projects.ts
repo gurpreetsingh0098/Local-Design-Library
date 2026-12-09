@@ -212,10 +212,11 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
       await touchTrigger.waitFor({ state: "visible" });
       const touchMetrics = await touchTrigger.evaluate((element) => {
         const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-        assert.ok(button, "the project action exposes its documented button part");
+        if (!button) return null;
         const rect = button.getBoundingClientRect();
         return { width: rect.width, height: rect.height, coarse: matchMedia("(pointer: coarse)").matches };
       });
+      assert.ok(touchMetrics, "the project action exposes its documented button part");
       assert.equal(touchMetrics.coarse, true, "the touch browser context exposes a coarse pointer");
       assert.ok(touchMetrics.width >= 44 && touchMetrics.height >= 44,
         "the Web Awesome project action retains a 44px touch target");

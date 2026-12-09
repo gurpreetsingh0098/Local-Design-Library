@@ -341,23 +341,23 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
 
     const lightHostColor = await searchButton.evaluate((element) => {
       const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-      assert.ok(button, "the registered Web Awesome Button exposes its documented button part");
-      return getComputedStyle(button).color;
+      return button ? getComputedStyle(button).color : null;
     });
+    assert.ok(lightHostColor, "the registered Web Awesome Button exposes its documented button part");
     await page.locator("html").evaluate((element) => element.setAttribute("data-theme", "dark"));
     const darkHostColor = await searchButton.evaluate((element) => {
       const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-      assert.ok(button);
-      return getComputedStyle(button).color;
+      return button ? getComputedStyle(button).color : null;
     });
+    assert.ok(darkHostColor, "the Web Awesome button part remains available in dark appearance");
     assert.notEqual(darkHostColor, lightHostColor,
       "the Web Awesome Button host follows Folio's theme tokens in dark appearance");
     await page.emulateMedia({ reducedMotion: "reduce" });
     const reducedMotionDuration = await searchButton.evaluate((element) => {
       const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-      assert.ok(button);
-      return getComputedStyle(button).transitionDuration;
+      return button ? getComputedStyle(button).transitionDuration : null;
     });
+    assert.ok(reducedMotionDuration, "the Web Awesome button part exposes computed motion styles");
     assert.ok(reducedMotionDuration.split(",").every((duration) => {
       const value = Number.parseFloat(duration);
       return !Number.isFinite(value) || value <= 0.0001 || (duration.trim().endsWith("ms") && value <= 0.01);
@@ -366,10 +366,11 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
     await page.evaluate(() => { document.documentElement.style.zoom = "2"; });
     const zoomedBounds = await searchButton.evaluate((element) => {
       const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-      assert.ok(button);
+      if (!button) return null;
       const rect = button.getBoundingClientRect();
       return { left: rect.left, right: rect.right, width: rect.width, viewport: window.innerWidth };
     });
+    assert.ok(zoomedBounds, "the Web Awesome button part remains measurable at 200% zoom");
     assert.ok(zoomedBounds.width > 0 && zoomedBounds.left >= -1 && zoomedBounds.right <= zoomedBounds.viewport + 1,
       "the Search-submit remains visible within the viewport at 200% zoom");
 
@@ -385,10 +386,10 @@ export async function verifySearchSubmitButtonContract(baseUrl: string): Promise
       await touchSearchButton.waitFor({ state: "visible" });
       const touchHeight = await touchSearchButton.evaluate((element) => {
         const button = element.shadowRoot?.querySelector<HTMLElement>('[part~="button"]');
-        assert.ok(button);
-        return button.getBoundingClientRect().height;
+        return button ? button.getBoundingClientRect().height : null;
       });
-      assert.ok(touchHeight >= 44, "the Search-submit adapter exposes a 44px coarse-pointer touch target");
+      assert.ok(typeof touchHeight === "number" && touchHeight >= 44,
+        "the Search-submit adapter exposes a 44px coarse-pointer touch target");
     } finally {
       await touchContext.close();
     }
