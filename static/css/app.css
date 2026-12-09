@@ -972,23 +972,23 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   }
 }
 
-/* A shared-image open suppresses the dialog entrance for its entire open lifetime.
-   The temporary root marker is only for stabilizing the gallery source during capture. */
+/* Persistent state prevents the dialog entrance from reactivating after shared-transition cleanup.
+   Temporary root state owns snapshot names and stabilizes the clicked gallery source. */
 .inspector-dialog[data-inspector-shared-transition="true"][open] { animation: none; }
 .inspector-dialog[data-inspector-shared-transition="true"][open]::backdrop { animation-duration: 140ms; }
-.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-header {
+html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-header {
   view-transition-name: inspector-header;
 }
-.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-details {
+html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-details {
   view-transition-name: inspector-details;
 }
-.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-zoom-controls {
+html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-zoom-controls {
   view-transition-name: inspector-zoom-controls;
 }
-.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-nav-arrow--previous {
+html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-nav-arrow--previous {
   view-transition-name: inspector-nav-previous;
 }
-.inspector-dialog[data-inspector-shared-transition="true"][open] .inspector-nav-arrow--next {
+html.is-inspector-image-transitioning .inspector-dialog[open] .inspector-nav-arrow--next {
   view-transition-name: inspector-nav-next;
 }
 
