@@ -53,7 +53,7 @@ Use a viewport-filling image inspection surface with a theme-aware preview stage
 
 ## Inspector entrance and exit motion
 
-Use a simple 180ms opacity-only ease-in-out fade for both opening and closing the native image-inspector dialog. Fade the blurred backdrop over the same duration. Keep the image and dialog stationary at their final geometry: do not translate, scale, morph, capture or connect the gallery thumbnail to the viewer with a shared-element transition. Where supported, transition display and overlay with allow-discrete so the native dialog remains in the top layer through the exit fade; otherwise retain the native immediate-dismiss fallback. Under reduced motion, shorten the opacity fade to 100ms.
+Use a simple 180ms opacity-only ease-in-out fade for both opening and closing the native image-inspector dialog. Fade the blurred backdrop over the same duration. Keep the image and dialog stationary at their final geometry: do not translate, scale, morph, capture or connect the gallery thumbnail to the viewer with a shared-element transition. Where supported, transition display and overlay with allow-discrete so the native dialog remains in the top layer through the exit fade; otherwise retain the native immediate-dismiss fallback. Under reduced motion, follow Folio's global near-instant 0.01ms transition policy.
 
 BUTTON PRESS: Enabled native buttons and shared React Button controls use one restrained 0.97 press scale over the 120ms Folio fast-motion token. Keep hover/focus and state feedback independent, preserve control hit-area geometry, and omit spatial scaling under reduced motion. Full-screen backdrops must never scale.
 

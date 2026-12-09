@@ -58,7 +58,8 @@ test('image inspector uses a simple opacity-only native dialog fade', () => {
   assert.match(css, /\.inspector-dialog\[open\]\s*\{\s*opacity:\s*1;/s);
   assert.match(css, /\.inspector-dialog::backdrop\s*\{\s*opacity:\s*0;[\s\S]*?transition-property:\s*opacity,\s*display,\s*overlay;[\s\S]*?transition-duration:\s*180ms,\s*180ms,\s*180ms;[\s\S]*?transition-timing-function:\s*ease-in-out;/s);
   assert.match(css, /@starting-style\s*\{\s*\.inspector-dialog\[open\]\s*\{\s*opacity:\s*0;/s);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inspector-dialog\s*\{\s*transition-duration:\s*100ms,\s*100ms,\s*100ms;/s);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inspector-dialog::backdrop\s*\{\s*transition-duration:\s*0\.01ms !important;/s);
+  assert.match(css, /\*::before, \*::after \{ scroll-behavior: auto !important; animation-duration: 0\.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0\.01ms !important;/);
   assert.doesNotMatch(css, /inspector-shared-image|is-inspector-image-transitioning|inspector-chrome-|::view-transition-(group|old|new)\(inspector-/);
 
   assert.match(product, /simple 180ms opacity-only fade using an ease-in-out curve/);

@@ -144,12 +144,14 @@ export async function verifyInspectorDialogFadeTransition(baseUrl: string, image
         opacity: style.opacity,
         transform: style.transform,
         transitionDuration: style.transitionDuration,
+        backdropTransitionDuration: getComputedStyle(node, "::backdrop").transitionDuration,
       };
     });
     assert.equal(reducedState.open, true);
     assert.equal(reducedState.opacity, "1");
     assert.equal(reducedState.transform, "none");
-    assert.equal(durationMilliseconds(reducedState.transitionDuration.split(",")[0]?.trim()), 100);
+    assert.equal(durationMilliseconds(reducedState.transitionDuration.split(",")[0]?.trim()), 0.01);
+    assert.equal(durationMilliseconds(reducedState.backdropTransitionDuration.split(",")[0]?.trim()), 0.01);
     await page.locator("[data-close-inspector]").click();
     await waitForCompletedFade(false, 6);
     assert.equal(await page.locator("html").getAttribute("data-inspector-view-transition-count"), "0");

@@ -34,7 +34,7 @@ test("image inspector uses a stationary opacity-only fade instead of a shared mo
   assert.match(backdrop, /transition-timing-function:\s*ease-in-out/);
   assert.match(css, /\.inspector-dialog\[open\]::backdrop\s*\{\s*opacity:\s*1;/);
   assert.match(css, /@starting-style\s*\{\s*\.inspector-dialog\[open\]\s*\{\s*opacity:\s*0;/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inspector-dialog\s*\{\s*transition-duration:\s*100ms/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inspector-dialog::backdrop\s*\{\s*transition-duration:\s*0\.01ms !important/);
   assert.doesNotMatch(css, /::view-transition-(group|old|new)\(inspector-/);
   assert.match(design, /simple 180ms opacity-only fade/);
 });

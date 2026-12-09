@@ -982,8 +982,7 @@ html[data-mobile-navigation-open] { overflow: hidden; }
     .inspector-dialog[open]::backdrop { opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .inspector-dialog { transition-duration: 100ms, 100ms, 100ms; }
-    .inspector-dialog::backdrop { transition-duration: 100ms, 100ms, 100ms; }
+    .inspector-dialog::backdrop { transition-duration: 0.01ms !important; }
   }
 }
 

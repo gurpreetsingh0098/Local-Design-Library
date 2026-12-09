@@ -55,7 +55,7 @@ Use a viewport-filling image inspection surface with a theme-aware preview stage
 
 ## Inspector entrance and exit motion
 
-Use a simple 180ms opacity-only ease-in-out fade for both opening and closing the native image-inspector dialog. Fade the blurred backdrop over the same duration. Keep the image and dialog stationary at their final geometry: do not translate, scale, morph, capture or connect the gallery thumbnail to the viewer with a shared-element transition. Where supported, transition display and overlay with allow-discrete so the native dialog remains in the top layer through the exit fade; otherwise retain the native immediate-dismiss fallback. Under reduced motion, shorten the opacity fade to 100ms.
+Use a simple 180ms opacity-only ease-in-out fade for both opening and closing the native image-inspector dialog. Fade the blurred backdrop over the same duration. Keep the image and dialog stationary at their final geometry: do not translate, scale, morph, capture or connect the gallery thumbnail to the viewer with a shared-element transition. Where supported, transition display and overlay with allow-discrete so the native dialog remains in the top layer through the exit fade; otherwise retain the native immediate-dismiss fallback. Under reduced motion, follow Folio's global near-instant 0.01ms transition policy.
 
 BUTTON PRESS: Server-rendered Nunjucks/HTMX actions share the native button press contract: 0.97 scale over the 120ms fast-motion token while enabled, no action delay or JavaScript press handler, and no spatial scale when reduced motion is requested. Keep semantic submit/link behavior and existing touch target sizes.
 
