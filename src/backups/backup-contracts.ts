@@ -1,3 +1,9 @@
+import type {
+  RecoveryBackupOrigin,
+  RecoveryBackupScope,
+  RecoveryComponentKind,
+} from './recovery-manifest.js';
+
 export const RECOVERY_COMPONENT_KINDS = [
   'database',
   'runtime-config',
@@ -6,10 +12,6 @@ export const RECOVERY_COMPONENT_KINDS = [
   'caddy-config',
   'app-data',
 ] as const;
-
-export type RecoveryComponentKind = (typeof RECOVERY_COMPONENT_KINDS)[number];
-export type RecoveryBackupOrigin = 'manual' | 'scheduled' | 'pre-update' | 'imported';
-export type RecoveryBackupScope = 'database' | 'recovery-set';
 
 export type BackupId = string & { readonly __brand: 'BackupId' };
 export type BackupJobId = string & { readonly __brand: 'BackupJobId' };
