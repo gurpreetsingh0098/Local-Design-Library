@@ -1,5 +1,4 @@
 import { escapeLike, normalizeSearchText } from './search.ts';
-import type { RowDataPacket } from 'mysql2/promise';
 
 export const MAX_SEARCH_SUGGESTION_LENGTH = 160;
 export const MAX_SEARCH_SUGGESTION_RESULTS = 6;
@@ -20,7 +19,7 @@ export interface SearchSuggestionQuery {
   limit: typeof MAX_SEARCH_SUGGESTION_RESULTS;
 }
 
-export interface SearchSuggestionDbRow extends RowDataPacket {
+export interface SearchSuggestionDbRow {
   file_name: string;
   relative_path: string;
 }
