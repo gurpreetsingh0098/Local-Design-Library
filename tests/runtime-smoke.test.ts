@@ -406,9 +406,9 @@ async function verifyInspectorKeysetNavigation(
     const html = await response.text();
     const readId = (direction: 'previous' | 'next'): string => {
       const anchor = html.match(new RegExp(`<a\\b(?=[^>]*data-inspector-nav="${direction}")[^>]*>`, 's'))?.[0];
-      const href = anchor?.match(/\\bhref="([^"]+)"/)?.[1];
+      const href = anchor?.match(/\bhref="([^"]+)"/)?.[1];
       assert.ok(href, `the inspector renders a ${direction} neighbor`);
-      const id = new URL(href, baseUrl).pathname.match(/\\/images\\/(\\d+)$/)?.[1];
+      const id = new URL(href, baseUrl).pathname.match(/\/images\/(\d+)$/)?.[1];
       assert.ok(id, `the ${direction} neighbor links to an image`);
       return id;
     };
