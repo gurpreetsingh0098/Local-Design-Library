@@ -24,10 +24,10 @@ test('verified main baseline records inspector navigation and the superseding fa
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `3d0b88222ef2a9864887a39c7d13bfde40730f91`/);
   assert.match(roadmap, /PR #395[\s\S]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
-  assert.match(checkpoint, /Latest verified main:\*\* `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`/);
+  assert.match(checkpoint, /Latest verified main:\*\* `3d0b88222ef2a9864887a39c7d13bfde40730f91`/);
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-MORPH-QUALITY[\s\S]*?PR #398[\s\S]*?MERGED — VERIFIED/);
   assert.match(roadmap, /PR #398[\s\S]*?d2adaaa23660a7e2ebff5b232f984a480d44b56d/);
@@ -117,7 +117,7 @@ test('Architecture Workstream A4 records Linux verification and the outstanding 
   assert.match(checkpoint, /owner-run Windows Docker Desktop file-watcher acceptance/);
 });
 
-test('Phase 4 Button pilot records the merged real-app contract baseline and gated production adapter', () => {
+test('Phase 4 production Button adoption remains gated after the failed Web Awesome accessibility pilot', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const pilot = read('docs/superpowers/plans/2026-12-07-folio-phase4-button-pilot.md');
 
@@ -125,6 +125,11 @@ test('Phase 4 Button pilot records the merged real-app contract baseline and gat
   assert.match(pilot, /real-app renderer-contract baseline MERGED in PR #341/);
   assert.match(pilot, /PR #341 was merged on 2026-12-08/);
   assert.doesNotMatch(pilot, /PR #341 remains draft|draft PR #341/);
+  assert.match(roadmap, /Phase 4 production Button adapter pilot — STOPPED — NOT ACCEPTED/);
+  assert.match(roadmap, /PR #405.*closed unmerged/);
+  assert.match(roadmap, /issue #407/);
+  assert.match(roadmap, /actual focusable button.*aria-expanded/);
+  assert.match(roadmap, /native-backed controls/);
   assert.match(pilot, /production adapter pilot remains NOT STARTED/);
 });
 
