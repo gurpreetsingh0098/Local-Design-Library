@@ -73,6 +73,16 @@ function settleImage(image: HTMLImageElement, state: "shown" | "fallback"): void
   delete image.dataset.imageRevealStagger;
 }
 
+/**
+ * A thumbnail promoted into the inspector's shared-element transition must be
+ * visually settled before the browser captures the outgoing snapshot. This
+ * also clears the reveal listeners/timer so the Blur Fade cannot replay later.
+ */
+export function settleThumbnailRevealForSharedTransition(image: HTMLImageElement): void {
+  const state = image.dataset.imageRevealState;
+  if (state === "pending" || state === "revealing") settleImage(image, "shown");
+}
+
 function revealDecodedImage(image: HTMLImageElement): void {
   if (image.dataset.imageRevealState !== "pending") return;
   const imageId = image.dataset.imageRevealId;
