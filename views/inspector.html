@@ -14,6 +14,7 @@
   </header>
   <div class="inspector-content">
     <section class="inspector-preview-shell" aria-label="Image preview">
+      <div class="inspector-viewer-chrome" role="group" aria-label="Image viewing controls">
       <div class="inspector-zoom-controls" role="group" aria-label="Image zoom controls">
         <div class="inspector-zoom-group inspector-zoom-group--step" role="group" aria-label="Change magnification">
           <button class="inspector-zoom-button" type="button" data-inspector-zoom="in" aria-label="Zoom in" title="Zoom in" disabled><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
@@ -45,6 +46,7 @@
       <a class="inspector-nav-arrow inspector-nav-arrow--next" href="{{ image.next_url }}" hx-get="{{ image.next_request_url }}" hx-target="#inspector-content" hx-swap="innerHTML" hx-push-url="false" data-inspector-nav="next" aria-keyshortcuts="ArrowRight" aria-label="Next image" title="Next image">
         <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
       </a>
+      </div>
       {% endif %}
     </section>
     <aside class="inspector-details" aria-label="File information and project actions">
