@@ -24,10 +24,10 @@ test('verified main baseline records inspector navigation and the superseding fa
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `9fb873e4aef1c50c970aaecdc44e297ad7a8a284`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`/);
   assert.match(roadmap, /PR #395[\s\S]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
-  assert.match(checkpoint, /Latest verified main:\*\* `9fb873e4aef1c50c970aaecdc44e297ad7a8a284`/);
+  assert.match(checkpoint, /Latest verified main:\*\* `ba88324cebf181fa02ddb62fcfa65ba4dd3baaab`/);
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-MORPH-QUALITY[\s\S]*?PR #398[\s\S]*?MERGED — VERIFIED/);
   assert.match(roadmap, /PR #398[\s\S]*?d2adaaa23660a7e2ebff5b232f984a480d44b56d/);
@@ -37,13 +37,17 @@ test('verified main baseline records inspector navigation and the superseding fa
 });
 
 
-test('smart global search is registered as a separate planned feature', () => {
+test('smart global search foundations are tracked separately from the not-yet-integrated combobox UI', () => {
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const plan = read('docs/superpowers/plans/2026-12-07-folio-smart-search-combobox.md');
 
-  assert.match(roadmap, /Planned product enhancement — NOT STARTED.*smart global-search combobox/);
-  assert.match(plan, /\*\*Status:\*\* PLANNED — NOT STARTED/);
+  assert.match(roadmap, /Smart global-search combobox — IN PROGRESS \(foundation packets; UI integration not started\)/);
+  assert.match(roadmap, /PR #402[\s\S]*?PR #403[\s\S]*?p95 <=150ms evidence remain pending/);
+  assert.match(plan, /\*\*Status:\*\* IN PROGRESS — FOUNDATION PACKETS \(UI NOT INTEGRATED\)/);
   assert.match(plan, /separate from redesign Phase 6/);
+  assert.match(plan, /PR #402[\s\S]*?all passed on this exact head/);
+  assert.match(plan, /PR #403[\s\S]*?p95 result remain pending/);
+  assert.match(plan, /Steps 3–5 — NOT STARTED/);
   assert.match(plan, /up to 20 saved searches/);
   assert.match(plan, /up to 8 recent queries/);
   assert.match(plan, /Only query text is saved/);
