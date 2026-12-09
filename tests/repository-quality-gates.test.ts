@@ -68,22 +68,24 @@ test('CodeQL scans first-party JavaScript and TypeScript with least-privilege pe
   assert.match(workflow, /^  push:/m);
   assert.match(workflow, /^  workflow_dispatch:/m);
   assert.match(workflow, /^  schedule:/m);
-  assert.match(workflow, /languages: javascript-typescript/);
-  assert.match(workflow, /build-mode: none/);
-  assert.match(workflow, /contents: read/);
-  assert.match(workflow, /security-events: write/);
-  assert.match(workflow, /actions: read/);
-  assert.match(workflow, /pull-requests: read/);
-  assert.doesNotMatch(workflow, /pull_request_target:|permissions:\\s*write-all/);
+  assert.ok(workflow.includes('languages: javascript-typescript'));
+  assert.ok(workflow.includes('build-mode: none'));
+  assert.ok(workflow.includes('contents: read'));
+  assert.ok(workflow.includes('security-events: write'));
+  assert.ok(workflow.includes('actions: read'));
+  assert.ok(workflow.includes('pull-requests: read'));
+  assert.ok(!workflow.includes('pull_request_target:'));
+  assert.ok(!workflow.includes('write-all'));
 
-  const actionPins = [...workflow.matchAll(/github\\/codeql-action\\/(?:init|analyze)@([a-f0-9]{40})/g)]
-    .map((match) => match[1]);
-  assert.equal(actionPins.length, 2, 'init and analyze must both use an immutable full commit pin');
-  assert.equal(new Set(actionPins).size, 1, 'init and analyze must use the same CodeQL Action revision');
+  const actionLines = workflow.split('\\n').filter((line) => line.includes('uses: github/codeql-action/'));
+  assert.equal(actionLines.length, 2, 'init and analyze must both use the pinned CodeQL Action');
+  const actionPins = actionLines.map((line) => line.match(/@([a-f0-9]{40})/)?.[1]);
+  assert.ok(actionPins.every((pin) => typeof pin === 'string'));
+  assert.equal(new Set(actionPins).size, 1, 'init and analyze must use the same immutable CodeQL Action revision');
   assert.ok(workflow.includes('# v4.39.5'));
 
-  assert.match(config, /paths-ignore:/);
-  assert.match(config, /static\\/js\\/\\*\\*/);
-  assert.match(config, /static\\/ui\\/\\*\\*/);
-  assert.match(quality, /CodeQL/);
+  assert.ok(config.includes('paths-ignore:'));
+  assert.ok(config.includes('static/js/**'));
+  assert.ok(config.includes('static/ui/**'));
+  assert.ok(quality.includes('CodeQL'));
 });
