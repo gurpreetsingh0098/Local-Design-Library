@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
-const BASELINE_COMMIT = "c7444f01ee695f165e60c87a79f09185ccbc7519";
+const BASELINE_COMMIT = process.env.FOLIO_ASSET_BASELINE?.trim() || "c7444f01ee695f165e60c87a79f09185ccbc7519";
 const ASSETS = [
   { path: "static/css/app.css", group: "css" },
   { path: "static/css/material-symbols.css", group: "css" },
