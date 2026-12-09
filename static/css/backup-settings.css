@@ -79,8 +79,7 @@
 .backup-status[data-state="incompatible"],
 .backup-evidence-value[data-state="warning"],
 .backup-evidence-value[data-state="incompatible"],
-.backup-evidence-value[data-state="unverified-import"],
-.backup-evidence-value[data-state="failed"] {
+.backup-evidence-value[data-state="unverified-import"] {
   border-color: color-mix(in srgb, var(--warning) 30%, var(--line));
   background: color-mix(in srgb, var(--warning) 9%, var(--surface));
   color: var(--warning);

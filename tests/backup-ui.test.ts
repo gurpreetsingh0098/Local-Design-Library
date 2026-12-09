@@ -142,7 +142,7 @@ test("schedule edit form only appears when an explicit route is supplied and has
   });
 
   assert.match(html, /<form[^>]+action="\/settings\/backup\/schedule"/);
-  assert.match(html, /name="csrf_token"/);
+  assert.match(html, /name="_csrf"/);
   assert.match(html, /for="backup-schedule-interval"/);
   assert.match(html, /for="backup-schedule-time-zone"/);
   assert.match(html, /<fieldset[^>]*>/);
@@ -374,7 +374,7 @@ test("upload selector stays inactive until a staging route is provided", () => {
   assert.match(configured, /name="backupBundle"/);
   assert.match(configured, /accept=".folio-backup"/);
   assert.match(configured, /Stage package for validation/i);
-  assert.match(configured, /name="csrf_token"/);
+  assert.match(configured, /name="_csrf"/);
 
   const withoutCsrf = render("backup-upload.html", {
     managerAvailable: true,
@@ -382,4 +382,17 @@ test("upload selector stays inactive until a staging route is provided", () => {
     uploadAction: "/settings/backup/upload",
   });
   assert.doesNotMatch(withoutCsrf, /<form\\b|type="file"/);
+});
+
+test("isolated stylesheet stays within the Backup & Restore namespace and respects themes and reduced motion", () => {
+  const css = read("static/css/backup-settings.css");
+
+  assert.match(css, /^\\.backup-section/);
+  assert.doesNotMatch(css, /(?:^|,)\\s*(?:body|html|:root|input|button)\\b/m);
+  assert.match(css, /@media \\(max-width:/);
+  assert.match(css, /@media \\(pointer: coarse\\)/);
+  assert.match(css, /@media \\(prefers-reduced-motion: reduce\\)/);
+  assert.match(css, /var\\(--surface\\)/);
+  assert.match(css, /var\\(--ink\\)/);
+  assert.match(css, /var\\(--line\\)/);
 });
