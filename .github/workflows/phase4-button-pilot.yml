@@ -76,6 +76,7 @@ jobs:
           );
           const licenses = {};
           const lifecycleScripts = [];
+          const prepareScripts = [];
           const installedPackages = [];
           const omittedOptionalPeers = [];
           for (const path of dependencyPaths) {
@@ -100,11 +101,19 @@ jobs:
             const license = lock.packages[path]?.license || manifest.license || "UNDECLARED";
             licenses[license] = (licenses[license] || 0) + 1;
             installedPackages.push({ path, version: lock.packages[path]?.version, license });
-            for (const script of ["preinstall", "install", "postinstall", "prepare"]) {
+            const resolved = lock.packages[path]?.resolved || "";
+            assert.ok(
+              resolved.startsWith("https://registry.npmjs.org/"),
+              "every installed component dependency must be pinned to an npm registry tarball: " + path,
+            );
+            for (const script of ["preinstall", "install", "postinstall"]) {
               if (manifest.scripts?.[script]) lifecycleScripts.push({ name: manifest.name, version: manifest.version, script });
             }
+            if (manifest.scripts?.prepare) {
+              prepareScripts.push({ name: manifest.name, version: manifest.version });
+            }
           }
-          assert.deepEqual(lifecycleScripts, [], "the pinned component dependency closure must not run install lifecycle scripts");
+          assert.deepEqual(lifecycleScripts, [], "registry dependencies must not execute install lifecycle hooks");
 
           const output = "artifacts/phase4-button-pilot";
           mkdirSync(output, { recursive: true });
@@ -114,6 +123,8 @@ jobs:
             lockedPackagePaths: dependencyPaths.length,
             installedPackageCount: installedPackages.length,
             omittedOptionalPeers,
+            executableInstallScripts: lifecycleScripts,
+            nonExecutingPrepareScripts: prepareScripts,
             declaredLicenseCounts: licenses,
             packages: installedPackages,
           }, null, 2) + "\n");
@@ -121,6 +132,8 @@ jobs:
             version: entry.version,
             installedPackageCount: installedPackages.length,
             omittedOptionalPeers,
+            executableInstallScripts: lifecycleScripts,
+            nonExecutingPrepareScripts: prepareScripts,
             declaredLicenseCounts: licenses,
           }));
           NODE
