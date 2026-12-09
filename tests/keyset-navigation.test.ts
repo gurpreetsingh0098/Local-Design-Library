@@ -37,7 +37,7 @@ test('builds the inverse predicate and reverses order for the nearest previous r
 
   assert.equal(
     result.sql,
-    '((pi.sort_order < ?)) OR ((pi.sort_order = ?) AND (pi.added_at < ?)) OR ((pi.sort_order = ?) AND (pi.added_at = ?) AND (pi.image_id > ?))',
+    '((pi.sort_order < ?)) OR ((pi.sort_order = ?) AND (pi.added_at > ?)) OR ((pi.sort_order = ?) AND (pi.added_at = ?) AND (pi.image_id > ?))',
   );
   assert.equal(result.values.length, 6);
   assert.match(buildKeysetOrderBy(columns, 'previous'), /pi\.sort_order DESC, pi\.added_at ASC, pi\.image_id ASC/);
