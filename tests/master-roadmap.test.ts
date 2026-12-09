@@ -25,7 +25,7 @@ test('verified main baseline records inspector navigation and shared-transition 
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
   assert.match(roadmap, /Repository baseline:\*\* `main` at `7a53d42b315479425b68fabaa762a2381111cb84`/);
-  assert.match(roadmap, /PR #395[sS]*?7a53d42b315479425b68fabaa762a2381111cb84/);
+  assert.match(roadmap, /PR #395[\s\S]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
   assert.match(checkpoint, /Latest verified main:\*\* `7a53d42b315479425b68fabaa762a2381111cb84`/);
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
