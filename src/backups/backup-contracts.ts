@@ -177,6 +177,7 @@ const MAX_MESSAGE_LENGTH = 240;
 const SAFE_OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;
 const SAFE_REASON_CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const SAFE_FILENAME = /^[a-z0-9][a-z0-9._-]{0,123}$/;
+const SAFE_REASON_CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const COMPONENT_KIND_SET = new Set<string>(RECOVERY_COMPONENT_KINDS);
 const ORIGIN_SET = new Set<string>(['manual', 'scheduled', 'pre-update', 'imported']);
@@ -455,13 +456,14 @@ export function validateBackupSummary(value: unknown): ContractValidation<Backup
     ['schemaVersion', value.schemaVersion],
   ];
   for (const [key, field] of versionFields) {
-    if (!isSafeText(field, 128)) return invalid('$. ' + key, 'invalid_version');
+    if (!isSafeText(field, 128)) return invalid('$.' + key, 'invalid_version');
   }
   if (typeof value.sizeBytes !== 'number' || !Number.isSafeInteger(value.sizeBytes) || value.sizeBytes <= 0) {
     return invalid('$.sizeBytes', 'invalid_size');
   }
   if (!SUMMARY_STATUS_SET.has(String(value.status))) return invalid('$.status', 'invalid_backup_status');
   if (!INTEGRITY_STATE_SET.has(String(value.integrityState))) return invalid('$.integrityState', 'invalid_integrity_state');
+  if (value.status === 'verified' && value.integrityState !== 'verified') return invalid('$.status', 'verified_status_requires_verified_integrity');
   if (!validateRestoreTest(value.restoreTest)) return invalid('$.restoreTest', 'invalid_restore_test_evidence');
   if (!isRecord(value.compatibility) || !hasOnlyKeys(value.compatibility, ['state', 'reasonCodes'])) {
     return invalid('$.compatibility', 'invalid_compatibility');
