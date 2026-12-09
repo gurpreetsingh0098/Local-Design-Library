@@ -144,7 +144,7 @@ jobs:
       - name: Generate an SPDX SBOM
         run: |
           mkdir -p artifacts/phase4-button-pilot
-          npm sbom --omit=dev --sbom-format=spdx --sbom-type=application > artifacts/phase4-button-pilot/sbom.spdx.json
+          npm_config_legacy_peer_deps=true npm sbom --omit=dev --sbom-format=spdx --sbom-type=application > artifacts/phase4-button-pilot/sbom.spdx.json
 
       - name: Build production browser assets
         run: npm run build:client && npm run build:ui
