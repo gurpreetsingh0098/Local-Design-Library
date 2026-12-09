@@ -20,6 +20,7 @@ import {
   runCommand,
 } from './runtime-smoke/environment.ts';
 import { verifyInspectorKeysetNavigation } from './runtime-smoke/navigation.ts';
+import { verifySearchSuggestionsRuntime } from './runtime-smoke/search.ts';
 import {
   verifyScanNotificationInteractions,
   verifySourceActionConfirmationPulse,
@@ -664,6 +665,7 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
     assert.equal(scanProgressRows[0].queue_built, 1);
     await verifySourceActionConfirmationPulse(baseUrl, sourceRoot);
     await verifyInspectorKeysetNavigation(baseUrl, runtimePool, sourceRoot, projectId);
+    await verifySearchSuggestionsRuntime(baseUrl, runtimePool);
 
     const evidenceDirectory = process.env.FOLIO_VISUAL_EVIDENCE_DIR;
     if (evidenceDirectory) {
@@ -788,6 +790,22 @@ test('MariaDB runtime starts the app, indexes a source image and analyses its pa
         form: { _csrf: loginCsrf, password: 'folio-runtime-smoke-password' },
       });
       assert.equal(loginResponse.status(), 200, await loginResponse.text());
+
+      const anonymousSuggestions = await fetch(
+        `${authenticatedBaseUrl}/search/suggestions?q=runtime-smoke-image`,
+        { redirect: 'manual' },
+      );
+      assert.equal(anonymousSuggestions.status, 302);
+      assert.equal(anonymousSuggestions.headers.get('location'), '/login');
+
+      const authenticatedSuggestions = await authContext.request.get(
+        authenticatedBaseUrl + '/search/suggestions?q=runtime-smoke-image',
+      );
+      assert.equal(authenticatedSuggestions.status(), 200);
+      assert.equal(authenticatedSuggestions.headers()['cache-control'], 'no-store');
+      assert.deepEqual(await authenticatedSuggestions.json(), {
+        suggestions: [{ fileName: 'runtime-smoke-image.png', relativeFolder: '' }],
+      }, 'the actual auth middleware protects the filename suggestions endpoint');
 
       const expectedThumbnailCachePolicy = 'private, max-age=31536000, immutable';
       const freshThumbnail = await authContext.request.get(thumbnailUrl);
