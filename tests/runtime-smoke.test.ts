@@ -2134,7 +2134,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
         measurements: initialFilterMotionAudit.measurements,
         initializations: initialFilterMotionAudit.initializations,
       },
-      { measurements: 1, initializations: reopen + 2 },
+      { measurements: 1, initializations: 1 },
       'the first Filters opening measures and primes the panel origin exactly once',
     );
     for (let reopen = 0; reopen < 2; reopen += 1) {
@@ -2180,7 +2180,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       });
       assert.deepEqual(
         { measurements: repeatedOpenAudit.measurements, initializations: repeatedOpenAudit.initializations },
-        { measurements: 1, initializations: 1 },
+        { measurements: 1, initializations: reopen + 2 },
         'reopening Filters primes the shared reveal frame without remeasuring its anchor',
       );
       assert.ok(repeatedOpenAudit.opacity > 0.99,
