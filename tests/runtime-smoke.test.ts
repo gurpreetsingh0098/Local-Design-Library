@@ -165,6 +165,14 @@ interface GalleryFilterMotionAuditEvent {
   propertyName: string;
   elapsedTimeMs: number;
   timeStamp: number;
+  reopeningMarker?: boolean;
+  initializingMarker?: boolean;
+  computedOpacity?: string;
+  computedTransform?: string;
+  transitionProperty?: string;
+  transitionDuration?: string;
+  display?: string;
+  disclosureOpen?: boolean;
 }
 
 async function waitForGalleryFilterMotionPhaseEnd(page: Page, phase: string): Promise<void> {
@@ -2054,7 +2062,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
               Number(element.dataset.filterMotionMeasurementCount) + 1,
             );
           }
-          if (record.attributeName === 'data-popover-origin-initializing') {
+          if (record.attributeName === 'data-popover-origin-initializing'
+            || record.attributeName === 'data-gallery-filter-reopening') {
             element.dataset.filterMotionInitializationCount = String(
               Number(element.dataset.filterMotionInitializationCount) + 1,
             );
@@ -2064,7 +2073,7 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       observer.observe(element, {
         attributes: true,
         attributeOldValue: true,
-        attributeFilter: ['data-popover-origin-measuring', 'data-popover-origin-initializing'],
+        attributeFilter: ['data-popover-origin-measuring', 'data-popover-origin-initializing', 'data-gallery-filter-reopening'],
       });
       element.filterMotionAuditObserver = observer;
 
@@ -2076,12 +2085,22 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
           if (!(event instanceof TransitionEvent) || event.target !== element ||
               (event.propertyName !== 'opacity' && event.propertyName !== 'transform')) return;
           const events = JSON.parse(element.dataset.filterMotionAuditEvents || '[]') as GalleryFilterMotionAuditEvent[];
+          const style = getComputedStyle(element);
+          const disclosure = element.closest<HTMLDetailsElement>('details.gallery-filter-disclosure--panel');
           events.push({
             phase: element.dataset.filterMotionAuditPhase || 'unassigned',
             type,
             propertyName: event.propertyName,
             elapsedTimeMs: event.elapsedTime * 1000,
             timeStamp: event.timeStamp,
+            reopeningMarker: element.hasAttribute('data-gallery-filter-reopening'),
+            initializingMarker: element.hasAttribute('data-popover-origin-initializing'),
+            computedOpacity: style.opacity,
+            computedTransform: style.transform,
+            transitionProperty: style.transitionProperty,
+            transitionDuration: style.transitionDuration,
+            display: style.display,
+            disclosureOpen: disclosure?.open ?? false,
           });
           element.dataset.filterMotionAuditEvents = JSON.stringify(events);
         };
