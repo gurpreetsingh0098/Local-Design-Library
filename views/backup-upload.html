@@ -39,7 +39,7 @@
     <p class="backup-helper">Validation is complete. This package remains staged; it has not been restored.</p>
     {% endif %}
   </div>
-  {% elif uploadAction %}
+  {% elif uploadAction and csrfToken %}
   <form class="backup-upload-form" action="{{ uploadAction }}" method="post" enctype="multipart/form-data" aria-labelledby="backup-upload-form-heading">
     {% if csrfToken %}<input type="hidden" name="_csrf" value="{{ csrfToken }}">{% endif %}
     <h3 id="backup-upload-form-heading">Choose a Folio backup package</h3>

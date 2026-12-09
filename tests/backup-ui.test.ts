@@ -76,6 +76,27 @@ test("schedule partial explicitly shows disabled scheduling and disabled-by-defa
     "unwired view-only state must not imply a working management route");
 });
 
+test("retention preview is shown before policy is enabled and never deletes", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: { enabled: false },
+    retention: { enabled: false },
+    retentionPreview: {
+      eligibleCount: 2,
+      protectedCount: 1,
+      estimatedReclaimedLabel: "1.2 GB",
+      protectedEntries: [{ label: "Last complete recovery point", reason: "Only known-good copy" }],
+    },
+  });
+
+  assert.match(html, /Retention impact preview/);
+  assert.match(html, /Eligible for pruning/);
+  assert.match(html, /Last complete recovery point/);
+  assert.match(html, /Only known-good copy/);
+  assert.match(html, /Preview only/);
+  assert.doesNotMatch(html, /<button[^>]*>\\s*Prune|<button[^>]*>\\s*Delete/i);
+});
+
 test("schedule partial renders explicit current schedule and retention values", () => {
   const html = render("backup-settings.html", {
     managerAvailable: true,
@@ -130,6 +151,14 @@ test("schedule edit form only appears when an explicit route is supplied and has
   assert.match(html, /name="scope"[^>]+value="recovery-set"/);
   assert.match(html, /Choose an interval/i);
   assert.match(html, /Save schedule/i);
+
+  const withoutCsrf = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: { enabled: false },
+    retention: { enabled: false },
+    scheduleAction: "/settings/backup/schedule",
+  });
+  assert.doesNotMatch(withoutCsrf, /<form\\b/);
 });
 
 test("history partial provides an honest manager-unavailable and empty state", () => {
@@ -346,4 +375,11 @@ test("upload selector stays inactive until a staging route is provided", () => {
   assert.match(configured, /accept=".folio-backup"/);
   assert.match(configured, /Stage package for validation/i);
   assert.match(configured, /name="csrf_token"/);
+
+  const withoutCsrf = render("backup-upload.html", {
+    managerAvailable: true,
+    upload: null,
+    uploadAction: "/settings/backup/upload",
+  });
+  assert.doesNotMatch(withoutCsrf, /<form\\b|type="file"/);
 });

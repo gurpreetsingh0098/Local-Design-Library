@@ -13,7 +13,7 @@
       compatibility?: { state: string, stateLabel: string },
       downloadUrl?: string, detailsUrl?: string,
       job?: { phase: string, progress: { kind: "indeterminate"|"determinate",
-        percentage?: number } }
+        completedUnits?: number, totalUnits?: number, percentage?: number } }
     }>
 #}
 <section class="backup-section backup-history" aria-labelledby="backup-history-heading">

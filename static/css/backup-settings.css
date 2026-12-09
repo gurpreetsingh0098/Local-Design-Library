@@ -339,6 +339,12 @@
 .backup-evidence-list dd { display: grid; justify-items: start; gap: 3px; margin: 0; }
 .backup-evidence-value {
   display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--ink-soft);
   font-size: 12px;
   font-weight: 650;

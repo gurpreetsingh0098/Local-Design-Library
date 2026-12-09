@@ -85,30 +85,32 @@
       {% endif %}
     </dl>
     <p class="backup-helper">Only complete, verified recovery points are eligible. The last known-good and in-use recovery points remain protected.</p>
-    {% if retentionPreview %}
-    <div class="backup-retention-preview" aria-label="Read-only retention preview">
-      <p class="backup-retention-preview-title">Impact preview</p>
-      <dl class="backup-facts">
-        <div><dt>Eligible for pruning</dt><dd>{{ retentionPreview.eligibleCount }}</dd></div>
-        <div><dt>Protected</dt><dd>{{ retentionPreview.protectedCount }}</dd></div>
-        <div><dt>Estimated space to reclaim</dt><dd>{{ retentionPreview.estimatedReclaimedLabel }}</dd></div>
-      </dl>
-      {% if retentionPreview.protectedEntries and retentionPreview.protectedEntries.length %}
-      <ul class="backup-warning-list">
-        {% for entry in retentionPreview.protectedEntries %}
-        <li>{{ entry.label }} — {{ entry.reason }}</li>
-        {% endfor %}
-      </ul>
-      {% endif %}
-      <p class="backup-field-help">Preview only. Eligibility is recalculated under the maintenance lock before any pruning; this view does not delete files.</p>
-    </div>
-    {% endif %}
+
     {% else %}
     <p class="backup-helper">Automatic pruning is off. Recovery points will not be removed automatically.</p>
     {% endif %}
   </details>
 
-  {% if managerAvailable and scheduleAction %}
+  {% if retentionPreview %}
+  <div class="backup-retention-preview" aria-label="Read-only retention preview">
+    <p class="backup-retention-preview-title">Retention impact preview</p>
+    <dl class="backup-facts">
+      <div><dt>Eligible for pruning</dt><dd>{{ retentionPreview.eligibleCount }}</dd></div>
+      <div><dt>Protected</dt><dd>{{ retentionPreview.protectedCount }}</dd></div>
+      <div><dt>Estimated space to reclaim</dt><dd>{{ retentionPreview.estimatedReclaimedLabel }}</dd></div>
+    </dl>
+    {% if retentionPreview.protectedEntries and retentionPreview.protectedEntries.length %}
+    <ul class="backup-warning-list">
+      {% for entry in retentionPreview.protectedEntries %}
+      <li>{{ entry.label }} — {{ entry.reason }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <p class="backup-field-help">Preview only. Eligibility is recalculated under the maintenance lock before any pruning; this view does not delete files.</p>
+  </div>
+  {% endif %}
+
+  {% if managerAvailable and scheduleAction and csrfToken %}
   <form class="backup-schedule-form" action="{{ scheduleAction }}" method="post" aria-labelledby="backup-schedule-form-heading">
     {% if csrfToken %}<input type="hidden" name="_csrf" value="{{ csrfToken }}">{% endif %}
     <h3 id="backup-schedule-form-heading">Schedule settings</h3>
