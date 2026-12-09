@@ -1705,7 +1705,7 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
   }
 
 
-  dialog?.addEventListener("close", (event) => {
+  dialog?.addEventListener("close", () => {
     const picker = document.querySelector<HTMLElement>("[data-inspector-project-picker]");
     if (picker) {
       if (picker.matches(":popover-open")) setInspectorProjectPickerOpen(false);

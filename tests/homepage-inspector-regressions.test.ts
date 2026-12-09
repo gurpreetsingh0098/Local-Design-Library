@@ -65,5 +65,3 @@ test('image inspector uses a simple opacity-only native dialog fade', () => {
   assert.match(design, /simple 180ms opacity-only fade with an ease-in-out curve/);
   assert.doesNotMatch(product, /shared visual element|shared-element View Transition|image morph/);
 });
-
-
