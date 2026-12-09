@@ -21,10 +21,10 @@ test("image inspector backdrop matches the Create Project dialog blur", () => {
 test("image inspector shared morph avoids additive snapshot blending and uses calmer travel", () => {
   const group = css.match(/::view-transition-group\(inspector-shared-image\)\s*\{([^}]*)\}/)?.[1] || "";
   const snapshots = css.match(/::view-transition-old\(inspector-shared-image\),\s*::view-transition-new\(inspector-shared-image\)\s*\{([^}]*)\}/)?.[1] || "";
-  assert.match(group, /animation-duration:\\s*480ms/);
-  assert.match(group, /animation-timing-function:\\s*cubic-bezier\\(0\\.4,\\s*0,\\s*0\\.2,\\s*1\\)/);
-  assert.match(snapshots, /animation:\\s*none/);
-  assert.match(snapshots, /mix-blend-mode:\\s*normal/);
+  assert.ok(group.includes("animation-duration: 480ms"));
+  assert.ok(group.includes("animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1)"));
+  assert.ok(snapshots.includes("animation: none"));
+  assert.ok(snapshots.includes("mix-blend-mode: normal"));
 });
 
 test("inspector metadata uses readable labels, values, and category text", () => {
