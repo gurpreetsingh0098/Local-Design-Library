@@ -375,7 +375,7 @@ test('Docker readiness Phase 4 starts after the Phase 3 prerequisites are verifi
   assert.match(roadmap, /Phase 4 implementation plan/);
   assert.match(readiness, /Phase 4 implementation plan/);
   assert.match(plan, /Phase 3 dependency is satisfied/i);
-  assert.match(plan, /Phase 4 implementation remains in progress/i);
+  assert.match(plan, /Phase 4 remains in progress/i);
   assert.match(plan, /age encryption/i);
   assert.match(plan, /source image library.*independently/i);
   assert.match(plan, /Caddy.*\/data.*\/config/i);
