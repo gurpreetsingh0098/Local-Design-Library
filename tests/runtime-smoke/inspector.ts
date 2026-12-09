@@ -99,6 +99,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
           root.dataset.inspectorTransitionAnimationTimingFunction = group.animationTimingFunction;
           root.dataset.inspectorOldImageMixBlendMode = oldImage.mixBlendMode;
           root.dataset.inspectorNewImageMixBlendMode = newImage.mixBlendMode;
+          root.dataset.inspectorOldImageZIndex = oldImage.zIndex;
+          root.dataset.inspectorNewImageZIndex = newImage.zIndex;
           root.dataset.inspectorHeaderAnimationDuration = header.animationDuration;
           root.dataset.inspectorHeaderAnimationDelay = header.animationDelay;
           root.dataset.inspectorDetailsAnimationDuration = details.animationDuration;
@@ -270,6 +272,10 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
       "closing uses the same balanced easing curve");
     assert.equal(await page.locator("html").getAttribute("data-inspector-old-image-mix-blend-mode"), "normal");
     assert.equal(await page.locator("html").getAttribute("data-inspector-new-image-mix-blend-mode"), "normal");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-old-image-z-index"), "1",
+      "the high-resolution inspector snapshot stays above the thumbnail while closing");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-new-image-z-index"), "0",
+      "the lower-resolution thumbnail is revealed only as the reverse morph completes");
 
     // Browser Forward restores the same viewer; Back then reverses it again.
     await page.goForward();
