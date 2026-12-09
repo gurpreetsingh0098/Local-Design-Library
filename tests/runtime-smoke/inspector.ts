@@ -77,6 +77,8 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         const transition = originalTransition(callback);
         void transition.ready.then(() => {
           const group = getComputedStyle(root, "::view-transition-group(inspector-shared-image)");
+          const oldImage = getComputedStyle(root, "::view-transition-old(inspector-shared-image)");
+          const newImage = getComputedStyle(root, "::view-transition-new(inspector-shared-image)");
           const header = getComputedStyle(root, "::view-transition-new(inspector-header)");
           const details = getComputedStyle(root, "::view-transition-new(inspector-details)");
           const controls = getComputedStyle(root, "::view-transition-new(inspector-zoom-controls)");
@@ -94,6 +96,9 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
           root.dataset.inspectorTransitionReady = "true";
           root.dataset.inspectorTransitionAnimationName = group.animationName;
           root.dataset.inspectorTransitionAnimationDuration = group.animationDuration;
+          root.dataset.inspectorTransitionAnimationTimingFunction = group.animationTimingFunction;
+          root.dataset.inspectorOldImageMixBlendMode = oldImage.mixBlendMode;
+          root.dataset.inspectorNewImageMixBlendMode = newImage.mixBlendMode;
           root.dataset.inspectorHeaderAnimationDuration = header.animationDuration;
           root.dataset.inspectorHeaderAnimationDelay = header.animationDelay;
           root.dataset.inspectorDetailsAnimationDuration = details.animationDuration;
@@ -166,6 +171,9 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
         transitionReady: document.documentElement.dataset.inspectorTransitionReady,
         transitionAnimationName: document.documentElement.dataset.inspectorTransitionAnimationName,
         transitionAnimationDuration: document.documentElement.dataset.inspectorTransitionAnimationDuration,
+        transitionAnimationTimingFunction: document.documentElement.dataset.inspectorTransitionAnimationTimingFunction,
+        oldImageMixBlendMode: document.documentElement.dataset.inspectorOldImageMixBlendMode,
+        newImageMixBlendMode: document.documentElement.dataset.inspectorNewImageMixBlendMode,
         headerAnimationDuration: document.documentElement.dataset.inspectorHeaderAnimationDuration,
         headerAnimationDelay: document.documentElement.dataset.inspectorHeaderAnimationDelay,
         detailsAnimationDuration: document.documentElement.dataset.inspectorDetailsAnimationDuration,
@@ -228,7 +236,13 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     const transitionDurationMs = openState.transitionAnimationDuration?.endsWith("ms")
       ? Number.parseFloat(openState.transitionAnimationDuration)
       : Number.parseFloat(openState.transitionAnimationDuration || "") * 1000;
-    assert.equal(transitionDurationMs, 360, "the image morph uses the authored 360ms motion");
+    assert.equal(transitionDurationMs, 480, "the image morph uses the authored 480ms motion");
+    assert.equal(openState.transitionAnimationTimingFunction, "cubic-bezier(0.4, 0, 0.2, 1)",
+      "the image morph uses a balanced ease-in-out curve rather than rushing into its travel");
+    assert.equal(openState.oldImageMixBlendMode, "normal",
+      "the thumbnail snapshot stays at normal opacity beneath the incoming image");
+    assert.equal(openState.newImageMixBlendMode, "normal",
+      "the incoming preview covers the thumbnail without additive crossfade blending");
     assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-enter").length, 0,
       "the shared path never runs the dialog entrance animation");
     assert.equal(openState.animationEvents.filter((event) => event.name === "inspector-backdrop").length, 0,
@@ -250,6 +264,12 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     assert.equal(await page.evaluate(() => location.pathname), "/", "closing returns to the gallery URL");
     assert.equal(await page.locator("html").getAttribute("data-inspector-transition-count"), "2",
       "closing runs the reverse shared transition");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-animation-duration"), "480ms",
+      "closing uses the same smoother morph duration in reverse");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-transition-animation-timing-function"), "cubic-bezier(0.4, 0, 0.2, 1)",
+      "closing uses the same balanced easing curve");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-old-image-mix-blend-mode"), "normal");
+    assert.equal(await page.locator("html").getAttribute("data-inspector-new-image-mix-blend-mode"), "normal");
 
     // Browser Forward restores the same viewer; Back then reverses it again.
     await page.goForward();
