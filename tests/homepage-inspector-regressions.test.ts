@@ -57,6 +57,7 @@ test('image inspector shares the clicked gallery image on open and reverses to i
   assert.match(css, /\.inspector-dialog\s*\{\s*transition-property:\s*display, overlay;[\s\S]*?transition-behavior:\s*allow-discrete/s);
   assert.match(css, /\.inspector-dialog::backdrop\s*\{\s*opacity:\s*0;\s*transition:\s*opacity 140ms ease-out/s);
   assert.match(css, /@starting-style\s*\{\s*\.inspector-dialog\[open\]::backdrop\s*\{\s*opacity:\s*0;/s);
+  assert.match(app, /settleThumbnailRevealForSharedTransition\(sharedOrigin\)/);
   assert.match(app, /dialog\.dataset\.inspectorSharedTransition = "true"/);
   assert.match(app, /if \(!dialog\?\.open\) dialog\?\.removeAttribute\("data-inspector-shared-transition"\)/);
   assert.match(css, /\.inspector-dialog\[data-inspector-shared-transition="true"\]\[open\]\s*\{\s*animation:\s*none/s);
