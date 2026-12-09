@@ -67,9 +67,11 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
     await menuRow.hover();
     const menuId = await menuTrigger.getAttribute("aria-controls");
     assert.ok(menuId, "the Projects More trigger identifies its controlled popover");
-    const menuAccessibleName = await menuTrigger.getAttribute("aria-label");
-    assert.match(menuAccessibleName || '', /^More options for .+$/,
-      'the Nunjucks More-options trigger exposes its project-specific accessible name');
+    const accessibleMenuButton = menuRow.getByRole('button', { name: /^More options for .+$/ });
+    assert.equal(await accessibleMenuButton.count(), 1,
+      'the Nunjucks renderer exposes one button with its project-specific accessible name');
+    assert.equal(await menuRow.getByRole('button', { name: /^More options for .+$/, expanded: false }).count(), 1,
+      'the actual button in the accessibility tree reports its collapsed disclosure state');
     const menuButtonContract = await menuTrigger.evaluate((element) => ({
       tagName: element.localName,
       type: (element as HTMLElement & { type?: string }).type,
@@ -86,14 +88,16 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
     }, "the Nunjucks adapter renders the Folio ghost/icon-sm Button contract as Web Awesome Core");
     assert.equal(await menuTrigger.evaluate((element) => (element as HTMLElement & { type?: string }).type), 'button',
       'the More-options trigger is an explicit non-submit action');
-    assert.equal(await page.getByRole('button', { name: menuAccessibleName || '', exact: true }).count(), 1,
+    assert.equal(await accessibleMenuButton.count(), 1,
       'the Nunjucks renderer exposes the More-options trigger as one named button');
 
     await menuTrigger.focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction((id) => document.getElementById(id)?.matches(':popover-open') === true, menuId);
     assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'true',
-      'keyboard activation opens the project action popover and announces the expanded state');
+      'keyboard activation opens the project action popover and updates its host state');
+    assert.equal(await menuRow.getByRole('button', { name: /^More options for .+$/, expanded: true }).count(), 1,
+      'the actual focusable button exposes the expanded state in the accessibility tree');
     await page.keyboard.press('Escape');
     await page.waitForFunction((id) => {
       const popover = document.getElementById(id);
@@ -101,7 +105,9 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
       return popover?.matches(':popover-open') !== true && trigger?.getAttribute('aria-expanded') === 'false';
     }, menuId);
     assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false',
-      'Escape closes the native project action popover and resets the expanded state');
+      'Escape closes the native project action popover and resets the host state');
+    assert.equal(await menuRow.getByRole('button', { name: /^More options for .+$/, expanded: false }).count(), 1,
+      'Escape restores the collapsed state on the actual focusable button');
     assert.equal(await menuTrigger.evaluate((element) => element === document.activeElement), true,
       'keyboard dismissal leaves focus on the More-options trigger');
 
@@ -171,9 +177,11 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
     const refreshedProjectRow = page.locator('.sidebar-project-row[data-project-id="' + pinProjectId + '"]');
     const refreshedMenuTrigger = refreshedProjectRow.locator('[data-project-action-trigger]');
     await refreshedProjectRow.hover();
-    const refreshedMenuName = await refreshedMenuTrigger.getAttribute('aria-label');
-    assert.match(refreshedMenuName || '', /^More options for .+$/,
+    const refreshedAccessibleMenuButton = refreshedProjectRow.getByRole('button', { name: /^More options for .+$/ });
+    assert.equal(await refreshedAccessibleMenuButton.count(), 1,
       'the HTMX-replaced sidebar retains the accessible More-options button');
+    assert.equal(await refreshedProjectRow.getByRole('button', { name: /^More options for .+$/, expanded: false }).count(), 1,
+      'the HTMX-replaced button exposes its collapsed state in the accessibility tree');
     assert.equal(await refreshedMenuTrigger.evaluate((element) => (element as HTMLElement & { type?: string }).type), 'button');
     assert.equal(await refreshedMenuTrigger.evaluate((element) => element.localName), "wa-button",
       "the HTMX-replaced project menu retains the registered Web Awesome Button host");
@@ -181,14 +189,16 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
     assert.ok(refreshedMenuId, 'the HTMX-inserted trigger retains its controlled popover reference');
     assert.equal(await page.locator('#' + refreshedMenuId).getAttribute('popover'), 'auto',
       'the HTMX-inserted action panel retains native auto-popover behavior');
-    assert.equal(await refreshedProjectRow.getByRole('button', { name: refreshedMenuName || '', exact: true }).count(), 1,
+    assert.equal(await refreshedAccessibleMenuButton.count(), 1,
       'the replacement project row exposes one named More-options action button');
 
     await refreshedMenuTrigger.focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction((id) => document.getElementById(id)?.matches(':popover-open') === true, refreshedMenuId);
     assert.equal(await refreshedMenuTrigger.getAttribute('aria-expanded'), 'true',
-      'the HTMX-inserted More-options button remains keyboard operable');
+      'the HTMX-inserted More-options host state updates after keyboard activation');
+    assert.equal(await refreshedProjectRow.getByRole('button', { name: /^More options for .+$/, expanded: true }).count(), 1,
+      'the HTMX-inserted button exposes its expanded state in the accessibility tree');
     await page.keyboard.press('Escape');
     await page.waitForFunction((id) => {
       const popover = document.getElementById(id);
@@ -196,6 +206,8 @@ export async function verifyProjectPinLayoutAnimation(baseUrl: string, routeProj
       return popover?.matches(':popover-open') !== true && trigger?.getAttribute('aria-expanded') === 'false';
     }, refreshedMenuId);
     assert.equal(await refreshedMenuTrigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await refreshedProjectRow.getByRole('button', { name: /^More options for .+$/, expanded: false }).count(), 1,
+      'Escape restores the collapsed state for the HTMX-inserted button');
 
     const touchContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
