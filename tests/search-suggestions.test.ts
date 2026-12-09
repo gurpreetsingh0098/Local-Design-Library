@@ -43,8 +43,8 @@ test('builds a bounded visible-source-only exact, prefix and normalized-prefix q
 test('escapes SQL wildcard and escape characters while keeping every pattern prefix-bounded', () => {
   const built = buildImageSuggestionQuery('  100%!_ marks  ');
   assert.ok(built);
-  assert.ok(built.values.includes('100!!%!_ marks%'));
-  assert.ok(built.values.includes('100!!%!marks%'));
+  assert.ok(built.values.includes('100!%!!!_ marks%'));
+  assert.ok(built.values.includes('100!%!!marks%'));
   const patterns = built.values;
   assert.ok(patterns.every((value) => !value.startsWith('%')));
   assert.equal(built.sql.includes('LIKE CONCAT'), false);
