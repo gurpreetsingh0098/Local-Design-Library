@@ -972,6 +972,31 @@ html[data-mobile-navigation-open] { overflow: hidden; }
   }
 }
 
+/* Keep the native dialog and backdrop in the top layer while their exit fades finish. */
+@supports (transition-behavior: allow-discrete) and (overlay: auto) {
+  .inspector-dialog {
+    transition-property: display, overlay;
+    transition-duration: 360ms, 360ms;
+    transition-timing-function: ease-out, ease-out;
+    transition-behavior: allow-discrete;
+  }
+  .inspector-dialog::backdrop {
+    opacity: 0;
+    transition: opacity 140ms ease-out;
+  }
+  .inspector-dialog[open]::backdrop {
+    opacity: 1;
+    animation: none;
+  }
+  @starting-style {
+    .inspector-dialog[open]::backdrop { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .inspector-dialog { transition-duration: 100ms, 100ms; }
+    .inspector-dialog::backdrop { transition-duration: 100ms; }
+  }
+}
+
 /* Persistent state prevents the dialog entrance from reactivating after shared-transition cleanup.
    Temporary root state owns snapshot names and stabilizes the clicked gallery source. */
 .inspector-dialog[data-inspector-shared-transition="true"][open] { animation: none; }
