@@ -88,6 +88,8 @@ test("schedule and retention remain unavailable when the backup manager is offli
   assert.equal((html.match(/data-state="unknown">Unavailable/g) ?? []).length, 2);
   assert.doesNotMatch(html, /data-state="disabled">Off|data-state="enabled">On/);
   assert.match(html, /backup manager is unavailable/i);
+  assert.match(html, /retention policy details are unavailable/i);
+  assert.doesNotMatch(html, /Maximum backup sets|30 days|100 GB|Retention impact preview/);
   assert.doesNotMatch(html, /<form\b/);
 });
 
