@@ -381,18 +381,18 @@ test("upload selector stays inactive until a staging route is provided", () => {
     upload: null,
     uploadAction: "/settings/backup/upload",
   });
-  assert.doesNotMatch(withoutCsrf, /<form\\b|type="file"/);
+  assert.doesNotMatch(withoutCsrf, /<form\b|type="file"/);
 });
 
 test("isolated stylesheet stays within the Backup & Restore namespace and respects themes and reduced motion", () => {
   const css = read("static/css/backup-settings.css");
 
-  assert.match(css, /^\\.backup-section/);
-  assert.doesNotMatch(css, /(?:^|,)\\s*(?:body|html|:root|input|button)\\b/m);
-  assert.match(css, /@media \\(max-width:/);
-  assert.match(css, /@media \\(pointer: coarse\\)/);
-  assert.match(css, /@media \\(prefers-reduced-motion: reduce\\)/);
-  assert.match(css, /var\\(--surface\\)/);
-  assert.match(css, /var\\(--ink\\)/);
-  assert.match(css, /var\\(--line\\)/);
+  assert.match(css, /\.backup-section\s*\{/);
+  assert.doesNotMatch(css, /(?:^|,)\s*(?:body|html|:root|input|button)\b/m);
+  assert.match(css, /@media \(max-width:/);
+  assert.match(css, /@media \(pointer: coarse\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /var\(--surface\)/);
+  assert.match(css, /var\(--ink\)/);
+  assert.match(css, /var\(--line\)/);
 });
