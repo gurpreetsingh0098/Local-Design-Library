@@ -37,15 +37,16 @@ export async function verifyInspectorSharedElementTransition(baseUrl: string, im
     await page.evaluate(() => {
       const root = document.documentElement;
       const dialog = document.querySelector<HTMLDialogElement>("#inspector");
-      dialog?.addEventListener("animationstart", (event) => {
+      document.addEventListener("animationstart", (event) => {
         const animation = event as AnimationEvent;
+        if (animation.target !== dialog) return;
         const events = JSON.parse(root.dataset.inspectorDialogAnimationEvents || "[]") as Array<{
           name: string;
           pseudoElement: string;
         }>;
         events.push({ name: animation.animationName, pseudoElement: animation.pseudoElement });
         root.dataset.inspectorDialogAnimationEvents = JSON.stringify(events);
-      });
+      }, true);
       const originalTransition = document.startViewTransition.bind(document);
       const instrumented: typeof document.startViewTransition = (callback) => {
         root.dataset.inspectorTransitionCount = String(Number(root.dataset.inspectorTransitionCount || "0") + 1);
