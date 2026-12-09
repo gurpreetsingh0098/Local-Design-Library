@@ -2180,8 +2180,8 @@ async function verifyGalleryFilterSubmission(baseUrl: string): Promise<void> {
       });
       assert.deepEqual(
         { measurements: repeatedOpenAudit.measurements, initializations: repeatedOpenAudit.initializations },
-        { measurements: 1, initializations: reopen + 2 },
-        'reopening Filters primes the shared reveal frame without remeasuring its anchor',
+        { measurements: 1, initializations: 1 },
+        'reopening Filters reuses its measured anchor without manually restarting the CSS entry transition',
       );
       assert.ok(repeatedOpenAudit.opacity > 0.99,
         'reopened Filters finishes fully visible after its reveal');
