@@ -59,6 +59,7 @@ ENV NODE_ENV=production \
     PORT=5058
 WORKDIR /app
 COPY --from=build --chown=node:node /app/ /app/
+# These are server modules, not backup payloads; .dockerignore keeps this source path in context.
 COPY --chown=node:node src/backups/ /app/src/backups/
 COPY --chown=node:node scripts/backup-manager-server.ts /app/scripts/backup-manager-server.ts
 USER root
@@ -84,6 +85,7 @@ ENV NODE_ENV=production \
     APP_DATA_DIR=/app/data
 WORKDIR /app
 COPY --from=build --chown=node:node /app/ /app/
+# The app imports these server-side modules even when manager integration is disabled.
 COPY --chown=node:node src/backups/ /app/src/backups/
 RUN mkdir -p /app/data \
     && chown -R node:node /app

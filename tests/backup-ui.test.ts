@@ -499,3 +499,20 @@ test("backup history displays durable job activity without inventing progress pe
   const progress = html.match(/<progress[^>]*>/i)?.[0] ?? "";
   assert.ok(!progress.includes("value="));
 });
+
+test("backup schedule describes unverified package creation without implying integrity verification", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: {
+      enabled: true,
+      intervalHours: 24,
+      timeZone: "Asia/Kolkata",
+      scope: "database",
+      lastSuccessAtLabel: "10 Dec 2026, 13:20",
+    },
+    retention: { enabled: false },
+  });
+  assert.ok(html.includes("Last package created"));
+  assert.ok(html.includes("Verification remains a separate status"));
+  assert.ok(!html.includes("Last successful backup"));
+});
