@@ -25,6 +25,7 @@ export type BackupRecordStatus =
   | 'queued'
   | 'running'
   | 'verifying'
+  | 'unverified'
   | 'verified'
   | 'failed'
   | 'incomplete'
@@ -39,7 +40,8 @@ export type BackupFailureCode =
   | 'restore-test-failed'
   | 'upload-rejected'
   | 'incompatible-backup'
-  | 'operation-conflict';
+  | 'operation-conflict'
+  | 'manager-restarted';
 
 export interface RetentionPolicy {
   enabled: boolean;
@@ -118,6 +120,7 @@ export interface BackupJob {
   progress: BackupJobProgress;
   message?: string | null;
   failureCode?: BackupFailureCode | null;
+  origin?: 'manual' | 'scheduled';
 }
 
 export interface CreateBackupInput {
@@ -167,7 +170,7 @@ export interface RetentionPreviewEntry {
 }
 
 export interface ProtectedRetentionEntry extends RetentionPreviewEntry {
-  reason: 'last-known-good' | 'in-use' | 'policy-excluded' | 'active-operation';
+  reason: 'last-known-good' | 'in-use' | 'policy-excluded' | 'active-operation' | 'integrity-not-verified';
 }
 
 export interface RetentionPreview {
@@ -205,7 +208,8 @@ export interface SafeBackupManagerError {
  */
 export interface BackupManagementPort {
   listBackups(): Promise<BackupSummary[]>;
-  getSchedule(): Promise<BackupSchedule>;
+  getSchedule(): Promise<BackupSchedule | null>;
+  listJobs(): Promise<BackupJob[]>;
   updateSchedule(input: BackupScheduleInput): Promise<BackupSchedule>;
   createBackup(input: CreateBackupInput): Promise<BackupJob>;
   getJob(jobId: string): Promise<BackupJob | null>;
@@ -224,7 +228,7 @@ const COMPONENT_KIND_SET = new Set<string>(RECOVERY_COMPONENT_KINDS);
 const BACKUP_ORIGIN_SET = new Set<string>(['manual', 'scheduled', 'pre-update', 'imported']);
 const BACKUP_SCOPE_SET = new Set<string>(['database', 'recovery-set']);
 const BACKUP_STATUS_SET = new Set<string>([
-  'queued', 'running', 'verifying', 'verified', 'failed', 'incomplete', 'incompatible',
+  'queued', 'running', 'verifying', 'unverified', 'verified', 'failed', 'incomplete', 'incompatible',
 ]);
 const FAILURE_CODE_SET = new Set<string>([
   'manager-unavailable',
@@ -235,6 +239,7 @@ const FAILURE_CODE_SET = new Set<string>([
   'upload-rejected',
   'incompatible-backup',
   'operation-conflict',
+  'manager-restarted',
 ]);
 const SOURCE_PROVENANCE_SET = new Set<string>([
   'local-job', 'signature-verified', 'unverified-import',
@@ -563,6 +568,9 @@ export function validateBackupSummary(value: unknown): ValidationResult<BackupSu
   }
 
 
+  if (value.status === 'unverified' && value.integrityState !== 'unchecked') {
+    issues.push(issue('status', 'unverified-requires-unchecked-integrity'));
+  }
   if (value.status === 'verified' && value.integrityState !== 'verified') {
     issues.push(issue('status', 'verified-requires-verified-integrity'));
   }
@@ -671,7 +679,8 @@ function validateRetentionEntry(
 
   const reason = value.reason;
   if (reason !== 'last-known-good' && reason !== 'in-use'
-    && reason !== 'policy-excluded' && reason !== 'active-operation') {
+    && reason !== 'policy-excluded' && reason !== 'active-operation'
+    && reason !== 'integrity-not-verified') {
     return invalid(issue(path + '.reason', 'invalid-reason'));
   }
   return valid({ backupId: id, sizeBytes: value.sizeBytes, reason });
@@ -781,7 +790,14 @@ export function validateRetentionPreview(
     const entry = parsed.value as ProtectedRetentionEntry;
     const summary = known.get(entry.backupId);
     if (!summary) issues.push(issue('protected.' + index + '.backupId', 'unknown-backup'));
-    else if (summary.sizeBytes !== entry.sizeBytes) issues.push(issue('protected.' + index + '.sizeBytes', 'size-mismatch'));
+    else {
+      if (summary.sizeBytes !== entry.sizeBytes) {
+        issues.push(issue('protected.' + index + '.sizeBytes', 'size-mismatch'));
+      }
+      if (summary.integrityState !== 'verified' && entry.reason !== 'integrity-not-verified') {
+        issues.push(issue('protected.' + index + '.reason', 'unverified-backup-must-remain-protected'));
+      }
+    }
     if (protectedIds.has(entry.backupId)) issues.push(issue('protected.' + index + '.backupId', 'duplicate-id'));
     protectedIds.add(entry.backupId);
     protectedEntries.push(entry);

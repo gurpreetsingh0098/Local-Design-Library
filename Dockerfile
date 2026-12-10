@@ -51,6 +51,30 @@ COPY . .
 RUN npm run build
 RUN npm prune --omit=dev
 
+
+# The opt-in backup manager shares the verified maintenance tooling, but keeps
+# the HTTP control plane in a Node runtime with no Docker socket or decryption identity.
+FROM node:26.14.0-bookworm-slim AS backup-manager
+ENV NODE_ENV=production \
+    PORT=5058
+WORKDIR /app
+COPY --from=build --chown=node:node /app/ /app/
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash mariadb-client gzip tar coreutils util-linux findutils diffutils grep gawk sed \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=age-verification /out/age /usr/local/bin/age
+COPY scripts/docker-db-maintenance.sh /usr/local/bin/folio-db-maintenance
+COPY scripts/docker-recovery-set.sh /usr/local/bin/folio-recovery-set
+RUN chmod 0555 /usr/local/bin/folio-db-maintenance /usr/local/bin/folio-recovery-set \
+    && node --version \
+    && mariadb-dump --version \
+    && age --version | grep -F 'v1.4.0' \
+    && command -v flock
+USER node
+EXPOSE 5058
+CMD ["node", "scripts/backup-manager-server.ts"]
+
 FROM node:26.14.0-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=5057 \

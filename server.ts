@@ -42,6 +42,17 @@ import type {
   SourceVisibilityRow,
 } from './types/database.ts';
 import type { GalleryFileType, GalleryQuery, GallerySortOrder, NormalizedGalleryFilters } from './types/domain.ts';
+import {
+  parseBackupId,
+  parseBackupJobId,
+  parseIdempotencyKey,
+  type BackupSchedule,
+  type BackupSummary,
+} from './src/backups/backup-contracts.ts';
+import {
+  BackupManagementClient,
+  BackupManagementClientError,
+} from './src/backups/backup-management-client.ts';
 
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(BASE_DIR, process.env.APP_DATA_DIR || 'data');
@@ -69,6 +80,19 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const AUTH_PASSWORD_SECRET = readSecret('AUTH_PASSWORD');
 const SESSION_SECRET_VALUE = readSecret('SESSION_SECRET');
 const AUTH_REQUIRED = IS_PRODUCTION || process.env.AUTH_REQUIRED === 'true';
+const BACKUP_MANAGER_URL = process.env.BACKUP_MANAGER_URL || '';
+const BACKUP_MANAGER_TOKEN_CONFIGURED = process.env.BACKUP_MANAGER_TOKEN_FILE !== undefined
+  || process.env.BACKUP_MANAGER_TOKEN !== undefined;
+const BACKUP_MANAGER_TOKEN = BACKUP_MANAGER_TOKEN_CONFIGURED
+  ? readSecret('BACKUP_MANAGER_TOKEN')
+  : undefined;
+if (Boolean(BACKUP_MANAGER_URL) !== Boolean(BACKUP_MANAGER_TOKEN)) {
+  throw new Error('Configure BACKUP_MANAGER_URL and BACKUP_MANAGER_TOKEN_FILE together to enable Backup & Restore.');
+}
+const backupManager = BACKUP_MANAGER_URL && BACKUP_MANAGER_TOKEN
+  ? new BackupManagementClient({ baseUrl: BACKUP_MANAGER_URL, token: BACKUP_MANAGER_TOKEN })
+  : null;
+
 const PROXY_SECURITY_SETTINGS = resolveProxySecuritySettings(process.env);
 const IMAGE_ROOT = process.env.IMAGE_ROOT && path.isAbsolute(process.env.IMAGE_ROOT) ? path.resolve(process.env.IMAGE_ROOT) : null;
 let localIndexer: Promise<void> | null = null;
@@ -706,22 +730,175 @@ function sourceValidationMessage(error: unknown): string | null {
   return null;
 }
 
+
+function backupDateLabel(value: string | null | undefined, timeZone = 'UTC'): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  try {
+    const label = new Intl.DateTimeFormat('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone,
+    }).format(date);
+    return timeZone === 'UTC' ? label + ' UTC' : label;
+  } catch {
+    return '';
+  }
+}
+
+function backupSummaryView(summary: BackupSummary, timeZone = 'UTC'): Record<string, unknown> {
+  const statusLabels: Record<string, string> = {
+    queued: 'Queued',
+    running: 'Running',
+    verifying: 'Verifying',
+    unverified: 'Created — not verified',
+    verified: 'Integrity verified',
+    failed: 'Failed',
+    incomplete: 'Incomplete',
+    incompatible: 'Incompatible',
+  };
+  const integrityLabels: Record<string, string> = {
+    unchecked: 'Not yet verified',
+    verified: 'Integrity verified',
+    failed: 'Integrity check failed',
+  };
+  const provenanceLabels: Record<string, string> = {
+    'local-job': 'Local job',
+    'signature-verified': 'Signature verified',
+    'unverified-import': 'Source not authenticated',
+  };
+  const restoreLabels: Record<string, string> = {
+    'not-tested': 'Not tested',
+    passed: 'Restore test passed',
+    failed: 'Restore test failed',
+  };
+  const componentLabels: Record<string, string> = {
+    database: 'Database',
+    'runtime-config': 'Runtime configuration',
+    'runtime-secrets': 'Runtime secrets',
+    'caddy-data': 'Caddy data',
+    'caddy-config': 'Caddy configuration',
+    'app-data': 'Application data',
+  };
+  return {
+    ...summary,
+    createdAtLabel: backupDateLabel(summary.createdAtUtc, timeZone),
+    originLabel: summary.origin === 'scheduled' ? 'Scheduled' : summary.origin === 'manual' ? 'Manual' : summary.origin,
+    typeLabel: summary.type === 'database' ? 'Database only' : 'Folio recovery set',
+    sizeLabel: formatSize(summary.sizeBytes),
+    statusLabel: statusLabels[summary.status] ?? 'Status unknown',
+    integrityLabel: integrityLabels[summary.integrityState] ?? 'Status unknown',
+    sourceProvenanceLabel: provenanceLabels[summary.sourceProvenance] ?? 'Unverified source',
+    restoreTest: {
+      ...summary.restoreTest,
+      statusLabel: restoreLabels[summary.restoreTest.status] ?? 'Status unknown',
+      lastTestedAtLabel: backupDateLabel(summary.restoreTest.lastTestedAtUtc, timeZone),
+    },
+    compatibility: {
+      ...summary.compatibility,
+      stateLabel: summary.compatibility.state === 'compatible'
+        ? 'Compatible'
+        : summary.compatibility.state === 'incompatible' ? 'Incompatible' : 'Review required',
+    },
+    components: summary.components.map((component) => ({
+      ...component,
+      label: componentLabels[component.kind] ?? 'Recovery component',
+      sizeLabel: formatSize(component.sizeBytes),
+    })),
+    downloadUrl: '/settings/backups/' + encodeURIComponent(summary.id) + '/download',
+    detailsUrl: '/settings/backups/' + encodeURIComponent(summary.id) + '/details',
+  };
+}
+
+async function backupSettingsContext(detailId?: string): Promise<Record<string, unknown>> {
+  const unavailable = {
+    managerAvailable: false,
+    managerMessage: 'Backup management is not connected. Enable the optional Backup Management service to manage recovery points.',
+    schedule: null,
+    retention: { enabled: false },
+    backups: [],
+  };
+  if (!backupManager) return unavailable;
+  try {
+    const [scheduleResult, backupResults] = await Promise.all([
+      backupManager.getSchedule(),
+      backupManager.listBackups(),
+    ]);
+    const timeZone = scheduleResult?.timeZone || 'UTC';
+    const schedule = scheduleResult ? {
+      ...scheduleResult,
+      lastSuccessAtLabel: backupDateLabel(scheduleResult.lastSuccessAtUtc, timeZone),
+      nextDueAtLabel: backupDateLabel(scheduleResult.nextDueAtUtc, timeZone),
+    } : null;
+    const backups = backupResults.map((backup) => backupSummaryView(backup, timeZone));
+    let backupDetails: Record<string, unknown> | null = null;
+    if (detailId) {
+      try {
+        const details = await backupManager.getBackupDetails(detailId);
+        if (details) {
+          const view = backupSummaryView(details.summary, timeZone);
+          backupDetails = {
+            ...view,
+            components: details.components.map((component) => ({
+              ...component,
+              label: ({
+                database: 'Database',
+                'runtime-config': 'Runtime configuration',
+                'runtime-secrets': 'Runtime secrets',
+                'caddy-data': 'Caddy data',
+                'caddy-config': 'Caddy configuration',
+                'app-data': 'Application data',
+              } as Record<string, string>)[component.kind] ?? 'Recovery component',
+              sizeLabel: formatSize(component.sizeBytes),
+            })),
+            verification: details.verification,
+          };
+        }
+      } catch (error) {
+        if (!(error instanceof BackupManagementClientError) || error.statusCode !== 404) throw error;
+      }
+    }
+    return {
+      managerAvailable: true,
+      managerMessage: '',
+      schedule,
+      retention: scheduleResult?.retention ?? { enabled: false },
+      backups,
+      backupDetails,
+      scheduleAction: '/settings/backups/schedule',
+      manualAction: '/settings/backups/manual',
+      manualIdempotencyKey: crypto.randomUUID(),
+      csrfToken: '',
+      upload: null,
+    };
+  } catch (error) {
+    const message = error instanceof BackupManagementClientError
+      ? error.message
+      : 'Backup management is temporarily unavailable. Libraries settings remain usable.';
+    return { ...unavailable, managerMessage: message };
+  }
+}
 async function renderSettings(
   req: Request,
   res: Response,
   next: NextFunction,
   sourceFormError?: SourceFormError,
+  backupDetailId?: string,
 ): Promise<void> {
   try {
     const partial = isHtmx(req);
     const page = partial ? null : await pageData();
     const csrf = csrfToken(req);
+    const backupContext = await backupSettingsContext(backupDetailId);
     const settingsContext = {
       page,
       csrf_token: csrf,
       sources: await sourceRecords(),
       source_form_error: sourceFormError ?? null,
       flashes: takeFlashes(req),
+      ...backupContext,
+      csrfToken: csrf,
     };
     if (partial) {
       res.set('Vary', 'HX-Request').render('settings-panel.html', settingsContext);
@@ -741,6 +918,113 @@ async function renderSettings(
   } catch (error) { next(error); }
 }
 app.get('/settings', (req, res, next) => renderSettings(req, res, next));
+
+app.post('/settings/backups/schedule', requireCsrf, async (req, res) => {
+  if (!backupManager) {
+    setFlash(req, 'Backup management is unavailable. Libraries settings remain usable.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  const intervalHours = typeof req.body.intervalHours === 'string' && /^\d{1,3}$/.test(req.body.intervalHours)
+    ? Number(req.body.intervalHours)
+    : Number.NaN;
+  const timeZone = typeof req.body.timeZone === 'string' ? req.body.timeZone.trim() : '';
+  const scope = typeof req.body.scope === 'string' ? req.body.scope : '';
+  try {
+    await backupManager.updateSchedule({
+      enabled: req.body.enabled === 'true',
+      intervalHours,
+      timeZone,
+      scope: scope as BackupSchedule['scope'],
+      retention: { enabled: false },
+    });
+    setFlash(req, req.body.enabled === 'true'
+      ? 'Automatic database backups are enabled.'
+      : 'Automatic database backups are off. The saved interval is retained for when you enable them again.');
+  } catch (error) {
+    const message = error instanceof BackupManagementClientError
+      ? error.message
+      : 'The backup schedule could not be saved. Check the interval, timezone and backup scope.';
+    setFlash(req, message, 'error');
+  }
+  res.redirect('/settings');
+});
+
+app.post('/settings/backups/manual', requireCsrf, async (req, res) => {
+  if (!backupManager) {
+    setFlash(req, 'Backup management is unavailable. Libraries settings remain usable.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  const idempotencyKey = parseIdempotencyKey(req.body.idempotencyKey);
+  if (!idempotencyKey) {
+    setFlash(req, 'The backup request expired. Reload Settings and try again.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  try {
+    const job = await backupManager.createBackup({ idempotencyKey, scope: 'database' });
+    setFlash(req, 'Database-only backup queued. It will remain labelled not verified until authenticated integrity verification is implemented.' + (job.id ? ' Job: ' + job.id : ''));
+  } catch (error) {
+    const message = error instanceof BackupManagementClientError
+      ? error.message
+      : 'The database backup could not be queued. No recovery point was changed.';
+    setFlash(req, message, 'error');
+  }
+  res.redirect('/settings');
+});
+
+app.get('/settings/backups/jobs/:jobId', async (req, res) => {
+  if (!backupManager) return res.status(503).json({ error: 'Backup management is unavailable.' });
+  const jobId = parseBackupJobId(req.params.jobId);
+  if (!jobId) return res.sendStatus(404);
+  try {
+    const job = await backupManager.getJob(jobId);
+    if (!job) return res.sendStatus(404);
+    res.set('Cache-Control', 'no-store').json(job);
+  } catch {
+    res.status(503).json({ error: 'The backup job status is temporarily unavailable.' });
+  }
+});
+
+app.get('/settings/backups/:backupId/details', async (req, res, next) => {
+  const backupId = parseBackupId(req.params.backupId);
+  if (!backupId) return res.sendStatus(404);
+  return renderSettings(req, res, next, undefined, backupId);
+});
+
+app.get('/settings/backups/:backupId/download', async (req, res, next) => {
+  if (!backupManager) return res.status(503).send('Backup management is unavailable.');
+  const backupId = parseBackupId(req.params.backupId);
+  if (!backupId) return res.sendStatus(404);
+  try {
+    const download = await backupManager.getDownload(backupId);
+    if (!/^folio-(database|recovery-set)-[0-9a-f-]+\.folio-backup$/.test(download.fileName)
+      || !Number.isSafeInteger(download.sizeBytes) || download.sizeBytes < 1) {
+      return res.status(503).send('The recovery package is temporarily unavailable.');
+    }
+    res.status(200).set({
+      'Cache-Control': 'no-store',
+      'Content-Disposition': 'attachment; filename="' + download.fileName + '"',
+      'Content-Length': String(download.sizeBytes),
+      'Content-Type': download.contentType,
+      'X-Content-Type-Options': 'nosniff',
+    });
+    for await (const chunk of download.body) {
+      if (!res.write(Buffer.from(chunk))) {
+        await new Promise<void>((resolve) => res.once('drain', resolve));
+      }
+    }
+    res.end();
+  } catch (error) {
+    if (error instanceof BackupManagementClientError) {
+      res.status(error.statusCode).send(error.message);
+      return;
+    }
+    next(error);
+  }
+});
+
 app.get('/sources', (_req, res) => res.redirect('/settings'));
 
 function finishSourceAction(

@@ -121,6 +121,10 @@
   <form class="backup-schedule-form" action="{{ scheduleAction }}" method="post" aria-labelledby="backup-schedule-form-heading">
     {% if csrfToken %}<input type="hidden" name="_csrf" value="{{ csrfToken }}">{% endif %}
     <h3 id="backup-schedule-form-heading">Schedule settings</h3>
+    <label class="backup-choice backup-schedule-enable">
+      <input type="checkbox" name="enabled" value="true"{% if schedule and schedule.enabled %} checked{% endif %}>
+      <span><strong>Enable automatic backups</strong><small>Folio runs without an open browser session. Unchecked means no scheduled backups are started.</small></span>
+    </label>
     <div class="backup-form-grid">
       <div class="backup-field">
         <label for="backup-schedule-interval">Interval in hours</label>
@@ -145,9 +149,9 @@
         <input type="radio" name="scope" value="database" required{% if schedule and schedule.scope == "database" %} checked{% endif %}>
         <span><strong>Database only</strong><small>Catalog and Folio database state.</small></span>
       </label>
-      <label class="backup-choice">
-        <input type="radio" name="scope" value="recovery-set" required{% if schedule and schedule.scope == "recovery-set" %} checked{% endif %}>
-        <span><strong>Folio recovery set</strong><small>Database plus the supported runtime and service components.</small></span>
+      <label class="backup-choice backup-choice--unavailable">
+        <input type="radio" name="scope" value="recovery-set" disabled>
+        <span><strong>Folio recovery set</strong><small>Not yet schedulable. Runtime and service-component capture is still being integrated.</small></span>
       </label>
     </fieldset>
     {% if scheduleErrors and scheduleErrors.scope %}<p class="backup-form-error" role="alert">{{ scheduleErrors.scope }}</p>{% endif %}

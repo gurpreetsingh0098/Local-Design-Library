@@ -24,6 +24,15 @@
     </div>
   </header>
 
+  {% if managerAvailable and manualAction and csrfToken and manualIdempotencyKey %}
+  <form class="backup-manual-form" action="{{ manualAction }}" method="post" aria-label="Create a manual database backup">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="idempotencyKey" value="{{ manualIdempotencyKey }}">
+    <button class="backup-button backup-button--primary" type="submit">Create database backup</button>
+    <p class="backup-field-help">Creates a database-only encrypted package. Integrity remains unverified until authenticated decryption is completed.</p>
+  </form>
+  {% endif %}
+
   {% if not managerAvailable %}
   <p class="backup-notice" role="status">
     <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>

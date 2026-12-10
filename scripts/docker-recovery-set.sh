@@ -141,8 +141,8 @@ validate_operator_metadata() {
     || die "FOLIO_LIBRARY_MOUNT_ID must be an opaque ID, not a host path."
   [[ "${FOLIO_INGRESS_ENABLED:-}" == "true" || "${FOLIO_INGRESS_ENABLED:-}" == "false" ]] \
     || die "FOLIO_INGRESS_ENABLED must be explicitly set to true or false."
-  [[ "$ORIGIN" == "manual" ]] \
-    || die "Recovery-set origin is manual until scheduled/pre-update component capture is implemented."
+  [[ "$ORIGIN" == "manual" || "$ORIGIN" == "scheduled" ]] \
+    || die "Recovery-set origin must be manual or scheduled until pre-update component capture is implemented."
 
   if [[ "$SCOPE" == "recovery-set" ]]; then
     local reference="${FOLIO_LIBRARY_BACKUP_REFERENCE:-}"

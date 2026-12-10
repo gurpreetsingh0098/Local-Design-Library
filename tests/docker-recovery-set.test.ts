@@ -330,6 +330,27 @@ test('database-only package contains exactly one encrypted database component', 
   }
 });
 
+test('database-only package preserves scheduled origin as a scheduled recovery manifest', () => {
+  const value = fixture();
+  try {
+    const result = runPackage(value, 'database', [], {
+      ...value.environment,
+      FOLIO_RECOVERY_ORIGIN: 'scheduled',
+    });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const packageDirectory = onlyPublishedPackageDirectory(value);
+    const packageName = readdirSync(packageDirectory).find((name) => name.endsWith('.folio-backup'));
+    assert.ok(packageName);
+    const manifestText = spawnSync('tar', ['-xOf', path.join(packageDirectory, packageName!), 'manifest.json'], {
+      encoding: 'utf8' as const,
+    });
+    assert.equal(manifestText.status, 0, manifestText.stderr);
+    assert.equal((JSON.parse(manifestText.stdout) as { origin: string }).origin, 'scheduled');
+  } finally {
+    rmSync(value.directory, { recursive: true, force: true });
+  }
+});
+
 test('complete recovery set packages required runtime components and both Caddy volumes when ingress is enabled', () => {
   const value = fixture(true);
   try {

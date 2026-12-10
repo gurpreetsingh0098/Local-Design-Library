@@ -429,3 +429,50 @@ test("isolated stylesheet stays within the Backup & Restore namespace and respec
   assert.match(css, /var\(--ink\)/);
   assert.match(css, /var\(--line\)/);
 });
+
+test("Settings integrates a manual database-only backup form with CSRF and idempotency", () => {
+  const html = render("backup-history.html", {
+    managerAvailable: true,
+    backups: [],
+    manualAction: "/settings/backups/manual",
+    csrfToken: "csrf-value",
+    manualIdempotencyKey: "request-key-20261210-000001",
+  });
+  assert.ok(html.includes('action="/settings/backups/manual"'));
+  assert.ok(html.includes('name="_csrf" value="csrf-value"'));
+  assert.ok(html.includes('name="idempotencyKey" value="request-key-20261210-000001"'));
+  assert.ok(html.includes('Create database backup'));
+  assert.ok(html.includes('Integrity remains unverified'));
+});
+
+test("schedule editor can be explicitly enabled or disabled without offering unsupported recovery-set scope", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: {
+      enabled: true,
+      intervalHours: 24,
+      timeZone: "Asia/Kolkata",
+      scope: "database",
+    },
+    retention: { enabled: false },
+    scheduleAction: "/settings/backups/schedule",
+    csrfToken: "csrf-value",
+  });
+  assert.ok(html.includes('name="enabled" value="true" checked'));
+  assert.ok(html.includes('name="scope" value="database" required checked'));
+  assert.ok(html.includes('name="scope" value="recovery-set" disabled'));
+  assert.ok(html.includes('Not yet schedulable'));
+  assert.ok(html.includes('name="_csrf" value="csrf-value"'));
+  assert.ok(!html.includes('name="scope" value="recovery-set" checked'));
+});
+
+test("Backup & Restore is a separate Settings section and loads its focused stylesheet only on Settings pages", () => {
+  const panel = read("views/settings-panel.html");
+  const index = read("views/index.html");
+  assert.ok(panel.includes('aria-labelledby="backup-settings-panel-heading"'));
+  assert.ok(panel.includes('<h2 id="backup-settings-panel-heading">Backup &amp; Restore</h2>'));
+  assert.ok(panel.includes('backup-settings.html'));
+  assert.ok(panel.includes('backup-history.html'));
+  assert.ok(index.includes('{% if settings_page %}'));
+  assert.ok(index.includes('backup-settings.css?v=20261210-1'));
+});

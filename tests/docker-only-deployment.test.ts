@@ -284,3 +284,50 @@ test("Docker smoke cross-builds the ARM64 maintenance image with QEMU", () => {
   assert.ok(buildxSetup > qemuSetup, "register QEMU before creating the Buildx builder");
   assert.ok(workflow.includes("docker buildx build --platform linux/arm64 --target maintenance"));
 });
+
+test("the opt-in backup manager has an isolated Node maintenance image and no app-side Docker privileges", () => {
+  const dockerfile = read("Dockerfile");
+  const managerStart = dockerfile.indexOf("FROM node:26.14.0-bookworm-slim AS backup-manager");
+  const runtimeStart = dockerfile.indexOf("FROM node:26.14.0-bookworm-slim AS runtime");
+  assert.ok(managerStart >= 0);
+  assert.ok(runtimeStart > managerStart);
+  const managerStage = dockerfile.slice(managerStart, runtimeStart);
+  assert.ok(managerStage.includes("COPY --from=age-verification /out/age /usr/local/bin/age"));
+  assert.ok(managerStage.includes("mariadb-client"));
+  assert.ok(managerStage.includes("folio-db-maintenance"));
+  assert.ok(managerStage.includes("folio-recovery-set"));
+  assert.ok(managerStage.includes('CMD ["node", "scripts/backup-manager-server.ts"]'));
+  assert.ok(!managerStage.includes("age-identity"));
+  assert.ok(!managerStage.includes("AGE-SECRET-KEY"));
+  assert.ok(!managerStage.includes("docker.sock"));
+
+  const compose = read("compose.backup-management.yaml");
+  const manager = composeService(compose, "backup-manager");
+  const app = composeService(compose, "app");
+  assert.ok(manager.includes('profiles: ["backup-management"]'));
+  assert.ok(manager.includes("MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password"));
+  assert.ok(manager.includes("FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients"));
+  assert.ok(manager.includes("FOLIO_BACKUP_MANAGER_TOKEN_FILE: /run/secrets/backup_manager_token"));
+  assert.ok(manager.includes("target: /backups"));
+  assert.ok(manager.includes("read_only: true"));
+  assert.ok(manager.includes("- folio"));
+  assert.ok(!manager.includes("ports:"));
+  assert.ok(!manager.includes("docker.sock"));
+  assert.ok(!manager.includes("AGE_IDENTITY_FILE"));
+  assert.ok(!manager.includes("age_identity"));
+  assert.ok(!manager.includes("target: /library"));
+  assert.ok(!manager.includes("privileged: true"));
+  assert.ok(!manager.includes("network_mode: host"));
+  assert.ok(app.includes("BACKUP_MANAGER_URL: http://backup-manager:5058"));
+  assert.ok(app.includes("BACKUP_MANAGER_TOKEN_FILE: /run/secrets/backup_manager_token"));
+  assert.ok(!app.includes("db_root_password"));
+  assert.ok(!app.includes("docker.sock"));
+  assert.ok(!app.includes("/backups"));
+});
+
+test("backup manager subprocesses never inherit a private age identity", () => {
+  const manager = read("scripts/backup-manager-server.ts");
+  assert.ok(manager.includes("delete baseEnv.AGE_IDENTITY_FILE"));
+  assert.ok(manager.includes("delete baseEnv.FOLIO_AGE_IDENTITY_FILE"));
+  assert.ok(!manager.includes("AGE_IDENTITY_FILE:"));
+});

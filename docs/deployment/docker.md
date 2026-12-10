@@ -361,7 +361,7 @@ docker compose --file compose.yaml --file compose.recovery.yaml --profile backup
 docker compose --file compose.yaml --file compose.recovery.yaml --profile backup logs --tail=50 db-backup-scheduler
 ```
 
-The scheduler receives only the database maintenance credential and public age recipients. It never receives the private age identity (the restore identity), the original `/library` mount, app data or the Docker socket. The schedule state, last-success marker and JSON status live outside MariaDB under `backups/.folio-state/`; keep this folder with the backup directory. **Automatic retention is disabled; pruning is not implemented and no archive is deleted automatically.**
+The scheduler receives only the database maintenance credential and public age recipients. It never receives the private age identity (the restore identity), the original `/library` mount, app data or the Docker socket. The schedule state, last-success marker and JSON status live outside MariaDB under `backups/.folio-state/`; keep this folder with the backup directory. **Automatic retention is disabled; pruning is not implemented and no archive is deleted automatically.** This legacy `db-backup-scheduler` is separate from the Settings-managed manager described below; use one schedule source at a time.
 
 Stop and remove the scheduler container to disable future scheduled runs without deleting backups or state:
 
@@ -371,6 +371,55 @@ docker compose --file compose.yaml --file compose.recovery.yaml rm -sf db-backup
 ```
 
 Before an operator restore, stop the scheduler so the maintenance window is explicit. The shared lock still prevents overlapping operations if a one-shot command is started concurrently.
+
+### Settings-managed database backup controls (separate opt-in profile)
+
+Folio can expose authenticated **Backup & Restore** controls in Settings through a dedicated internal manager service. This is an opt-in database-only management surface; it does not replace the documented operator recovery helpers or the separately managed image-library backup. It is independent from the legacy `db-backup-scheduler` profile above. When using Settings-managed scheduling, leave `FOLIO_BACKUP_INTERVAL_HOURS` empty and do not start `db-backup-scheduler`; otherwise two separate schedulers may create duplicate recovery points (the shared maintenance lock prevents overlap, not duplicate schedules).
+
+The service requires the same file-backed MariaDB root credential and post-quantum public recipient file used by the existing maintenance path, plus one additional internal bearer token. It does **not** receive the private age identity, Docker socket, host PID namespace, Caddy volumes or original `/library` mount. The web app receives only the bearer token and internal manager URL; it has no backup-directory mount or database-root credential. The manager publishes no host port and is reachable only over Folio's private Compose network.
+
+Before enabling the profile:
+
+1. Create the backup directory and check its host permissions. The configured `FOLIO_BACKUP_UID`/`FOLIO_BACKUP_GID` account must be able to create the lock, manager state and encrypted packages beneath `FOLIO_BACKUP_PATH`.
+2. Create a high-entropy token file at `$FOLIO_SECRETS_PATH/backup_manager_token`. Windows PowerShell:
+   ```powershell
+   New-Item -ItemType Directory -Force .\secrets, .\backups | Out-Null
+   $bytes = New-Object byte[] 32
+   $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+   $rng.GetBytes($bytes)
+   $rng.Dispose()
+   [IO.File]::WriteAllText(".\secrets\backup_manager_token", [Convert]::ToHexString($bytes).ToLowerInvariant())
+   ```
+   Linux:
+   ```sh
+   mkdir -p ./secrets ./backups
+   umask 077
+   openssl rand -hex 32 > ./secrets/backup_manager_token
+   chmod 600 ./secrets/backup_manager_token
+   ```
+   Never put this token in `.env`, command arguments, issue comments or source control. Restrict the Windows file's ACL to the deployment account and administrators.
+3. Set `FOLIO_SOURCE_REVISION` to the exact 40-character Git revision of the source used to build the deployed Folio image. For a source checkout built from its current commit, `git rev-parse HEAD` identifies that value. Record a stable, operator-chosen opaque `FOLIO_LIBRARY_MOUNT_ID` (the example `primary-library` is only a label, not a path). Set `FOLIO_INGRESS_ENABLED=false` when the Caddy ingress profile is off and `true` when it is enabled. These values are provenance metadata, not credentials.
+4. Confirm `FOLIO_AGE_RECIPIENTS_PATH` points to the public post-quantum recipient file configured for new format-2 backups. The manager's backup workflow validates the public recipient policy before publishing a package.
+
+Enable the internal manager with the main Compose file and its overlay:
+
+```sh
+docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management up -d --build
+```
+
+Use the same two Compose files on subsequent `ps`, `logs`, `stop` and `down` commands so the app keeps its manager URL/token configuration. With ingress enabled, add `--profile ingress` and set the provenance flag to `true`. The manager has no published host port; check it through the app's Settings page rather than exposing port 5058.
+
+The Settings surface currently supports an explicit manual encrypted **Database only** backup and an optional persisted schedule (1–720 whole hours and a valid IANA timezone). No schedule is enabled by default. The current manager does not yet create a complete Folio recovery set: the recovery-set scope remains disabled because runtime secrets/config and Caddy capture are not wired into this path. The service writes its job journal and backup index under `backups/.folio-state/manager/`, outside MariaDB, and packages under `backups/recovery-sets/`.
+
+Newly created packages are displayed as **Created — not verified** with integrity **Not yet verified**, source provenance **Local job**, and restore test **Not tested**. The manager has only the public encryption recipients; it cannot perform authenticated decryption, so neither the UI nor this job state claims that integrity verification has passed. The retention preview/deletion controls are not enabled, unverified packages are protected, upload staging is not enabled, and the live Restore action is absent. Continue to use the documented offline verification and operator restore procedure above. This profile is not an upload or browser-triggered restore service.
+
+Stop the manager profile to disable future Settings-managed scheduling without removing the recorded packages/state:
+
+```sh
+docker compose --file compose.yaml --file compose.backup-management.yaml stop backup-manager
+```
+
+Keep `backup_manager_token`, `db_root_password`, the public recipient file, the private age identity and the host `.env` protected as separate materials. The manager never receives the private identity; keep its key custody/off-host backup procedure independent.
 
 ## Original image-library backup and restore
 
