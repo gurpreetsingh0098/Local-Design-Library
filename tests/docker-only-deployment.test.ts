@@ -337,7 +337,7 @@ test("backup manager subprocesses never inherit a private age identity", () => {
 });
 
 test("Docker build context excludes backup payloads but includes backup-management source modules", () => {
-  const patterns = read(".dockerignore").split(/\\r?\\n/);
+  const patterns = read(".dockerignore").split(/\r?\n/);
   const broadBackupExclusion = patterns.lastIndexOf("**/backups");
   const sourceDirectoryException = patterns.lastIndexOf("!src/backups/");
   const sourceFilesException = patterns.lastIndexOf("!src/backups/**");
