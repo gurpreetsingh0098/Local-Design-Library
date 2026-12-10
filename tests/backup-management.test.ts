@@ -365,3 +365,43 @@ test('the public management contract contains no live restore operation', () => 
   assert.doesNotMatch(contracts, /restoreBackup\s*\(/);
   assert.doesNotMatch(contracts, /docker\.sock|child_process|execFile|spawn\s*\(/);
 });
+
+test('backup summaries enforce scope inventory and truthful verified states', () => {
+  const incompleteRecoverySet = validSummary({ type: 'recovery-set' });
+  assert.equal(validateBackupSummary(incompleteRecoverySet).ok, false);
+
+  const databaseWithExtraComponent = validSummary({
+    components: [
+      { kind: 'database', sizeBytes: 1024, encrypted: true, required: true },
+      { kind: 'runtime-config', sizeBytes: 128, encrypted: true, required: false },
+    ],
+  });
+  assert.equal(validateBackupSummary(databaseWithExtraComponent).ok, false);
+
+  const unverifiedStatus = validSummary({ integrityState: 'unchecked' });
+  assert.equal(validateBackupSummary(unverifiedStatus).ok, false);
+
+  const incompatibleWithoutWarning = validSummary({ status: 'incompatible' });
+  assert.equal(validateBackupSummary(incompatibleWithoutWarning).ok, false);
+
+  const validRecoverySet = validSummary({
+    type: 'recovery-set',
+    components: [
+      { kind: 'database', sizeBytes: 1024, encrypted: true, required: true },
+      { kind: 'runtime-config', sizeBytes: 128, encrypted: true, required: true },
+      { kind: 'runtime-secrets', sizeBytes: 256, encrypted: true, required: true },
+    ],
+  });
+  assert.equal(validateBackupSummary(validRecoverySet).ok, true);
+
+  const unpairedCaddy = validSummary({
+    type: 'recovery-set',
+    components: [
+      { kind: 'database', sizeBytes: 1024, encrypted: true, required: true },
+      { kind: 'runtime-config', sizeBytes: 128, encrypted: true, required: true },
+      { kind: 'runtime-secrets', sizeBytes: 256, encrypted: true, required: true },
+      { kind: 'caddy-data', sizeBytes: 64, encrypted: true, required: true },
+    ],
+  });
+  assert.equal(validateBackupSummary(unpairedCaddy).ok, false);
+});

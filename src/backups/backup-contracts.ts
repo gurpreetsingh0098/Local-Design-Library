@@ -562,6 +562,39 @@ export function validateBackupSummary(value: unknown): ValidationResult<BackupSu
     }
   }
 
+
+  if (value.status === 'verified' && value.integrityState !== 'verified') {
+    issues.push(issue('status', 'verified-requires-verified-integrity'));
+  }
+  if (value.status === 'incompatible' && compatibility?.state !== 'incompatible') {
+    issues.push(issue('status', 'incompatible-requires-incompatible-compatibility'));
+  }
+
+  const componentByKind = new Map(components.map((component) => [component.kind, component]));
+  if (value.type === 'database') {
+    if (components.length !== 1 || componentByKind.get('database')?.required !== true) {
+      issues.push(issue('components', 'database-scope-must-contain-only-required-database'));
+    }
+  } else if (value.type === 'recovery-set') {
+    for (const kind of ['database', 'runtime-config', 'runtime-secrets'] as const) {
+      if (componentByKind.get(kind)?.required !== true) {
+        issues.push(issue('components', 'recovery-set-missing-required-component'));
+      }
+    }
+
+    const hasCaddyData = componentByKind.has('caddy-data');
+    const hasCaddyConfig = componentByKind.has('caddy-config');
+    if (hasCaddyData !== hasCaddyConfig) {
+      issues.push(issue('components', 'recovery-set-caddy-components-must-be-paired'));
+    }
+    if (hasCaddyData && (
+      componentByKind.get('caddy-data')?.required !== true
+      || componentByKind.get('caddy-config')?.required !== true
+    )) {
+      issues.push(issue('components', 'recovery-set-caddy-pair-must-be-required'));
+    }
+  }
+
   if (issues.length > 0 || !id || !restoreTest || !compatibility) return { ok: false, issues };
   return valid({
     id,
