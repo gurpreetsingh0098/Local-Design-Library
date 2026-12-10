@@ -82,7 +82,7 @@ jobs:
   docker:
     name: Docker Compose deployment smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Check out repository
@@ -124,11 +124,12 @@ jobs:
           printf '%s' 'docker-ci-migrator-password-123456' > "$RUNNER_TEMP/folio-secrets/db_migrator_password"
           printf '%s' 'ci-library-password-123456' > "$RUNNER_TEMP/folio-secrets/auth_password"
           printf '%s' 'docker-ci-session-secret-0123456789abcdef0123456789abcdef' > "$RUNNER_TEMP/folio-secrets/session_secret"
+          openssl rand -hex 32 > "$RUNNER_TEMP/folio-secrets/backup_manager_token"
           node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
           sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets"
           chmod 750 "$RUNNER_TEMP/folio-secrets"
-          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
-          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret"
+          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret" "$RUNNER_TEMP/folio-secrets/backup_manager_token"
+          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret" "$RUNNER_TEMP/folio-secrets/backup_manager_token"
           docker run --rm --user node --mount "type=bind,src=$RUNNER_TEMP/folio-secrets/db_root_password,dst=/run/secrets/db_root_password,readonly" --entrypoint node folio:local -e "require('node:fs').accessSync('/run/secrets/db_root_password', require('node:fs').constants.R_OK)"
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
@@ -136,6 +137,10 @@ jobs:
           FOLIO_COMPONENT_BACKUP_PATH=$RUNNER_TEMP/folio-backups/components
           FOLIO_RECOVERY_STAGING_PATH=$RUNNER_TEMP/folio-recovery-staging
           FOLIO_BACKUP_INTERVAL_HOURS=1
+          FOLIO_SOURCE_REVISION=$(git rev-parse HEAD)
+          FOLIO_LIBRARY_MOUNT_ID=ci-library
+          FOLIO_INGRESS_ENABLED=false
+          FOLIO_IMAGE_DIGEST=
           FOLIO_BACKUP_UID=$(id -u)
           FOLIO_BACKUP_GID=$(id -g)
           FOLIO_SECRETS_PATH=$RUNNER_TEMP/folio-secrets
@@ -194,6 +199,24 @@ jobs:
             tar --version
             sha256sum --version
             test ! -e /run/secrets/age_identity
+          '
+
+      - name: Build and validate the isolated Settings backup manager
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management config --quiet
+          docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management build backup-manager
+          docker run --rm --entrypoint /bin/bash folio-backup-manager:local -ec '
+            node --version
+            age --version | grep -F "v1.4.0"
+            mariadb --version
+            mariadb-dump --version
+            for tool in bash gzip tar sha256sum flock; do command -v "$tool"; done
+            node --input-type=module -e "await import(\"./src/backups/backup-manager-http.ts\")"
+            test ! -e /run/secrets/age_identity
+            test ! -e /var/run/docker.sock
+            test ! -e /library
           '
 
       - name: Validate default stack and opt-in Caddy ingress
@@ -582,3 +605,96 @@ jobs:
           test -s "$caddy_data_dir/$caddy_data_archive.sha256"
           test -s "$caddy_data_dir/$caddy_data_archive.meta"
           echo "PASS: encrypted service secrets, non-secret configuration and isolated Caddy volume recovery."
+
+      - name: Exercise the Settings-managed database backup end to end
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose=(docker compose --project-name folio-backup-manager-smoke --file compose.yaml --file compose.backup-management.yaml --profile backup-management)
+          cleanup() {
+            local exit_code=$?
+            "${compose[@]}" down --volumes --remove-orphans || true
+            return "$exit_code"
+          }
+          trap cleanup EXIT
+          "${compose[@]}" up -d --no-build
+          manager_id=""
+          app_id=""
+          for attempt in $(seq 1 90); do
+            manager_id="$("${compose[@]}" ps -q backup-manager)"
+            app_id="$("${compose[@]}" ps -q app)"
+            manager_health=""
+            app_health=""
+            if [[ -n "$manager_id" ]]; then manager_health="$(docker inspect --format '{{.State.Health.Status}}' "$manager_id" 2>/dev/null || true)"; fi
+            if [[ -n "$app_id" ]]; then app_health="$(docker inspect --format '{{.State.Health.Status}}' "$app_id" 2>/dev/null || true)"; fi
+            if [[ "$manager_health" == "healthy" && "$app_health" == "healthy" ]]; then break; fi
+            sleep 2
+          done
+          test "$manager_health" = "healthy"
+          test "$app_health" = "healthy"
+          "${compose[@]}" exec -T app node --input-type=module <<'NODE'
+          import { randomUUID } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+
+          const base = process.env.BACKUP_MANAGER_URL;
+          const token = readFileSync(process.env.BACKUP_MANAGER_TOKEN_FILE, 'utf8').trim();
+          const headers = { Authorization: 'Bearer ' + token };
+          const beforeResponse = await fetch(base + '/v1/backups', { headers });
+          if (!beforeResponse.ok) throw new Error('Manager backup index is not available.');
+          const before = await beforeResponse.json();
+          const existing = new Set(before.map((entry) => entry.id));
+          const idempotencyKey = randomUUID();
+          const request = {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+            body: JSON.stringify({ scope: 'database' }),
+          };
+          const accepted = await fetch(base + '/v1/backups', request);
+          if (accepted.status !== 202) throw new Error('Manager did not accept a database-only backup request: ' + accepted.status);
+          const job = await accepted.json();
+          const duplicate = await fetch(base + '/v1/backups', request);
+          if (duplicate.status !== 202 || (await duplicate.json()).id !== job.id) {
+            throw new Error('Idempotent retry did not return the same durable backup job.');
+          }
+
+          const deadline = Date.now() + 180_000;
+          let completedJob = null;
+          while (Date.now() < deadline) {
+            const response = await fetch(base + '/v1/jobs/' + encodeURIComponent(job.id), { headers });
+            if (!response.ok) throw new Error('Could not reload the durable backup job.');
+            completedJob = await response.json();
+            if (['completed', 'failed', 'cancelled'].includes(completedJob.state)) break;
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+          }
+          if (completedJob?.state !== 'completed') {
+            throw new Error('Database backup did not complete: ' + JSON.stringify(completedJob));
+          }
+
+          const afterResponse = await fetch(base + '/v1/backups', { headers });
+          if (!afterResponse.ok) throw new Error('Could not reload the backup index.');
+          const after = await afterResponse.json();
+          const backup = after.find((entry) => !existing.has(entry.id));
+          if (!backup) throw new Error('Completed job did not publish a recovery point.');
+          if (backup.type !== 'database' || backup.status !== 'unverified'
+            || backup.integrityState !== 'unchecked'
+            || backup.sourceProvenance !== 'local-job'
+            || backup.restoreTest.status !== 'not-tested') {
+            throw new Error('New recovery point did not preserve truthful unverified evidence states.');
+          }
+
+          const download = await fetch(base + '/v1/backups/' + encodeURIComponent(backup.id) + '/download', { headers });
+          if (download.status !== 200 || download.headers.get('content-type') !== 'application/vnd.folio.backup') {
+            throw new Error('The portable recovery package could not be downloaded.');
+          }
+          const contentLength = Number(download.headers.get('content-length'));
+          const body = await download.arrayBuffer();
+          if (!Number.isSafeInteger(contentLength) || contentLength < 1 || body.byteLength !== contentLength) {
+            throw new Error('The downloaded recovery package length did not match its index metadata.');
+          }
+          const restore = await fetch(base + '/v1/backups/' + encodeURIComponent(backup.id) + '/restore', {
+            method: 'POST',
+            headers,
+          });
+          if (restore.status !== 404) throw new Error('The live Restore endpoint must remain unavailable.');
+          console.log('PASS: manager API, idempotent manual database backup, durable job, honest evidence, portable download and absent Restore route.');
+          NODE
