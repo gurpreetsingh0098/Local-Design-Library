@@ -59,6 +59,8 @@ ENV NODE_ENV=production \
     PORT=5058
 WORKDIR /app
 COPY --from=build --chown=node:node /app/ /app/
+COPY --chown=node:node src/backups/ /app/src/backups/
+COPY --chown=node:node scripts/backup-manager-server.ts /app/scripts/backup-manager-server.ts
 USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends bash mariadb-client gzip tar coreutils util-linux findutils diffutils grep gawk sed \
@@ -82,6 +84,7 @@ ENV NODE_ENV=production \
     APP_DATA_DIR=/app/data
 WORKDIR /app
 COPY --from=build --chown=node:node /app/ /app/
+COPY --chown=node:node src/backups/ /app/src/backups/
 RUN mkdir -p /app/data \
     && chown -R node:node /app
 USER node

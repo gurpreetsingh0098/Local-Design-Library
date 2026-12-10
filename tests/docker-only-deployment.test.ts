@@ -289,6 +289,8 @@ test("the opt-in backup manager has an isolated Node maintenance image and no ap
   const dockerfile = read("Dockerfile");
   const managerStart = dockerfile.indexOf("FROM node:26.14.0-bookworm-slim AS backup-manager");
   const runtimeStart = dockerfile.indexOf("FROM node:26.14.0-bookworm-slim AS runtime");
+  const runtimeStage = dockerfile.slice(runtimeStart);
+  assert.ok(runtimeStage.includes("COPY --chown=node:node src/backups/ /app/src/backups/"));
   assert.ok(managerStart >= 0);
   assert.ok(runtimeStart > managerStart);
   const managerStage = dockerfile.slice(managerStart, runtimeStart);
@@ -296,6 +298,8 @@ test("the opt-in backup manager has an isolated Node maintenance image and no ap
   assert.ok(managerStage.includes("mariadb-client"));
   assert.ok(managerStage.includes("folio-db-maintenance"));
   assert.ok(managerStage.includes("folio-recovery-set"));
+  assert.ok(managerStage.includes("COPY --chown=node:node src/backups/ /app/src/backups/"));
+  assert.ok(managerStage.includes("COPY --chown=node:node scripts/backup-manager-server.ts /app/scripts/backup-manager-server.ts"));
   assert.ok(managerStage.includes('CMD ["node", "scripts/backup-manager-server.ts"]'));
   assert.ok(!managerStage.includes("age-identity"));
   assert.ok(!managerStage.includes("AGE-SECRET-KEY"));
