@@ -525,6 +525,77 @@ services:
     pids_limit: 64
     stop_grace_period: 20s
 
+  recovery-set-tools:
+    profiles: ["recovery-set"]
+    image: folio-maintenance:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: maintenance
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint: ["/bin/bash", "/usr/local/bin/folio-recovery-set"]
+    command: ["create", "--help"]
+    environment:
+      FOLIO_RECOVERY_DATABASE_DIR: /database
+      FOLIO_RECOVERY_COMPONENT_ROOT: /components
+      FOLIO_RECOVERY_PACKAGE_DIR: /recovery-sets
+      FOLIO_MAINTENANCE_LOCK_FILE: /maintenance.lock
+      FOLIO_DATABASE_NAME: "${DB_NAME:-folio}"
+      FOLIO_PACKAGE_JSON: /folio/package.json
+      FOLIO_SOURCE_REVISION: "${FOLIO_SOURCE_REVISION:-}"
+      FOLIO_LIBRARY_MOUNT_ID: "${FOLIO_LIBRARY_MOUNT_ID:-}"
+      FOLIO_LIBRARY_BACKUP_REFERENCE: "${FOLIO_LIBRARY_BACKUP_REFERENCE:-}"
+      FOLIO_INGRESS_ENABLED: "${FOLIO_INGRESS_ENABLED:-}"
+      FOLIO_IMAGE_DIGEST: "${FOLIO_IMAGE_DIGEST:-}"
+      FOLIO_RECOVERY_ORIGIN: "${FOLIO_RECOVERY_ORIGIN:-manual}"
+    volumes:
+      - type: bind
+        source: ./scripts/docker-recovery-set.sh
+        target: /usr/local/bin/folio-recovery-set
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./package.json
+        target: /folio/package.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}"
+        target: /database
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_COMPONENT_BACKUP_PATH:-./backups/components}"
+        target: /components
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_RECOVERY_SET_PATH:-./backups/recovery-sets}"
+        target: /recovery-sets
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+
+
 secrets:
   age_recipients:
     file: ${FOLIO_AGE_RECIPIENTS_PATH:?Set FOLIO_AGE_RECIPIENTS_PATH in .env}
