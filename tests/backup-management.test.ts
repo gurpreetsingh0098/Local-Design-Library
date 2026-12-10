@@ -405,3 +405,11 @@ test('backup summaries enforce scope inventory and truthful verified states', ()
   });
   assert.equal(validateBackupSummary(unpairedCaddy).ok, false);
 });
+
+test('backup summaries accept only the supported legacy and encrypted archive formats', () => {
+  assert.equal(validateBackupSummary(validSummary({ formatVersion: 1 })).ok, true);
+  assert.equal(validateBackupSummary(validSummary({ formatVersion: 2 })).ok, true);
+  for (const formatVersion of [0, 3, 1000, 1.5]) {
+    assert.equal(validateBackupSummary(validSummary({ formatVersion })).ok, false);
+  }
+});

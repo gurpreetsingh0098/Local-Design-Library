@@ -85,7 +85,7 @@ export interface BackupSummary {
   type: RecoveryBackupScope;
   origin: RecoveryBackupOrigin;
   sourceProvenance: BackupSourceProvenance;
-  formatVersion: number;
+  formatVersion: 1 | 2;
   folioVersion: string;
   databaseVersion: string;
   schemaVersion: string;
@@ -459,7 +459,7 @@ export function validateBackupSummary(value: unknown): ValidationResult<BackupSu
   if (typeof value.sourceProvenance !== 'string' || !SOURCE_PROVENANCE_SET.has(value.sourceProvenance)) {
     issues.push(issue('sourceProvenance', 'invalid-provenance'));
   }
-  if (!isSafeIntegerInRange(value.formatVersion, 1, 1000)) issues.push(issue('formatVersion', 'invalid-format-version'));
+  if (value.formatVersion !== 1 && value.formatVersion !== 2) issues.push(issue('formatVersion', 'invalid-format-version'));
   if (!isBoundedString(value.folioVersion, 80)) issues.push(issue('folioVersion', 'invalid-version'));
   if (!isBoundedString(value.databaseVersion, 120)) issues.push(issue('databaseVersion', 'invalid-version'));
   if (!isBoundedString(value.schemaVersion, 120)) issues.push(issue('schemaVersion', 'invalid-version'));
@@ -602,7 +602,7 @@ export function validateBackupSummary(value: unknown): ValidationResult<BackupSu
     type: value.type as RecoveryBackupScope,
     origin: value.origin as RecoveryBackupOrigin,
     sourceProvenance: value.sourceProvenance as BackupSourceProvenance,
-    formatVersion: value.formatVersion as number,
+    formatVersion: value.formatVersion as 1 | 2,
     folioVersion: value.folioVersion as string,
     databaseVersion: value.databaseVersion as string,
     schemaVersion: value.schemaVersion as string,
