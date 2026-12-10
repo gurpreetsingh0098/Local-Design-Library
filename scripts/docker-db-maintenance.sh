@@ -201,7 +201,7 @@ require_restore_key_pair() {
 database_metadata() {
   local server_version table_count schema_version
   server_version="$(mariadb "${MYSQL_ARGS[@]}" --batch --skip-column-names --execute='SELECT VERSION()' | tr -d '\r')"
-  [[ "$server_version" =~ ^[A-Za-z0-9._:+~()-]{1,128}$ ]] || die "MariaDB returned an unsupported server-version value."
+  [[ "$server_version" =~ ^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$ ]] || die "MariaDB returned an unsupported server-version value."
 
   table_count="$(mariadb "${MYSQL_ARGS[@]}" --batch --skip-column-names --execute="SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '${MARIADB_DATABASE}' AND TABLE_NAME = 'folio_schema_migrations'" | tr -d '\r')"
   [[ "$table_count" =~ ^[0-9]+$ ]] || die "Could not determine the current schema version."

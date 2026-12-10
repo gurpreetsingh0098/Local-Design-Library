@@ -262,3 +262,20 @@ test('accepts valid manifest JSON above the former 64 KiB cap within the new bou
   const paddedManifest = JSON.stringify(manifest()) + ' '.repeat(70 * 1024);
   assert.equal(parseRecoveryManifestJson(paddedManifest).ok, true);
 });
+
+test('server version validation matches the database archive producer contract', () => {
+  const valid = manifest();
+  valid.database.serverVersion = '11.4.14-MariaDB';
+  assert.equal(validateRecoveryManifest(valid).ok, true);
+
+  for (const serverVersion of [
+    '11.4.14-MariaDB~ubuntu',
+    '11.4.14:MariaDB',
+    'x'.repeat(65),
+    ['11.4.14-MariaDB', ''].join(String.fromCharCode(10)),
+  ]) {
+    const value = manifest();
+    value.database.serverVersion = serverVersion;
+    assertInvalid(value, '$.database.serverVersion');
+  }
+});
