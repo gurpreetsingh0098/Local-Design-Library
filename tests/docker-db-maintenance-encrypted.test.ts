@@ -112,5 +112,5 @@ test('the disposable recovery proof inspects ciphertext and retains format-1 res
 
 test('database backup metadata uses the canonical recovery-manifest server-version bounds', () => {
   const script = read('scripts/docker-db-maintenance.sh');
-  assert.match(script, /server_version.*\\^\\[A-Za-z0-9\\]\\[A-Za-z0-9\\.\\+_-\\]\\{0,63\\}\\$/);
+  assert.ok(script.includes('=~ ^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$'));
 });
