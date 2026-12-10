@@ -24,3 +24,7 @@ backups
 **/backups
 /secrets-runtime/
 /recovery-staging/
+
+# This is application source code, not backup payload data.
+!src/backups/
+!src/backups/**

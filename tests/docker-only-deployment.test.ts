@@ -335,3 +335,13 @@ test("backup manager subprocesses never inherit a private age identity", () => {
   assert.ok(manager.includes("delete baseEnv.FOLIO_AGE_IDENTITY_FILE"));
   assert.ok(!manager.includes("AGE_IDENTITY_FILE:"));
 });
+
+test("Docker build context excludes backup payloads but includes backup-management source modules", () => {
+  const patterns = read(".dockerignore").split(/\\r?\\n/);
+  const broadBackupExclusion = patterns.lastIndexOf("**/backups");
+  const sourceDirectoryException = patterns.lastIndexOf("!src/backups/");
+  const sourceFilesException = patterns.lastIndexOf("!src/backups/**");
+  assert.ok(broadBackupExclusion >= 0);
+  assert.ok(sourceDirectoryException > broadBackupExclusion);
+  assert.ok(sourceFilesException > sourceDirectoryException);
+});
