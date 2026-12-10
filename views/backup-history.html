@@ -33,6 +33,26 @@
   </form>
   {% endif %}
 
+  {% if managerAvailable and jobs and jobs.length %}
+  <section class="backup-job-activity" aria-labelledby="backup-job-activity-heading">
+    <h3 id="backup-job-activity-heading">Recent backup activity</h3>
+    <ol class="backup-job-activity-list">
+      {% for job in jobs %}
+      <li class="backup-job-activity-row" data-job-id="{{ job.id }}">
+        <div class="backup-history-topline">
+          <strong>{{ job.originLabel }} database backup</strong>
+          <span class="backup-status" data-state="{{ job.state }}">{{ job.stateLabel }}</span>
+        </div>
+        <p>{{ job.phase }}</p>
+        <p class="backup-field-help">{{ job.createdAtLabel }}{% if job.finishedAtLabel %} · Finished {{ job.finishedAtLabel }}{% endif %}</p>
+        {% if job.message %}<p class="backup-helper">{{ job.message }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="backup-field-help">Activity refreshes when Settings is reloaded. Phase text is shown without inventing a percentage.</p>
+  </section>
+  {% endif %}
+
   {% if not managerAvailable %}
   <p class="backup-notice" role="status">
     <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>

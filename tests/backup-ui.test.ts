@@ -476,3 +476,26 @@ test("Backup & Restore is a separate Settings section and loads its focused styl
   assert.ok(index.includes('{% if settings_page %}'));
   assert.ok(index.includes('backup-settings.css?v=20261210-1'));
 });
+
+test("backup history displays durable job activity without inventing progress percentages", () => {
+  const html = render("backup-history.html", {
+    managerAvailable: true,
+    backups: [],
+    jobs: [{
+      id: "4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31",
+      state: "running",
+      stateLabel: "Running",
+      phase: "Creating encrypted database archive",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "10 Dec 2026, 13:30",
+      finishedAtLabel: "",
+    }],
+  });
+  assert.ok(html.includes("Recent backup activity"));
+  assert.ok(html.includes("Creating encrypted database archive"));
+  assert.ok(html.includes("Running"));
+  assert.ok(html.includes("Activity refreshes when Settings is reloaded"));
+  const progress = html.match(/<progress[^>]*>/i)?.[0] ?? "";
+  assert.ok(!progress.includes("value="));
+});

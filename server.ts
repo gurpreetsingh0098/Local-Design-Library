@@ -46,6 +46,7 @@ import {
   parseBackupId,
   parseBackupJobId,
   parseIdempotencyKey,
+  type BackupJob,
   type BackupSchedule,
   type BackupSummary,
 } from './src/backups/backup-contracts.ts';
@@ -821,9 +822,10 @@ async function backupSettingsContext(detailId?: string): Promise<Record<string, 
   };
   if (!backupManager) return unavailable;
   try {
-    const [scheduleResult, backupResults] = await Promise.all([
+    const [scheduleResult, backupResults, jobResults] = await Promise.all([
       backupManager.getSchedule(),
       backupManager.listBackups(),
+      backupManager.listJobs(),
     ]);
     const timeZone = scheduleResult?.timeZone || 'UTC';
     const schedule = scheduleResult ? {
@@ -832,6 +834,24 @@ async function backupSettingsContext(detailId?: string): Promise<Record<string, 
       nextDueAtLabel: backupDateLabel(scheduleResult.nextDueAtUtc, timeZone),
     } : null;
     const backups = backupResults.map((backup) => backupSummaryView(backup, timeZone));
+    const jobStateLabels: Record<string, string> = {
+      queued: 'Queued',
+      running: 'Running',
+      verifying: 'Verifying',
+      completed: 'Completed',
+      failed: 'Failed',
+      cancelled: 'Cancelled',
+    };
+    const jobs = jobResults.slice(0, 6).map((job: BackupJob) => ({
+      id: job.id,
+      state: job.state,
+      stateLabel: jobStateLabels[job.state] ?? 'Status unknown',
+      phase: job.phase,
+      message: job.message ?? '',
+      originLabel: job.origin === 'scheduled' ? 'Scheduled' : 'Manual',
+      createdAtLabel: backupDateLabel(job.createdAtUtc, timeZone),
+      finishedAtLabel: backupDateLabel(job.finishedAtUtc, timeZone),
+    }));
     let backupDetails: Record<string, unknown> | null = null;
     if (detailId) {
       try {
@@ -865,6 +885,7 @@ async function backupSettingsContext(detailId?: string): Promise<Record<string, 
       schedule,
       retention: scheduleResult?.retention ?? { enabled: false },
       backups,
+      jobs,
       backupDetails,
       scheduleAction: '/settings/backups/schedule',
       manualAction: '/settings/backups/manual',
