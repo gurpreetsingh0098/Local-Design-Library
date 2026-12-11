@@ -177,7 +177,8 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.ok(roadmap.includes("PR #412"));
   assert.ok(roadmap.includes("4ab43684b7f7e8363247418ceade0f39fbcac771"));
   assert.match(roadmap, /packages remain integrity-unverified|Packages remain integrity-unverified|integrity-unverified/i);
-  assert.match(roadmap, /no-Docker-socket live-restore/i);
+  assert.ok(roadmap.includes("Website-triggered live restore stays blocked"));
+  assert.ok(roadmap.includes("no-Docker-socket design"));
 
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
