@@ -11,7 +11,6 @@ import type { BackupVerificationReceipt } from '../src/backups/verification-evid
 
 const execFileAsync = promisify(execFile);
 const BACKUP_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 const MAX_PACKAGE_BYTES = 16 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES = 128 * 1024;
 const MAX_SQL_BYTES = 16 * 1024 * 1024 * 1024;
@@ -296,7 +295,7 @@ async function main(): Promise<void> {
   }
   const packageFileName = 'folio-database-' + backupId + '.folio-backup';
   const packagePath = packageDirectory + '/' + packageFileName;
-  const packageStat = await requireRegularFile(packagePath, 1, MAX_PACKAGE_BYTES, 'The selected recovery package');
+  await requireRegularFile(packagePath, 1, MAX_PACKAGE_BYTES, 'The selected recovery package');
   const packageSidecarPath = packagePath + '.sha256';
   const packageSidecarStat = await requireRegularFile(packageSidecarPath, 65, 65, 'The package checksum sidecar');
   const packageSidecar = await readFile(packageSidecarPath, 'utf8');
