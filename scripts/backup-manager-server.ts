@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { lstat, mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -98,14 +99,27 @@ async function createEncryptedPackage(origin: 'manual' | 'scheduled') {
   if (!fileStat.isFile() || fileStat.size < 1 || fileStat.size > 16 * 1024 * 1024 * 1024) {
     throw new Error('The portable recovery package has an invalid size.');
   }
-  const manifestResult = await execFileAsync('tar', ['-xOf', packagePath, 'manifest.json'], {
-    cwd: '/app',
-    timeout: 30_000,
-    maxBuffer: 128 * 1024,
-    encoding: 'utf8',
-  });
+  const [manifestResult, manifestDigestResult] = await Promise.all([
+    execFileAsync('tar', ['-xOf', packagePath, 'manifest.json'], {
+      cwd: '/app',
+      timeout: 30_000,
+      maxBuffer: 128 * 1024,
+      encoding: 'utf8',
+    }),
+    execFileAsync('tar', ['-xOf', packagePath, 'manifest.sha256'], {
+      cwd: '/app',
+      timeout: 30_000,
+      maxBuffer: 256,
+      encoding: 'utf8',
+    }),
+  ]);
+  const manifestSha256 = createHash('sha256').update(manifestResult.stdout).digest('hex');
+  if (manifestDigestResult.stdout.trim() !== manifestSha256) {
+    throw new Error('The portable package manifest digest did not match its sidecar.');
+  }
   return {
     manifest: JSON.parse(manifestResult.stdout) as unknown,
+    manifestSha256,
     packageFileName,
     packageSizeBytes: fileStat.size,
   };
