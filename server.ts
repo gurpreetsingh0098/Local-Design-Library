@@ -842,16 +842,38 @@ async function backupSettingsContext(detailId?: string): Promise<Record<string, 
       failed: 'Failed',
       cancelled: 'Cancelled',
     };
-    const jobs = jobResults.slice(0, 6).map((job: BackupJob) => ({
-      id: job.id,
-      state: job.state,
-      stateLabel: jobStateLabels[job.state] ?? 'Status unknown',
-      phase: job.phase,
-      message: job.message ?? '',
-      originLabel: job.origin === 'scheduled' ? 'Scheduled' : 'Manual',
-      createdAtLabel: backupDateLabel(job.createdAtUtc, timeZone),
-      finishedAtLabel: backupDateLabel(job.finishedAtUtc, timeZone),
-    }));
+    const hasActiveBackupJobs = jobResults.some((job: BackupJob) => job.operation === 'backup'
+      && (job.state === 'queued' || job.state === 'running' || job.state === 'verifying'));
+    const jobs = jobResults
+      .filter((job: BackupJob) => job.operation === 'backup')
+      .slice(0, 6)
+      .map((job: BackupJob) => {
+        const originLabel = job.origin === 'scheduled' ? 'Scheduled' : 'Manual';
+        const notificationLevel = job.state === 'completed' ? 'success'
+          : job.state === 'failed' ? 'error'
+            : job.state === 'cancelled' ? 'warning' : 'progress';
+        const notificationMessage = job.state === 'completed'
+          ? 'Database package created. Integrity remains unverified.'
+          : job.state === 'failed'
+            ? 'Database backup failed. Open Backup & Restore in Settings for details.'
+            : job.state === 'cancelled'
+              ? 'Database backup cancelled.'
+              : originLabel + ' database backup: ' + (job.phase || 'Working…');
+        const createdAt = Date.parse(job.createdAtUtc);
+        return {
+          id: job.id,
+          state: job.state,
+          stateLabel: jobStateLabels[job.state] ?? 'Status unknown',
+          phase: job.phase,
+          message: job.message ?? '',
+          originLabel,
+          createdAtLabel: backupDateLabel(job.createdAtUtc, timeZone),
+          finishedAtLabel: backupDateLabel(job.finishedAtUtc, timeZone),
+          notificationLevel,
+          notificationMessage,
+          notificationCreatedAt: Number.isFinite(createdAt) ? createdAt : 0,
+        };
+      });
     let backupDetails: Record<string, unknown> | null = null;
     if (detailId) {
       try {
@@ -886,6 +908,8 @@ async function backupSettingsContext(detailId?: string): Promise<Record<string, 
       retention: scheduleResult?.retention ?? { enabled: false },
       backups,
       jobs,
+      hasActiveBackupJobs,
+      historyPollInterval: hasActiveBackupJobs ? '2s' : scheduleResult?.enabled ? '30s' : null,
       backupDetails,
       scheduleAction: '/settings/backups/schedule',
       manualAction: '/settings/backups/manual',
@@ -938,6 +962,17 @@ async function renderSettings(
     scheduleLocalIndexing();
   } catch (error) { next(error); }
 }
+app.get('/settings/backups/history', async (req, res) => {
+  const backupContext = await backupSettingsContext();
+  res.set({
+    'Cache-Control': 'no-store',
+    Vary: 'HX-Request',
+  }).render('backup-history.html', {
+    ...backupContext,
+    csrfToken: csrfToken(req),
+  });
+});
+
 app.get('/settings', (req, res, next) => renderSettings(req, res, next));
 
 app.post('/settings/backups/schedule', requireCsrf, async (req, res) => {
