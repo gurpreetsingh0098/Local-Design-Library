@@ -554,7 +554,7 @@ test("backup history refreshes active jobs and updates stable shared notificatio
   });
   assert.ok(completed.includes('hx-trigger="every 30s"'));
   assert.ok(completed.includes('data-notification-level="success"'));
-  assert.match(completed, /Database package created\\. Integrity remains unverified\./);
+  assert.ok(completed.includes('Database package created. Integrity remains unverified.'));
 
   const idle = render("backup-history.html", {
     managerAvailable: true,
@@ -562,9 +562,9 @@ test("backup history refreshes active jobs and updates stable shared notificatio
     backups: [],
     jobs: [],
   });
-  assert.doesNotMatch(idle, /hx-get="\/settings\\/backups\\/history"/);
+  assert.ok(!idle.includes('hx-get="/settings/backups/history"'));
 });
-  
+
 test("backup schedule describes unverified package creation without implying integrity verification", () => {
   const html = render("backup-settings.html", {
     managerAvailable: true,
