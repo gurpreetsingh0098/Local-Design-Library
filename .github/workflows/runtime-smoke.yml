@@ -125,11 +125,12 @@ jobs:
           printf '%s' 'ci-library-password-123456' > "$RUNNER_TEMP/folio-secrets/auth_password"
           printf '%s' 'docker-ci-session-secret-0123456789abcdef0123456789abcdef' > "$RUNNER_TEMP/folio-secrets/session_secret"
           openssl rand -hex 32 > "$RUNNER_TEMP/folio-secrets/backup_manager_token"
+          openssl rand -hex 32 > "$RUNNER_TEMP/folio-secrets/backup_verifier_token"
           node_gid="$(docker run --rm --entrypoint id folio:local -g node)"
           sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets"
           chmod 750 "$RUNNER_TEMP/folio-secrets"
-          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret" "$RUNNER_TEMP/folio-secrets/backup_manager_token"
-          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret" "$RUNNER_TEMP/folio-secrets/backup_manager_token"
+          sudo chgrp "$node_gid" "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret" "$RUNNER_TEMP/folio-secrets/backup_manager_token" "$RUNNER_TEMP/folio-secrets/backup_verifier_token"
+          chmod 640 "$RUNNER_TEMP/folio-secrets/db_password" "$RUNNER_TEMP/folio-secrets/db_root_password" "$RUNNER_TEMP/folio-secrets/db_worker_password" "$RUNNER_TEMP/folio-secrets/db_migrator_password" "$RUNNER_TEMP/folio-secrets/auth_password" "$RUNNER_TEMP/folio-secrets/session_secret" "$RUNNER_TEMP/folio-secrets/backup_manager_token" "$RUNNER_TEMP/folio-secrets/backup_verifier_token"
           docker run --rm --user node --mount "type=bind,src=$RUNNER_TEMP/folio-secrets/db_root_password,dst=/run/secrets/db_root_password,readonly" --entrypoint node folio:local -e "require('node:fs').accessSync('/run/secrets/db_root_password', require('node:fs').constants.R_OK)"
           cat > .env <<EOF
           FOLIO_LIBRARY_PATH=$RUNNER_TEMP/folio-library
