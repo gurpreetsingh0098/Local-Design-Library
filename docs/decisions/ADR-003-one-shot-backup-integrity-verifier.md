@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — runtime implementation is blocked until this decision and the verification-trigger question are accepted.
+Accepted — operator-invoked, one-shot verification is approved for format-2 **Database only** packages. Automatic post-schedule triggering and full recovery-set component verification remain separate open gates.
 
 ## Date
 
@@ -21,9 +21,9 @@ The existing maintenance paths establish several constraints:
 
 The approved Settings specification requires integrity to mean all of: strict manifest structure, complete component inventory, exact ciphertext sizes and checksums, authenticated age decryption and payload/metadata consistency. It treats source provenance and a disposable restore test as separate assurance signals. A matching hash stored inside the same package is not proof of origin.
 
-## Decision proposal
+## Decision
 
-Introduce a **dedicated, one-shot backup verifier**. Do not add the offline decryption identity to the app, worker, scheduler, long-lived Backup Manager or existing database restore service.
+Introduce a **dedicated, one-shot backup verifier**. The initial implementation is deliberately limited to operator-invoked verification of the format-2 **Database only** packages created by the Settings manager. An operator runs the verifier explicitly with a canonical backup-set UUID; the command does not accept a path or filename. The automatic post-backup trigger is not part of this accepted slice, and scheduled packages must continue to display `unchecked` until an operator invokes the verifier. Full recovery-set verification remains disabled until each component's complete validation contract is integrated. Do not add the offline decryption identity to the app, worker, scheduler, long-lived Backup Manager or existing database restore service.
 
 The proposed verifier contract is:
 
@@ -44,11 +44,9 @@ The one-shot container should be attached only to a dedicated Compose network ma
 - **Failed:** a check positively establishes corrupt, tampered, malformed, incompatible or unauthentic package content.
 - **Inconclusive / unavailable:** no trusted key is available, the verifier cannot start, or the report channel is unavailable. These conditions must leave `integrityState=unchecked`; they must not falsely mark a sound package failed or verified. Persist a sanitized attempt code separately if needed.
 
-### Trigger decision remains open
+### Automatic trigger remains open
 
-A one-shot container is a suitable secret boundary, but the current architecture has no approved component that can start it after every scheduled backup without granting the Backup Manager Docker daemon access or keeping the private identity mounted in a long-lived service.
-
-The first implementation may support an **operator-invoked verification command** for an explicitly selected backup. That is a useful, auditable capability but does not satisfy the specification's mandatory automatic post-backup verification. Before enabling scheduled backups as fully compliant with that requirement, choose and verify a cross-platform trigger (Linux Docker Engine and Windows Docker Desktop) that launches the one-shot service without giving Docker control to the app, worker or manager. Do not silently add a Docker-socket sidecar, privileged container, host daemon or native host scheduler; those are separate architecture choices and are not authorized by this proposal.
+The accepted initial trigger is an **operator-invoked one-shot Compose command** for an explicitly selected backup. This provides a useful, auditable capability without granting Docker control to Folio containers or keeping the private identity mounted in a long-lived service. It does not satisfy the specification's mandatory automatic post-backup verification. Until a cross-platform trigger is separately accepted and verified for Linux Docker Engine and Windows Docker Desktop, scheduled jobs remain created but unverified until an operator invokes verification. Do not add a Docker-socket sidecar, privileged container, host daemon or native host scheduler implicitly.
 
 ## Alternatives considered
 
@@ -79,13 +77,13 @@ Recommended for the verification execution boundary. It preserves the manager's 
 - A verifier outage, missing identity or rejected report leaves the package unverified and protected.
 - Retention/deletion, upload restore eligibility and any Restore action stay disabled until the relevant complete-inventory, locking and orchestration contracts also pass.
 - The proposed network and callback add a narrowly scoped trust relationship; it must be authenticated, internal-only, idempotent and bound to the exact package digests.
-- Automatic verification after every scheduled backup is still incomplete until its cross-platform trigger is accepted and tested.
+- Automatic verification after every scheduled backup is still incomplete until its cross-platform trigger is accepted and tested. This ADR does not mark scheduled backups as integrity-verified automatically.
 - Source provenance, restore-test evidence, original-image operator backups, key custody, off-host copies and clean-host recovery drills remain independent work.
 
 ## Implementation and acceptance sequence
 
-1. Accept this ADR and separately decide how automatic post-backup verification is triggered across Linux Docker Engine and Windows Docker Desktop.
-2. Extract/reuse the existing database and component payload validators behind a standalone verifier entry point that does not require MariaDB credentials or a live DB connection.
+1. Implement the accepted operator-invoked database-only verifier using the existing pinned maintenance image or a separately least-privilege verifier target. It must not require MariaDB credentials or a live DB connection.
+2. Keep the verifier profile explicitly invoked with a canonical backup-set UUID. Do not add automatic scheduled triggering in this slice.
 3. Add strict outer-package validation and stream-only authenticated decryption. Reject duplicate/unsafe tar members, links, special files, oversized entries and decompression expansion before any extraction or live-data access.
 4. Add the one-shot Compose service, internal-only report network and separate report token. Assert that the app, worker, scheduler and long-lived manager do not receive the age identity.
 5. Add a typed, idempotent manager evidence-receipt contract. Bind every receipt to the exact backup-set ID, package digest, manifest digest and component digest set; reject stale, malformed, duplicate-conflicting or unauthorized receipts.
