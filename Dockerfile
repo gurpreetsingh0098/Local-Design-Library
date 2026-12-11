@@ -100,6 +100,13 @@ RUN age --version | grep -F 'v1.4.0' \
 USER node
 CMD ["node", "scripts/backup-verifier.ts"]
 
+# Test-only target adds key generation without expanding the production verifier.
+FROM backup-verifier AS backup-verifier-test
+USER root
+COPY --from=age-verification /out/age-keygen /usr/local/bin/age-keygen
+RUN age-keygen --version | grep -F 'v1.4.0'
+USER node
+
 FROM node:26.14.0-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=5057 \
