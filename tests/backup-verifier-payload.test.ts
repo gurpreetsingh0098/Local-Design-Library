@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -33,7 +33,6 @@ async function makePayloadFixture(payload: Buffer | string): Promise<PayloadFixt
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-backup-payload-test-'));
   const identityFile = path.join(root, 'identity.txt');
   const alternateIdentityFile = path.join(root, 'alternate-identity.txt');
-  const recipientFile = path.join(root, 'recipient.txt');
   const payloadFile = path.join(root, 'payload.bin');
   const encryptedFile = path.join(root, 'payload.age');
   const packagePath = path.join(root, 'package.tar');
@@ -53,7 +52,7 @@ async function makePayloadFixture(payload: Buffer | string): Promise<PayloadFixt
       timeout: 10_000,
       env: { ...process.env },
     });
-    await writeFile(path.join(root, 'package', 'database.age'), await import('node:fs/promises').then(({ readFile }) => readFile(encryptedFile)));
+    await writeFile(path.join(root, 'package', 'database.age'), await readFile(encryptedFile));
     execFileSync('tar', ['-cf', packagePath, '-C', path.join(root, 'package'), 'database.age'], {
       stdio: 'ignore',
       timeout: 10_000,
@@ -71,7 +70,7 @@ async function makeGzipPayload(payload: Buffer | string): Promise<Buffer> {
   const input = path.join(root, 'input.sql');
   try {
     await writeFile(input, payload);
-    return execFileSync('gzip', ['-c', input], { encoding: 'buffer', timeout: 10_000 });
+    return execFileSync('gzip', ['-c', input], { timeout: 10_000 });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
