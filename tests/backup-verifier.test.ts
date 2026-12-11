@@ -74,7 +74,7 @@ async function makeVerifierFixture(): Promise<{
   await Promise.all([
     writeFile(identityFile, 'synthetic one-shot identity', { mode: 0o600 }),
     writeFile(tokenFile, 'v'.repeat(64), { mode: 0o600 }),
-    writeFile(recipientsFile, 'age1pq1' + 'q'.repeat(32) + '\\n', { mode: 0o600 }),
+    writeFile(recipientsFile, 'age1pq1' + 'q'.repeat(32) + '\n', { mode: 0o600 }),
     mkdir(packageRoot),
   ]);
   return {
