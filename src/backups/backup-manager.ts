@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat, mkdir, open, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,6 +17,8 @@ import type {
   StagedBackup,
   StagedBackupUpload,
 } from './backup-contracts.ts';
+import type { BackupVerificationReceipt, BackupVerificationComponentEvidence } from './verification-evidence.ts';
+import { validateBackupVerificationReceipt } from './verification-evidence.ts';
 import {
   canTransitionBackupJob,
   normalizeBackupJobProgress,
@@ -42,6 +44,7 @@ export interface BackupPackageResult {
   manifest: unknown;
   packageFileName: string;
   packageSizeBytes: number;
+  manifestSha256: string;
 }
 
 export interface BackupManagerOptions {
@@ -53,9 +56,19 @@ export interface BackupManagerOptions {
   now?: () => Date;
 }
 
+interface StoredComponentDigest {
+  kind: BackupVerificationComponentEvidence['kind'];
+  sizeBytes: number;
+  sha256: string;
+}
+
 interface StoredBackupRecord {
   summary: BackupSummary;
   packageFileName: string;
+  packageSha256?: string;
+  manifestSha256?: string;
+  componentDigests?: StoredComponentDigest[];
+  verificationReceipt?: BackupVerificationReceipt;
 }
 
 interface StoredManagerState {
@@ -100,6 +113,34 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+async function sha256File(filePath: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) {
+    hash.update(chunk);
+  }
+  return hash.digest('hex');
+}
+
+function validStoredComponentDigests(value: unknown): value is StoredComponentDigest[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 8) return false;
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (!isRecord(entry)
+      || typeof entry.kind !== 'string'
+      || !['database', 'runtime-config', 'runtime-secrets', 'caddy-data', 'caddy-config', 'app-data'].includes(entry.kind)
+      || seen.has(entry.kind)
+      || typeof entry.sizeBytes !== 'number'
+      || !Number.isSafeInteger(entry.sizeBytes)
+      || entry.sizeBytes <= 0
+      || typeof entry.sha256 !== 'string'
+      || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
+      return false;
+    }
+    seen.add(entry.kind);
+  }
+  return true;
+}
+
 async function ensureRealDirectory(directory: string): Promise<void> {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const stat = await lstat(directory);
@@ -134,12 +175,34 @@ function validateStoredState(value: unknown): value is StoredManagerState {
   }
 
   if (value.schedule !== null && !validateBackupScheduleInput(value.schedule).ok) return false;
-  if (!value.backups.every((record) => (
-    isRecord(record)
-    && validateBackupSummary(record.summary).ok
-    && typeof record.packageFileName === 'string'
-    && safePackageFileName(record.packageFileName, String((record.summary as BackupSummary).id))
-  ))) return false;
+  if (!value.backups.every((record) => {
+    if (!isRecord(record)
+      || !validateBackupSummary(record.summary).ok
+      || typeof record.packageFileName !== 'string'
+      || !safePackageFileName(record.packageFileName, String((record.summary as BackupSummary).id))) {
+      return false;
+    }
+    const hasDigestEvidence = record.packageSha256 !== undefined
+      || record.manifestSha256 !== undefined
+      || record.componentDigests !== undefined;
+    if (hasDigestEvidence && (
+      typeof record.packageSha256 !== 'string'
+      || !/^[a-f0-9]{64}$/.test(record.packageSha256)
+      || typeof record.manifestSha256 !== 'string'
+      || !/^[a-f0-9]{64}$/.test(record.manifestSha256)
+      || !validStoredComponentDigests(record.componentDigests)
+    )) return false;
+    if (record.verificationReceipt !== undefined) {
+      const receipt = validateBackupVerificationReceipt(record.verificationReceipt);
+      if (!receipt.ok
+        || receipt.value.backupId !== (record.summary as BackupSummary).id
+        || receipt.value.packageSha256 !== record.packageSha256
+        || receipt.value.manifestSha256 !== record.manifestSha256) {
+        return false;
+      }
+    }
+    return true;
+  })) return false;
   if (!value.jobs.every(validateStoredJob)) return false;
   if (!Object.entries(value.idempotency).every(([key, jobId]) => (
     parseIdempotencyKey(key) !== null && parseBackupJobId(jobId) !== null
@@ -338,6 +401,15 @@ export class BackupManager implements BackupManagementPort {
           || packageStat.size !== result.packageSizeBytes) {
           throw new BackupManagerError('backup-failed', 'The generated package was missing or unsafe.');
         }
+        if (!/^[a-f0-9]{64}$/.test(result.manifestSha256)) {
+          throw new BackupManagerError('backup-failed', 'The generated manifest digest was invalid.');
+        }
+        const packageSha256 = await sha256File(packagePath);
+        const componentDigests: StoredComponentDigest[] = manifest.components.map((component) => ({
+          kind: component.kind,
+          sizeBytes: component.sizeBytes,
+          sha256: component.sha256,
+        }));
 
         const componentSummaries = manifest.components.map((component) => ({
           kind: component.kind,
@@ -377,7 +449,13 @@ export class BackupManager implements BackupManagementPort {
         }
 
         await this.serialized(async () => {
-          this.state.backups.unshift({ summary: parsedSummary.value, packageFileName: result.packageFileName });
+          this.state.backups.unshift({
+            summary: parsedSummary.value,
+            packageFileName: result.packageFileName,
+            packageSha256,
+            manifestSha256: result.manifestSha256,
+            componentDigests,
+          });
           const current = this.state.jobs.find((candidate) => candidate.id === job.id);
           if (current && canTransitionBackupJob(current.state, 'completed')) {
             current.state = 'completed';
@@ -526,10 +604,74 @@ export class BackupManager implements BackupManagementPort {
         components: clone(record.summary.components),
         verification: {
           integrityState: record.summary.integrityState,
-          checkedAtUtc: null,
-          failureCode: null,
+          checkedAtUtc: record.verificationReceipt?.checkedAtUtc ?? null,
+          failureCode: record.verificationReceipt?.failureCode ?? null,
         },
       };
+    });
+  }
+
+  /**
+   * Accept an authenticated receipt from the isolated verifier. The manager
+   * re-hashes the current package and binds every claim to immutable creation
+   * evidence before allowing the integrity state to change.
+   */
+  async recordVerificationReceipt(backupId: string, input: unknown): Promise<void> {
+    const id = parseBackupId(backupId);
+    const validated = validateBackupVerificationReceipt(input);
+    if (!id || !validated.ok || validated.value.backupId !== id) {
+      throw new BackupManagerError('operation-failed', 'The verification receipt is invalid.');
+    }
+    const receipt = validated.value;
+
+    await this.serialized(async () => {
+      const record = this.state.backups.find((candidate) => candidate.summary.id === id);
+      if (!record) {
+        throw new BackupManagerError('operation-conflict', 'The recovery point no longer exists.');
+      }
+      if (!record.packageSha256 || !record.manifestSha256 || !record.componentDigests) {
+        throw new BackupManagerError('operation-conflict', 'This recovery point predates digest-bound verification and cannot be promoted.');
+      }
+      const packagePath = path.join(this.options.packageDirectory, id, record.packageFileName);
+      const directoryStat = await lstat(path.dirname(packagePath)).catch(() => null);
+      const fileStat = await lstat(packagePath).catch(() => null);
+      if (!directoryStat?.isDirectory() || directoryStat.isSymbolicLink()
+        || !fileStat?.isFile() || fileStat.isSymbolicLink()
+        || fileStat.size !== record.summary.sizeBytes) {
+        throw new BackupManagerError('manager-unavailable', 'The recovery package is temporarily unavailable.');
+      }
+
+      const actualPackageSha256 = await sha256File(packagePath);
+      if (actualPackageSha256 !== record.packageSha256
+        || receipt.packageSha256 !== record.packageSha256
+        || receipt.manifestSha256 !== record.manifestSha256) {
+        throw new BackupManagerError('operation-conflict', 'The recovery package or manifest digest changed; verification evidence was rejected.');
+      }
+
+      const expectedComponents = new Map(record.componentDigests.map((component) => [component.kind, component]));
+      for (const component of receipt.components) {
+        const expected = expectedComponents.get(component.kind);
+        if (!expected || expected.sizeBytes !== component.sizeBytes || expected.sha256 !== component.sha256) {
+          throw new BackupManagerError('operation-conflict', 'The verification receipt component inventory does not match the recorded package.');
+        }
+      }
+      if (receipt.result === 'verified') {
+        if (record.summary.type !== 'database' || record.summary.formatVersion !== 2
+          || receipt.components.length !== expectedComponents.size
+          || receipt.components.some((component) => !component.payloadVerified)) {
+          throw new BackupManagerError('operation-conflict', 'Only complete format-2 Database only verification evidence can mark this recovery point verified.');
+        }
+      }
+
+      if (record.verificationReceipt) {
+        if (JSON.stringify(record.verificationReceipt) === JSON.stringify(receipt)) return;
+        throw new BackupManagerError('operation-conflict', 'Conflicting verification evidence was already recorded for this recovery point.');
+      }
+
+      record.verificationReceipt = clone(receipt);
+      record.summary.integrityState = receipt.result;
+      record.summary.status = receipt.result;
+      await this.persist();
     });
   }
 
