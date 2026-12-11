@@ -589,10 +589,10 @@ test("backup history refreshes active jobs and publishes only requested, recent 
   assert.ok(!idle.includes('hx-get="/settings/backups/history"'));
 });
 
-test("backup history briefly polls after a recently completed job even when scheduling is off", () => {
+test("backup history briefly polls after a recently finished job even when scheduling is off", () => {
   const serverSource = read("server.ts");
-  assert.ok(serverSource.includes("hasRecentCompletedBackupJobs"));
-  assert.ok(serverSource.includes("hasRecentCompletedBackupJobs ? '2s'"));
+  assert.ok(serverSource.includes("hasRecentFinishedBackupJobs"));
+  assert.ok(serverSource.includes("hasRecentFinishedBackupJobs ? '2s'"));
 
   const completed = render("backup-history.html", {
     managerAvailable: true,
