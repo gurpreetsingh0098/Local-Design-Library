@@ -266,14 +266,14 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - [ ] Confirm operator provisioning, rotation and recovery of the age identity and separate verifier-report token. Reuse the existing operator-managed age identity; do not invent key custody.
 
 **Phase B — operator-invoked database verifier:**
-- [ ] Add receipt-validator tests for malformed IDs/digests/timestamps, duplicate/missing component results, oversized metadata, unknown fields, and invalid success/failure state combinations.
-- [ ] Add manager tests proving the package digest is recomputed, manifest/component digests match the stored record, identical receipts are idempotent, conflicting/stale receipts are rejected, and the manager preserves source provenance and restore-test status.
-- [ ] Add HTTP tests proving the verifier-only token can submit only a verification receipt; the app's manager token cannot submit receipts; the verifier token cannot list, download, schedule, delete or create backups.
+- [x] Add receipt-validator tests for malformed IDs/digests/timestamps, duplicate/missing component results, oversized metadata, unknown fields, and invalid success/failure state combinations (`tests/backup-verification.test.ts`).
+- [x] Add manager tests proving the package digest is recomputed, manifest/component digests match the stored record, identical receipts are idempotent, conflicting/stale receipts are rejected, and the manager preserves source provenance and restore-test status (`tests/backup-manager.test.ts`).
+- [x] Add HTTP tests proving the verifier-only token can submit only a verification receipt; the app's manager token cannot submit receipts; the verifier token cannot list, download, schedule, delete or create backups (`tests/backup-manager-http.test.ts`).
 - [ ] Add one-shot verifier tests for package UUID/path containment, symlink refusal, exact outer member inventory, duplicate/unsafe members, sidecar/manifest digest mismatch, unsupported recovery-set scope, wrong/missing identity, age authentication failure, gzip corruption and SQL database-identity mismatch.
-- [ ] Implement a one-shot read-only verifier that does not require `MARIADB_ROOT_PASSWORD_FILE`, database credentials or DB network. Stream age plaintext through gzip and SQL-identity validation; never persist plaintext or import SQL.
-- [ ] Add the opt-in Compose verifier profile on a dedicated internal-only network. Confirm that the app, worker, scheduler and manager never receive the offline identity; the verifier receives no DB credential/network or Docker access.
-- [ ] Provide an explicit operator command accepting only the backup-set UUID. Explain that this manual action does not satisfy automatic scheduled verification.
-- [ ] Keep packages unchecked until every required check passes. Keep retention/deletion, uploads, recovery-set scope and website-triggered live restore disabled behind their independent gates.
+- [x] Implement a one-shot read-only verifier that does not require `MARIADB_ROOT_PASSWORD_FILE`, database credentials or DB network. Stream age plaintext through gzip and SQL-identity validation; never persist plaintext or import SQL (`scripts/backup-verifier.ts`).
+- [x] Add the opt-in Compose verifier profile on a dedicated internal-only network. Compose and security regression tests assert that the app, worker, scheduler and manager do not receive the offline identity and the verifier receives no DB credential/network or Docker access.
+- [x] Provide an explicit operator command accepting only the backup-set UUID. Explain that this manual action does not satisfy automatic scheduled verification (`docs/deployment/docker.md`).
+- [x] Keep packages unchecked until every required check passes. Keep retention/deletion, uploads, recovery-set scope and website-triggered live restore disabled behind their independent gates.
 - [ ] Run focused Node tests, strict TypeScript, verifier tests and Compose security validation; then run exact-head application CI, MariaDB/Chromium + Compose runtime, migration/recovery, full-history secret scan, CodeQL and Biome.
 
 **Phase C — automatic verification (not implemented by this task):**
