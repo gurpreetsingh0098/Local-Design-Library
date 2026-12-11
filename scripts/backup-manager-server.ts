@@ -4,6 +4,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { createBackupManager } from '../src/backups/backup-manager.ts';
 import { createBackupManagerHttpServer } from '../src/backups/backup-manager-http.ts';
+import { safeMaintenanceFailureMessage } from '../src/backups/safe-maintenance-error.ts';
 
 const execFileAsync = promisify(execFile);
 const BACKUP_DIR = path.resolve(process.env.FOLIO_BACKUP_DIR ?? '/backups');
@@ -48,10 +49,7 @@ async function runScript(scriptPath: string, args: string[], env: NodeJS.Process
     });
     return result.stdout;
   } catch (error) {
-    const candidate = error as { code?: unknown; stderr?: unknown };
-    const stderr = typeof candidate.stderr === 'string' ? candidate.stderr.slice(-1800) : '';
-    const code = candidate.code === 75 ? 'Another maintenance operation is already running.' : '';
-    throw new Error(code || (stderr ? 'The encrypted backup operation failed: ' + stderr : 'The encrypted backup operation failed.'));
+    throw new Error(safeMaintenanceFailureMessage(error));
   }
 }
 
