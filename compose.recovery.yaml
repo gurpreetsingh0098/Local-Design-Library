@@ -607,15 +607,17 @@ services:
     user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
     entrypoint:
       - /usr/bin/flock
-      - --shared
-      - --nonblock
+      - -s
+      - -n
       - /maintenance.lock
       - node
       - scripts/backup-verifier.ts
+    command: []
     environment:
       FOLIO_RECOVERY_PACKAGE_DIR: /recovery-sets
       FOLIO_AGE_IDENTITY_FILE: /run/secrets/age_identity
       FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      FOLIO_DATABASE_NAME: "${DB_NAME:-folio}"
       FOLIO_BACKUP_VERIFIER_TOKEN_FILE: /run/secrets/backup_verifier_token
       BACKUP_MANAGER_URL: http://backup-manager:5058
       AGE_PQC_REQUIRED: ALLOW_ONLY_DECRYPT
