@@ -137,18 +137,25 @@ function waitForSuccessfulExit(child: ReturnType<typeof spawn>, message: string)
 
 async function hashTarMember(packagePath: string, member: string): Promise<{ sizeBytes: number; sha256: string }> {
   const child = spawn('tar', ['-xOf', packagePath, member], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const exited = waitForSuccessfulExit(child, 'The database component could not be read from the package.');
   const hash = createHash('sha256');
   let sizeBytes = 0;
-  for await (const chunk of child.stdout as Readable) {
-    sizeBytes += chunk.length;
-    if (sizeBytes > MAX_PACKAGE_BYTES) {
-      child.kill('SIGKILL');
-      fail('The encrypted database component exceeds the supported size.');
+  try {
+    for await (const chunk of child.stdout as Readable) {
+      sizeBytes += chunk.length;
+      if (sizeBytes > MAX_PACKAGE_BYTES) {
+        child.kill('SIGKILL');
+        fail('The encrypted database component exceeds the supported size.');
+      }
+      hash.update(chunk);
     }
-    hash.update(chunk);
+    await exited;
+    return { sizeBytes, sha256: hash.digest('hex') };
+  } catch {
+    child.kill('SIGKILL');
+    await exited.catch(() => {});
+    fail('The database component could not be read safely from the package.');
   }
-  await waitForSuccessfulExit(child, 'The database component could not be read from the package.');
-  return { sizeBytes, sha256: hash.digest('hex') };
 }
 
 function inspectSqlLine(
