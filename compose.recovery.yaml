@@ -607,7 +607,6 @@ services:
     user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
     entrypoint:
       - /usr/bin/flock
-      - -s
       - -n
       - /maintenance.lock
       - node
