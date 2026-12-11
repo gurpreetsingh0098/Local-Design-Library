@@ -260,7 +260,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - [x] Inspect existing age, database, component and recovery-set validation boundaries.
 - [x] Record the proposed one-shot verifier trust boundary and rejected high-privilege alternatives in ADR-003.
 - [ ] Accept or revise ADR-003.
-- [ ] Decide how a one-shot verifier is triggered after *every* scheduled backup on Linux Docker Engine and Windows Docker Desktop without Docker daemon access from the app, worker or manager. The current plan explicitly excludes a host-installed scheduler; do not add one implicitly.
+- [ ] Resolve the **automatic post-backup verification** trigger: decide how a one-shot verifier starts after *every* scheduled backup on Linux Docker Engine and Windows Docker Desktop without Docker daemon access from the app, worker or manager. The current plan explicitly excludes a host-installed scheduler; do not add one implicitly.
 - [ ] Confirm who owns trusted identity provisioning/rotation and how verifier/report-token secrets are installed and recovered. Do not invent key custody.
 
 **Phase B — runtime implementation (blocked until Phase A):**
