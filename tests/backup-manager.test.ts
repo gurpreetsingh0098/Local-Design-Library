@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -39,18 +39,24 @@ async function fixture(options: { now?: () => Date } = {}) {
   await mkdir(stateDirectory);
   await mkdir(packageDirectory);
   let calls = 0;
+  let lastManifestSha256 = '';
   const createBackup = async (origin: 'manual' | 'scheduled') => {
     calls += 1;
     const id = randomUUID();
     const createdAtUtc = new Date(Date.parse(timestamp) + calls * 1000).toISOString();
     const packageFileName = `folio-database-${id}.folio-backup`;
     const packagePath = path.join(packageDirectory, id);
+    const manifestValue = { ...manifest(id, createdAtUtc), origin };
+    const manifestJson = JSON.stringify(manifestValue);
+    lastManifestSha256 = createHash('sha256').update(manifestJson).digest('hex');
+    const packageContents = `portable-package-${origin}-${calls}`;
     await mkdir(packagePath);
-    await writeFile(path.join(packagePath, packageFileName), `portable-package-${origin}-${calls}`, { mode: 0o600 });
+    await writeFile(path.join(packagePath, packageFileName), packageContents, { mode: 0o600 });
     return {
-      manifest: { ...manifest(id, createdAtUtc), origin },
+      manifest: manifestValue,
+      manifestSha256: lastManifestSha256,
       packageFileName,
-      packageSizeBytes: Buffer.byteLength(`portable-package-${origin}-${calls}`),
+      packageSizeBytes: Buffer.byteLength(packageContents),
     };
   };
   const manager = await createBackupManager({
@@ -65,6 +71,7 @@ async function fixture(options: { now?: () => Date } = {}) {
     packageDirectory,
     manager,
     get calls() { return calls; },
+    get lastManifestSha256() { return lastManifestSha256; },
     createBackup,
     async dispose() {
       await rm(root, { recursive: true, force: true });
@@ -155,6 +162,101 @@ test('manual backup requests are idempotent and produce truthful unverified reco
     assert.equal(backups[0]?.sourceProvenance, 'local-job');
     assert.equal(backups[0]?.restoreTest.status, 'not-tested');
     assert.equal(value.calls, 1);
+  } finally {
+    await value.dispose();
+  }
+});
+
+test('an authenticated exact-digest receipt verifies a package without changing provenance or restore-test state', async () => {
+  const value = await fixture();
+  try {
+    await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+    await value.manager.waitForIdle();
+    const backup = (await value.manager.listBackups())[0]!;
+    const packagePath = path.join(value.packageDirectory, backup.id, `folio-database-${backup.id}.folio-backup`);
+    const packageBytes = await readFile(packagePath);
+    const receipt = {
+      backupId: backup.id,
+      packageSha256: createHash('sha256').update(packageBytes).digest('hex'),
+      manifestSha256: value.lastManifestSha256,
+      components: [{
+        kind: 'database',
+        sizeBytes: 128,
+        sha256: 'b'.repeat(64),
+        payloadVerified: true,
+      }],
+      verifierVersion: '1.0.0',
+      checkedAtUtc: '2026-12-11T09:00:00.000Z',
+      result: 'verified',
+      failureCode: null,
+    };
+
+    await value.manager.recordVerificationReceipt(backup.id, receipt);
+    await value.manager.recordVerificationReceipt(backup.id, receipt);
+
+    const verified = (await value.manager.listBackups())[0]!;
+    assert.equal(verified.integrityState, 'verified');
+    assert.equal(verified.status, 'verified');
+    assert.equal(verified.sourceProvenance, 'local-job');
+    assert.deepEqual(verified.restoreTest, {
+      status: 'not-tested',
+      lastTestedAtUtc: null,
+      failureCode: null,
+    });
+    const details = await value.manager.getBackupDetails(backup.id);
+    assert.equal(details?.verification.integrityState, 'verified');
+    assert.equal(details?.verification.checkedAtUtc, receipt.checkedAtUtc);
+    assert.equal(details?.verification.failureCode, null);
+
+    const reopened = await createBackupManager({
+      stateDirectory: value.stateDirectory,
+      packageDirectory: value.packageDirectory,
+      createBackup: value.createBackup,
+      now: () => new Date(timestamp),
+    });
+    assert.equal((await reopened.listBackups())[0]?.integrityState, 'verified');
+    assert.equal((await reopened.getBackupDetails(backup.id))?.verification.checkedAtUtc, receipt.checkedAtUtc);
+  } finally {
+    await value.dispose();
+  }
+});
+
+test('verification receipts reject stale package digests and conflicting repeated evidence', async () => {
+  const value = await fixture();
+  try {
+    await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+    await value.manager.waitForIdle();
+    const backup = (await value.manager.listBackups())[0]!;
+    const packagePath = path.join(value.packageDirectory, backup.id, `folio-database-${backup.id}.folio-backup`);
+    const originalBytes = await readFile(packagePath);
+    const packageSha256 = createHash('sha256').update(originalBytes).digest('hex');
+    const receipt = {
+      backupId: backup.id,
+      packageSha256,
+      manifestSha256: value.lastManifestSha256,
+      components: [{
+        kind: 'database',
+        sizeBytes: 128,
+        sha256: 'b'.repeat(64),
+        payloadVerified: true,
+      }],
+      verifierVersion: '1.0.0',
+      checkedAtUtc: '2026-12-11T09:00:00.000Z',
+      result: 'verified',
+      failureCode: null,
+    };
+
+    await writeFile(packagePath, 'tampered-package-bytes');
+    await assert.rejects(value.manager.recordVerificationReceipt(backup.id, receipt), /changed|digest|package/i);
+    assert.equal((await value.manager.listBackups())[0]?.integrityState, 'unchecked');
+
+    await writeFile(packagePath, originalBytes);
+    await value.manager.recordVerificationReceipt(backup.id, receipt);
+    await assert.rejects(value.manager.recordVerificationReceipt(backup.id, {
+      ...receipt,
+      checkedAtUtc: '2026-12-11T09:01:00.000Z',
+    }), /conflict|receipt|already/i);
+    assert.equal((await value.manager.listBackups())[0]?.integrityState, 'verified');
   } finally {
     await value.dispose();
   }
