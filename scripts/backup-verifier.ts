@@ -243,3 +243,129 @@ async function validateAuthenticatedPayload(
     fail('The database ciphertext, authenticated decryption, gzip stream or SQL identity validation failed.');
   }
 }
+
+async function postReceipt(
+  managerUrl: string,
+  verifierToken: string,
+  receipt: BackupVerificationReceipt,
+): Promise<void> {
+  const url = new URL(managerUrl);
+  if (url.protocol !== 'http:' || url.hostname !== 'backup-manager' || url.port !== '5058'
+    || url.pathname !== '/' || url.username || url.password || url.search || url.hash) {
+    fail('The configured backup-manager verification endpoint is invalid.');
+  }
+  const response = await fetch(url.origin + '/v1/verification-receipts/' + receipt.backupId, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + verifierToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(receipt),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.status !== 204) {
+    await response.body?.cancel().catch(() => {});
+    fail('The backup manager did not accept the verification receipt.');
+  }
+}
+
+async function main(): Promise<void> {
+  if (process.argv.length !== 3 || !BACKUP_ID_PATTERN.test(process.argv[2] ?? '')) {
+    fail('Usage: folio backup verifier <backup-set-uuid>');
+  }
+  const backupId = process.argv[2]!;
+  const packageRoot = process.env.FOLIO_RECOVERY_PACKAGE_DIR ?? '/recovery-sets';
+  const identityFile = process.env.FOLIO_AGE_IDENTITY_FILE ?? '';
+  const recipientsFile = process.env.FOLIO_AGE_RECIPIENTS_FILE ?? '';
+  const tokenFile = process.env.FOLIO_BACKUP_VERIFIER_TOKEN_FILE ?? '';
+  const managerUrl = process.env.BACKUP_MANAGER_URL ?? 'http://backup-manager:5058';
+  const databaseName = process.env.FOLIO_DATABASE_NAME ?? 'folio';
+  if (!/^[A-Za-z0-9_]{1,64}$/.test(databaseName)) fail('The configured database identifier is invalid.');
+  await requireRegularFile(identityFile, 1, 65_536, 'The operator-owned age identity');
+  const verifierToken = await readSingleLineSecret(tokenFile, 'The verifier report token');
+  const trustedRecipients = await readTrustedRecipients(recipientsFile);
+
+  const packageRootStat = await lstat(packageRoot).catch(() => null);
+  if (!packageRootStat?.isDirectory() || packageRootStat.isSymbolicLink()) {
+    fail('The recovery package directory is unavailable.');
+  }
+  const packageDirectory = packageRoot + '/' + backupId;
+  const packageDirectoryStat = await lstat(packageDirectory).catch(() => null);
+  if (!packageDirectoryStat?.isDirectory() || packageDirectoryStat.isSymbolicLink()) {
+    fail('The selected recovery point is unavailable.');
+  }
+  const packageFileName = 'folio-database-' + backupId + '.folio-backup';
+  const packagePath = packageDirectory + '/' + packageFileName;
+  const packageStat = await requireRegularFile(packagePath, 1, MAX_PACKAGE_BYTES, 'The selected recovery package');
+  const packageSidecarPath = packagePath + '.sha256';
+  const packageSidecarStat = await requireRegularFile(packageSidecarPath, 65, 65, 'The package checksum sidecar');
+  const packageSidecar = await readFile(packageSidecarPath, 'utf8');
+  if (packageSidecarStat.size !== 65 || !/^[a-f0-9]{64}\n$/.test(packageSidecar)) {
+    fail('The package checksum sidecar is invalid.');
+  }
+  const packageSha256 = await sha256File(packagePath);
+  if (packageSha256 !== packageSidecar.trim()) fail('The package checksum did not match its sidecar.');
+
+  const members = await listSafePackageMembers(packagePath);
+  const manifestMember = await extractTarMember(packagePath, 'manifest.json', MAX_MANIFEST_BYTES);
+  const manifestText = manifestMember.toString('utf8');
+  const manifestValidation = parseRecoveryManifestJson(manifestText);
+  if (!manifestValidation.ok) fail('The recovery manifest is invalid.');
+  const manifest = manifestValidation.manifest;
+  if (manifest.backupSetId !== backupId || manifest.scope !== 'database' || manifest.components.length !== 1
+    || manifest.components[0]?.kind !== 'database') {
+    fail('The selected recovery package is not a supported Database only package.');
+  }
+  const manifestDigestMember = await extractTarMember(packagePath, 'manifest.sha256', 128);
+  const manifestSidecar = manifestDigestMember.toString('utf8');
+  const manifestSha256 = createHash('sha256').update(manifestMember).digest('hex');
+  if (!/^[a-f0-9]{64}\n$/.test(manifestSidecar) || manifestSidecar.trim() !== manifestSha256) {
+    fail('The manifest checksum did not match its sidecar.');
+  }
+
+  const component = manifest.components[0]!;
+  assertManifestRecipients(component.encryption.recipientIds, trustedRecipients);
+  const componentMember = 'components/database/' + component.archiveFilename;
+  const member = members.find((entry) => entry.name === componentMember);
+  if (!member || member.sizeBytes !== component.sizeBytes) {
+    fail('The encrypted database component does not match the manifest inventory.');
+  }
+  const actualComponent = await hashTarMember(packagePath, componentMember);
+  if (actualComponent.sizeBytes !== component.sizeBytes || actualComponent.sha256 !== component.sha256) {
+    fail('The encrypted database component checksum did not match the manifest.');
+  }
+
+  let payloadFailure = false;
+  try {
+    await validateAuthenticatedPayload(packagePath, componentMember, identityFile, databaseName);
+  } catch {
+    payloadFailure = true;
+  }
+
+  const receipt: BackupVerificationReceipt = {
+    backupId,
+    packageSha256,
+    manifestSha256,
+    components: [{
+      kind: 'database',
+      sizeBytes: actualComponent.sizeBytes,
+      sha256: actualComponent.sha256,
+      payloadVerified: !payloadFailure,
+    }],
+    verifierVersion: VERIFIER_VERSION,
+    checkedAtUtc: new Date().toISOString(),
+    result: payloadFailure ? 'failed' : 'verified',
+    failureCode: payloadFailure ? 'integrity-check-failed' : null,
+  };
+  await postReceipt(managerUrl, verifierToken, receipt);
+  if (payloadFailure) {
+    fail('Authenticated database payload verification failed; the manager recorded an integrity failure.');
+  }
+  // Integrity verification is not a disposable restore test.
+  process.stdout.write('Database-only integrity verification passed. Restore-test remains Not tested.\n');
+}
+
+main().catch(() => {
+  process.stderr.write('Backup verification did not complete. The package remains unverified unless a valid receipt was accepted.\n');
+  process.exitCode = 1;
+});
