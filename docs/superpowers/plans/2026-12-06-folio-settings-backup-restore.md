@@ -270,11 +270,12 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - [x] Add manager tests proving the package digest is recomputed, manifest/component digests match the stored record, identical receipts are idempotent, conflicting/stale receipts are rejected, and the manager preserves source provenance and restore-test status (`tests/backup-manager.test.ts`).
 - [x] Add HTTP tests proving the verifier-only token can submit only a verification receipt; the app's manager token cannot submit receipts; the verifier token cannot list, download, schedule, delete or create backups (`tests/backup-manager-http.test.ts`).
 - [ ] Add one-shot verifier tests for package UUID/path containment, symlink refusal, exact outer member inventory, duplicate/unsafe members, sidecar/manifest digest mismatch, unsupported recovery-set scope, wrong/missing identity, age authentication failure, gzip corruption and SQL database-identity mismatch.
+- [x] Add CLI fail-closed tests for missing/extra arguments, path-like input, and invocation without the one-shot identity; the exact-head Docker smoke below exercises a valid encrypted package end to end (`tests/backup-verifier.test.ts`).
 - [x] Implement a one-shot read-only verifier that does not require `MARIADB_ROOT_PASSWORD_FILE`, database credentials or DB network. Stream age plaintext through gzip and SQL-identity validation; never persist plaintext or import SQL (`scripts/backup-verifier.ts`).
 - [x] Add the opt-in Compose verifier profile on a dedicated internal-only network. Compose and security regression tests assert that the app, worker, scheduler and manager do not receive the offline identity and the verifier receives no DB credential/network or Docker access.
 - [x] Provide an explicit operator command accepting only the backup-set UUID. Explain that this manual action does not satisfy automatic scheduled verification (`docs/deployment/docker.md`).
 - [x] Keep packages unchecked until every required check passes. Keep retention/deletion, uploads, recovery-set scope and website-triggered live restore disabled behind their independent gates.
-- [ ] Run focused Node tests, strict TypeScript, verifier tests and Compose security validation; then run exact-head application CI, MariaDB/Chromium + Compose runtime, migration/recovery, full-history secret scan, CodeQL and Biome.
+- [x] Run focused Node tests, strict TypeScript, CLI/receipt tests and Compose security validation; exact-head application CI, MariaDB/Chromium + Compose runtime (including real encrypted DB-only package verification), migration/recovery, full-history secret scan, CodeQL and Biome all passed on `99b1c0e4cb25610026f3307fb0d4943163fd7c58`.
 
 **Phase C — automatic verification (not implemented by this task):**
 - [ ] Design and verify a cross-platform one-shot trigger that starts after every scheduled backup without giving Docker control to the app, worker or manager and without keeping the age identity mounted in a long-running process.
@@ -308,10 +309,26 @@ This task is blocked until the restore-orchestration architecture decision is ac
 
 **Still blocked or incomplete — do not infer completion from the green workflows:**
 - Management UI currently enables database-only backup scope. Whole-recovery-set scope/inventory/provenance evidence is not yet integrated into the manager.
-- Packages remain `integrityState=unchecked` / **unverified**. The long-lived manager does not hold the offline decryption identity; authenticated ciphertext decryption and metadata-consistency verification still need an explicitly authorized verifier and durable evidence publication.
+- Packages are created as `integrityState=unchecked` / **unverified**. Format-2 Database only packages can now become verified after an operator-invoked one-shot verifier validates the exact package/manifest/component digests, age authentication, gzip stream and database identity, and the manager accepts the digest-bound receipt. Scheduled jobs are not automatically verified. Whole-recovery-set component payload verification remains unsupported. The long-lived manager still does not hold the offline decryption identity.
 - Retention preview protects unverified packages; pruning and deletion remain disabled until complete verified inventory, in-use protection and operation-lock revalidation are implemented.
 - Upload staging remains disabled. The bounded streaming upload path, private staging-volume contract, hostile archive validation and authenticated verification are not integrated; do not buffer untrusted large archives in the web process.
 - No website-triggered live-restore route or manager method exists. The separate no-Docker-socket app/worker writer-stop, one-shot restore, rollback and restart-recovery architecture decision remains unaccepted.
 - Original image-library files remain outside Folio's managed database/recovery backup and read-only at `/library`; host/operator backup reference, key custody, off-host copies, Linux/Windows clean-host drills and owner-side acceptance remain separate.
 
 PR #412 remains **open and draft**. Keep these gates visible; do not mark the complete Settings Backup & Restore feature finished or expose live restore, upload or pruning until their designs and exact-head evidence are accepted.
+
+## Task 8 implementation checkpoint — 2026-12-11
+
+**Delivery head:** `99b1c0e4cb25610026f3307fb0d4943163fd7c58` on [draft PR #412](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/412). ADR-003 is accepted for operator-invoked, format-2 Database only verification.
+
+**Implemented:** one-shot `backup-verifier` image/profile with read-only package and one-invocation age-identity inputs; exclusive maintenance-operation lock; no DB credential/network, Docker socket, or `/library` mount; stream-only age → gzip → SQL database-identity validation; separate verifier-report token; manager-side re-hashing and package/manifest/component digest binding; atomic durable receipt persistence; strict stored-state validation rejecting unsupported `verified` claims; and independent integrity/provenance/restore-test state. A Docker runtime test creates a real encrypted Settings-managed database package, invokes the verifier, and confirms the accepted receipt changes only integrity.
+
+**Exact-head acceptance — all six passed on `99b1c0e4cb25610026f3307fb0d4943163fd7c58`:**
+- Application CI [#48713553078](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713553078): 575 tests, 574 passed, 0 failed, 1 skipped; strict TypeScript, maintenance TypeScript, production build, asset comparison and Compose validation passed.
+- Biome [#48713553106](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713553106): passed.
+- MariaDB/Chromium + Docker runtime [#48713553020](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713553020): passed. The verifier image was built/inspected; isolated component backup/restore passed; the Settings-managed database package was created, verified using the one-shot helper, and the manager accepted the receipt while source provenance remained `local-job` and restore-test remained `not-tested`.
+- Migration recovery [#48713552940](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552940): passed.
+- CodeQL [#48713552980](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552980): passed.
+- Full-history secret scan [#48713552953](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552953): passed.
+
+**Still open:** full hostile-package negative-case coverage (including malformed/duplicate members, traversal, symlink, wrong key and corrupt gzip fixtures); automatic verification after every scheduled backup on Linux Docker Engine and Windows Docker Desktop; operator identity/report-token provisioning/rotation/recovery drill; whole-recovery-set component payload verification; bounded upload staging; retention/pruning; website-triggered live restore; off-host copies and clean-host operator drills. The manual verification command does not satisfy automatic scheduled verification.
