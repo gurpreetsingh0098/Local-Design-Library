@@ -51,14 +51,14 @@
     </div>
     <div>
       <dt>Last package created</dt>
-      <dd>{{ schedule.lastSuccessAtLabel or "No successful run yet" }}</dd>
+      <dd>{{ schedule.lastSuccessAtLabel or "No package created yet" }}</dd>
     </div>
     <div>
       <dt>Next due</dt>
       <dd>{{ schedule.nextDueAtLabel or "Not scheduled yet" }}</dd>
     </div>
   </dl>
-  <p class="backup-helper">The next run is measured from the last created package. Verification remains a separate status. Missed runs are coalesced rather than started in a burst.</p>
+  <p class="backup-helper">The next run is measured from the later of the last created package and any failed scheduled attempt. Verification remains a separate status. Missed runs are coalesced rather than started in a burst.</p>
   {% else %}
   <div class="backup-empty-state">
     <p class="backup-empty-title">Automatic backups are off</p>
