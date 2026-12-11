@@ -36,7 +36,7 @@ The proposed verifier contract is:
 7. The manager re-reads the current package record and recomputes the package digest before accepting a report. It accepts evidence only when the ID and digests still match the existing immutable record, writes the verification journal atomically outside MariaDB, and never trusts an `integrityState` or success claim embedded in the package.
 8. The report changes **integrity only**. It must not set source provenance to `signature-verified` or change restore-test state. Signed-import provenance requires a separate detached-signature verification against an operator-trusted key. `Restore test passed` still requires a disposable restore of that exact backup-set ID.
 
-The one-shot container should be attached only to a dedicated Compose network marked `internal: true`; the manager may join that network in addition to its existing private application network. The verifier must not join the database network or any ingress/public network. The shared maintenance-operation lock must serialize verification with package creation and other maintenance operations; verification must not mutate package bytes.
+The one-shot container should be attached only to a dedicated Compose network marked `internal: true`; the manager may join that network in addition to its existing private application network. The verifier must not join the database network or any ingress/public network. The exclusive global maintenance-operation lock must serialize verification with package creation and other maintenance operations; verification must not mutate package bytes.
 
 ### Verification outcome semantics
 
