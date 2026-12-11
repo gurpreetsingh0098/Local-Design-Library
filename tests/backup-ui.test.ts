@@ -500,7 +500,7 @@ test("backup history displays durable job activity without inventing progress pe
   assert.ok(!progress.includes("value="));
 });
 
-test("backup history refreshes active jobs and updates stable shared notifications", () => {
+test("backup history refreshes active jobs and publishes only requested, recent notifications", () => {
   const serverSource = read("server.ts");
   const active = render("backup-history.html", {
     managerAvailable: true,
@@ -516,6 +516,7 @@ test("backup history refreshes active jobs and updates stable shared notificatio
       originLabel: "Manual",
       createdAtLabel: "10 Dec 2026, 13:30",
       finishedAtLabel: "",
+      showNotification: true,
       notificationLevel: "progress",
       notificationMessage: "Creating encrypted database archive.",
       notificationCreatedAt: 1796909400000,
@@ -523,6 +524,7 @@ test("backup history refreshes active jobs and updates stable shared notificatio
   });
 
   assert.ok(serverSource.includes("app.get('/settings/backups/history'"));
+  assert.ok(serverSource.includes("backupSettingsContext(undefined, true)"));
   assert.ok(serverSource.includes("render('backup-history.html'"));
   assert.ok(active.includes('id="backup-history"'));
   assert.ok(active.includes('hx-get="/settings/backups/history"'));
@@ -547,6 +549,7 @@ test("backup history refreshes active jobs and updates stable shared notificatio
       originLabel: "Manual",
       createdAtLabel: "10 Dec 2026, 13:30",
       finishedAtLabel: "10 Dec 2026, 13:34",
+      showNotification: true,
       notificationLevel: "success",
       notificationMessage: "Database package created. Integrity remains unverified.",
       notificationCreatedAt: 1796909400000,
@@ -555,6 +558,27 @@ test("backup history refreshes active jobs and updates stable shared notificatio
   assert.ok(completed.includes('hx-trigger="every 30s"'));
   assert.ok(completed.includes('data-notification-level="success"'));
   assert.ok(completed.includes('Database package created. Integrity remains unverified.'));
+
+  const historical = render("backup-history.html", {
+    managerAvailable: true,
+    hasActiveBackupJobs: false,
+    backups: [],
+    jobs: [{
+      id: "5c2bde93-0b3d-4c77-9aab-9f3a8c3f5e32",
+      state: "completed",
+      stateLabel: "Completed",
+      phase: "Database package created",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "10 Dec 2026, 13:30",
+      finishedAtLabel: "10 Dec 2026, 13:34",
+      showNotification: false,
+      notificationLevel: "success",
+      notificationMessage: "Database package created. Integrity remains unverified.",
+      notificationCreatedAt: 1796909400000,
+    }],
+  });
+  assert.ok(!historical.includes('data-notification-source'));
 
   const idle = render("backup-history.html", {
     managerAvailable: true,
