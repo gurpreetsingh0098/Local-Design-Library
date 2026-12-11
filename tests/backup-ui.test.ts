@@ -589,6 +589,36 @@ test("backup history refreshes active jobs and publishes only requested, recent 
   assert.ok(!idle.includes('hx-get="/settings/backups/history"'));
 });
 
+test("backup history briefly polls after a recently completed job even when scheduling is off", () => {
+  const serverSource = read("server.ts");
+  assert.ok(serverSource.includes("hasRecentCompletedBackupJobs"));
+  assert.ok(serverSource.includes("hasRecentCompletedBackupJobs ? '2s'"));
+
+  const completed = render("backup-history.html", {
+    managerAvailable: true,
+    hasActiveBackupJobs: false,
+    historyPollInterval: "2s",
+    backups: [],
+    jobs: [{
+      id: "4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31",
+      state: "completed",
+      stateLabel: "Completed",
+      phase: "Database package created",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "11 Dec 2026, 07:00",
+      finishedAtLabel: "11 Dec 2026, 07:00",
+      showNotification: true,
+      notificationLevel: "success",
+      notificationMessage: "Database package created. Integrity remains unverified.",
+      notificationCreatedAt: 1797058800000,
+    }],
+  });
+  assert.ok(completed.includes('hx-get="/settings/backups/history"'));
+  assert.ok(completed.includes('hx-trigger="every 2s"'));
+  assert.ok(completed.includes('data-notification-id="backup-job:4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31"'));
+});
+
 test("backup schedule describes unverified package creation without implying integrity verification", () => {
   const html = render("backup-settings.html", {
     managerAvailable: true,
