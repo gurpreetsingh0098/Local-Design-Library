@@ -243,3 +243,28 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - No cloud destination integration in this delivery.
 - No silent default schedule, retention policy, RPO/RTO or storage ceiling.
 - No one-click live restore before the dedicated orchestration decision is accepted and verified.
+
+
+## Implementation checkpoint — 2026-12-11
+
+**Current delivery branch:** draft [PR #412](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/412), `feat/phase4-backup-management-20261210`, exact verified code head `4ab43684b7f7e8363247418ceade0f39fbcac771`. The Settings/recovery foundations were first integrated into `main` by [PR #411](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/411), main commit `32c200355c9171132257fd6f1f8e1952d43b5c34`.
+
+**Implemented and verified in PR #412:** durable backup-manager state and schedule outside MariaDB; authenticated manager HTTP/client boundary; idempotent manual and scheduled **Database only** jobs; Settings schedule/manual controls, history/details/download; retry deadlines shared by Settings and scheduler; HTMX history refresh during active jobs and briefly after recently completed/failed/cancelled jobs; stable shared-notification sources keyed by durable job ID; safe fixed maintenance failure messages; and package/restore-test/provenance labels kept independent. The Docker runtime exercised the Settings-managed encrypted database backup end-to-end, isolated manager deployment and encrypted non-database component backup/restore. This does not mean the browser manager now backs up the whole recovery set.
+
+**Exact-head acceptance — all passed on `4ab43684b7f7e8363247418ceade0f39fbcac771`:**
+- Application CI [run #48691071611](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071611): 561 tests, 560 passed, zero failed, one skipped; type-check/build, shipped-asset comparison and Compose validation passed.
+- Biome TypeScript lint [run #48691071618](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071618).
+- Migration backup/restore recovery proof [run #48691071615](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071615).
+- MariaDB/Chromium and Docker Compose runtime [run #48691071651](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071651), including ARM64 maintenance-image execution, isolated manager, component recovery and Settings-managed database backup.
+- Full-history secret scan [run #48691071582](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071582).
+- CodeQL [run #48691071573](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071573).
+
+**Still blocked or incomplete — do not infer completion from the green workflows:**
+- Management UI currently enables database-only backup scope. Whole-recovery-set scope/inventory/provenance evidence is not yet integrated into the manager.
+- Packages remain `integrityState=unchecked` / **unverified**. The long-lived manager does not hold the offline decryption identity; authenticated ciphertext decryption and metadata-consistency verification still need an explicitly authorized verifier and durable evidence publication.
+- Retention preview protects unverified packages; pruning and deletion remain disabled until complete verified inventory, in-use protection and operation-lock revalidation are implemented.
+- Upload staging remains disabled. The bounded streaming upload path, private staging-volume contract, hostile archive validation and authenticated verification are not integrated; do not buffer untrusted large archives in the web process.
+- No website-triggered live-restore route or manager method exists. The separate no-Docker-socket app/worker writer-stop, one-shot restore, rollback and restart-recovery architecture decision remains unaccepted.
+- Original image-library files remain outside Folio's managed database/recovery backup and read-only at `/library`; host/operator backup reference, key custody, off-host copies, Linux/Windows clean-host drills and owner-side acceptance remain separate.
+
+PR #412 remains **open and draft**. Keep these gates visible; do not mark the complete Settings Backup & Restore feature finished or expose live restore, upload or pruning until their designs and exact-head evidence are accepted.
