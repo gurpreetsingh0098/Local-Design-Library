@@ -192,14 +192,35 @@ function validateStoredState(value: unknown): value is StoredManagerState {
       || !/^[a-f0-9]{64}$/.test(record.manifestSha256)
       || !validStoredComponentDigests(record.componentDigests)
     )) return false;
-    if (record.verificationReceipt !== undefined) {
+    const summary = record.summary as BackupSummary;
+    if (record.verificationReceipt === undefined) {
+      if (summary.integrityState === 'verified' || summary.integrityState === 'failed') return false;
+    } else {
       const receipt = validateBackupVerificationReceipt(record.verificationReceipt);
       if (!receipt.ok
-        || receipt.value.backupId !== (record.summary as BackupSummary).id
+        || !record.componentDigests
+        || receipt.value.backupId !== summary.id
         || receipt.value.packageSha256 !== record.packageSha256
-        || receipt.value.manifestSha256 !== record.manifestSha256) {
+        || receipt.value.manifestSha256 !== record.manifestSha256
+        || summary.integrityState !== receipt.value.result
+        || summary.status !== receipt.value.result) {
         return false;
       }
+      const expected = new Map(record.componentDigests.map((component) => [component.kind, component]));
+      for (const component of receipt.value.components) {
+        const storedComponent = expected.get(component.kind);
+        if (!storedComponent
+          || storedComponent.sizeBytes !== component.sizeBytes
+          || storedComponent.sha256 !== component.sha256) {
+          return false;
+        }
+      }
+      if (receipt.value.result === 'verified' && (
+        summary.type !== 'database'
+        || summary.formatVersion !== 2
+        || receipt.value.components.length !== expected.size
+        || receipt.value.components.some((component) => !component.payloadVerified)
+      )) return false;
     }
     return true;
   })) return false;
@@ -648,6 +669,10 @@ export class BackupManager implements BackupManagementPort {
         throw new BackupManagerError('operation-conflict', 'The recovery package or manifest digest changed; verification evidence was rejected.');
       }
 
+      if (record.summary.type !== 'database' || record.summary.formatVersion !== 2) {
+        throw new BackupManagerError('operation-conflict', 'This verifier accepts only format-2 Database only packages.');
+      }
+
       const expectedComponents = new Map(record.componentDigests.map((component) => [component.kind, component]));
       for (const component of receipt.components) {
         const expected = expectedComponents.get(component.kind);
@@ -656,8 +681,7 @@ export class BackupManager implements BackupManagementPort {
         }
       }
       if (receipt.result === 'verified') {
-        if (record.summary.type !== 'database' || record.summary.formatVersion !== 2
-          || receipt.components.length !== expectedComponents.size
+        if (receipt.components.length !== expectedComponents.size
           || receipt.components.some((component) => !component.payloadVerified)) {
           throw new BackupManagerError('operation-conflict', 'Only complete format-2 Database only verification evidence can mark this recovery point verified.');
         }
