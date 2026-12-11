@@ -91,6 +91,7 @@ RUN apt-get update \
 COPY --from=age-verification /out/age /usr/local/bin/age
 COPY --chown=node:node src/backups/recovery-manifest.ts /app/src/backups/recovery-manifest.ts
 COPY --chown=node:node src/backups/verification-evidence.ts /app/src/backups/verification-evidence.ts
+COPY --chown=node:node src/backups/backup-payload-verification.ts /app/src/backups/backup-payload-verification.ts
 COPY --chown=node:node scripts/backup-verifier.ts /app/scripts/backup-verifier.ts
 RUN age --version | grep -F 'v1.4.0' \
     && command -v tar \
