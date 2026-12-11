@@ -522,16 +522,16 @@ test("backup history refreshes active jobs and updates stable shared notificatio
     }],
   });
 
-  assert.match(serverSource, /app\.get\\(['"]\/settings\\/backups\\/history['"]/);
-  assert.match(serverSource, /render\\(['"]backup-history\.html['"]/);
-  assert.match(active, /id="backup-history"/);
-  assert.match(active, /hx-get="\/settings\\/backups\\/history"/);
-  assert.match(active, /hx-trigger="every 2s"/);
-  assert.match(active, /data-notification-source/);
-  assert.match(active, /data-notification-id="backup-job:4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31"/);
-  assert.match(active, /data-notification-level="progress"/);
-  assert.match(active, /Creating encrypted database archive\./);
-  assert.match(active, /data-notification-created="1796909400000"/);
+  assert.ok(serverSource.includes("app.get('/settings/backups/history'"));
+  assert.ok(serverSource.includes("render('backup-history.html'"));
+  assert.ok(active.includes('id="backup-history"'));
+  assert.ok(active.includes('hx-get="/settings/backups/history"'));
+  assert.ok(active.includes('hx-trigger="every 2s"'));
+  assert.ok(active.includes('data-notification-source'));
+  assert.ok(active.includes('data-notification-id="backup-job:4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31"'));
+  assert.ok(active.includes('data-notification-level="progress"'));
+  assert.ok(active.includes('Creating encrypted database archive.'));
+  assert.ok(active.includes('data-notification-created="1796909400000"'));
 
   const completed = render("backup-history.html", {
     managerAvailable: true,
@@ -552,8 +552,8 @@ test("backup history refreshes active jobs and updates stable shared notificatio
       notificationCreatedAt: 1796909400000,
     }],
   });
-  assert.match(completed, /hx-trigger="every 30s"/);
-  assert.match(completed, /data-notification-level="success"/);
+  assert.ok(completed.includes('hx-trigger="every 30s"'));
+  assert.ok(completed.includes('data-notification-level="success"'));
   assert.match(completed, /Database package created\\. Integrity remains unverified\./);
 
   const idle = render("backup-history.html", {
