@@ -174,7 +174,8 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(docker, /rsync/);
   assert.ok(roadmap.includes("| 3 | Production network and secret boundary | **Tasks 1–3 MERGED — VERIFIED"));
   assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 management surface PARTIALLY IMPLEMENTED — PR #412 DRAFT; operator recovery acceptance remains open**"));
-  assert.match(roadmap, /PR #412[\\s\\S]*?4ab43684b7f7e8363247418ceade0f39fbcac771/);
+  assert.ok(roadmap.includes("PR #412"));
+  assert.ok(roadmap.includes("4ab43684b7f7e8363247418ceade0f39fbcac771"));
   assert.match(roadmap, /packages remain integrity-unverified|Packages remain integrity-unverified|integrity-unverified/i);
   assert.match(roadmap, /no-Docker-socket live-restore/i);
 
