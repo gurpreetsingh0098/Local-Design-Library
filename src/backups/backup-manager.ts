@@ -412,17 +412,43 @@ export class BackupManager implements BackupManagementPort {
     return this.serialized(() => this.state.backups.map((record) => clone(record.summary)));
   }
 
+  private hasActiveBackupJob(): boolean {
+    return this.state.jobs.some((job) => job.operation === 'backup'
+      && (job.state === 'queued' || job.state === 'running' || job.state === 'verifying'));
+  }
+
+  /** Keep the Settings deadline and scheduler retry gate on the same UTC calculation. */
+  private nextScheduledRunAt(schedule: BackupScheduleInput): string | null {
+    if (!schedule.enabled || this.hasActiveBackupJob()) return null;
+
+    const lastSuccessfulBackupAt = this.state.backups[0]?.summary.createdAtUtc ?? null;
+    const latestScheduledFailure = this.state.jobs.find((job) => (
+      job.operation === 'backup' && job.origin === 'scheduled' && job.state === 'failed'
+    ));
+    const latestFailureAt = latestScheduledFailure?.finishedAtUtc
+      ?? latestScheduledFailure?.createdAtUtc
+      ?? null;
+    const timestamps = [lastSuccessfulBackupAt, latestFailureAt]
+      .filter((value): value is string => value !== null)
+      .map((value) => Date.parse(value))
+      .filter(Number.isFinite);
+    const intervalMs = schedule.intervalHours * 60 * 60 * 1000;
+    const nextDueMs = timestamps.length > 0
+      ? Math.max(...timestamps) + intervalMs
+      : this.now().getTime();
+    return new Date(nextDueMs).toISOString();
+  }
+
   async getSchedule(): Promise<BackupSchedule | null> {
     return this.serialized(() => {
       const schedule = this.state.schedule;
       if (!schedule) return null;
       const lastSuccessAtUtc = this.state.backups[0]?.summary.createdAtUtc ?? null;
-      const nextDueAtUtc = !schedule.enabled
-        ? null
-        : lastSuccessAtUtc
-          ? new Date(Date.parse(lastSuccessAtUtc) + schedule.intervalHours * 60 * 60 * 1000).toISOString()
-          : this.timestamp();
-      return { ...clone(schedule), lastSuccessAtUtc, nextDueAtUtc };
+      return {
+        ...clone(schedule),
+        lastSuccessAtUtc,
+        nextDueAtUtc: this.nextScheduledRunAt(schedule),
+      };
     });
   }
 
@@ -465,15 +491,8 @@ export class BackupManager implements BackupManagementPort {
   async runScheduledBackupIfDue(): Promise<BackupJob | null> {
     const due = await this.serialized(() => {
       const schedule = this.state.schedule;
-      if (!schedule || !schedule.enabled) return false;
-      if (this.state.jobs.some((job) => job.operation === 'backup'
-        && (job.state === 'queued' || job.state === 'running' || job.state === 'verifying'))) return false;
-      const latest = this.state.jobs.find((job) => job.operation === 'backup');
-      const baseTime = latest?.finishedAtUtc ?? latest?.createdAtUtc ?? null;
-      const dueAt = baseTime
-        ? Date.parse(baseTime) + schedule.intervalHours * 60 * 60 * 1000
-        : Number.NEGATIVE_INFINITY;
-      return this.now().getTime() >= dueAt;
+      const nextDueAtUtc = schedule ? this.nextScheduledRunAt(schedule) : null;
+      return nextDueAtUtc !== null && this.now().getTime() >= Date.parse(nextDueAtUtc);
     });
     if (!due) return null;
     const job = await this.enqueueBackup(randomUUID(), 'scheduled');
