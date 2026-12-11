@@ -24,10 +24,10 @@ test('verified main baseline records inspector navigation and the superseding fa
   const roadmap = read('docs/roadmap/MASTER-ROADMAP.md');
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
-  assert.match(roadmap, /Repository baseline:\*\* `main` at `6ed333a7f302bd66337dab8ae6274de324cb5d37`/);
+  assert.match(roadmap, /Repository baseline:\*\* `main` at `32c200355c9171132257fd6f1f8e1952d43b5c34`/);
   assert.match(roadmap, /PR #395[\s\S]*?7a53d42b315479425b68fabaa762a2381111cb84/);
   assert.match(roadmap, /inspector full-ID neighbor lookup is \*\*RESOLVED — VERIFIED in PR #387\*\*/);
-  assert.match(checkpoint, /Latest verified main:\*\* `6ed333a7f302bd66337dab8ae6274de324cb5d37`/);
+  assert.match(checkpoint, /Latest verified main:\*\* `32c200355c9171132257fd6f1f8e1952d43b5c34`/);
   assert.match(checkpoint, /P1-INSPECTOR-SHARED-TRANSITION/);
   assert.match(checkpoint, /P1-INSPECTOR-MORPH-QUALITY[\s\S]*?PR #398[\s\S]*?MERGED — VERIFIED/);
   assert.match(roadmap, /PR #398[\s\S]*?d2adaaa23660a7e2ebff5b232f984a480d44b56d/);
@@ -173,7 +173,11 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.match(docker, /Robocopy/);
   assert.match(docker, /rsync/);
   assert.ok(roadmap.includes("| 3 | Production network and secret boundary | **Tasks 1–3 MERGED — VERIFIED"));
-  assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 and operator recovery acceptance remain open**"));
+  assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 management surface PARTIALLY IMPLEMENTED — PR #412 DRAFT; operator recovery acceptance remains open**"));
+  assert.match(roadmap, /PR #412[\\s\\S]*?4ab43684b7f7e8363247418ceade0f39fbcac771/);
+  assert.match(roadmap, /packages remain integrity-unverified|Packages remain integrity-unverified|integrity-unverified/i);
+  assert.match(roadmap, /no-Docker-socket live-restore/i);
+
   assert.match(roadmap, /\| 5 \| Reproducible image build and release \| \*\*Planned\*\*/);
   assert.match(roadmap, /\| 6 \| Operations and streamlined development workflow \| \*\*Planned\*\*/);
   assert.match(roadmap, /Public production-readiness exit gate/);
@@ -333,7 +337,7 @@ test('Docker readiness Phase 4 protects Caddy certificate and local CA private s
   const adr = read('docs/decisions/ADR-001-docker-ingress-and-file-secrets.md');
   const phase3Plan = read('docs/superpowers/plans/2026-12-02-folio-phase-3-network-and-secrets.md');
 
-  assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 and operator recovery acceptance remain open**"));
+  assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 management surface PARTIALLY IMPLEMENTED — PR #412 DRAFT; operator recovery acceptance remains open**"));
   assert.match(roadmap, /Caddy volume recovery/);
   assert.match(dockerPlan, /Caddy's persistent `\/data` and `\/config` volumes/);
   assert.match(dockerPlan, /managed certificate private keys and the local CA root key/i);
@@ -442,7 +446,7 @@ test('Docker readiness Phase 4 starts after the Phase 3 prerequisites are verifi
   const readiness = read('docs/roadmap/DOCKER-ONLY-PRODUCTION-READINESS.md');
   const plan = read('docs/superpowers/plans/2026-12-02-folio-phase-4-data-durability-and-recovery.md');
 
-  assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 and operator recovery acceptance remain open**"));
+  assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 management surface PARTIALLY IMPLEMENTED — PR #412 DRAFT; operator recovery acceptance remains open**"));
   assert.match(roadmap, /Phase 4 implementation plan/);
   assert.match(readiness, /Phase 4 implementation plan/);
   assert.match(plan, /Phase 3 dependency is satisfied/i);
