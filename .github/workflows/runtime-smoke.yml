@@ -220,6 +220,25 @@ jobs:
             test ! -e /library
           '
 
+      - name: Build and inspect the least-privilege one-shot backup verifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          verifier_compose=(docker compose --file compose.yaml --file compose.backup-management.yaml --file compose.recovery.yaml --profile backup-management --profile backup-verification)
+          "${verifier_compose[@]}" config --quiet
+          "${verifier_compose[@]}" build backup-verifier
+          docker run --rm --entrypoint /bin/bash folio-backup-verifier:local -ec '
+            node --version
+            age --version | grep -F "v1.4.0"
+            tar --version
+            gzip --version
+            command -v flock
+            ! command -v mariadb
+            test ! -e /var/run/docker.sock
+            test ! -e /library
+            node --input-type=module -e "await import(\"./src/backups/recovery-manifest.ts\"); await import(\"./src/backups/verification-evidence.ts\")"
+          '
+
       - name: Validate default stack and opt-in Caddy ingress
         shell: bash
         run: |
