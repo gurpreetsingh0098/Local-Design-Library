@@ -15,8 +15,16 @@
       job?: { phase: string, progress: { kind: "indeterminate"|"determinate",
         completedUnits?: number, totalUnits?: number, percentage?: number } }
     }>
+    jobs?: Array<{
+      id: string, state: string, stateLabel: string, phase: string,
+      message: string, originLabel: string, createdAtLabel: string,
+      finishedAtLabel: string, notificationLevel: string,
+      notificationMessage: string, notificationCreatedAt: number
+    }>
+    historyPollInterval?: string | null
 #}
-<section class="backup-section backup-history" aria-labelledby="backup-history-heading">
+<section id="backup-history" class="backup-section backup-history" aria-labelledby="backup-history-heading"
+  {% if managerAvailable and historyPollInterval %}hx-get="/settings/backups/history" hx-trigger="every {{ historyPollInterval }}" hx-swap="outerHTML"{% endif %}>
   <header class="backup-section-header">
     <div>
       <h2 id="backup-history-heading">Recent recovery points</h2>
@@ -46,10 +54,32 @@
         <p>{{ job.phase }}</p>
         <p class="backup-field-help">{{ job.createdAtLabel }}{% if job.finishedAtLabel %} · Finished {{ job.finishedAtLabel }}{% endif %}</p>
         {% if job.message %}<p class="backup-helper">{{ job.message }}</p>{% endif %}
+        <article class="notification-entry notification-source notification--{{ job.notificationLevel }}"
+          data-notification-source
+          data-notification-id="backup-job:{{ job.id }}"
+          data-notification-level="{{ job.notificationLevel }}"
+          data-notification-created="{{ job.notificationCreatedAt }}"
+          data-notification-origin="backup"
+          hidden>
+          <span class="notification-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">{% if job.notificationLevel == "progress" %}sync{% elif job.notificationLevel == "success" %}check_circle{% elif job.notificationLevel == "error" %}error{% else %}warning{% endif %}</span>
+          </span>
+          <div class="notification-copy">
+            <p class="notification-message">{{ job.notificationMessage }}</p>
+            <time class="notification-age" data-notification-age></time>
+          </div>
+          <button class="notification-close" type="button" data-notification-close aria-label="Dismiss notification">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </article>
       </li>
       {% endfor %}
     </ol>
-    <p class="backup-field-help">Activity refreshes when Settings is reloaded. Phase text is shown without inventing a percentage.</p>
+    {% if historyPollInterval %}
+    <p class="backup-field-help">Activity updates automatically while a backup is running. Phase text is shown without inventing a percentage.</p>
+    {% else %}
+    <p class="backup-field-help">Job status is saved outside the database and remains available after a page reload.</p>
+    {% endif %}
   </section>
   {% endif %}
 
