@@ -21,3 +21,49 @@ const VERIFIER_VERSION = '1.0.0';
 function fail(message: string): never {
   throw new Error(message);
 }
+
+async function requireRegularFile(filePath: string, minBytes: number, maxBytes: number, label: string) {
+  const stat = await lstat(filePath).catch(() => null);
+  if (!stat?.isFile() || stat.isSymbolicLink() || stat.size < minBytes || stat.size > maxBytes) {
+    fail(label + ' is missing, unsafe or outside its supported size.');
+  }
+  return stat;
+}
+
+async function readSingleLineSecret(filePath: string, label: string): Promise<string> {
+  await requireRegularFile(filePath, 32, 4096, label);
+  const value = (await readFile(filePath, 'utf8')).replace(/\r?\n$/, '');
+  if (!value || value.includes('\n') || value.includes('\r')) fail(label + ' must contain exactly one line.');
+  return value;
+}
+
+async function readTrustedRecipients(filePath: string): Promise<Set<string>> {
+  await requireRegularFile(filePath, 1, 32 * 1024, 'The trusted public-recipient file');
+  const contents = await readFile(filePath, 'utf8');
+  if (contents.includes('\r')) fail('The trusted public-recipient file is malformed.');
+  const recipients = contents.split('\n').filter(Boolean);
+  if (recipients.length < 1 || recipients.length > 8
+    || recipients.some((recipient) => !/^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$/.test(recipient))
+    || new Set(recipients).size !== recipients.length) {
+    fail('The trusted public-recipient file is invalid.');
+  }
+  return new Set(recipients);
+}
+
+async function sha256File(filePath: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+async function extractTarMember(packagePath: string, member: string, maximumBytes: number): Promise<Buffer> {
+  const result = await execFileAsync('tar', ['-xOf', packagePath, member], {
+    timeout: 30_000,
+    maxBuffer: maximumBytes,
+    encoding: 'buffer',
+  });
+  if (!Buffer.isBuffer(result.stdout) || result.stdout.length > maximumBytes) {
+    fail('The recovery package metadata exceeded its supported size.');
+  }
+  return result.stdout;
+}
