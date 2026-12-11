@@ -8,13 +8,22 @@ import type {
 } from './backup-contracts.ts';
 import { parseIdempotencyKey } from './backup-contracts.ts';
 import { BackupManagerError } from './backup-manager.ts';
+import type { BackupVerificationReceipt } from './verification-evidence.ts';
+import { validateBackupVerificationReceipt } from './verification-evidence.ts';
 
 const MAX_REQUEST_BYTES = 16 * 1024;
 const BACKUP_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+export interface BackupManagerVerificationReceiver {
+  /** A separate credential available only to the one-shot verifier. */
+  token: string;
+  recordReceipt: (backupId: string, receipt: BackupVerificationReceipt) => Promise<void>;
+}
+
 export interface BackupManagerHttpOptions {
   manager: BackupManagementPort;
   token: string;
+  verifier?: BackupManagerVerificationReceiver;
 }
 
 function sendJson(response: ServerResponse, status: number, value: unknown): void {
@@ -96,6 +105,12 @@ export function createBackupManagerHttpServer(options: BackupManagerHttpOptions)
   if (expectedToken.length < 32) {
     throw new Error('The internal backup-manager token must contain at least 32 bytes.');
   }
+  const expectedVerifierToken = options.verifier
+    ? Buffer.from(options.verifier.token, 'utf8')
+    : null;
+  if (expectedVerifierToken && expectedVerifierToken.length < 32) {
+    throw new Error('The internal backup-verifier token must contain at least 32 bytes.');
+  }
 
   return createServer(async (request, response) => {
     const method = request.method ?? 'GET';
@@ -104,6 +119,34 @@ export function createBackupManagerHttpServer(options: BackupManagerHttpOptions)
 
     if (method === 'GET' && pathname === '/health') {
       sendJson(response, 200, { status: 'ok' });
+      return;
+    }
+
+    const verificationMatch = pathname.match(/^\\/v1\\/verification-receipts\\/([^/]+)$/);
+    if (method === 'POST' && verificationMatch) {
+      if (!options.verifier || !expectedVerifierToken || !authorized(request, expectedVerifierToken)) {
+        sendJson(response, 401, { code: 'unauthorized', message: 'A valid verifier token is required.' });
+        return;
+      }
+      try {
+        const id = safeSegment(verificationMatch[1] ?? '');
+        if (!id || !BACKUP_ID_PATTERN.test(id)) {
+          sendJson(response, 400, { code: 'invalid-backup-id', message: 'The backup identifier is invalid.' });
+          return;
+        }
+        const body = await readJsonBody(request);
+        const receipt = validateBackupVerificationReceipt(body);
+        if (!receipt.ok || receipt.value.backupId !== id) {
+          sendJson(response, 400, { code: 'invalid-verification-receipt', message: 'The verification receipt is invalid.' });
+          return;
+        }
+        await options.verifier.recordReceipt(id, receipt.value);
+        response.writeHead(204, { 'Cache-Control': 'no-store' });
+        response.end();
+      } catch (error) {
+        const mapped = errorResponse(error);
+        sendJson(response, mapped.status, { code: mapped.code, message: mapped.message });
+      }
       return;
     }
 
