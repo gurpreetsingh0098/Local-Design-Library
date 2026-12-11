@@ -827,11 +827,14 @@ async function backupSettingsContext(detailId?: string, includeJobNotifications 
       backupManager.listBackups(),
       backupManager.listJobs(),
     ]);
+    const hasActiveBackupJobs = jobResults.some((job: BackupJob) => job.operation === 'backup'
+      && (job.state === 'queued' || job.state === 'running' || job.state === 'verifying'));
     const timeZone = scheduleResult?.timeZone || 'UTC';
     const schedule = scheduleResult ? {
       ...scheduleResult,
       lastSuccessAtLabel: backupDateLabel(scheduleResult.lastSuccessAtUtc, timeZone),
-      nextDueAtLabel: backupDateLabel(scheduleResult.nextDueAtUtc, timeZone),
+      nextDueAtLabel: hasActiveBackupJobs ? 'After the current run'
+        : backupDateLabel(scheduleResult.nextDueAtUtc, timeZone),
     } : null;
     const backups = backupResults.map((backup) => backupSummaryView(backup, timeZone));
     const jobStateLabels: Record<string, string> = {
@@ -842,8 +845,6 @@ async function backupSettingsContext(detailId?: string, includeJobNotifications 
       failed: 'Failed',
       cancelled: 'Cancelled',
     };
-    const hasActiveBackupJobs = jobResults.some((job: BackupJob) => job.operation === 'backup'
-      && (job.state === 'queued' || job.state === 'running' || job.state === 'verifying'));
     const jobs = jobResults
       .filter((job: BackupJob) => job.operation === 'backup')
       .slice(0, 6)
