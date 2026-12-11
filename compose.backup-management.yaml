@@ -28,6 +28,8 @@ services:
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
       FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
       FOLIO_BACKUP_MANAGER_TOKEN_FILE: /run/secrets/backup_manager_token
+      FOLIO_BACKUP_VERIFIER_TOKEN_FILE: /run/secrets/backup_verifier_token
+      FOLIO_MAINTENANCE_LOCK_FILE: /backups/.folio-state/maintenance.lock
       FOLIO_BACKUP_DIR: /backups
       FOLIO_MANAGER_STATE_DIR: /backups/.folio-state/manager
       FOLIO_RECOVERY_DATABASE_DIR: /backups
@@ -41,6 +43,7 @@ services:
       - db_root_password
       - age_recipients
       - backup_manager_token
+      - backup_verifier_token
     volumes:
       - type: bind
         source: "${FOLIO_BACKUP_PATH:-./backups}"
@@ -67,10 +70,17 @@ services:
       retries: 3
       start_period: 15s
     networks:
-      - folio
+      folio: {}
+      backup-verification: {}
+
+networks:
+  backup-verification:
+    internal: true
 
 secrets:
   age_recipients:
     file: ${FOLIO_AGE_RECIPIENTS_PATH:?Set FOLIO_AGE_RECIPIENTS_PATH in .env}
   backup_manager_token:
     file: ${FOLIO_SECRETS_PATH:-./secrets}/backup_manager_token
+  backup_verifier_token:
+    file: ${FOLIO_SECRETS_PATH:-./secrets}/backup_verifier_token
