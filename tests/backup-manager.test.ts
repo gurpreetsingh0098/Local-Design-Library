@@ -262,6 +262,31 @@ test('verification receipts reject stale package digests and conflicting repeate
   }
 });
 
+test('manager refuses persisted verified state without a matching digest-bound receipt', async () => {
+  const value = await fixture();
+  try {
+    await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+    await value.manager.waitForIdle();
+    const statePath = path.join(value.stateDirectory, 'manager-state.json');
+    const stored = JSON.parse(await readFile(statePath, 'utf8')) as {
+      backups: Array<{ summary: { status: string; integrityState: string }; verificationReceipt?: unknown }>;
+    };
+    stored.backups[0]!.summary.status = 'verified';
+    stored.backups[0]!.summary.integrityState = 'verified';
+    delete stored.backups[0]!.verificationReceipt;
+    await writeFile(statePath, JSON.stringify(stored));
+
+    await assert.rejects(createBackupManager({
+      stateDirectory: value.stateDirectory,
+      packageDirectory: value.packageDirectory,
+      createBackup: value.createBackup,
+      now: () => new Date(timestamp),
+    }), /state is invalid/i);
+  } finally {
+    await value.dispose();
+  }
+});
+
 test('manager persists completed jobs and backup metadata across restarts without replaying work', async () => {
   const value = await fixture();
   try {
