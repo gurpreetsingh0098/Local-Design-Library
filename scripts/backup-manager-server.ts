@@ -14,6 +14,7 @@ const PACKAGE_DIR = path.resolve(process.env.FOLIO_RECOVERY_PACKAGE_DIR ?? path.
 const DATABASE_DIR = path.resolve(process.env.FOLIO_RECOVERY_DATABASE_DIR ?? BACKUP_DIR);
 const COMPONENT_ROOT = path.resolve(process.env.FOLIO_RECOVERY_COMPONENT_ROOT ?? path.join(BACKUP_DIR, 'components'));
 const TOKEN_FILE = process.env.FOLIO_BACKUP_MANAGER_TOKEN_FILE ?? '';
+const VERIFIER_TOKEN_FILE = process.env.FOLIO_BACKUP_VERIFIER_TOKEN_FILE ?? '';
 const ROOT_PASSWORD_FILE = process.env.MARIADB_ROOT_PASSWORD_FILE ?? '';
 const RECIPIENTS_FILE = process.env.FOLIO_AGE_RECIPIENTS_FILE ?? '';
 const PORT = Number(process.env.PORT ?? 5058);
@@ -80,6 +81,7 @@ async function createEncryptedPackage(origin: 'manual' | 'scheduled') {
   };
   delete baseEnv.AGE_IDENTITY_FILE;
   delete baseEnv.FOLIO_AGE_IDENTITY_FILE;
+  delete baseEnv.FOLIO_BACKUP_VERIFIER_TOKEN_FILE;
 
   const backupOutput = await runScript('/usr/local/bin/folio-db-maintenance', ['backup'], baseEnv);
   const archiveMatch = backupOutput.match(/Encrypted database backup created: \/backups\/(folio-db-[A-Za-z0-9._-]+\.sql\.gz\.age)/);
@@ -128,8 +130,9 @@ async function createEncryptedPackage(origin: 'manual' | 'scheduled') {
 async function main(): Promise<void> {
   if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT is invalid.');
   if (!/^[A-Za-z0-9_]{1,64}$/.test(DATABASE_NAME)) throw new Error('MARIADB_DATABASE is invalid.');
-  const [token, rootPassword] = await Promise.all([
+  const [token, verifierToken, rootPassword] = await Promise.all([
     readSingleLineSecret(TOKEN_FILE, 'FOLIO_BACKUP_MANAGER_TOKEN_FILE'),
+    readSingleLineSecret(VERIFIER_TOKEN_FILE, 'FOLIO_BACKUP_VERIFIER_TOKEN_FILE'),
     readSingleLineSecret(ROOT_PASSWORD_FILE, 'MARIADB_ROOT_PASSWORD_FILE'),
   ]);
   if (!rootPassword) throw new Error('The DB maintenance credential is empty.');
@@ -148,7 +151,14 @@ async function main(): Promise<void> {
     packageDirectory: PACKAGE_DIR,
     createBackup: createEncryptedPackage,
   });
-  const server = createBackupManagerHttpServer({ manager, token });
+  const server = createBackupManagerHttpServer({
+    manager,
+    token,
+    verifier: {
+      token: verifierToken,
+      recordReceipt: (backupId, receipt) => manager.recordVerificationReceipt(backupId, receipt),
+    },
+  });
   server.listen(PORT, '0.0.0.0', () => {
     console.log("Folio backup manager is listening on internal port " + PORT + ".");
   });
