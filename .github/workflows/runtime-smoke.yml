@@ -172,6 +172,16 @@ jobs:
             test ! -e /run/secrets/age_identity
           '
 
+      - name: Verify encrypted payload rejection with pinned maintenance tools
+        run: |
+          set -euo pipefail
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --volume "$PWD:/workspace:ro" \
+            --workdir /workspace \
+            --tmpfs /tmp:rw,nosuid,nodev,size=64m \
+            --entrypoint node folio-maintenance:local \
+            --test tests/backup-verifier-payload.test.ts
+
       - name: Generate disposable post-quantum backup and restore identities
         shell: bash
         run: |
