@@ -122,7 +122,7 @@ export function createBackupManagerHttpServer(options: BackupManagerHttpOptions)
       return;
     }
 
-    const verificationMatch = pathname.match(/^\\/v1\\/verification-receipts\\/([^/]+)$/);
+    const verificationMatch = pathname.match(/^\/v1\/verification-receipts\/([^/]+)$/);
     if (method === 'POST' && verificationMatch) {
       if (!options.verifier || !expectedVerifierToken || !authorized(request, expectedVerifierToken)) {
         sendJson(response, 401, { code: 'unauthorized', message: 'A valid verifier token is required.' });
