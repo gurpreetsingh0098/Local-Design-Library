@@ -381,23 +381,27 @@ The service requires the same file-backed MariaDB root credential and post-quant
 Before enabling the profile:
 
 1. Create the backup directory and check its host permissions. The configured `FOLIO_BACKUP_UID`/`FOLIO_BACKUP_GID` account must be able to create the lock, manager state and encrypted packages beneath `FOLIO_BACKUP_PATH`.
-2. Create a high-entropy token file at `$FOLIO_SECRETS_PATH/backup_manager_token`. Windows PowerShell:
+2. Create two independent high-entropy token files under `FOLIO_SECRETS_PATH`: `backup_manager_token` and `backup_verifier_token`. Do not reuse one token for both roles. Windows PowerShell:
    ```powershell
    New-Item -ItemType Directory -Force .\secrets, .\backups | Out-Null
-   $bytes = New-Object byte[] 32
-   $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-   $rng.GetBytes($bytes)
-   $rng.Dispose()
-   [IO.File]::WriteAllText(".\secrets\backup_manager_token", [Convert]::ToHexString($bytes).ToLowerInvariant())
+   foreach ($name in @("backup_manager_token", "backup_verifier_token")) {
+     $bytes = New-Object byte[] 32
+     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+     $rng.GetBytes($bytes)
+     $rng.Dispose()
+     [IO.File]::WriteAllText((Join-Path ".\secrets" $name), [Convert]::ToHexString($bytes).ToLowerInvariant())
+   }
    ```
    Linux:
    ```sh
    mkdir -p ./secrets ./backups
    umask 077
-   openssl rand -hex 32 > ./secrets/backup_manager_token
-   chmod 600 ./secrets/backup_manager_token
+   for name in backup_manager_token backup_verifier_token; do
+     openssl rand -hex 32 > "./secrets/$name"
+     chmod 600 "./secrets/$name"
+   done
    ```
-   Never put this token in `.env`, command arguments, issue comments or source control. Restrict the Windows file's ACL to the deployment account and administrators.
+   The app receives only `backup_manager_token`. The manager and one-shot verifier receive `backup_verifier_token` to authenticate digest-bound verification receipts; the verifier token is not a decryption key. Never put either token in `.env`, command arguments, issue comments or source control. Restrict both Windows file ACLs to the deployment account and administrators.
 3. Set `FOLIO_SOURCE_REVISION` to the exact 40-character Git revision of the source used to build the deployed Folio image. For a source checkout built from its current commit, `git rev-parse HEAD` identifies that value. Record a stable, operator-chosen opaque `FOLIO_LIBRARY_MOUNT_ID` (the example `primary-library` is only a label, not a path). Set `FOLIO_INGRESS_ENABLED=false` when the Caddy ingress profile is off and `true` when it is enabled. These values are provenance metadata, not credentials.
 4. Confirm `FOLIO_AGE_RECIPIENTS_PATH` points to the public post-quantum recipient file configured for new format-2 backups. The manager's backup workflow validates the public recipient policy before publishing a package.
 
