@@ -598,10 +598,20 @@ test("backup schedule describes unverified package creation without implying int
       timeZone: "Asia/Kolkata",
       scope: "database",
       lastSuccessAtLabel: "10 Dec 2026, 13:20",
+      nextDueAtLabel: "After the current run",
     },
     retention: { enabled: false },
   });
   assert.ok(html.includes("Last package created"));
+  assert.ok(html.includes("After the current run"));
+  assert.ok(html.includes("later of the last created package and any failed scheduled attempt"));
   assert.ok(html.includes("Verification remains a separate status"));
   assert.ok(!html.includes("Last successful backup"));
+
+  const empty = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: { enabled: false, timeZone: "Asia/Kolkata", scope: "database" },
+    retention: { enabled: false },
+  });
+  assert.ok(empty.includes("No package created yet"));
 });
