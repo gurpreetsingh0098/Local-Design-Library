@@ -596,6 +596,58 @@ services:
     stop_grace_period: 20s
 
 
+  backup-verifier:
+    profiles: ["backup-verification"]
+    image: folio-backup-verifier:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backup-verifier
+    restart: "no"
+    user: "${FOLIO_BACKUP_UID:-1000}:${FOLIO_BACKUP_GID:-1000}"
+    entrypoint:
+      - /usr/bin/flock
+      - --shared
+      - --nonblock
+      - /maintenance.lock
+      - node
+      - scripts/backup-verifier.ts
+    environment:
+      FOLIO_RECOVERY_PACKAGE_DIR: /recovery-sets
+      FOLIO_AGE_IDENTITY_FILE: /run/secrets/age_identity
+      FOLIO_AGE_RECIPIENTS_FILE: /run/secrets/age_recipients
+      FOLIO_BACKUP_VERIFIER_TOKEN_FILE: /run/secrets/backup_verifier_token
+      BACKUP_MANAGER_URL: http://backup-manager:5058
+      AGE_PQC_REQUIRED: ALLOW_ONLY_DECRYPT
+    secrets:
+      - age_identity
+      - age_recipients
+      - backup_verifier_token
+    volumes:
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/recovery-sets"
+        target: /recovery-sets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FOLIO_BACKUP_PATH:-./backups}/.folio-state/maintenance.lock"
+        target: /maintenance.lock
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    stop_grace_period: 20s
+    networks:
+      - backup-verification
+
+
 secrets:
   age_recipients:
     file: ${FOLIO_AGE_RECIPIENTS_PATH:?Set FOLIO_AGE_RECIPIENTS_PATH in .env}
