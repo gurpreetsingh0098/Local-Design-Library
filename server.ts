@@ -827,8 +827,16 @@ async function backupSettingsContext(detailId?: string, includeJobNotifications 
       backupManager.listBackups(),
       backupManager.listJobs(),
     ]);
+    const nowMs = Date.now();
     const hasActiveBackupJobs = jobResults.some((job: BackupJob) => job.operation === 'backup'
       && (job.state === 'queued' || job.state === 'running' || job.state === 'verifying'));
+    const hasRecentFinishedBackupJobs = jobResults.some((job: BackupJob) => {
+      if (job.operation !== 'backup'
+        || (job.state !== 'completed' && job.state !== 'failed' && job.state !== 'cancelled')
+        || !job.finishedAtUtc) return false;
+      const finishedAt = Date.parse(job.finishedAtUtc);
+      return Number.isFinite(finishedAt) && nowMs >= finishedAt && nowMs - finishedAt <= 60_000;
+    });
     const timeZone = scheduleResult?.timeZone || 'UTC';
     const schedule = scheduleResult ? {
       ...scheduleResult,
@@ -864,7 +872,7 @@ async function backupSettingsContext(detailId?: string, includeJobNotifications 
         const finishedAt = job.finishedAtUtc ? Date.parse(job.finishedAtUtc) : Number.NaN;
         const active = job.state === 'queued' || job.state === 'running' || job.state === 'verifying';
         const recentlyFinished = Number.isFinite(finishedAt)
-          && Date.now() >= finishedAt && Date.now() - finishedAt <= 60_000;
+          && nowMs >= finishedAt && nowMs - finishedAt <= 60_000;
         return {
           id: job.id,
           state: job.state,
@@ -915,7 +923,9 @@ async function backupSettingsContext(detailId?: string, includeJobNotifications 
       backups,
       jobs,
       hasActiveBackupJobs,
-      historyPollInterval: hasActiveBackupJobs ? '2s' : scheduleResult?.enabled ? '30s' : null,
+      historyPollInterval: hasActiveBackupJobs ? '2s'
+        : hasRecentFinishedBackupJobs ? '2s'
+          : scheduleResult?.enabled ? '30s' : null,
       backupDetails,
       scheduleAction: '/settings/backups/schedule',
       manualAction: '/settings/backups/manual',
