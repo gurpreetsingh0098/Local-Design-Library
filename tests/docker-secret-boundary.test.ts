@@ -159,3 +159,27 @@ test('maintenance uses a temporary private MariaDB option file, not MYSQL_PWD', 
   assert.match(runtimeSmoke, /chmod 640 .*db_root_password/);
   assert.match(runtimeSmoke, /--user node .*db_root_password/);
 });
+
+test('the one-shot verifier token is separate and never reaches the web application', () => {
+  const overlay = read('compose.backup-management.yaml');
+  const appStart = overlay.indexOf('  app:\n');
+  const managerStart = overlay.indexOf('  backup-manager:\n');
+  assert.notEqual(appStart, -1);
+  assert.ok(managerStart > appStart);
+  const app = overlay.slice(appStart, managerStart);
+  const manager = overlay.slice(managerStart);
+  assert.match(app, /BACKUP_MANAGER_TOKEN_FILE: \/run\/secrets\/backup_manager_token/);
+  assert.doesNotMatch(app, /backup_verifier_token|FOLIO_BACKUP_VERIFIER_TOKEN_FILE|backup-verification/);
+  assert.match(manager, /FOLIO_BACKUP_VERIFIER_TOKEN_FILE: \/run\/secrets\/backup_verifier_token/);
+  assert.match(manager, /- backup_verifier_token/);
+  assert.doesNotMatch(manager, /AGE_IDENTITY_FILE|FOLIO_AGE_IDENTITY_FILE|age_identity/);
+  assert.match(overlay, /backup_verifier_token:\n    file: \$\{FOLIO_SECRETS_PATH:-\.\/secrets\}\/backup_verifier_token/);
+  const recovery = read('compose.recovery.yaml');
+  const verifierStart = recovery.indexOf('  backup-verifier:\n');
+  assert.notEqual(verifierStart, -1);
+  const verifier = recovery.slice(verifierStart);
+  assert.match(verifier, /FOLIO_BACKUP_VERIFIER_TOKEN_FILE: \/run\/secrets\/backup_verifier_token/);
+  assert.match(verifier, /- backup_verifier_token/);
+  assert.match(verifier, /FOLIO_AGE_IDENTITY_FILE: \/run\/secrets\/age_identity/);
+  assert.doesNotMatch(verifier, /MARIADB_ROOT_PASSWORD_FILE|DB_HOST|docker\.sock|\/library/);
+});
