@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -42,6 +42,18 @@ test('a canonical ID without the one-shot key fails closed and stays unverified'
   assert.equal(result.status, 1);
   assert.equal(result.stderr.trim(), safeFailure);
   assert.equal(result.stderr.includes(backupId), false);
+});
+
+test('verifier fixture writes a real newline after each trusted recipient', async () => {
+  const fixture = await makeVerifierFixture();
+  try {
+    assert.equal(
+      await readFile(fixture.recipientsFile, 'utf8'),
+      'age1pq1' + 'q'.repeat(32) + '\n',
+    );
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
 });
 
 async function makeVerifierFixture(): Promise<{
