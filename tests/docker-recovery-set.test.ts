@@ -530,7 +530,7 @@ test('one-shot verifier is isolated from database credentials and receives read-
   assert.match(service, /profiles:\s*\["backup-verification"\]/);
   assert.match(service, /folio-backup-verifier:local/);
   assert.match(service, /target: backup-verifier/);
-  assert.match(service, /flock[\s\S]*?-s[\s\S]*?-n/);
+  assert.match(service, /flock[\s\S]*?-n[\s\S]*?\/maintenance\.lock/);
   assert.match(service, /network[s]?:\s*\n\s+- backup-verification/);
   assert.match(service, /target: \/recovery-sets[\s\S]*?read_only: true/);
   assert.match(service, /target: \/maintenance\.lock/);
