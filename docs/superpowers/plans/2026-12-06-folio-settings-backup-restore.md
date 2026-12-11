@@ -252,7 +252,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 
 **Accepted interfaces and boundaries:**
 - The one-shot verifier accepts one canonical backup-set UUID. It derives the package path from the trusted package root and never accepts a path, filename, recipient or shell fragment.
-- The verifier receives the selected package directory read-only, the operator-owned age identity and trusted public recipients read-only, a shared maintenance lock, bounded tmpfs and a separate verifier-report token. It receives no database credential, DB network, Docker socket, host namespace, image-library mount or write access to package bytes.
+- The verifier receives the selected package directory read-only, the operator-owned age identity and trusted public recipients read-only, the exclusive global maintenance-operation lock, bounded tmpfs and a separate verifier-report token. It receives no database credential, DB network, Docker socket, host namespace, image-library mount or write access to package bytes.
 - Initial scope is the manager's current format-2 Database only package. Recovery-set packages are rejected as unsupported until the full component-specific archive validators are integrated.
 - The verifier publishes a typed receipt containing backup-set ID, package digest, manifest digest (nullable only for a failed preflight), component digest/results, verifier version, UTC timestamp and stable result/failure code.
 - A dedicated verifier-only HTTP token authenticates the receipt. It is not mounted into the app and is not accepted on normal manager operations. The manager re-reads the current record, re-hashes the package, compares the recorded manifest/component digests, and persists the receipt atomically outside MariaDB.
