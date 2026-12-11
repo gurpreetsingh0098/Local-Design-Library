@@ -175,12 +175,16 @@ jobs:
       - name: Verify encrypted payload rejection with pinned maintenance tools
         run: |
           set -euo pipefail
-          docker run --rm --user "$(id -u):$(id -g)" \
+          docker run --rm --network none --read-only \
+            --cpus 1 --memory 512m --pids-limit 128 \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp/home --env TMPDIR=/tmp \
             --volume "$PWD:/workspace:ro" \
             --workdir /workspace \
-            --tmpfs /tmp:rw,nosuid,nodev,size=64m \
-            --entrypoint node folio-maintenance:local \
-            --test tests/backup-verifier-payload.test.ts
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,mode=1777,size=64m \
+            --entrypoint /bin/bash folio-maintenance:local -ec \
+            'mkdir -p "$HOME"; exec node --test tests/backup-verifier-payload.test.ts'
 
       - name: Generate disposable post-quantum backup and restore identities
         shell: bash
