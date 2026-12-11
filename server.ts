@@ -812,7 +812,7 @@ function backupSummaryView(summary: BackupSummary, timeZone = 'UTC'): Record<str
   };
 }
 
-async function backupSettingsContext(detailId?: string): Promise<Record<string, unknown>> {
+async function backupSettingsContext(detailId?: string, includeJobNotifications = false): Promise<Record<string, unknown>> {
   const unavailable = {
     managerAvailable: false,
     managerMessage: 'Backup management is not connected. Enable the optional Backup Management service to manage recovery points.',
@@ -860,6 +860,10 @@ async function backupSettingsContext(detailId?: string): Promise<Record<string, 
               ? 'Database backup cancelled.'
               : originLabel + ' database backup: ' + (job.phase || 'Working…');
         const createdAt = Date.parse(job.createdAtUtc);
+        const finishedAt = job.finishedAtUtc ? Date.parse(job.finishedAtUtc) : Number.NaN;
+        const active = job.state === 'queued' || job.state === 'running' || job.state === 'verifying';
+        const recentlyFinished = Number.isFinite(finishedAt)
+          && Date.now() >= finishedAt && Date.now() - finishedAt <= 60_000;
         return {
           id: job.id,
           state: job.state,
@@ -869,6 +873,7 @@ async function backupSettingsContext(detailId?: string): Promise<Record<string, 
           originLabel,
           createdAtLabel: backupDateLabel(job.createdAtUtc, timeZone),
           finishedAtLabel: backupDateLabel(job.finishedAtUtc, timeZone),
+          showNotification: includeJobNotifications && (active || recentlyFinished),
           notificationLevel,
           notificationMessage,
           notificationCreatedAt: Number.isFinite(createdAt) ? createdAt : 0,
@@ -963,7 +968,7 @@ async function renderSettings(
   } catch (error) { next(error); }
 }
 app.get('/settings/backups/history', async (req, res) => {
-  const backupContext = await backupSettingsContext();
+  const backupContext = await backupSettingsContext(undefined, true);
   res.set({
     'Cache-Control': 'no-store',
     Vary: 'HX-Request',
