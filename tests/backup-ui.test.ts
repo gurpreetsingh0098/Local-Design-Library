@@ -495,7 +495,7 @@ test("backup history displays durable job activity without inventing progress pe
   assert.ok(html.includes("Recent backup activity"));
   assert.ok(html.includes("Creating encrypted database archive"));
   assert.ok(html.includes("Running"));
-  assert.ok(html.includes("Activity refreshes when Settings is reloaded"));
+  assert.ok(html.includes("Job status is saved outside the database and remains available after a page reload."));
   const progress = html.match(/<progress[^>]*>/i)?.[0] ?? "";
   assert.ok(!progress.includes("value="));
 });
