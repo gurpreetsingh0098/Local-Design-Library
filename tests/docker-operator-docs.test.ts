@@ -72,3 +72,15 @@ test('Docker operator guide documents Caddy state recovery and public ACME prere
   assert.match(deployment, /ACME/);
   assert.match(deployment, /Phase 4/);
 });
+
+test('Docker operator guide documents the one-shot integrity verifier and keeps the scheduled trigger explicitly open', () => {
+  assert.match(deployment, /backup_manager_token/);
+  assert.match(deployment, /backup_verifier_token/);
+  assert.match(deployment, /two separate internal bearer tokens/);
+  assert.match(deployment, /Operator-invoked database package integrity verification/);
+  assert.match(deployment, /--profile backup-verification run --rm --no-deps backup-verifier BACKUP_SET_UUID/);
+  assert.match(deployment, /Automatic verification after every scheduled backup is not yet implemented/);
+  assert.match(deployment, /Integrity.*Source provenance.*Restore test/s);
+  assert.match(deployment, /read-only recovery-package mount/);
+  assert.match(deployment, /no database credential, no database network, no Docker socket/);
+});
