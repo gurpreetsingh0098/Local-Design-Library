@@ -32,7 +32,7 @@ function manifest(backupSetId: string, createdAtUtc = timestamp): RecoveryManife
   };
 }
 
-async function fixture() {
+async function fixture(options: { now?: () => Date } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-backup-manager-'));
   const stateDirectory = path.join(root, 'state');
   const packageDirectory = path.join(root, 'packages');
@@ -57,7 +57,7 @@ async function fixture() {
     stateDirectory,
     packageDirectory,
     createBackup,
-    now: () => new Date(timestamp),
+    now: options.now ?? (() => new Date(timestamp)),
   });
   return {
     root,
@@ -198,6 +198,70 @@ test('scheduled backups coalesce missed intervals and run only after an explicit
     assert.equal(value.calls, 1);
     await value.manager.runScheduledBackupIfDue();
     assert.equal(value.calls, 1);
+  } finally {
+    await value.dispose();
+  }
+});
+
+test('scheduled retry deadline and displayed next due time both respect the failed-run cooldown', async () => {
+  let currentTime = new Date(timestamp);
+  const value = await fixture({ now: () => new Date(currentTime) });
+  try {
+    await value.manager.updateSchedule({
+      enabled: true,
+      intervalHours: 12,
+      timeZone: 'Asia/Kolkata',
+      scope: 'database',
+      retention: { enabled: false },
+    });
+    await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+    await value.manager.waitForIdle();
+
+    const statePath = path.join(value.stateDirectory, 'manager-state.json');
+    const persisted = JSON.parse(await readFile(statePath, 'utf8')) as {
+      jobs: Array<Record<string, unknown>>;
+    };
+    const failedAt = new Date(Date.parse(timestamp) + 13 * 60 * 60 * 1000);
+    const failedAtUtc = failedAt.toISOString();
+    persisted.jobs.unshift({
+      id: randomUUID(),
+      operation: 'backup',
+      origin: 'scheduled',
+      state: 'failed',
+      createdAtUtc: new Date(failedAt.getTime() - 60_000).toISOString(),
+      startedAtUtc: new Date(failedAt.getTime() - 30_000).toISOString(),
+      finishedAtUtc: failedAtUtc,
+      phase: 'Backup creation failed',
+      progress: { kind: 'indeterminate', phase: 'Backup creation failed' },
+      failureCode: 'backup-failed',
+      message: 'The backup could not be created.',
+    });
+    await writeFile(statePath, JSON.stringify(persisted), { encoding: 'utf8', mode: 0o600 });
+
+    const reopened = await createBackupManager({
+      stateDirectory: value.stateDirectory,
+      packageDirectory: value.packageDirectory,
+      createBackup: value.createBackup,
+      now: () => new Date(currentTime),
+    });
+    const schedule = await reopened.getSchedule();
+    const firstBackup = (await reopened.listBackups())[0]!;
+    const retryAt = new Date(failedAt.getTime() + 12 * 60 * 60 * 1000);
+
+    assert.equal(schedule?.lastSuccessAtUtc, firstBackup.createdAtUtc);
+    assert.equal(
+      schedule?.nextDueAtUtc,
+      retryAt.toISOString(),
+      'the Settings deadline must match the scheduler cooldown after a failed scheduled run',
+    );
+
+    currentTime = new Date(retryAt.getTime() - 1);
+    assert.equal(await reopened.runScheduledBackupIfDue(), null);
+    currentTime = retryAt;
+    const retry = await reopened.runScheduledBackupIfDue();
+    assert.ok(retry, 'one coalesced retry becomes eligible at the displayed deadline');
+    await reopened.waitForIdle();
+    assert.equal((await reopened.listJobs())[0]?.state, 'completed');
   } finally {
     await value.dispose();
   }
