@@ -221,6 +221,61 @@ test('an authenticated exact-digest receipt verifies a package without changing 
   }
 });
 
+
+test('a failed exact-digest receipt persists integrity failure without promoting provenance or restore-test evidence', async () => {
+  const value = await fixture();
+  try {
+    await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+    await value.manager.waitForIdle();
+    const backup = (await value.manager.listBackups())[0]!;
+    const packagePath = path.join(value.packageDirectory, backup.id, `folio-database-${backup.id}.folio-backup`);
+    const packageBytes = await readFile(packagePath);
+    const receipt = {
+      backupId: backup.id,
+      packageSha256: createHash('sha256').update(packageBytes).digest('hex'),
+      manifestSha256: value.lastManifestSha256,
+      components: [{
+        kind: 'database',
+        sizeBytes: 128,
+        sha256: 'b'.repeat(64),
+        payloadVerified: false,
+      }],
+      verifierVersion: '1.0.0',
+      checkedAtUtc: '2026-12-11T09:02:00.000Z',
+      result: 'failed',
+      failureCode: 'integrity-check-failed',
+    };
+
+    await value.manager.recordVerificationReceipt(backup.id, receipt);
+
+    const failed = (await value.manager.listBackups())[0]!;
+    assert.equal(failed.integrityState, 'failed');
+    assert.equal(failed.status, 'failed');
+    assert.equal(failed.sourceProvenance, 'local-job');
+    assert.deepEqual(failed.restoreTest, {
+      status: 'not-tested',
+      lastTestedAtUtc: null,
+      failureCode: null,
+    });
+    const details = await value.manager.getBackupDetails(backup.id);
+    assert.equal(details?.verification.integrityState, 'failed');
+    assert.equal(details?.verification.failureCode, 'integrity-check-failed');
+
+    const reopened = await createBackupManager({
+      stateDirectory: value.stateDirectory,
+      packageDirectory: value.packageDirectory,
+      createBackup: value.createBackup,
+      now: () => new Date(timestamp),
+    });
+    const persisted = (await reopened.listBackups())[0]!;
+    assert.equal(persisted.integrityState, 'failed');
+    assert.equal(persisted.sourceProvenance, 'local-job');
+    assert.deepEqual(persisted.restoreTest, failed.restoreTest);
+  } finally {
+    await value.dispose();
+  }
+});
+
 test('verification receipts reject stale package digests and conflicting repeated evidence', async () => {
   const value = await fixture();
   try {
