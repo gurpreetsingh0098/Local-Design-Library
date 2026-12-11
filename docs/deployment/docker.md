@@ -376,7 +376,7 @@ Before an operator restore, stop the scheduler so the maintenance window is expl
 
 Folio can expose authenticated **Backup & Restore** controls in Settings through a dedicated internal manager service. This is an opt-in database-only management surface; it does not replace the documented operator recovery helpers or the separately managed image-library backup. It is independent from the legacy `db-backup-scheduler` profile above. When using Settings-managed scheduling, leave `FOLIO_BACKUP_INTERVAL_HOURS` empty and do not start `db-backup-scheduler`; otherwise two separate schedulers may create duplicate recovery points (the shared maintenance lock prevents overlap, not duplicate schedules).
 
-The service requires the same file-backed MariaDB root credential and post-quantum public recipient file used by the existing maintenance path, plus one additional internal bearer token. It does **not** receive the private age identity, Docker socket, host PID namespace, Caddy volumes or original `/library` mount. The web app receives only the bearer token and internal manager URL; it has no backup-directory mount or database-root credential. The manager publishes no host port and is reachable only over Folio's private Compose network.
+The service requires the same file-backed MariaDB root credential and post-quantum public recipient file used by the existing maintenance path, plus two separate internal bearer tokens: the manager token shared with the app and the verifier-report token shared only with the manager and one-shot verifier. It does **not** receive the private age identity, Docker socket, host PID namespace, Caddy volumes or original `/library` mount. The web app receives only the bearer token and internal manager URL; it has no backup-directory mount or database-root credential. The manager publishes no host port and is reachable only over Folio's private Compose network.
 
 Before enabling the profile:
 
@@ -414,6 +414,23 @@ docker compose --file compose.yaml --file compose.backup-management.yaml --profi
 Use the same two Compose files on subsequent `ps`, `logs`, `stop` and `down` commands so the app keeps its manager URL/token configuration. With ingress enabled, add `--profile ingress` and set the provenance flag to `true`. The manager has no published host port; check it through the app's Settings page rather than exposing port 5058.
 
 The Settings surface currently supports an explicit manual encrypted **Database only** backup and an optional persisted schedule (1–720 whole hours and a valid IANA timezone). No schedule is enabled by default. The current manager does not yet create a complete Folio recovery set: the recovery-set scope remains disabled because runtime secrets/config and Caddy capture are not wired into this path. The service writes its job journal and backup index under `backups/.folio-state/manager/`, outside MariaDB, and packages under `backups/recovery-sets/`.
+
+### Operator-invoked database package integrity verification
+
+Automatic verification after every scheduled backup is not yet implemented. Scheduled packages remain **unchecked** until an operator invokes this one-shot verifier. The initial verifier supports only format-2 **Database only** packages; it rejects whole recovery-set packages until all component-specific payload validators are integrated.
+
+The manager must already be running with the `backup-management` profile, the separate `backup_verifier_token` file must exist, and the selected package must be present beneath `FOLIO_BACKUP_PATH/recovery-sets`. The verifier receives the offline age identity as a read-only Compose secret only for this invocation. It has a read-only recovery-package mount, no database credential, no database network, no Docker socket and no original image-library mount. It holds a shared maintenance lock while it hashes and verifies the package. Decrypted SQL is streamed through gzip and database-identity validation; it is never written to disk or imported.
+
+Run the following from the repository root, replacing the placeholder with the exact backup-set UUID shown in Settings:
+
+```sh
+docker compose --file compose.yaml --file compose.backup-management.yaml --file compose.recovery.yaml --profile backup-management --profile backup-verification run --rm --no-deps backup-verifier BACKUP_SET_UUID
+```
+
+A successful receipt updates the package's **Integrity** state only. **Source provenance** remains `Local job`, and **Restore test** remains `Not tested`; integrity verification does not perform a disposable restore. A confirmed ciphertext/decryption/gzip/SQL validation failure can be recorded as **Failed**. A malformed package, unavailable key, failed verifier startup or unavailable manager/report channel leaves the record **Unchecked** and protected.
+
+Keep public recipients needed by retained packages in the trusted recipient file. Do not remove a recipient during key rotation while packages encrypted to it still need verification or recovery. Keep the identity and both bearer tokens in the protected host secret directory with restrictive ACLs, and include them in the separately encrypted operator recovery copy.
+
 
 Newly created packages are displayed as **Created — not verified** with integrity **Not yet verified**, source provenance **Local job**, and restore test **Not tested**. The manager has only the public encryption recipients; it cannot perform authenticated decryption, so neither the UI nor this job state claims that integrity verification has passed. The retention preview/deletion controls are not enabled, unverified packages are protected, upload staging is not enabled, and the live Restore action is absent. Continue to use the documented offline verification and operator restore procedure above. This profile is not an upload or browser-triggered restore service.
 
