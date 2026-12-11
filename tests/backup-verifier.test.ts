@@ -118,7 +118,7 @@ async function createVerifierArchiveFixture(
   ]);
   await Promise.all([
     writeFile(manifestPath, '{}'),
-    writeFile(path.join(sourceDirectory, 'manifest.sha256'), '0'.repeat(64) + '\\n'),
+    writeFile(path.join(sourceDirectory, 'manifest.sha256'), '0'.repeat(64) + '\n'),
     writeFile(payloadPath, 'synthetic encrypted payload'),
   ]);
 
@@ -172,7 +172,7 @@ async function createVerifierArchiveFixture(
 
   const packageBytes = await readFile(packagePath);
   const packageDigest = createHash('sha256').update(packageBytes).digest('hex');
-  await writeFile(packagePath + '.sha256', packageDigest + '\\n', { mode: 0o600 });
+  await writeFile(packagePath + '.sha256', packageDigest + '\n', { mode: 0o600 });
   return packagePath;
 }
 
