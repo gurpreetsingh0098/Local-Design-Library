@@ -3,6 +3,7 @@ import { spawn, execFile } from 'node:child_process';
 import { lstat, readFile } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { promisify } from 'node:util';
+import type { Readable } from 'node:stream';
 
 import { parseRecoveryManifestJson } from '../src/backups/recovery-manifest.ts';
 import type { BackupVerificationReceipt } from '../src/backups/verification-evidence.ts';
