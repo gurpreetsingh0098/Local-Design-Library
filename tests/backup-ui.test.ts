@@ -610,7 +610,13 @@ test("backup schedule describes unverified package creation without implying int
 
   const empty = render("backup-settings.html", {
     managerAvailable: true,
-    schedule: { enabled: false, timeZone: "Asia/Kolkata", scope: "database" },
+    schedule: {
+      enabled: true,
+      timeZone: "Asia/Kolkata",
+      scope: "database",
+      lastSuccessAtLabel: null,
+      nextDueAtLabel: "Not scheduled yet",
+    },
     retention: { enabled: false },
   });
   assert.ok(empty.includes("No package created yet"));
