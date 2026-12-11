@@ -652,6 +652,7 @@ jobs:
           done
           test "$manager_health" = "healthy"
           test "$app_health" = "healthy"
+          {
           "${compose[@]}" exec -T app node --input-type=module <<'NODE'
           import { randomUUID } from 'node:crypto';
           import { readFileSync } from 'node:fs';
@@ -716,5 +717,6 @@ jobs:
             headers,
           });
           if (restore.status !== 404) throw new Error('The live Restore endpoint must remain unavailable.');
+          console.log('BACKUP_SET_ID=' + backup.id);
           console.log('PASS: manager API, idempotent manual database backup, durable job, honest evidence, portable download and absent Restore route.');
           NODE
