@@ -78,6 +78,26 @@ USER node
 EXPOSE 5058
 CMD ["node", "scripts/backup-manager-server.ts"]
 
+
+# The one-shot verifier receives a read-only package mount and the offline identity
+# only for an explicit invocation; it has no database client or database credentials.
+FROM node:26.14.0-bookworm-slim AS backup-verifier
+WORKDIR /app
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tar gzip coreutils util-linux \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=age-verification /out/age /usr/local/bin/age
+COPY --chown=node:node src/backups/recovery-manifest.ts /app/src/backups/recovery-manifest.ts
+COPY --chown=node:node src/backups/verification-evidence.ts /app/src/backups/verification-evidence.ts
+COPY --chown=node:node scripts/backup-verifier.ts /app/scripts/backup-verifier.ts
+RUN age --version | grep -F 'v1.4.0' \
+    && command -v tar \
+    && command -v gzip \
+    && command -v flock
+USER node
+CMD ["node", "scripts/backup-verifier.ts"]
+
 FROM node:26.14.0-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=5057 \
