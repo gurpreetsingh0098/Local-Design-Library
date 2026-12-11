@@ -45,7 +45,6 @@ async function makePayloadFixture(payload: Buffer | string): Promise<PayloadFixt
       encoding: 'utf8',
       timeout: 10_000,
     }).trim();
-    await writeFile(recipientFile, recipient + '\n', { mode: 0o600 });
     await writeFile(payloadFile, payload);
     execFileSync('age', ['-r', recipient, '-o', encryptedFile, payloadFile], {
       stdio: 'ignore',
