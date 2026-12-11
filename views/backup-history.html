@@ -18,8 +18,9 @@
     jobs?: Array<{
       id: string, state: string, stateLabel: string, phase: string,
       message: string, originLabel: string, createdAtLabel: string,
-      finishedAtLabel: string, notificationLevel: string,
-      notificationMessage: string, notificationCreatedAt: number
+      finishedAtLabel: string, showNotification: boolean,
+      notificationLevel: string, notificationMessage: string,
+      notificationCreatedAt: number
     }>
     historyPollInterval?: string | null
 #}
@@ -54,6 +55,7 @@
         <p>{{ job.phase }}</p>
         <p class="backup-field-help">{{ job.createdAtLabel }}{% if job.finishedAtLabel %} · Finished {{ job.finishedAtLabel }}{% endif %}</p>
         {% if job.message %}<p class="backup-helper">{{ job.message }}</p>{% endif %}
+        {% if job.showNotification %}
         <article class="notification-entry notification-source notification--{{ job.notificationLevel }}"
           data-notification-source
           data-notification-id="backup-job:{{ job.id }}"
@@ -72,6 +74,7 @@
             <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </article>
+        {% endif %}
       </li>
       {% endfor %}
     </ol>
