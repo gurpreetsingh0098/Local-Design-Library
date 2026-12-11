@@ -466,7 +466,7 @@ test('Docker readiness Phase 4 starts after the Phase 3 prerequisites are verifi
   assert.match(verifierAdr, /dedicated, one-shot backup verifier/i);
   assert.match(verifierAdr, /does not satisfy the specification's mandatory automatic post-backup verification/i);
   assert.match(verifierAdr, /integrity only/i);
-  assert.match(roadmap, /Operator-invoked database integrity verification — implemented; automatic scheduled triggering remains open/);
+  assert.match(roadmap, /Operator-invoked database integrity verification — implemented and exact-head verified; automatic scheduled triggering remains open/);
   assert.match(roadmap, /automatic trigger after \*every\* scheduled backup remains unresolved/i);
   assert.match(plan, /thumbnail.*regenerable/i);
   assert.match(plan, /retention.*disabled by default/i);
