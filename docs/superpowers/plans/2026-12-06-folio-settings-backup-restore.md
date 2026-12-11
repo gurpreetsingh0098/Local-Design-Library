@@ -237,7 +237,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 
 ## Task 8: Add isolated authenticated integrity verification
 
-**Architecture status:** [ADR-003](../../decisions/ADR-003-one-shot-backup-integrity-verifier.md) is **ACCEPTED for operator-invoked verification of format-2 Database only packages**. The automatic post-schedule trigger and full recovery-set component verification remain open; this task must not claim either.
+**Architecture status:** [ADR-003](../../decisions/ADR-003-one-shot-backup-integrity-verifier.md) is **ACCEPTED for operator-invoked verification of format-2 Database only packages**. Automatic post-backup verification after scheduled jobs and full recovery-set component verification remain open; this task must not claim either.
 
 **Goal:** Prove the integrity of an exact immutable database-only package without putting the offline age identity in the app, worker, scheduler or long-lived Backup Manager, and without importing SQL or extracting plaintext into live paths.
 
