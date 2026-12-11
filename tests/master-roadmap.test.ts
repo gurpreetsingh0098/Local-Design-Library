@@ -460,13 +460,13 @@ test('Docker readiness Phase 4 starts after the Phase 3 prerequisites are verifi
   const settingsPlan = read('docs/superpowers/plans/2026-12-06-folio-settings-backup-restore.md');
   const verifierAdr = read('docs/decisions/ADR-003-one-shot-backup-integrity-verifier.md');
   assert.match(settingsPlan, /## Task 8: Add isolated authenticated integrity verification/);
-  assert.match(settingsPlan, /ADR-003.*PROPOSED/);
+  assert.match(settingsPlan, /ADR-003.*ACCEPTED/);
   assert.match(settingsPlan, /automatic post-backup verification/i);
-  assert.match(verifierAdr, /^## Status\n\nProposed/m);
+  assert.match(verifierAdr, /^## Status\n\nAccepted/m);
   assert.match(verifierAdr, /dedicated, one-shot backup verifier/i);
   assert.match(verifierAdr, /does not satisfy the specification's mandatory automatic post-backup verification/i);
   assert.match(verifierAdr, /integrity only/i);
-  assert.match(roadmap, /Authenticated verification design — proposed, not implemented/);
+  assert.match(roadmap, /Operator-invoked database integrity verification — implemented; automatic scheduled triggering remains open/);
   assert.match(roadmap, /automatic trigger after \*every\* scheduled backup remains unresolved/i);
   assert.match(plan, /thumbnail.*regenerable/i);
   assert.match(plan, /retention.*disabled by default/i);
