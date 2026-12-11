@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { link, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -94,6 +94,150 @@ async function makeVerifierFixture(): Promise<{
   };
 }
 
+type VerifierArchiveOptions = {
+  additionalMembers?: string[];
+  componentEntry?: 'regular' | 'symlink' | 'hardlink';
+  duplicateManifest?: boolean;
+  unsafePath?: 'absolute' | 'traversal';
+  malformedArchive?: boolean;
+};
+
+async function createVerifierArchiveFixture(
+  fixture: Awaited<ReturnType<typeof makeVerifierFixture>>,
+  options: VerifierArchiveOptions = {},
+): Promise<string> {
+  const backupDirectory = path.join(fixture.packageRoot, fixture.backupId);
+  const sourceDirectory = path.join(fixture.root, 'archive-source');
+  const databaseDirectory = path.join(sourceDirectory, 'components', 'database');
+  const manifestPath = path.join(sourceDirectory, 'manifest.json');
+  const payloadPath = path.join(databaseDirectory, 'payload.age');
+  const packagePath = path.join(backupDirectory, 'folio-database-' + fixture.backupId + '.folio-backup');
+  await Promise.all([
+    mkdir(databaseDirectory, { recursive: true }),
+    mkdir(backupDirectory, { recursive: true }),
+  ]);
+  await Promise.all([
+    writeFile(manifestPath, '{}'),
+    writeFile(path.join(sourceDirectory, 'manifest.sha256'), '0'.repeat(64) + '\\n'),
+    writeFile(payloadPath, 'synthetic encrypted payload'),
+  ]);
+
+  for (const member of options.additionalMembers ?? []) {
+    const memberPath = path.join(sourceDirectory, ...member.split('/'));
+    await mkdir(path.dirname(memberPath), { recursive: true });
+    await writeFile(memberPath, 'unexpected member');
+  }
+
+  if (options.componentEntry === 'symlink') {
+    await rm(payloadPath);
+    await symlink('/etc/passwd', payloadPath);
+  } else if (options.componentEntry === 'hardlink') {
+    await rm(payloadPath);
+    await link(manifestPath, payloadPath);
+  }
+
+  if (options.malformedArchive) {
+    await writeFile(packagePath, 'not a tar archive');
+  } else {
+    const transform = options.unsafePath === 'absolute'
+      ? 's|^components/database/payload.age$|/tmp/folio-verifier-payload.age|'
+      : options.unsafePath === 'traversal'
+        ? 's|^components/database/payload.age$|../payload.age|'
+        : null;
+    const entries = [
+      'manifest.json',
+      'manifest.sha256',
+      'components/database/payload.age',
+      ...(options.additionalMembers ?? []),
+    ];
+    const created = spawnSync('tar', [
+      ...(transform ? ['-P'] : []),
+      '-cf',
+      packagePath,
+      ...(transform ? ['--transform=' + transform] : []),
+      '-C',
+      sourceDirectory,
+      ...entries,
+    ], { encoding: 'utf8', timeout: 5_000 });
+    assert.equal(created.status, 0, created.stderr || created.stdout);
+
+    if (options.duplicateManifest) {
+      const duplicate = spawnSync('tar', ['-rf', packagePath, '-C', sourceDirectory, 'manifest.json'], {
+        encoding: 'utf8',
+        timeout: 5_000,
+      });
+      assert.equal(duplicate.status, 0, duplicate.stderr || duplicate.stdout);
+    }
+  }
+
+  const packageBytes = await readFile(packagePath);
+  const packageDigest = createHash('sha256').update(packageBytes).digest('hex');
+  await writeFile(packagePath + '.sha256', packageDigest + '\\n', { mode: 0o600 });
+  return packagePath;
+}
+
+function runVerifierFixture(fixture: Awaited<ReturnType<typeof makeVerifierFixture>>) {
+  return spawnSync(process.execPath, [verifier, fixture.backupId], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 5_000,
+    env: fixture.env,
+  });
+}
+
+test('one-shot verifier rejects malformed tar containers before package parsing', async () => {
+  const fixture = await makeVerifierFixture();
+  try {
+    await createVerifierArchiveFixture(fixture, { malformedArchive: true });
+    const result = runVerifierFixture(fixture);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), safeFailure);
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('one-shot verifier rejects duplicate and unexpected regular archive members', async () => {
+  for (const options of [{ duplicateManifest: true }, { additionalMembers: ['unexpected.txt'] }]) {
+    const fixture = await makeVerifierFixture();
+    try {
+      await createVerifierArchiveFixture(fixture, options);
+      const result = runVerifierFixture(fixture);
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr.trim(), safeFailure);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('one-shot verifier rejects symbolic and hard-linked database component members', async () => {
+  for (const componentEntry of ['symlink', 'hardlink'] as const) {
+    const fixture = await makeVerifierFixture();
+    try {
+      await createVerifierArchiveFixture(fixture, { componentEntry });
+      const result = runVerifierFixture(fixture);
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr.trim(), safeFailure);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('one-shot verifier rejects absolute and parent-traversal archive member paths', async () => {
+  for (const unsafePath of ['absolute', 'traversal'] as const) {
+    const fixture = await makeVerifierFixture();
+    try {
+      await createVerifierArchiveFixture(fixture, { unsafePath });
+      const result = runVerifierFixture(fixture);
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr.trim(), safeFailure);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  }
+});
 test('one-shot verifier refuses a symlinked package root', async () => {
   const fixture = await makeVerifierFixture();
   const realRoot = path.join(fixture.root, 'real-packages');
