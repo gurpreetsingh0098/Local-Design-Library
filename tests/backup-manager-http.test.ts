@@ -14,6 +14,7 @@ import type {
   RetentionPreview,
 } from '../src/backups/backup-contracts.ts';
 import { createBackupManagerHttpServer } from '../src/backups/backup-manager-http.ts';
+import type { BackupVerificationReceipt } from '../src/backups/verification-evidence.ts';
 
 const token = 'folio-backup-manager-internal-token-' + 'x'.repeat(32);
 
@@ -63,8 +64,15 @@ function mockManager(overrides: Partial<BackupManagementPort> = {}): BackupManag
   };
 }
 
-async function startServer(manager: BackupManagementPort) {
-  const server = createBackupManagerHttpServer({ manager, token });
+async function startServer(
+  manager: BackupManagementPort,
+  verifier?: { token: string; recordReceipt: (backupId: string, receipt: BackupVerificationReceipt) => Promise<void> },
+) {
+  const server = createBackupManagerHttpServer({
+    manager,
+    token,
+    ...(verifier ? { verifier } : {}),
+  });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address() as AddressInfo;
@@ -142,6 +150,71 @@ test('authenticated schedule and manual-backup requests are validated and forwar
     body: JSON.stringify({ scope: 'recovery-set', idempotencyKey: '../bad' }),
   });
   assert.equal(invalidBody.status, 400);
+});
+
+
+test('only the verifier credential can submit a well-formed receipt and it cannot use manager operations', async (t) => {
+  const verifierToken = 'folio-backup-verifier-token-' + 'v'.repeat(32);
+  const backupId = '9b2a3d7e-6f12-4d3e-8a90-7b3e9c5a1d42';
+  const receipt: BackupVerificationReceipt = {
+    backupId,
+    packageSha256: 'a'.repeat(64),
+    manifestSha256: 'b'.repeat(64),
+    components: [{
+      kind: 'database',
+      sizeBytes: 2048,
+      sha256: 'c'.repeat(64),
+      payloadVerified: true,
+    }],
+    verifierVersion: '1.0.0',
+    checkedAtUtc: '2026-12-11T09:00:00.000Z',
+    result: 'verified',
+    failureCode: null,
+  };
+  let received: { backupId: string; receipt: BackupVerificationReceipt } | null = null;
+  const { server, baseUrl } = await startServer(mockManager(), {
+    token: verifierToken,
+    recordReceipt: async (id, value) => { received = { backupId: id, receipt: value }; },
+  });
+  t.after(() => new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+
+  const route = baseUrl + '/v1/verification-receipts/' + backupId;
+  const verifierPost = await fetch(route, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + verifierToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(receipt),
+  });
+  assert.equal(verifierPost.status, 204);
+  assert.equal(received?.backupId, backupId);
+  assert.deepEqual(received?.receipt, receipt);
+
+  const appTokenPost = await fetch(route, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(receipt),
+  });
+  assert.equal(appTokenPost.status, 401);
+
+  const verifierList = await fetch(baseUrl + '/v1/backups', {
+    headers: { Authorization: 'Bearer ' + verifierToken },
+  });
+  assert.equal(verifierList.status, 401);
+
+  const mismatchedId = await fetch(route, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + verifierToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ...receipt, backupId: '8a2b3c4d-5e6f-4789-8abc-123456789012' }),
+  });
+  assert.equal(mismatchedId.status, 400);
 });
 
 test('download streams bytes with a safe filename and the manager exposes no restore endpoint', async (t) => {
