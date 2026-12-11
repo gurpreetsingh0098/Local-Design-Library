@@ -197,8 +197,9 @@ function validateStoredState(value: unknown): value is StoredManagerState {
       if (summary.integrityState === 'verified' || summary.integrityState === 'failed') return false;
     } else {
       const receipt = validateBackupVerificationReceipt(record.verificationReceipt);
+      const componentDigests = record.componentDigests;
       if (!receipt.ok
-        || !record.componentDigests
+        || !validStoredComponentDigests(componentDigests)
         || receipt.value.backupId !== summary.id
         || receipt.value.packageSha256 !== record.packageSha256
         || receipt.value.manifestSha256 !== record.manifestSha256
@@ -206,7 +207,7 @@ function validateStoredState(value: unknown): value is StoredManagerState {
         || summary.status !== receipt.value.result) {
         return false;
       }
-      const expected = new Map(record.componentDigests.map((component) => [component.kind, component]));
+      const expected = new Map(componentDigests.map((component) => [component.kind, component]));
       for (const component of receipt.value.components) {
         const storedComponent = expected.get(component.kind);
         if (!storedComponent
