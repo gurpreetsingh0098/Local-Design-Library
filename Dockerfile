@@ -83,6 +83,7 @@ CMD ["node", "scripts/backup-manager-server.ts"]
 # only for an explicit invocation; it has no database client or database credentials.
 FROM node:26.14.0-bookworm-slim AS backup-verifier
 WORKDIR /app
+COPY --chown=node:node package.json /app/package.json
 USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends tar gzip coreutils util-linux \
