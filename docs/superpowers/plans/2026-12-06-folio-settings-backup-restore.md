@@ -235,6 +235,48 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - [ ] Record Linux Docker Engine and Windows Docker Desktop restore drills as operator checks. Do not mark them complete from CI.
 - [ ] Complete diff review, resolve review threads and follow the repository's direct-merge rules only after all exact-head gates pass.
 
+## Task 8: Add isolated authenticated integrity verification
+
+**Current gate:** [ADR-003](../../decisions/ADR-003-one-shot-backup-integrity-verifier.md) is **PROPOSED**. Runtime work is blocked until the verifier boundary and the automatic-verification trigger are explicitly accepted.
+
+**Goal:** Prove the integrity of the exact immutable package without placing the offline age identity in the app, worker, scheduler or long-lived Backup Manager, and without importing SQL or extracting plaintext into live paths.
+
+**Files (after ADR acceptance):**
+- Create: \`scripts/docker-backup-verify.sh\`
+- Modify: \`compose.recovery.yaml\`
+- Modify: \`Dockerfile\` only if a separately pinned verifier target is needed; prefer the existing pinned maintenance image.
+- Create: \`src/backups/verification-evidence.ts\`
+- Modify: \`src/backups/backup-contracts.ts\`, \`src/backups/backup-manager.ts\`, \`src/backups/backup-manager-http.ts\`, \`scripts/backup-manager-server.ts\`
+- Test: \`tests/docker-backup-verifier.test.ts\`, \`tests/backup-manager.test.ts\`, \`tests/backup-manager-http.test.ts\`, \`tests/compose-validation.test.ts\`
+
+**Proposed interfaces:**
+- The one-shot verifier accepts only a canonical backup-set UUID. It derives the package path from the trusted package root and never accepts a browser path, filename, recipient or command fragment.
+- The verifier receives a read-only package mount, a read-only age identity secret for that invocation, trusted public-recipient configuration, bounded tmpfs and a narrow report token. It receives no database secret, DB network, Docker socket, image-library mount or write access to final package bytes.
+- The verifier publishes a typed receipt containing backup-set ID, package digest, canonical manifest digest, component digest/results, verifier version, verification timestamp and sanitized result/failure code.
+- The manager accepts a receipt only after re-reading its immutable record and confirming the ID and all digests still match. It atomically persists evidence outside MariaDB and rejects stale, duplicate-conflicting or unauthorized reports.
+- The receipt can change \`integrityState\` only. Source provenance and restore-test state remain independent.
+
+**Phase A — architecture approval (current deliverable):**
+- [x] Inspect existing age, database, component and recovery-set validation boundaries.
+- [x] Record the proposed one-shot verifier trust boundary and rejected high-privilege alternatives in ADR-003.
+- [ ] Accept or revise ADR-003.
+- [ ] Decide how a one-shot verifier is triggered after *every* scheduled backup on Linux Docker Engine and Windows Docker Desktop without Docker daemon access from the app, worker or manager. The current plan explicitly excludes a host-installed scheduler; do not add one implicitly.
+- [ ] Confirm who owns trusted identity provisioning/rotation and how verifier/report-token secrets are installed and recovered. Do not invent key custody.
+
+**Phase B — runtime implementation (blocked until Phase A):**
+- [ ] Add a failing test proving the verifier can run without \`MARIADB_ROOT_PASSWORD_FILE\`, DB credentials or DB network, while requiring the one-shot age identity and trusted recipient configuration.
+- [ ] Add failing tests for package UUID/path containment, symlink refusal, bounded package/manifest size, exact member inventory, duplicate/unsafe tar entries, links/special files, traversal/absolute paths, mismatched manifest/package/component digests and unsupported versions.
+- [ ] Add failing payload tests for missing/wrong identity, age authentication failure, gzip/tar corruption, SQL database-identity mismatch, metadata inconsistency, component inventory mismatch and component-specific tar allowlist violations.
+- [ ] Add failing manager tests for invalid report token, wrong package ID, stale package/manifest digest, incomplete component results, concurrent backup/verification, idempotent identical receipt and conflicting repeat receipt.
+- [ ] Implement stream-only authenticated decryption and payload validation. Never extract package content or import SQL during integrity verification; never persist plaintext to the backup volume.
+- [ ] Add the one-shot Compose service and internal-only report network. Assert the app, worker, scheduler and long-lived manager receive no age identity; the verifier receives no DB root credential or DB network.
+- [ ] Keep package creation at \`unchecked\` until all required checks pass. If the key or verifier is unavailable, preserve \`unchecked\`; do not mislabel an inconclusive attempt as corrupt or verified.
+- [ ] Keep source provenance unchanged unless a separate trusted detached-signature check passes. Keep restore-test state \`not-tested\` until the same backup-set ID passes a disposable restore drill.
+- [ ] Run focused Node tests, TypeScript checking and the Docker verifier suite; then run the exact-head application CI, MariaDB/Chromium + Compose runtime, migration/recovery, secret scan, CodeQL and Biome workflows.
+- [ ] Keep retention/deletion, upload restore eligibility and website-triggered live restore disabled until their separate whole-inventory, staging and no-Docker-socket orchestration gates pass.
+
+**Acceptance:** a valid package becomes \`verified\` only after every required component passes the exact-digest checks and authenticated payload validation. A tampered/malformed package is recorded as failed. Missing identity, unavailable verifier or failed report delivery leaves integrity unchecked. No live database, original image file or plaintext package content is changed.
+
 ## Explicit non-goals
 
 - No native Windows runtime or host-installed scheduler.
