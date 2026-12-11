@@ -105,9 +105,9 @@ async function createValidPackageFixture(
     writeFile(path.join(sourceDirectory, 'manifest.json'), manifestBytes),
     writeFile(
       path.join(sourceDirectory, 'manifest.sha256'),
-      (options.manifestSidecarMismatch ? '0'.repeat(64) : manifestDigest) + '\\n',
+      (options.manifestSidecarMismatch ? '0'.repeat(64) : manifestDigest) + '\n',
     ),
-    writeFile(fixture.recipientsFile, postQuantumRecipient + '\\n'),
+    writeFile(fixture.recipientsFile, postQuantumRecipient + '\n'),
   ]);
 
   const created = spawnSync('tar', [
@@ -122,7 +122,7 @@ async function createValidPackageFixture(
   const packageDigest = createHash('sha256').update(await readFile(packagePath)).digest('hex');
   await writeFile(
     packagePath + '.sha256',
-    (options.packageSidecarMismatch ? '0'.repeat(64) : packageDigest) + '\\n',
+    (options.packageSidecarMismatch ? '0'.repeat(64) : packageDigest) + '\n',
     { mode: 0o600 },
   );
   return packagePath;
@@ -467,7 +467,7 @@ test('complete Database only inventory reaches authenticated payload verificatio
     const packagePath = await createValidPackageFixture(fixture);
     const packageListing = spawnSync('tar', ['-tf', packagePath], { encoding: 'utf8', timeout: 5_000 });
     assert.equal(packageListing.status, 0);
-    assert.deepEqual(packageListing.stdout.trim().split('\\n').sort(), [
+    assert.deepEqual(packageListing.stdout.trim().split('\n').sort(), [
       'components/database/payload.age',
       'manifest.json',
       'manifest.sha256',
@@ -477,7 +477,7 @@ test('complete Database only inventory reaches authenticated payload verificatio
     await mkdir(fakeBin);
     const ageMarker = path.join(fixture.root, 'age-invoked');
     const fakeAge = path.join(fakeBin, 'age');
-    await writeFile(fakeAge, '#!/bin/sh\\nprintf invoked > "$FOLIO_VERIFIER_TEST_AGE_MARKER"\\ncat >/dev/null\\nexit 1\\n', { mode: 0o755 });
+    await writeFile(fakeAge, '#!/bin/sh\nprintf invoked > "$FOLIO_VERIFIER_TEST_AGE_MARKER"\ncat >/dev/null\nexit 1\n', { mode: 0o755 });
     const result = spawnSync(process.execPath, [verifier, fixture.backupId], {
       cwd: root,
       encoding: 'utf8',
