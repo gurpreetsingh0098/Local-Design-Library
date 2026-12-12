@@ -20,6 +20,9 @@ import { validateRecoveryManifest } from '../src/backups/recovery-manifest.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const script = path.join(root, 'scripts/docker-recovery-set.sh');
 const recoveryCompose = readFileSync(path.join(root, 'compose.recovery.yaml'), 'utf8');
+const backupManagementCompose = readFileSync(path.join(root, 'compose.backup-management.yaml'), 'utf8');
+const backupVerifierScript = readFileSync(path.join(root, 'scripts/backup-verifier.ts'), 'utf8');
+const dockerfile = readFileSync(path.join(root, 'Dockerfile'), 'utf8');
 
 // Official MLKEM768-X25519 (X-Wing) test vector used by the recovery-manifest contract.
 const recipient = [
@@ -330,6 +333,27 @@ test('database-only package contains exactly one encrypted database component', 
   }
 });
 
+test('database-only package preserves scheduled origin as a scheduled recovery manifest', () => {
+  const value = fixture();
+  try {
+    const result = runPackage(value, 'database', [], {
+      ...value.environment,
+      FOLIO_RECOVERY_ORIGIN: 'scheduled',
+    });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const packageDirectory = onlyPublishedPackageDirectory(value);
+    const packageName = readdirSync(packageDirectory).find((name) => name.endsWith('.folio-backup'));
+    assert.ok(packageName);
+    const manifestText = spawnSync('tar', ['-xOf', path.join(packageDirectory, packageName!), 'manifest.json'], {
+      encoding: 'utf8' as const,
+    });
+    assert.equal(manifestText.status, 0, manifestText.stderr);
+    assert.equal((JSON.parse(manifestText.stdout) as { origin: string }).origin, 'scheduled');
+  } finally {
+    rmSync(value.directory, { recursive: true, force: true });
+  }
+});
+
 test('complete recovery set packages required runtime components and both Caddy volumes when ingress is enabled', () => {
   const value = fixture(true);
   try {
@@ -494,6 +518,44 @@ test('package service is isolated, read-only except for its output and shared lo
   assert.match(service, /target: \/components/);
   assert.match(service, /read_only: true/);
   assert.doesNotMatch(service, /db_root_password|auth_password|session_secret|age_identity|docker\.sock|\/library|folio-db-data|folio-app-data|network_mode: host|pid: host|privileged: true/);
+});
+
+test('one-shot verifier is isolated from database credentials and receives read-only recovery/key inputs', () => {
+  const serviceStart = recoveryCompose.indexOf('  backup-verifier:\n');
+  assert.notEqual(serviceStart, -1);
+  const serviceBody = recoveryCompose.slice(serviceStart + '  backup-verifier:\n'.length);
+  const boundary = serviceBody.search(/^  [a-z][a-z0-9_-]*:\s*$/m);
+  const service = serviceBody.slice(0, boundary < 0 ? serviceBody.length : boundary);
+
+  assert.match(service, /profiles:\s*\["backup-verification"\]/);
+  assert.match(service, /folio-backup-verifier:local/);
+  assert.match(service, /target: backup-verifier/);
+  assert.match(service, /flock[\s\S]*?-n[\s\S]*?\/maintenance\.lock/);
+  assert.match(service, /network[s]?:\s*\n\s+- backup-verification/);
+  assert.match(service, /target: \/recovery-sets[\s\S]*?read_only: true/);
+  assert.match(service, /target: \/maintenance\.lock/);
+  assert.match(service, /FOLIO_AGE_IDENTITY_FILE: \/run\/secrets\/age_identity/);
+  assert.match(service, /FOLIO_BACKUP_VERIFIER_TOKEN_FILE: \/run\/secrets\/backup_verifier_token/);
+  assert.match(service, /command: \[\]/);
+  assert.match(service, /read_only: true/);
+  assert.doesNotMatch(service, /db_root_password|MARIADB_ROOT_PASSWORD_FILE|DB_HOST|folio:|docker\.sock|\/library|network_mode: host|pid: host|privileged: true/);
+
+  const appStart = backupManagementCompose.indexOf('  app:\n');
+  const managerStart = backupManagementCompose.indexOf('  backup-manager:\n');
+  const appService = backupManagementCompose.slice(appStart, managerStart);
+  const managerService = backupManagementCompose.slice(managerStart);
+  assert.doesNotMatch(appService, /backup_verifier_token|backup-verification/);
+  assert.match(managerService, /FOLIO_BACKUP_VERIFIER_TOKEN_FILE: \/run\/secrets\/backup_verifier_token/);
+  assert.match(managerService, /backup-verification/);
+  assert.match(backupManagementCompose, /backup-verification:\s*\n\s+internal: true/);
+  assert.doesNotMatch(managerService, /AGE_IDENTITY_FILE|FOLIO_AGE_IDENTITY_FILE|age_identity:/);
+
+  assert.match(dockerfile, /AS backup-verifier/);
+  assert.match(dockerfile, /COPY --from=age-verification \/out\/age \/usr\/local\/bin\/age/);
+  assert.match(backupVerifierScript, /validateAuthenticatedPayload/);
+  assert.match(backupVerifierScript, /parseRecoveryManifestJson/);
+  assert.match(backupVerifierScript, /verification-receipts/);
+  assert.doesNotMatch(backupVerifierScript, /mariadb|MARIADB_ROOT_PASSWORD_FILE|docker\.sock|writeFile|createWriteStream/);
 });
 
 test('the packager rejects MariaDB version metadata outside the canonical manifest contract', () => {

@@ -7,4 +7,19 @@
     </header>
     {% include "source-manager.html" %}
   </section>
+
+  <section class="backup-settings-panel" aria-labelledby="backup-settings-panel-heading">
+    <header class="settings-panel-heading">
+      <p class="settings-panel-kicker">Recovery</p>
+      <h2 id="backup-settings-panel-heading">Backup &amp; Restore</h2>
+      <p>Manage encrypted recovery points separately from your original image folders.</p>
+    </header>
+    {% include "backup-settings.html" %}
+    {% include "backup-history.html" %}
+    {% include "backup-upload.html" %}
+    {% if backupDetails %}
+    {% set backup = backupDetails %}
+    {% include "backup-details.html" %}
+    {% endif %}
+  </section>
 </div>

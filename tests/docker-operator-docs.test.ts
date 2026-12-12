@@ -72,3 +72,35 @@ test('Docker operator guide documents Caddy state recovery and public ACME prere
   assert.match(deployment, /ACME/);
   assert.match(deployment, /Phase 4/);
 });
+
+test('Docker operator guide documents one-shot and host-scheduled database verification', () => {
+  assert.match(deployment, /backup_manager_token/);
+  assert.match(deployment, /backup_verifier_token/);
+  assert.match(deployment, /two separate internal bearer tokens/);
+  assert.match(deployment, /Automatic scheduled database package integrity verification/);
+  assert.match(deployment, /ADR-004/);
+  assert.match(deployment, /15 minutes/);
+  assert.match(deployment, /Windows Docker Desktop/);
+  assert.match(deployment, /systemd timer/);
+  assert.match(deployment, /--profile backup-verification run --rm --no-deps backup-verifier BACKUP_SET_UUID/);
+  assert.match(deployment, /same pending queue immediately/);
+  assert.match(deployment, /--no-deps backup-verifier BACKUP_SET_UUID/i);
+  assert.match(deployment, /Integrity.*Source provenance.*Restore test/s);
+  assert.match(deployment, /read-only recovery-package mount/);
+  assert.match(deployment, /no database credential, no database network, no Docker socket/);
+});
+
+
+test('Docker operator guide documents coordinated Backup Manager token rotation and rollback', () => {
+  assert.match(deployment, /Rotate Backup Manager bearer tokens/);
+  assert.match(deployment, /backup_manager_token\.next/);
+  assert.match(deployment, /backup_verifier_token\.next/);
+  assert.match(deployment, /systemctl stop folio-backup-verification\.timer/);
+  assert.match(deployment, /Disable-ScheduledTask/);
+  assert.match(deployment, /already-running verifier invocation to finish/i);
+  assert.match(deployment, /stop app backup-manager/);
+  assert.match(deployment, /--force-recreate app backup-manager/);
+  assert.match(deployment, /Enable-ScheduledTask/);
+  assert.match(deployment, /\*\*Rollback:\*\*/);
+  assert.match(deployment, /Age recipient\/identity rotation remains a separate recovery migration/);
+});

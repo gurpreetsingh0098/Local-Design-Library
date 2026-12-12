@@ -361,7 +361,7 @@ docker compose --file compose.yaml --file compose.recovery.yaml --profile backup
 docker compose --file compose.yaml --file compose.recovery.yaml --profile backup logs --tail=50 db-backup-scheduler
 ```
 
-The scheduler receives only the database maintenance credential and public age recipients. It never receives the private age identity (the restore identity), the original `/library` mount, app data or the Docker socket. The schedule state, last-success marker and JSON status live outside MariaDB under `backups/.folio-state/`; keep this folder with the backup directory. **Automatic retention is disabled; pruning is not implemented and no archive is deleted automatically.**
+The scheduler receives only the database maintenance credential and public age recipients. It never receives the private age identity (the restore identity), the original `/library` mount, app data or the Docker socket. The schedule state, last-success marker and JSON status live outside MariaDB under `backups/.folio-state/`; keep this folder with the backup directory. **Automatic retention is disabled; pruning is not implemented and no archive is deleted automatically.** This legacy `db-backup-scheduler` is separate from the Settings-managed manager described below; use one schedule source at a time.
 
 Stop and remove the scheduler container to disable future scheduled runs without deleting backups or state:
 
@@ -371,6 +371,200 @@ docker compose --file compose.yaml --file compose.recovery.yaml rm -sf db-backup
 ```
 
 Before an operator restore, stop the scheduler so the maintenance window is explicit. The shared lock still prevents overlapping operations if a one-shot command is started concurrently.
+
+### Settings-managed database backup controls (separate opt-in profile)
+
+Folio can expose authenticated **Backup & Restore** controls in Settings through a dedicated internal manager service. This is an opt-in database-only management surface; it does not replace the documented operator recovery helpers or the separately managed image-library backup. It is independent from the legacy `db-backup-scheduler` profile above. When using Settings-managed scheduling, leave `FOLIO_BACKUP_INTERVAL_HOURS` empty and do not start `db-backup-scheduler`; otherwise two separate schedulers may create duplicate recovery points (the shared maintenance lock prevents overlap, not duplicate schedules).
+
+The service requires the same file-backed MariaDB root credential and post-quantum public recipient file used by the existing maintenance path, plus two separate internal bearer tokens: the manager token shared with the app and the verifier-report token shared only with the manager and one-shot verifier. It does **not** receive the private age identity, Docker socket, host PID namespace, Caddy volumes or original `/library` mount. The web app receives only the bearer token and internal manager URL; it has no backup-directory mount or database-root credential. The manager publishes no host port and is reachable only over Folio's private Compose network.
+
+Before enabling the profile:
+
+1. Create the backup directory and check its host permissions. The configured `FOLIO_BACKUP_UID`/`FOLIO_BACKUP_GID` account must be able to create the lock, manager state and encrypted packages beneath `FOLIO_BACKUP_PATH`.
+2. Create two independent high-entropy token files under `FOLIO_SECRETS_PATH`: `backup_manager_token` and `backup_verifier_token`. Do not reuse one token for both roles. Windows PowerShell:
+   ```powershell
+   New-Item -ItemType Directory -Force .\secrets, .\backups | Out-Null
+   foreach ($name in @("backup_manager_token", "backup_verifier_token")) {
+     $bytes = New-Object byte[] 32
+     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+     $rng.GetBytes($bytes)
+     $rng.Dispose()
+     [IO.File]::WriteAllText((Join-Path ".\secrets" $name), [Convert]::ToHexString($bytes).ToLowerInvariant())
+   }
+   ```
+   Linux:
+   ```sh
+   mkdir -p ./secrets ./backups
+   umask 077
+   for name in backup_manager_token backup_verifier_token; do
+     openssl rand -hex 32 > "./secrets/$name"
+     chmod 600 "./secrets/$name"
+   done
+   ```
+   The app receives only `backup_manager_token`. The manager and one-shot verifier receive `backup_verifier_token` to authenticate digest-bound verification receipts; the verifier token is not a decryption key. Never put either token in `.env`, command arguments, issue comments or source control. Restrict both Windows file ACLs to the deployment account and administrators.
+3. Set `FOLIO_SOURCE_REVISION` to the exact 40-character Git revision of the source used to build the deployed Folio image. For a source checkout built from its current commit, `git rev-parse HEAD` identifies that value. Record a stable, operator-chosen opaque `FOLIO_LIBRARY_MOUNT_ID` (the example `primary-library` is only a label, not a path). Set `FOLIO_INGRESS_ENABLED=false` when the Caddy ingress profile is off and `true` when it is enabled. These values are provenance metadata, not credentials.
+4. Confirm `FOLIO_AGE_RECIPIENTS_PATH` points to the public post-quantum recipient file configured for new format-2 backups. The manager's backup workflow validates the public recipient policy before publishing a package.
+
+
+### Rotate Backup Manager bearer tokens
+
+Rotate the two manager tokens as a coordinated service operation. This procedure does **not** rotate the age identity or change encrypted-backup recipients. Keep the current pair in a protected, encrypted operator recovery copy before beginning; never print either token or place it in a command argument, environment variable, issue or log.
+
+1. Disable the 15-minute host verification trigger so it cannot start another verifier during the change:
+   - Linux: `sudo systemctl stop folio-backup-verification.timer`.
+   - Windows PowerShell: `Disable-ScheduledTask -TaskName "Folio Backup Verification"`.
+   Wait for any already-running verifier invocation to finish. Disable the Settings-managed backup schedule and wait until the Backup & Restore history shows no queued or running job. Do not kill a verifier or backup while it holds the shared maintenance lock.
+2. Generate two independent 32-byte tokens in temporary files under the protected `secrets` directory. Linux:
+   ```sh
+   umask 077
+   openssl rand -hex 32 > ./secrets/backup_manager_token.next
+   openssl rand -hex 32 > ./secrets/backup_verifier_token.next
+   chmod 600 ./secrets/backup_manager_token.next ./secrets/backup_verifier_token.next
+   ```
+   Windows PowerShell:
+   ```powershell
+   $Secrets = ".\secrets"
+   foreach ($name in @("backup_manager_token", "backup_verifier_token")) {
+     $bytes = New-Object byte[] 32
+     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+     $rng.GetBytes($bytes)
+     $rng.Dispose()
+     $next = Join-Path $Secrets ($name + ".next")
+     [IO.File]::WriteAllText($next, [Convert]::ToHexString($bytes).ToLowerInvariant())
+     Set-Acl -Path $next -AclObject (Get-Acl -Path (Join-Path $Secrets $name))
+   }
+   ```
+3. Stop the two long-lived consumers using the same Compose overlays used to start the manager:
+   ```sh
+   docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management stop app backup-manager
+   ```
+   While both are stopped, replace the files by renaming the prepared files:
+   ```sh
+   mv ./secrets/backup_manager_token.next ./secrets/backup_manager_token
+   mv ./secrets/backup_verifier_token.next ./secrets/backup_verifier_token
+   ```
+   On Windows PowerShell:
+   ```powershell
+   Move-Item -Force .\secrets\backup_manager_token.next .\secrets\backup_manager_token
+   Move-Item -Force .\secrets\backup_verifier_token.next .\secrets\backup_verifier_token
+   ```
+   Preserve the restricted ACLs on both resulting files.
+4. Recreate both services so the app and manager read the new file-backed secrets and reload them in process:
+   ```sh
+   docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management up -d --force-recreate app backup-manager
+   docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management ps app backup-manager
+   ```
+   Confirm the app and manager are healthy, Settings can load backup history, and a new authenticated manager operation succeeds. Run the pending verifier once after a scheduled package is available to confirm the manager/verifier token pair can still exchange a digest-bound receipt.
+5. Re-enable the Settings-managed backup schedule and the host trigger:
+   - Linux: `sudo systemctl start folio-backup-verification.timer`.
+   - Windows PowerShell: `Enable-ScheduledTask -TaskName "Folio Backup Verification"`.
+   Retain the old token pair in the encrypted recovery copy until the new services and verifier receipt path have been verified. Then retire the old pair from that recovery location according to the operator's secret-destruction policy.
+
+**Rollback:** stop the host trigger again, stop `app` and `backup-manager`, restore both previous token files as a pair from the protected recovery copy, recreate both services with the same `up -d --force-recreate` command, verify health and Settings authentication, then re-enable the Settings schedule and host trigger. Never restore only one half of a token pair if the app/manager or manager/verifier are left configured with different values.
+
+Do not independently replace a token file while its consumer container is running: Compose file-backed secrets are read-only host-file mounts, and the process may have already loaded the previous value. Recreating both consumers while stopped avoids a mixed-token window and ensures fresh mounts. Keep the manager token separate from the verifier token; neither is an encryption key. Age recipient/identity rotation remains a separate recovery migration: retain every old key pairing needed by existing archives, and do not remove an old recipient until those archives have been re-encrypted or retired under an explicitly tested policy.
+
+Enable the internal manager with the main Compose file and its overlay:
+
+```sh
+docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management up -d --build
+```
+
+Use the same two Compose files on subsequent `ps`, `logs`, `stop` and `down` commands so the app keeps its manager URL/token configuration. With ingress enabled, add `--profile ingress` and set the provenance flag to `true`. The manager has no published host port; check it through the app's Settings page rather than exposing port 5058.
+
+The Settings surface currently supports an explicit manual encrypted **Database only** backup and an optional persisted schedule (1–720 whole hours and a valid IANA timezone). No schedule is enabled by default. The current manager does not yet create a complete Folio recovery set: the recovery-set scope remains disabled because runtime secrets/config and Caddy capture are not wired into this path. The service writes its job journal and backup index under `backups/.folio-state/manager/`, outside MariaDB, and packages under `backups/recovery-sets/`.
+
+### Automatic scheduled database package integrity verification
+
+[ADR-004](../decisions/ADR-004-host-scheduled-backup-verification.md) accepts a cross-platform host-scheduler trigger. Every 15 minutes, the host runs the disposable verifier in pending mode. It selects up to 20 oldest unchecked format-2 **Database only** packages created by the Settings scheduler. Manual backups and whole recovery-set packages are not selected. If more than 20 packages are waiting, later polls drain the remainder.
+
+The trigger uses the existing Docker CLI and Compose service. No Folio container receives the Docker socket, Docker API credentials or host control. Compose starts the manager only when required and waits for its healthcheck. The one-shot verifier receives the age identity and verifier-report token only as read-only secrets during that invocation. The verifier-report token can list pending backup IDs and submit digest-bound receipts; it cannot list the backup index or manage backups. A successful receipt changes **Integrity** only. **Source provenance** remains **Local job**, and **Restore test** remains **Not tested**.
+
+The host scheduler account must already be trusted to operate the Folio Compose deployment and read the configured host-side secret files. Protect the repository checkout, Compose files, trigger scripts and secret directory from writes by Folio application/container accounts. On Linux, use the existing deployment account with Docker daemon access; membership in the Docker group is a powerful host privilege. On Windows Docker Desktop, run the task as the same interactive deployment account that starts Docker Desktop. Do not run it as SYSTEM.
+
+The manager must already be configured for the backup-management profile, and both the age identity and separate backup_verifier_token must be provisioned in the existing Compose secret locations. Do not run the legacy db-backup-scheduler and Settings-managed schedule together.
+
+**Linux Docker Engine — systemd timer**
+
+Replace the example deployment account and checkout directory with the actual operator-owned installation path. Create /etc/systemd/system/folio-backup-verification.service:
+
+\`\`\`ini
+[Unit]
+Description=Verify pending Folio scheduled database backups
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=folio-deploy
+WorkingDirectory=/opt/folio
+ExecStart=/usr/bin/bash /opt/folio/scripts/verify-pending-backups.sh
+\`\`\`
+
+Create /etc/systemd/system/folio-backup-verification.timer:
+
+\`\`\`ini
+[Unit]
+Description=Poll for pending Folio scheduled backup verification
+
+[Timer]
+OnCalendar=*-*-* *:0/15:00
+Persistent=true
+Unit=folio-backup-verification.service
+
+[Install]
+WantedBy=timers.target
+\`\`\`
+
+Enable the timer and inspect its next activation and logs:
+
+\`\`\`sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now folio-backup-verification.timer
+systemctl list-timers folio-backup-verification.timer
+journalctl -u folio-backup-verification.service
+\`\`\`
+
+The service must run as the deployment account already authorized to access the Docker daemon; do not run the host script as root merely to gain Docker access. Keep the unit files and checkout writable only by trusted host administrators/deployment operators.
+
+**Windows Docker Desktop — Task Scheduler**
+
+Run this in the deployment account's PowerShell session, replacing C:\\Folio with the real checkout directory:
+
+\`\`\`powershell
+schtasks.exe /Create /SC MINUTE /MO 15 /TN "Folio Backup Verification" /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Folio\\scripts\\verify-pending-backups.ps1"' /IT /RL LIMITED /F
+\`\`\`
+
+The task runs as the account that registers it, only while that account is logged on (/IT). This matches Docker Desktop's user session. In Task Scheduler, keep **If the task is already running** set to **Do not start a new instance**. Do not select **Run with highest privileges** or change the task to SYSTEM. Check the task's history and last result after a run. To remove it, run schtasks.exe /Delete /TN "Folio Backup Verification" /F.
+
+**Manual trigger and retry behavior**
+
+Run bash scripts/verify-pending-backups.sh on Linux or powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\verify-pending-backups.ps1 on Windows to trigger the same pending queue immediately. A poll with no pending scheduled packages exits successfully without changing state. If the manager, Docker daemon, identity, lock or receipt channel is temporarily unavailable, the package remains **Unchecked** and the next poll retries it. A positively detected corrupt/tampered package can receive a durable **Failed** integrity receipt and is not automatically treated as a transient retry. The polling trigger normally considers each successful scheduled backup within 15 minutes while the host and manager are available; it is not an inline completion callback.
+
+The initial verifier supports only format-2 **Database only** packages; it rejects whole recovery-set packages until all component-specific payload validators are integrated.
+
+The manager must already be running with the `backup-management` profile, the separate `backup_verifier_token` file must exist, and the selected package must be present beneath `FOLIO_BACKUP_PATH/recovery-sets`. The verifier receives the offline age identity as a read-only Compose secret only for this invocation. It has a read-only recovery-package mount, no database credential, no database network, no Docker socket and no original image-library mount. It holds the exclusive global maintenance-operation lock while it hashes and verifies the package. Decrypted SQL is streamed through gzip and database-identity validation; it is never written to disk or imported.
+
+Run the following from the repository root, replacing the placeholder with the exact backup-set UUID shown in Settings:
+
+```sh
+docker compose --file compose.yaml --file compose.backup-management.yaml --file compose.recovery.yaml --profile backup-management --profile backup-verification run --rm --no-deps backup-verifier BACKUP_SET_UUID
+```
+
+A successful receipt updates the package's **Integrity** state only. **Source provenance** remains `Local job`, and **Restore test** remains `Not tested`; integrity verification does not perform a disposable restore. A confirmed ciphertext/decryption/gzip/SQL validation failure can be recorded as **Failed**. A malformed package, unavailable key, failed verifier startup or unavailable manager/report channel leaves the record **Unchecked** and protected.
+
+Keep public recipients needed by retained packages in the trusted recipient file. Do not remove a recipient during key rotation while packages encrypted to it still need verification or recovery. Keep the identity and both bearer tokens in the protected host secret directory with restrictive ACLs, and include them in the separately encrypted operator recovery copy.
+
+
+Newly created packages are displayed as **Created — not verified** with integrity **Not yet verified**, source provenance **Local job**, and restore test **Not tested**. The manager has only the public encryption recipients; it cannot perform authenticated decryption, so neither the UI nor this job state claims that integrity verification has passed. The retention preview/deletion controls are not enabled, unverified packages are protected, upload staging is not enabled, and the live Restore action is absent. Continue to use the documented offline verification and operator restore procedure above. This profile is not an upload or browser-triggered restore service.
+
+Stop the manager profile to disable future Settings-managed scheduling without removing the recorded packages/state:
+
+```sh
+docker compose --file compose.yaml --file compose.backup-management.yaml stop backup-manager
+```
+
+Keep `backup_manager_token`, `db_root_password`, the public recipient file, the private age identity and the host `.env` protected as separate materials. The manager never receives the private identity; keep its key custody/off-host backup procedure independent.
 
 ## Original image-library backup and restore
 

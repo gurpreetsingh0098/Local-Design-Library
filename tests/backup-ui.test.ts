@@ -429,3 +429,225 @@ test("isolated stylesheet stays within the Backup & Restore namespace and respec
   assert.match(css, /var\(--ink\)/);
   assert.match(css, /var\(--line\)/);
 });
+
+test("Settings integrates a manual database-only backup form with CSRF and idempotency", () => {
+  const html = render("backup-history.html", {
+    managerAvailable: true,
+    backups: [],
+    manualAction: "/settings/backups/manual",
+    csrfToken: "csrf-value",
+    manualIdempotencyKey: "request-key-20261210-000001",
+  });
+  assert.ok(html.includes('action="/settings/backups/manual"'));
+  assert.ok(html.includes('name="_csrf" value="csrf-value"'));
+  assert.ok(html.includes('name="idempotencyKey" value="request-key-20261210-000001"'));
+  assert.ok(html.includes('Create database backup'));
+  assert.ok(html.includes('Integrity remains unverified'));
+});
+
+test("schedule editor can be explicitly enabled or disabled without offering unsupported recovery-set scope", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: {
+      enabled: true,
+      intervalHours: 24,
+      timeZone: "Asia/Kolkata",
+      scope: "database",
+    },
+    retention: { enabled: false },
+    scheduleAction: "/settings/backups/schedule",
+    csrfToken: "csrf-value",
+  });
+  assert.ok(html.includes('name="enabled" value="true" checked'));
+  assert.ok(html.includes('name="scope" value="database" required checked'));
+  assert.ok(html.includes('name="scope" value="recovery-set" disabled'));
+  assert.ok(html.includes('Not yet schedulable'));
+  assert.ok(html.includes('name="_csrf" value="csrf-value"'));
+  assert.ok(!html.includes('name="scope" value="recovery-set" checked'));
+});
+
+test("Backup & Restore is a separate Settings section and loads its focused stylesheet only on Settings pages", () => {
+  const panel = read("views/settings-panel.html");
+  const index = read("views/index.html");
+  assert.ok(panel.includes('aria-labelledby="backup-settings-panel-heading"'));
+  assert.ok(panel.includes('<h2 id="backup-settings-panel-heading">Backup &amp; Restore</h2>'));
+  assert.ok(panel.includes('backup-settings.html'));
+  assert.ok(panel.includes('backup-history.html'));
+  assert.ok(index.includes('{% if settings_page %}'));
+  assert.ok(index.includes('backup-settings.css?v=20261210-1'));
+});
+
+test("backup history displays durable job activity without inventing progress percentages", () => {
+  const html = render("backup-history.html", {
+    managerAvailable: true,
+    backups: [],
+    jobs: [{
+      id: "4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31",
+      state: "running",
+      stateLabel: "Running",
+      phase: "Creating encrypted database archive",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "10 Dec 2026, 13:30",
+      finishedAtLabel: "",
+    }],
+  });
+  assert.ok(html.includes("Recent backup activity"));
+  assert.ok(html.includes("Creating encrypted database archive"));
+  assert.ok(html.includes("Running"));
+  assert.ok(html.includes("Job status is saved outside the database and remains available after a page reload."));
+  const progress = html.match(/<progress[^>]*>/i)?.[0] ?? "";
+  assert.ok(!progress.includes("value="));
+});
+
+test("backup history refreshes active jobs and publishes only requested, recent notifications", () => {
+  const serverSource = read("server.ts");
+  const active = render("backup-history.html", {
+    managerAvailable: true,
+    hasActiveBackupJobs: true,
+    historyPollInterval: "2s",
+    backups: [],
+    jobs: [{
+      id: "4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31",
+      state: "running",
+      stateLabel: "Running",
+      phase: "Creating encrypted database archive",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "10 Dec 2026, 13:30",
+      finishedAtLabel: "",
+      showNotification: true,
+      notificationLevel: "progress",
+      notificationMessage: "Creating encrypted database archive.",
+      notificationCreatedAt: 1796909400000,
+    }],
+  });
+
+  assert.ok(serverSource.includes("app.get('/settings/backups/history'"));
+  assert.ok(serverSource.includes("backupSettingsContext(undefined, true)"));
+  assert.ok(serverSource.includes("render('backup-history.html'"));
+  assert.ok(active.includes('id="backup-history"'));
+  assert.ok(active.includes('hx-get="/settings/backups/history"'));
+  assert.ok(active.includes('hx-trigger="every 2s"'));
+  assert.ok(active.includes('data-notification-source'));
+  assert.ok(active.includes('data-notification-id="backup-job:4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31"'));
+  assert.ok(active.includes('data-notification-level="progress"'));
+  assert.ok(active.includes('Creating encrypted database archive.'));
+  assert.ok(active.includes('data-notification-created="1796909400000"'));
+
+  const completed = render("backup-history.html", {
+    managerAvailable: true,
+    hasActiveBackupJobs: false,
+    historyPollInterval: "30s",
+    backups: [],
+    jobs: [{
+      id: "4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31",
+      state: "completed",
+      stateLabel: "Completed",
+      phase: "Database package created",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "10 Dec 2026, 13:30",
+      finishedAtLabel: "10 Dec 2026, 13:34",
+      showNotification: true,
+      notificationLevel: "success",
+      notificationMessage: "Database package created. Integrity remains unverified.",
+      notificationCreatedAt: 1796909400000,
+    }],
+  });
+  assert.ok(completed.includes('hx-trigger="every 30s"'));
+  assert.ok(completed.includes('data-notification-level="success"'));
+  assert.ok(completed.includes('Database package created. Integrity remains unverified.'));
+
+  const historical = render("backup-history.html", {
+    managerAvailable: true,
+    hasActiveBackupJobs: false,
+    backups: [],
+    jobs: [{
+      id: "5c2bde93-0b3d-4c77-9aab-9f3a8c3f5e32",
+      state: "completed",
+      stateLabel: "Completed",
+      phase: "Database package created",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "10 Dec 2026, 13:30",
+      finishedAtLabel: "10 Dec 2026, 13:34",
+      showNotification: false,
+      notificationLevel: "success",
+      notificationMessage: "Database package created. Integrity remains unverified.",
+      notificationCreatedAt: 1796909400000,
+    }],
+  });
+  assert.ok(!historical.includes('data-notification-source'));
+
+  const idle = render("backup-history.html", {
+    managerAvailable: true,
+    hasActiveBackupJobs: false,
+    backups: [],
+    jobs: [],
+  });
+  assert.ok(!idle.includes('hx-get="/settings/backups/history"'));
+});
+
+test("backup history briefly polls after a recently finished job even when scheduling is off", () => {
+  const serverSource = read("server.ts");
+  assert.ok(serverSource.includes("hasRecentFinishedBackupJobs"));
+  assert.ok(serverSource.includes("hasRecentFinishedBackupJobs ? '2s'"));
+
+  const completed = render("backup-history.html", {
+    managerAvailable: true,
+    hasActiveBackupJobs: false,
+    historyPollInterval: "2s",
+    backups: [],
+    jobs: [{
+      id: "4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31",
+      state: "completed",
+      stateLabel: "Completed",
+      phase: "Database package created",
+      message: "",
+      originLabel: "Manual",
+      createdAtLabel: "11 Dec 2026, 07:00",
+      finishedAtLabel: "11 Dec 2026, 07:00",
+      showNotification: true,
+      notificationLevel: "success",
+      notificationMessage: "Database package created. Integrity remains unverified.",
+      notificationCreatedAt: 1797058800000,
+    }],
+  });
+  assert.ok(completed.includes('hx-get="/settings/backups/history"'));
+  assert.ok(completed.includes('hx-trigger="every 2s"'));
+  assert.ok(completed.includes('data-notification-id="backup-job:4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31"'));
+});
+
+test("backup schedule describes unverified package creation without implying integrity verification", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: {
+      enabled: true,
+      intervalHours: 24,
+      timeZone: "Asia/Kolkata",
+      scope: "database",
+      lastSuccessAtLabel: "10 Dec 2026, 13:20",
+      nextDueAtLabel: "After the current run",
+    },
+    retention: { enabled: false },
+  });
+  assert.ok(html.includes("Last package created"));
+  assert.ok(html.includes("After the current run"));
+  assert.ok(html.includes("later of the last created package and any failed scheduled attempt"));
+  assert.ok(html.includes("Verification remains a separate status"));
+  assert.ok(!html.includes("Last successful backup"));
+
+  const empty = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: {
+      enabled: true,
+      timeZone: "Asia/Kolkata",
+      scope: "database",
+      lastSuccessAtLabel: null,
+      nextDueAtLabel: "Not scheduled yet",
+    },
+    retention: { enabled: false },
+  });
+  assert.ok(empty.includes("No package created yet"));
+});

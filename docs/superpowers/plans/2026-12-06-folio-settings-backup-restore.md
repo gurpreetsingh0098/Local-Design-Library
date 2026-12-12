@@ -235,6 +235,63 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - [ ] Record Linux Docker Engine and Windows Docker Desktop restore drills as operator checks. Do not mark them complete from CI.
 - [ ] Complete diff review, resolve review threads and follow the repository's direct-merge rules only after all exact-head gates pass.
 
+## Task 8: Add isolated authenticated integrity verification
+
+**Architecture status:** [ADR-003](../../decisions/ADR-003-one-shot-backup-integrity-verifier.md) and [ADR-004](../../decisions/ADR-004-host-scheduled-backup-verification.md) are **ACCEPTED**. ADR-004 chooses a 15-minute native host-scheduler poll for automatic verification of scheduled format-2 Database only packages on Linux Docker Engine and Windows Docker Desktop. The Linux Docker runtime path is exact-head verified on `4b87ea005fbcce54f169401a18a3c8c7edfb124d` with all six required workflows green. Owner-run Windows Docker Desktop acceptance remains open. Full recovery-set component verification remains out of scope.
+
+**Goal:** Prove the integrity of an exact immutable database-only package without putting the offline age identity in the app, worker, scheduler or long-lived Backup Manager, and without importing SQL or extracting plaintext into live paths.
+
+**Files:**
+- Create: `scripts/backup-verifier.ts`
+- Modify: `Dockerfile`, `compose.recovery.yaml`, `compose.backup-management.yaml`
+- Create: `src/backups/verification-evidence.ts`
+- Modify: `src/backups/backup-manager.ts`, `src/backups/backup-manager-http.ts`, `scripts/backup-manager-server.ts`
+- Modify: `tests/backup-manager.test.ts`, `tests/backup-manager-http.test.ts`
+- Create: `tests/backup-verification.test.ts`, `tests/backup-verifier.test.ts`
+- Modify: `tests/compose-validation.test.ts`, `docs/deployment/docker.md` and the operator instructions in README when needed.
+- Create: `scripts/verify-pending-backups.sh`, `scripts/verify-pending-backups.ps1`, `docs/decisions/ADR-004-host-scheduled-backup-verification.md`.
+
+**Accepted interfaces and boundaries:**
+- The one-shot verifier accepts one canonical backup-set UUID for explicit verification or the fixed `--pending` mode for scheduled polling. Pending mode obtains a bounded list of canonical IDs from the manager using the verifier-only token, then invokes the same UUID-only verification path. It never accepts a path, filename, recipient or shell fragment.
+- The verifier receives the selected package directory read-only, the operator-owned age identity and trusted public recipients read-only, the exclusive global maintenance-operation lock, bounded tmpfs and a separate verifier-report token. It receives no database credential, DB network, Docker socket, host namespace, image-library mount or write access to package bytes.
+- Initial scope is the manager's current format-2 Database only package. Recovery-set packages are rejected as unsupported until the full component-specific archive validators are integrated.
+- The verifier publishes a typed receipt containing backup-set ID, package digest, manifest digest (nullable only for a failed preflight), component digest/results, verifier version, UTC timestamp and stable result/failure code.
+- A dedicated verifier-only HTTP token authenticates the receipt. It is not mounted into the app and is not accepted on normal manager operations. The manager re-reads the current record, re-hashes the package, compares the recorded manifest/component digests, and persists the receipt atomically outside MariaDB.
+- An identical receipt is idempotent; a conflicting second receipt is rejected. Old records without the new digests remain unverified and cannot be promoted by a receipt that cannot be bound to a trusted package record.
+- A successful receipt changes **integrity only**. It must not change source provenance or restore-test state. A failed/invalid/missing-key/unavailable attempt must never be represented as verified. Inconclusive attempts leave integrity unchecked.
+
+**Phase A — architecture approval:**
+- [x] Inspect existing age, database, component and recovery-set validation boundaries.
+- [x] Accept ADR-003 for a disposable, operator-invoked database-only verifier with a separate narrow report token.
+- [x] Accept ADR-004: poll the durable manager index from a host scheduler every 15 minutes using disposable Compose runs; do not give Folio containers Docker control or keep the age identity mounted.
+- [ ] Confirm operator provisioning, rotation and recovery of the age identity and separate verifier-report token. Reuse the existing operator-managed age identity; do not invent key custody.
+
+**Phase B — operator-invoked database verifier:**
+- [x] Add receipt-validator tests for malformed IDs/digests/timestamps, duplicate/missing component results, oversized metadata, unknown fields, and invalid success/failure state combinations (`tests/backup-verification.test.ts`).
+- [x] Add manager tests proving the package digest is recomputed, manifest/component digests match the stored record, identical receipts are idempotent, conflicting/stale receipts are rejected, and the manager preserves source provenance and restore-test status (`tests/backup-manager.test.ts`).
+- [x] Add HTTP tests proving the verifier-only token can submit only a verification receipt; the app's manager token cannot submit receipts; the verifier token cannot list, download, schedule, delete or create backups (`tests/backup-manager-http.test.ts`).
+- [x] Add structural hostile-container fixtures for malformed TAR, duplicate/unexpected regular members, symbolic/hard links, absolute paths and parent traversal; retain CLI UUID/path-argument and package-root/directory/file symlink refusal coverage (`tests/backup-verifier.test.ts`). Exact-head CI and Docker runtime passed on `14dfc0c78508fdd0aab0059a3a615f2b1433c898`.
+- [x] Exercise the production age → gzip → SQL stream validator with real ephemeral age identities: valid payload acceptance, wrong-identity/authentication rejection, post-encryption ciphertext tampering rejected with the matching identity, corrupt-gzip rejection and SQL database-identity mismatch rejection (`tests/backup-verifier-payload.test.ts`). All 5 tests passed, 0 failed, 0 skipped inside the isolated `backup-verifier-test` Docker image on `6a4e933d9b1f8b452bffe80564f4ea6b208a1b5f`; the production verifier image does not include `age-keygen`.
+- [x] Add full-package verifier fixtures for external package-sidecar mismatch, internal manifest-sidecar mismatch, component-digest mismatch, complete Database-only inventory preflight and unsupported recovery-set scope; verify that a failed exact-digest receipt persists `integrityState=failed` without changing provenance or restore-test state (`tests/backup-verifier.test.ts`, `tests/backup-manager.test.ts`). All new cases passed on exact branch head `dd982074c5266f1165076b5a6d1419b0cf980c52`.
+- [x] Add CLI fail-closed tests for missing/extra arguments, path-like input, and invocation without the one-shot identity; the exact-head Docker smoke below exercises a valid encrypted package end to end (`tests/backup-verifier.test.ts`).
+- [x] Implement a one-shot read-only verifier that does not require `MARIADB_ROOT_PASSWORD_FILE`, database credentials or DB network. Stream age plaintext through gzip and SQL-identity validation; never persist plaintext or import SQL (`scripts/backup-verifier.ts`).
+- [x] Add the opt-in Compose verifier profile on a dedicated internal-only network. Compose and security regression tests assert that the app, worker, scheduler and manager do not receive the offline identity and the verifier receives no DB credential/network or Docker access.
+- [x] Provide an explicit operator command accepting only the backup-set UUID. Explain that this manual action does not satisfy automatic scheduled verification (`docs/deployment/docker.md`).
+- [x] Keep packages unchecked until every required check passes. Keep retention/deletion, uploads, recovery-set scope and website-triggered live restore disabled behind their independent gates.
+- [x] Run focused Node tests, strict TypeScript, CLI/receipt tests, the isolated five-case age/gzip/SQL payload suite and Compose security validation. All six exact-head gates passed on `6a4e933d9b1f8b452bffe80564f4ea6b208a1b5f`: CI (593 total, 587 pass, 0 fail, 6 runner-only skips), Biome, MariaDB/Chromium + Docker runtime, migration/recovery, CodeQL and full-history secret scan. All five crypto-tool integration tests passed inside the Docker test image; ARM64 maintenance, isolated manager/verifier, encrypted component backup/restore and the Settings-managed backup → verifier → digest-bound receipt round-trip also passed.
+
+**Phase C — host-scheduled automatic verification (Linux runtime verified; Windows owner acceptance open):**
+- [x] Accept ADR-004 for Linux systemd and Windows Task Scheduler polling, using a 15-minute interval and the host's existing deployment identity.
+- [x] Add the manager's oldest-first, 20-item pending-ID query, filtered to unchecked scheduled Database-only format-2 packages; add a verifier-token-only GET endpoint that returns IDs only.
+- [x] Extend the one-shot CLI with `--pending`; validate unique canonical IDs and process them sequentially through the existing verifier and digest-bound receipt path.
+- [x] Add fixed Linux Bash and Windows PowerShell wrappers and make the verifier Compose service wait for a healthy manager.
+- [x] Pass exact-head Linux Docker runtime: created a real scheduled backup through the manager, discovered it through the verifier-only queue, verified it with `--pending`, asserted integrity-only state changes and verified a second pending run was a no-op. Runtime [#48940447988](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48940447988) passed on exact head `4b87ea005fbcce54f169401a18a3c8c7edfb124d`.
+- [ ] Complete owner-run Windows Docker Desktop + Task Scheduler acceptance. Keep this gate open until tested on a real Windows host; do not infer Windows Docker Desktop behavior from Linux CI.
+- [ ] Exercise transient manager/receipt outage and lock-contention retry behavior; verify packages remain unchecked until a valid receipt is accepted.
+- [x] Pass all six exact-head gates on `4b87ea005fbcce54f169401a18a3c8c7edfb124d`: CI [#48940447977](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48940447977), Docker/Chromium runtime [#48940447988](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48940447988), migration recovery [#48940448031](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48940448031), CodeQL [#48940447956](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48940447956), full-history secret scan [#48940447959](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48940447959) and Biome [#48940448037](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48940448037). CI: 596 tests, 590 passed, 0 failed, 6 runner-only skips.
+
+**Acceptance for Phase B:** a database-only package becomes verified only when the one-shot verifier has checked the exact package digest, manifest schema/digest, database component size/digest, age authentication, gzip stream and database identity, and the manager has accepted the digest-bound receipt. A package failure may be recorded as failed; a missing key, failed report delivery or verifier outage remains unchecked. No live database, original image file or plaintext package content is changed.
+
 ## Explicit non-goals
 
 - No native Windows runtime or host-installed scheduler.
@@ -243,3 +300,48 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - No cloud destination integration in this delivery.
 - No silent default schedule, retention policy, RPO/RTO or storage ceiling.
 - No one-click live restore before the dedicated orchestration decision is accepted and verified.
+
+
+## Implementation checkpoint — 2026-12-11
+
+**Current delivery branch:** draft [PR #412](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/412), `feat/phase4-backup-management-20261210`, latest verified code/test head `a21e584ba2052fc72398e9fbbcc920e91f40da93`. The Settings/recovery foundations were first integrated into `main` by [PR #411](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/411), main commit `32c200355c9171132257fd6f1f8e1952d43b5c34`.
+
+**Implemented and verified in PR #412:** durable backup-manager state and schedule outside MariaDB; authenticated manager HTTP/client boundary; idempotent manual and scheduled **Database only** jobs; Settings schedule/manual controls, history/details/download; retry deadlines shared by Settings and scheduler; HTMX history refresh during active jobs and briefly after recently completed/failed/cancelled jobs; stable shared-notification sources keyed by durable job ID; safe fixed maintenance failure messages; and package/restore-test/provenance labels kept independent. The Docker runtime exercised the Settings-managed encrypted database backup end-to-end, isolated manager deployment and encrypted non-database component backup/restore. This does not mean the browser manager now backs up the whole recovery set.
+
+**Exact-head acceptance — all passed on `4ab43684b7f7e8363247418ceade0f39fbcac771`:**
+- Application CI [run #48691071611](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071611): 561 tests, 560 passed, zero failed, one skipped; type-check/build, shipped-asset comparison and Compose validation passed.
+- Biome TypeScript lint [run #48691071618](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071618).
+- Migration backup/restore recovery proof [run #48691071615](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071615).
+- MariaDB/Chromium and Docker Compose runtime [run #48691071651](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071651), including ARM64 maintenance-image execution, isolated manager, component recovery and Settings-managed database backup.
+- Full-history secret scan [run #48691071582](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071582).
+- CodeQL [run #48691071573](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48691071573).
+
+**Still blocked or incomplete — do not infer completion from the green workflows:**
+- Management UI currently enables database-only backup scope. Whole-recovery-set scope/inventory/provenance evidence is not yet integrated into the manager.
+- Packages are created as `integrityState=unchecked` / **unverified**. Format-2 Database only packages can become verified after either an explicit UUID-based one-shot verification or an accepted host-scheduled poll drains the pending scheduled-ID queue. A transient verifier/manager outage leaves a package unchecked for a later attempt. Whole-recovery-set component payload verification remains unsupported. The long-lived manager and host scheduler do not hold the offline decryption identity; it is supplied only to the disposable verifier.
+- Retention preview protects unverified packages; pruning and deletion remain disabled until complete verified inventory, in-use protection and operation-lock revalidation are implemented.
+- Upload staging remains disabled. The bounded streaming upload path, private staging-volume contract, hostile archive validation and authenticated verification are not integrated; do not buffer untrusted large archives in the web process.
+- No website-triggered live-restore route or manager method exists. The separate no-Docker-socket app/worker writer-stop, one-shot restore, rollback and restart-recovery architecture decision remains unaccepted.
+- Original image-library files remain outside Folio's managed database/recovery backup and read-only at `/library`; host/operator backup reference, key custody, off-host copies, Linux/Windows clean-host drills and owner-side acceptance remain separate.
+
+PR #412 remains **open and draft**. Keep these gates visible; do not mark the complete Settings Backup & Restore feature finished or expose live restore, upload or pruning until their designs and exact-head evidence are accepted.
+
+## Task 8 implementation checkpoint — 2026-12-12
+
+**Verified payload-hardening head:** `a21e584ba2052fc72398e9fbbcc920e91f40da93` on [draft PR #412](https://github.com/gurpreetsingh0098/Local-Design-Library/pull/412). ADR-003 is accepted for operator-invoked, format-2 Database only verification.
+
+**Latest test-only follow-up:** `dd982074c5266f1165076b5a6d1419b0cf980c52` adds rejection fixtures for external package checksum mismatch, internal manifest checksum mismatch, component digest mismatch and unsupported recovery-set scope; it also exercises the complete Database-only inventory preflight and persisted failed-receipt semantics. All six exact-head workflows passed: CI [#48839138112](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48839138112), Biome [#48839138161](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48839138161), Docker/Chromium runtime [#48839138123](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48839138123), migration recovery [#48839138492](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48839138492), CodeQL [#48839138214](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48839138214) and full-history secret scan [#48839138223](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48839138223). CI log confirmed each added negative-case test; the runtime log confirmed the real encrypted backup → verifier → manager receipt path. No production implementation changed in this follow-up.
+
+**Latest encrypted-payload regression head:** `6a4e933d9b1f8b452bffe80564f4ea6b208a1b5f` adds a fifth real age/gzip/SQL stream test that mutates ciphertext after encryption and confirms authenticated decryption rejects it with the correct private identity. All five payload tests passed in the isolated Docker image. All six exact-head workflows passed: CI [#48938197190](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48938197190) (593 total, 587 passed, 0 failed; six runner-only skips), Runtime [#48938197189](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48938197189), Migration recovery [#48938197243](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48938197243), CodeQL [#48938197200](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48938197200), full-history secret scan [#48938197198](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48938197198) and Biome [#48938197237](https://github.com/gurpreetsing0098/Local-Design-Library/actions/runs/48938197237). Runtime log confirms the tamper case, encrypted component backup/restore, and Settings-managed database backup → one-shot verifier → digest-bound receipt; source provenance stayed `local-job` and restore-test stayed `not-tested`. No production implementation changed.
+
+**Implemented:** one-shot `backup-verifier` image/profile with read-only package and one-invocation age-identity inputs; exclusive maintenance-operation lock; no DB credential/network, Docker socket, or `/library` mount; stream-only age → gzip → SQL database-identity validation; separate verifier-report token; manager-side re-hashing and package/manifest/component digest binding; atomic durable receipt persistence; strict stored-state validation rejecting unsupported `verified` claims; and independent integrity/provenance/restore-test state. A Docker runtime test creates a real encrypted Settings-managed database package, invokes the verifier, and confirms the accepted receipt changes only integrity.
+
+**Exact-head acceptance — all six passed on `99b1c0e4cb25610026f3307fb0d4943163fd7c58`:**
+- Application CI [#48713553078](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713553078): 575 tests, 574 passed, 0 failed, 1 skipped; strict TypeScript, maintenance TypeScript, production build, asset comparison and Compose validation passed.
+- Biome [#48713553106](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713553106): passed.
+- MariaDB/Chromium + Docker runtime [#48713553020](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713553020): passed. The verifier image was built/inspected; isolated component backup/restore passed; the Settings-managed database package was created, verified using the one-shot helper, and the manager accepted the receipt while source provenance remained `local-job` and restore-test remained `not-tested`.
+- Migration recovery [#48713552940](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552940): passed.
+- CodeQL [#48713552980](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552980): passed.
+- Full-history secret scan [#48713552953](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552953): passed.
+
+**Still open:** owner-run Windows Docker Desktop + Task Scheduler acceptance; operator age-identity/report-token provisioning, rotation and recovery drill; transient manager/receipt outage and lock-contention retry acceptance; whole-recovery-set component payload verification; bounded upload staging; retention/pruning; website-triggered live restore; off-host copies and clean-host operator drills. Linux host-scheduled verification is exact-head verified on `4b87ea0`.
