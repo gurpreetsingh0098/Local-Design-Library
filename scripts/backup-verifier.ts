@@ -176,7 +176,7 @@ async function runPendingScheduledVerifications(
   const verifierToken = await readSingleLineSecret(tokenFile, 'The verifier report token');
   const backupIds = await fetchPendingBackupIds(managerUrl, verifierToken);
   if (backupIds.length === 0) {
-    process.stdout.write('No scheduled database backups await verification.\\n');
+    process.stdout.write('No scheduled database backups await verification.\n');
     return;
   }
 
@@ -193,7 +193,7 @@ async function runPendingScheduledVerifications(
     if (exitCode !== 0) failed += 1;
   }
   if (failed > 0) fail('One or more scheduled database packages remain unverified.');
-  process.stdout.write('Verified ' + backupIds.length + ' scheduled database backup(s).\\n');
+  process.stdout.write('Verified ' + backupIds.length + ' scheduled database backup(s).\n');
 }
 
 function waitForSuccessfulExit(child: ReturnType<typeof spawn>, message: string): Promise<void> {
