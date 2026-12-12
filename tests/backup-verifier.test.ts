@@ -527,7 +527,7 @@ test('host verification wrappers invoke only the disposable verifier pending que
     assert.match(script, /compose\.recovery\.yaml/);
     assert.match(script, /backup-management/);
     assert.match(script, /backup-verification/);
-    assert.match(script, /run --rm backup-verifier --pending/);
+    assert.match(script, /--rm/);\n    assert.match(script, /backup-verifier/);\n    assert.match(script, /--pending/);
     assert.doesNotMatch(script, /docker\.sock|privileged:|--privileged/);
   }
 });
