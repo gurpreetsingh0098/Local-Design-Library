@@ -467,7 +467,7 @@ test('Docker readiness Phase 4 starts after the Phase 3 prerequisites are verifi
   assert.match(verifierAdr, /dedicated, one-shot backup verifier/i);
   assert.match(verifierAdr, /does not satisfy the specification's mandatory automatic post-backup verification/i);
   assert.match(verifierAdr, /integrity only/i);
-  assert.match(roadmap, /Scheduled database integrity verification — host-scheduler architecture accepted; implementation and exact-head acceptance in progress/);
+  assert.match(roadmap, /Scheduled database integrity verification — Linux host-scheduled runtime VERIFIED; Windows owner-host acceptance open/);
   assert.match(roadmap, /ADR-004[\s\S]*?15-minute Linux systemd \/ Windows Task Scheduler poll/i);
   assert.match(plan, /thumbnail.*regenerable/i);
   assert.match(plan, /retention.*disabled by default/i);
