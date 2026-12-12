@@ -89,3 +89,18 @@ test('Docker operator guide documents one-shot and host-scheduled database verif
   assert.match(deployment, /read-only recovery-package mount/);
   assert.match(deployment, /no database credential, no database network, no Docker socket/);
 });
+
+
+test('Docker operator guide documents coordinated Backup Manager token rotation and rollback', () => {
+  assert.match(deployment, /Rotate Backup Manager bearer tokens/);
+  assert.match(deployment, /backup_manager_token\.next/);
+  assert.match(deployment, /backup_verifier_token\.next/);
+  assert.match(deployment, /systemctl stop folio-backup-verification\.timer/);
+  assert.match(deployment, /Disable-ScheduledTask/);
+  assert.match(deployment, /already-running verifier invocation to finish/i);
+  assert.match(deployment, /stop app backup-manager/);
+  assert.match(deployment, /--force-recreate app backup-manager/);
+  assert.match(deployment, /Enable-ScheduledTask/);
+  assert.match(deployment, /\*\*Rollback:\*\*/);
+  assert.match(deployment, /Age recipient\/identity rotation remains a separate recovery migration/);
+});

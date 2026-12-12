@@ -405,6 +405,59 @@ Before enabling the profile:
 3. Set `FOLIO_SOURCE_REVISION` to the exact 40-character Git revision of the source used to build the deployed Folio image. For a source checkout built from its current commit, `git rev-parse HEAD` identifies that value. Record a stable, operator-chosen opaque `FOLIO_LIBRARY_MOUNT_ID` (the example `primary-library` is only a label, not a path). Set `FOLIO_INGRESS_ENABLED=false` when the Caddy ingress profile is off and `true` when it is enabled. These values are provenance metadata, not credentials.
 4. Confirm `FOLIO_AGE_RECIPIENTS_PATH` points to the public post-quantum recipient file configured for new format-2 backups. The manager's backup workflow validates the public recipient policy before publishing a package.
 
+### Rotate Backup Manager bearer tokens
+
+Rotate the two manager tokens as a coordinated service operation. This procedure does **not** rotate the age identity or change encrypted-backup recipients. Keep the current pair in a protected, encrypted operator recovery copy before beginning; never print either token or place it in a command argument, environment variable, issue or log.
+
+1. Disable the 15-minute host verification trigger so it cannot start another verifier during the change:
+   - Linux: \`sudo systemctl stop folio-backup-verification.timer\`.
+   - Windows PowerShell: \`Disable-ScheduledTask -TaskName "Folio Backup Verification"\`.
+   Wait for any already-running verifier invocation to finish. Disable the Settings-managed backup schedule and wait until the Backup & Restore history shows no queued or running job. Do not kill a verifier or backup while it holds the shared maintenance lock.
+2. Generate two independent 32-byte tokens in temporary files under the protected \`secrets\` directory. Linux:
+   \`\`\`sh
+   umask 077
+   openssl rand -hex 32 > ./secrets/backup_manager_token.next
+   openssl rand -hex 32 > ./secrets/backup_verifier_token.next
+   chmod 600 ./secrets/backup_manager_token.next ./secrets/backup_verifier_token.next
+   \`\`\`
+   Windows PowerShell:
+   \`\`\`powershell
+   $Secrets = ".\\secrets"
+   foreach ($name in @("backup_manager_token", "backup_verifier_token")) {
+     $bytes = New-Object byte[] 32
+     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+     $rng.GetBytes($bytes)
+     $rng.Dispose()
+     $next = Join-Path $Secrets ($name + ".next")
+     [IO.File]::WriteAllText($next, [Convert]::ToHexString($bytes).ToLowerInvariant())
+     Set-Acl -Path $next -AclObject (Get-Acl -Path (Join-Path $Secrets $name))
+   }
+   \`\`\`
+3. Stop the two long-lived consumers using the same Compose overlays used to start the manager:
+   \`\`\`sh
+   docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management stop app backup-manager
+   \`\`\`
+   While both are stopped, replace the files in place by renaming the prepared files:
+   \`\`\`sh
+   mv ./secrets/backup_manager_token.next ./secrets/backup_manager_token
+   mv ./secrets/backup_verifier_token.next ./secrets/backup_verifier_token
+   \`\`\`
+   On Windows, use \`Move-Item -Force\` for each \`.next\` file to replace its matching token file. Preserve the restricted ACLs on both resulting files.
+4. Recreate both services so the app and manager read the new file-backed secrets and reload them in process:
+   \`\`\`sh
+   docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management up -d --force-recreate app backup-manager
+   docker compose --file compose.yaml --file compose.backup-management.yaml --profile backup-management ps app backup-manager
+   \`\`\`
+   Confirm the app and manager are healthy, Settings can load backup history, and a new authenticated manager operation succeeds. Run the pending verifier once after a scheduled package is available to confirm the manager/verifier token pair can still exchange a digest-bound receipt.
+5. Re-enable the Settings-managed backup schedule and the host trigger:
+   - Linux: \`sudo systemctl start folio-backup-verification.timer\`.
+   - Windows PowerShell: \`Enable-ScheduledTask -TaskName "Folio Backup Verification"\`.
+   Retain the old token pair in the encrypted recovery copy until the new services and verifier receipt path have been verified. Then retire the old pair from that recovery location according to the operator's secret-destruction policy.
+
+**Rollback:** stop the host trigger again, stop \`app\` and \`backup-manager\`, restore both previous token files as a pair from the protected recovery copy, recreate both services with the same \`up -d --force-recreate\` command, verify health and Settings authentication, then re-enable the Settings schedule and host trigger. Never restore only one half of a token pair if the app/manager or manager/verifier are left configured with different values.
+
+Do not independently replace a token file while its consumer container is running: Compose file-backed secrets are read-only host-file mounts, and the process may have already loaded the previous value. Recreating both consumers while stopped avoids a mixed-token window and ensures fresh mounts. Keep the manager token separate from the verifier token; neither is an encryption key. Age recipient/identity rotation remains a separate recovery migration: retain every old key pairing needed by existing archives, and do not remove an old recipient until those archives have been re-encrypted or retired under an explicitly tested policy.
+
 Enable the internal manager with the main Compose file and its overlay:
 
 ```sh
