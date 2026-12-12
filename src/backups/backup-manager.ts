@@ -605,6 +605,20 @@ export class BackupManager implements BackupManagementPort {
     await this.serialized(() => undefined);
   }
 
+  /** Return a bounded list of scheduled database packages awaiting authenticated verification. */
+  async listPendingScheduledVerificationIds(): Promise<string[]> {
+    return this.serialized(() => this.state.backups
+      .filter((record) => record.summary.origin === 'scheduled'
+        && record.summary.type === 'database'
+        && record.summary.formatVersion === 2
+        && record.summary.status === 'unverified'
+        && record.summary.integrityState === 'unchecked'
+        && record.verificationReceipt === undefined)
+      .sort((left, right) => left.summary.createdAtUtc.localeCompare(right.summary.createdAtUtc))
+      .slice(0, 20)
+      .map((record) => record.summary.id));
+  }
+
   async getJob(jobId: string): Promise<BackupJob | null> {
     const id = parseBackupJobId(jobId);
     if (!id) return null;
