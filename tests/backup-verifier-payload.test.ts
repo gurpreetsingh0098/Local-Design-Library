@@ -29,7 +29,10 @@ function sqlDump(databaseName: string): string {
   ].join('\n');
 }
 
-async function makePayloadFixture(payload: Buffer | string): Promise<PayloadFixture> {
+async function makePayloadFixture(
+  payload: Buffer | string,
+  options: { tamperCiphertext?: boolean } = {},
+): Promise<PayloadFixture> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-backup-payload-test-'));
   const identityFile = path.join(root, 'identity.txt');
   const alternateIdentityFile = path.join(root, 'alternate-identity.txt');
@@ -51,7 +54,12 @@ async function makePayloadFixture(payload: Buffer | string): Promise<PayloadFixt
       timeout: 10_000,
       env: { ...process.env },
     });
-    await writeFile(path.join(root, 'package', 'database.age'), await readFile(encryptedFile));
+    const ciphertext = await readFile(encryptedFile);
+    if (options.tamperCiphertext) {
+      const lastByte = ciphertext.length - 1;
+      ciphertext[lastByte] = (ciphertext[lastByte] ?? 0) ^ 0xff;
+    }
+    await writeFile(path.join(root, 'package', 'database.age'), ciphertext);
     execFileSync('tar', ['-cf', packagePath, '-C', path.join(root, 'package'), 'database.age'], {
       stdio: 'ignore',
       timeout: 10_000,
@@ -88,6 +96,18 @@ test('authenticated database payload rejects ciphertext encrypted for a differen
 
   await assert.rejects(
     validateAuthenticatedPayload(fixture.packagePath, 'database.age', fixture.alternateIdentityFile, 'folio'),
+  );
+});
+
+test('authenticated database payload rejects modified ciphertext with the matching private identity', integration, async (context) => {
+  const fixture = await makePayloadFixture(
+    await makeGzipPayload(sqlDump('folio')),
+    { tamperCiphertext: true },
+  );
+  context.after(() => rm(fixture.root, { recursive: true, force: true }));
+
+  await assert.rejects(
+    validateAuthenticatedPayload(fixture.packagePath, 'database.age', fixture.identityFile, 'folio'),
   );
 });
 
