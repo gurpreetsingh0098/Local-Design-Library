@@ -598,6 +598,9 @@ services:
 
   backup-verifier:
     profiles: ["backup-verification"]
+    depends_on:
+      backup-manager:
+        condition: service_healthy
     image: folio-backup-verifier:local
     build:
       context: .
