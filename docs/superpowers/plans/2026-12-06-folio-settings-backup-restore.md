@@ -237,7 +237,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 
 ## Task 8: Add isolated authenticated integrity verification
 
-**Architecture status:** [ADR-003](../../decisions/ADR-003-one-shot-backup-integrity-verifier.md) is **ACCEPTED for operator-invoked verification of format-2 Database only packages**. Automatic post-backup verification after scheduled jobs and full recovery-set component verification remain open; this task must not claim either.
+**Architecture status:** [ADR-003](../../decisions/ADR-003-one-shot-backup-integrity-verifier.md) and [ADR-004](../../decisions/ADR-004-host-scheduled-backup-verification.md) are **ACCEPTED**. ADR-004 chooses a 15-minute native host-scheduler poll for automatic verification of scheduled format-2 Database only packages on Linux Docker Engine and Windows Docker Desktop. Implementation and Linux runtime acceptance are in progress; owner-run Windows Docker Desktop acceptance remains open. Full recovery-set component verification remains out of scope.
 
 **Goal:** Prove the integrity of an exact immutable database-only package without putting the offline age identity in the app, worker, scheduler or long-lived Backup Manager, and without importing SQL or extracting plaintext into live paths.
 
@@ -249,9 +249,10 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - Modify: `tests/backup-manager.test.ts`, `tests/backup-manager-http.test.ts`
 - Create: `tests/backup-verification.test.ts`, `tests/backup-verifier.test.ts`
 - Modify: `tests/compose-validation.test.ts`, `docs/deployment/docker.md` and the operator instructions in README when needed.
+- Create: `scripts/verify-pending-backups.sh`, `scripts/verify-pending-backups.ps1`, `docs/decisions/ADR-004-host-scheduled-backup-verification.md`.
 
 **Accepted interfaces and boundaries:**
-- The one-shot verifier accepts one canonical backup-set UUID. It derives the package path from the trusted package root and never accepts a path, filename, recipient or shell fragment.
+- The one-shot verifier accepts one canonical backup-set UUID for explicit verification or the fixed `--pending` mode for scheduled polling. Pending mode obtains a bounded list of canonical IDs from the manager using the verifier-only token, then invokes the same UUID-only verification path. It never accepts a path, filename, recipient or shell fragment.
 - The verifier receives the selected package directory read-only, the operator-owned age identity and trusted public recipients read-only, the exclusive global maintenance-operation lock, bounded tmpfs and a separate verifier-report token. It receives no database credential, DB network, Docker socket, host namespace, image-library mount or write access to package bytes.
 - Initial scope is the manager's current format-2 Database only package. Recovery-set packages are rejected as unsupported until the full component-specific archive validators are integrated.
 - The verifier publishes a typed receipt containing backup-set ID, package digest, manifest digest (nullable only for a failed preflight), component digest/results, verifier version, UTC timestamp and stable result/failure code.
@@ -262,7 +263,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 **Phase A — architecture approval:**
 - [x] Inspect existing age, database, component and recovery-set validation boundaries.
 - [x] Accept ADR-003 for a disposable, operator-invoked database-only verifier with a separate narrow report token.
-- [ ] Decide the cross-platform mechanism that automatically launches verification after *every* scheduled backup on Linux Docker Engine and Windows Docker Desktop. Until then, scheduled packages remain unchecked unless manually verified.
+- [x] Accept ADR-004: poll the durable manager index from a host scheduler every 15 minutes using disposable Compose runs; do not give Folio containers Docker control or keep the age identity mounted.
 - [ ] Confirm operator provisioning, rotation and recovery of the age identity and separate verifier-report token. Reuse the existing operator-managed age identity; do not invent key custody.
 
 **Phase B — operator-invoked database verifier:**
@@ -280,8 +281,14 @@ This task is blocked until the restore-orchestration architecture decision is ac
 - [x] Run focused Node tests, strict TypeScript, CLI/receipt tests, the isolated five-case age/gzip/SQL payload suite and Compose security validation. All six exact-head gates passed on `6a4e933d9b1f8b452bffe80564f4ea6b208a1b5f`: CI (593 total, 587 pass, 0 fail, 6 runner-only skips), Biome, MariaDB/Chromium + Docker runtime, migration/recovery, CodeQL and full-history secret scan. All five crypto-tool integration tests passed inside the Docker test image; ARM64 maintenance, isolated manager/verifier, encrypted component backup/restore and the Settings-managed backup → verifier → digest-bound receipt round-trip also passed.
 
 **Phase C — automatic verification (not implemented by this task):**
-- [ ] Design and verify a cross-platform one-shot trigger that starts after every scheduled backup without giving Docker control to the app, worker or manager and without keeping the age identity mounted in a long-running process.
-- [ ] Update the ADR and specification only after the trigger has an accepted Linux Docker Engine and Windows Docker Desktop implementation and failure/restart tests.
+**Phase C — host-scheduled automatic verification (implementation in progress):**
+- [x] Accept ADR-004 for Linux systemd and Windows Task Scheduler polling, using a 15-minute interval and the host's existing deployment identity.
+- [x] Add the manager's oldest-first, 20-item pending-ID query, filtered to unchecked scheduled Database-only format-2 packages; add a verifier-token-only GET endpoint that returns IDs only.
+- [x] Extend the one-shot CLI with `--pending`; validate unique canonical IDs and process them sequentially through the existing verifier and digest-bound receipt path.
+- [x] Add fixed Linux Bash and Windows PowerShell wrappers and make the verifier Compose service wait for a healthy manager.
+- [ ] Pass exact-head Linux Docker runtime: create a real scheduled backup through the manager, discover it through the verifier-only queue, verify it with `--pending`, assert integrity-only state changes and verify a second pending run is a no-op.
+- [ ] Complete owner-run Windows Docker Desktop + Task Scheduler acceptance. Keep this gate open until tested on a real Windows host.
+- [ ] Exercise transient manager/receipt outage and lock-contention retry behavior; verify packages remain unchecked until a valid receipt is accepted.
 
 **Acceptance for Phase B:** a database-only package becomes verified only when the one-shot verifier has checked the exact package digest, manifest schema/digest, database component size/digest, age authentication, gzip stream and database identity, and the manager has accepted the digest-bound receipt. A package failure may be recorded as failed; a missing key, failed report delivery or verifier outage remains unchecked. No live database, original image file or plaintext package content is changed.
 
@@ -311,7 +318,7 @@ This task is blocked until the restore-orchestration architecture decision is ac
 
 **Still blocked or incomplete — do not infer completion from the green workflows:**
 - Management UI currently enables database-only backup scope. Whole-recovery-set scope/inventory/provenance evidence is not yet integrated into the manager.
-- Packages are created as `integrityState=unchecked` / **unverified**. Format-2 Database only packages can now become verified after an operator-invoked one-shot verifier validates the exact package/manifest/component digests, age authentication, gzip stream and database identity, and the manager accepts the digest-bound receipt. Scheduled jobs are not automatically verified. Whole-recovery-set component payload verification remains unsupported. The long-lived manager still does not hold the offline decryption identity.
+- Packages are created as `integrityState=unchecked` / **unverified**. Format-2 Database only packages can become verified after either an explicit UUID-based one-shot verification or an accepted host-scheduled poll drains the pending scheduled-ID queue. A transient verifier/manager outage leaves a package unchecked for a later attempt. Whole-recovery-set component payload verification remains unsupported. The long-lived manager and host scheduler do not hold the offline decryption identity; it is supplied only to the disposable verifier.
 - Retention preview protects unverified packages; pruning and deletion remain disabled until complete verified inventory, in-use protection and operation-lock revalidation are implemented.
 - Upload staging remains disabled. The bounded streaming upload path, private staging-volume contract, hostile archive validation and authenticated verification are not integrated; do not buffer untrusted large archives in the web process.
 - No website-triggered live-restore route or manager method exists. The separate no-Docker-socket app/worker writer-stop, one-shot restore, rollback and restart-recovery architecture decision remains unaccepted.
@@ -337,4 +344,4 @@ PR #412 remains **open and draft**. Keep these gates visible; do not mark the co
 - CodeQL [#48713552980](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552980): passed.
 - Full-history secret scan [#48713552953](https://github.com/gurpreetsingh0098/Local-Design-Library/actions/runs/48713552953): passed.
 
-**Still open:** automatic verification after every scheduled backup on Linux Docker Engine and Windows Docker Desktop; operator identity/report-token provisioning, rotation and recovery drill; whole-recovery-set component payload verification; bounded upload staging; retention/pruning; website-triggered live restore; off-host copies and clean-host operator drills. The manual verification command does not satisfy automatic scheduled verification.
+**Still open:** exact-head Linux runtime acceptance of the new scheduled pending-mode flow; owner-run Windows Docker Desktop + Task Scheduler acceptance; operator identity/report-token provisioning, rotation and recovery drill; whole-recovery-set component payload verification; bounded upload staging; retention/pruning; website-triggered live restore; off-host copies and clean-host operator drills.
