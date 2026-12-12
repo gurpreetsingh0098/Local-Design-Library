@@ -31,12 +31,13 @@ function sqlDump(databaseName: string): string {
 
 async function makePayloadFixture(
   payload: Buffer | string,
-  options: { tamperCiphertext?: boolean } = {},
+  options: { tamperCiphertext?: boolean; includeAlternateRecipient?: boolean } = {},
 ): Promise<PayloadFixture> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-backup-payload-test-'));
   const identityFile = path.join(root, 'identity.txt');
   const alternateIdentityFile = path.join(root, 'alternate-identity.txt');
   const payloadFile = path.join(root, 'payload.bin');
+  const recipientsFile = path.join(root, 'recipients.txt');
   const encryptedFile = path.join(root, 'payload.age');
   const packagePath = path.join(root, 'package.tar');
 
@@ -48,12 +49,25 @@ async function makePayloadFixture(
       encoding: 'utf8',
       timeout: 10_000,
     }).trim();
-    await writeFile(payloadFile, payload);
-    execFileSync('age', ['-r', recipient, '-o', encryptedFile, payloadFile], {
-      stdio: 'ignore',
+    const alternateRecipient = execFileSync('age-keygen', ['-y', alternateIdentityFile], {
+      encoding: 'utf8',
       timeout: 10_000,
-      env: { ...process.env },
-    });
+    }).trim();
+    await writeFile(payloadFile, payload);
+    if (options.includeAlternateRecipient) {
+      await writeFile(recipientsFile, [recipient, alternateRecipient].join('\n') + '\n');
+      execFileSync('age', ['-R', recipientsFile, '-o', encryptedFile, payloadFile], {
+        stdio: 'ignore',
+        timeout: 10_000,
+        env: { ...process.env, AGE_PQC_REQUIRED: 'ALLOW_ONLY_DECRYPT' },
+      });
+    } else {
+      execFileSync('age', ['-r', recipient, '-o', encryptedFile, payloadFile], {
+        stdio: 'ignore',
+        timeout: 10_000,
+        env: { ...process.env },
+      });
+    }
     const ciphertext = await readFile(encryptedFile);
     if (options.tamperCiphertext) {
       const lastByte = ciphertext.length - 1;
@@ -89,6 +103,29 @@ test('authenticated database payload accepts a gzip SQL dump for the configured 
 
   await validateAuthenticatedPayload(fixture.packagePath, 'database.age', fixture.identityFile, 'folio');
 });
+
+test(
+  'authenticated database payload accepts an overlap-recipient archive with both previous and replacement identities',
+  integration,
+  async (context) => {
+    const fixture = await makePayloadFixture(
+      await makeGzipPayload(sqlDump('folio')),
+      { includeAlternateRecipient: true },
+    );
+    context.after(() => rm(fixture.root, { recursive: true, force: true }));
+
+    const recipients = (await readFile(path.join(fixture.root, 'recipients.txt'), 'utf8'))
+      .trim()
+      .split(/\r?\n/);
+    assert.equal(recipients.length, 2, 'the overlap recipient file must contain both keys');
+    for (const recipient of recipients) {
+      assert.match(recipient, /^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$/);
+    }
+
+    await validateAuthenticatedPayload(fixture.packagePath, 'database.age', fixture.identityFile, 'folio');
+    await validateAuthenticatedPayload(fixture.packagePath, 'database.age', fixture.alternateIdentityFile, 'folio');
+  },
+);
 
 test('authenticated database payload rejects ciphertext encrypted for a different identity', integration, async (context) => {
   const fixture = await makePayloadFixture(await makeGzipPayload(sqlDump('folio')));

@@ -41,6 +41,19 @@ test('Docker operator guide documents safe database, sign-in and session-secret 
   assert.match(deployment, /rollback/i);
 });
 
+test('Docker operator guide documents additive PQ age-recipient rollover without stranding old archives', () => {
+  assert.ok(deployment.includes('### Additive age-recipient rollover'));
+  assert.ok(deployment.includes('AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -R'));
+  assert.ok(deployment.includes('age-recipients-overlap.txt'));
+  assert.ok(deployment.includes('age-identity-next.txt'));
+  assert.match(deployment, /both the previous and replacement identity must decrypt/i);
+  assert.match(deployment, /old-only ciphertext/i);
+  assert.match(deployment, /eight-recipient limit/i);
+  assert.match(deployment, /no automated archive re-encryption or deletion path/i);
+  assert.match(deployment, /private age identity.*read-only/i);
+  assert.match(deployment, /\*\*Rollback:\*\*/);
+});
+
 test('Docker operator guide documents the opt-in Caddy ingress and exact static IPv4 tuple', () => {
   assert.match(deployment, /## Optional Caddy ingress and TLS/);
   assert.match(deployment, /docker compose --profile ingress up -d/);
