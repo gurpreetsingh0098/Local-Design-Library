@@ -496,3 +496,38 @@ test('complete Database only inventory reaches authenticated payload verificatio
     await rm(fixture.root, { recursive: true, force: true });
   }
 });
+
+
+test('pending verifier mode rejects an unexpected manager endpoint before contacting it', async () => {
+  const fixture = await makeVerifierFixture();
+  try {
+    const result = spawnSync(process.execPath, [verifier, '--pending'], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 5_000,
+      env: {
+        ...fixture.env,
+        BACKUP_MANAGER_URL: 'http://backup-manager:5058/unexpected-path',
+      },
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), safeFailure);
+    assert.equal(result.stderr.includes(fixture.backupId), false);
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('host verification wrappers invoke only the disposable verifier pending queue', async () => {
+  const shell = await readFile(path.join(root, 'scripts/verify-pending-backups.sh'), 'utf8');
+  const powershell = await readFile(path.join(root, 'scripts/verify-pending-backups.ps1'), 'utf8');
+  for (const script of [shell, powershell]) {
+    assert.match(script, /compose\.yaml/);
+    assert.match(script, /compose\.backup-management\.yaml/);
+    assert.match(script, /compose\.recovery\.yaml/);
+    assert.match(script, /backup-management/);
+    assert.match(script, /backup-verification/);
+    assert.match(script, /run --rm backup-verifier --pending/);
+    assert.doesNotMatch(script, /docker\.sock|privileged:|--privileged/);
+  }
+});
