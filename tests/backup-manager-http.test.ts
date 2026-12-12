@@ -66,12 +66,21 @@ function mockManager(overrides: Partial<BackupManagementPort> = {}): BackupManag
 
 async function startServer(
   manager: BackupManagementPort,
-  verifier?: { token: string; recordReceipt: (backupId: string, receipt: BackupVerificationReceipt) => Promise<void> },
+  verifier?: {
+    token: string;
+    listPendingBackupIds?: () => Promise<string[]>;
+    recordReceipt: (backupId: string, receipt: BackupVerificationReceipt) => Promise<void>;
+  },
 ) {
   const server = createBackupManagerHttpServer({
     manager,
     token,
-    ...(verifier ? { verifier } : {}),
+    ...(verifier ? {
+      verifier: {
+        ...verifier,
+        listPendingBackupIds: verifier.listPendingBackupIds ?? (async () => []),
+      },
+    } : {}),
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -172,13 +181,25 @@ test('only the verifier credential can submit a well-formed receipt and it canno
     failureCode: null,
   };
   let received: { backupId: string; receipt: BackupVerificationReceipt } | null = null;
+  const pendingIds = [backupId, '8a2b3c4d-5e6f-4789-8abc-123456789012'];
   const { server, baseUrl } = await startServer(mockManager(), {
     token: verifierToken,
+    listPendingBackupIds: async () => pendingIds,
     recordReceipt: async (id, value) => { received = { backupId: id, receipt: value }; },
   });
   t.after(() => new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
 
   const route = baseUrl + '/v1/verification-receipts/' + backupId;
+  const pendingResponse = await fetch(baseUrl + '/v1/verification-pending', {
+    headers: { Authorization: 'Bearer ' + verifierToken },
+  });
+  assert.equal(pendingResponse.status, 200);
+  assert.deepEqual(await pendingResponse.json(), pendingIds);
+
+  const appPendingResponse = await fetch(baseUrl + '/v1/verification-pending', {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  assert.equal(appPendingResponse.status, 401);
   const verifierPost = await fetch(route, {
     method: 'POST',
     headers: {
