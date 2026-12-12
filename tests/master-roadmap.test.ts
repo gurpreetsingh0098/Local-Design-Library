@@ -461,13 +461,14 @@ test('Docker readiness Phase 4 starts after the Phase 3 prerequisites are verifi
   const verifierAdr = read('docs/decisions/ADR-003-one-shot-backup-integrity-verifier.md');
   assert.match(settingsPlan, /## Task 8: Add isolated authenticated integrity verification/);
   assert.match(settingsPlan, /ADR-003.*ACCEPTED/);
-  assert.match(settingsPlan, /automatic post-backup verification/i);
+  assert.match(settingsPlan, /ADR-004.*ACCEPTED/);
+  assert.match(settingsPlan, /host-scheduled automatic verification/i);
   assert.match(verifierAdr, /^## Status\n\nAccepted/m);
   assert.match(verifierAdr, /dedicated, one-shot backup verifier/i);
   assert.match(verifierAdr, /does not satisfy the specification's mandatory automatic post-backup verification/i);
   assert.match(verifierAdr, /integrity only/i);
-  assert.match(roadmap, /Operator-invoked database integrity verification — implemented and exact-head verified; automatic scheduled triggering remains open/);
-  assert.match(roadmap, /automatic trigger after \*every\* scheduled backup remains unresolved/i);
+  assert.match(roadmap, /Scheduled database integrity verification — host-scheduler architecture accepted; implementation and exact-head acceptance in progress/);
+  assert.match(roadmap, /ADR-004[\s\S]*?15-minute Linux systemd \/ Windows Task Scheduler poll/i);
   assert.match(plan, /thumbnail.*regenerable/i);
   assert.match(plan, /retention.*disabled by default/i);
 });
