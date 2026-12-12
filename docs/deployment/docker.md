@@ -415,9 +415,74 @@ Use the same two Compose files on subsequent `ps`, `logs`, `stop` and `down` com
 
 The Settings surface currently supports an explicit manual encrypted **Database only** backup and an optional persisted schedule (1–720 whole hours and a valid IANA timezone). No schedule is enabled by default. The current manager does not yet create a complete Folio recovery set: the recovery-set scope remains disabled because runtime secrets/config and Caddy capture are not wired into this path. The service writes its job journal and backup index under `backups/.folio-state/manager/`, outside MariaDB, and packages under `backups/recovery-sets/`.
 
-### Operator-invoked database package integrity verification
+### Automatic scheduled database package integrity verification
 
-Automatic verification after every scheduled backup is not yet implemented. Scheduled packages remain **unchecked** until an operator invokes this one-shot verifier. The initial verifier supports only format-2 **Database only** packages; it rejects whole recovery-set packages until all component-specific payload validators are integrated.
+[ADR-004](../decisions/ADR-004-host-scheduled-backup-verification.md) accepts a cross-platform host-scheduler trigger. Every 15 minutes, the host runs the disposable verifier in pending mode. It selects up to 20 oldest unchecked format-2 **Database only** packages created by the Settings scheduler. Manual backups and whole recovery-set packages are not selected. If more than 20 packages are waiting, later polls drain the remainder.
+
+The trigger uses the existing Docker CLI and Compose service. No Folio container receives the Docker socket, Docker API credentials or host control. Compose starts the manager only when required and waits for its healthcheck. The one-shot verifier receives the age identity and verifier-report token only as read-only secrets during that invocation. The verifier-report token can list pending backup IDs and submit digest-bound receipts; it cannot list the backup index or manage backups. A successful receipt changes **Integrity** only. **Source provenance** remains **Local job**, and **Restore test** remains **Not tested**.
+
+The host scheduler account must already be trusted to operate the Folio Compose deployment and read the configured host-side secret files. Protect the repository checkout, Compose files, trigger scripts and secret directory from writes by Folio application/container accounts. On Linux, use the existing deployment account with Docker daemon access; membership in the Docker group is a powerful host privilege. On Windows Docker Desktop, run the task as the same interactive deployment account that starts Docker Desktop. Do not run it as SYSTEM.
+
+The manager must already be configured for the backup-management profile, and both the age identity and separate backup_verifier_token must be provisioned in the existing Compose secret locations. Do not run the legacy db-backup-scheduler and Settings-managed schedule together.
+
+**Linux Docker Engine — systemd timer**
+
+Replace the example deployment account and checkout directory with the actual operator-owned installation path. Create /etc/systemd/system/folio-backup-verification.service:
+
+\`\`\`ini
+[Unit]
+Description=Verify pending Folio scheduled database backups
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=folio-deploy
+WorkingDirectory=/opt/folio
+ExecStart=/usr/bin/bash /opt/folio/scripts/verify-pending-backups.sh
+\`\`\`
+
+Create /etc/systemd/system/folio-backup-verification.timer:
+
+\`\`\`ini
+[Unit]
+Description=Poll for pending Folio scheduled backup verification
+
+[Timer]
+OnCalendar=*-*-* *:0/15:00
+Persistent=true
+Unit=folio-backup-verification.service
+
+[Install]
+WantedBy=timers.target
+\`\`\`
+
+Enable the timer and inspect its next activation and logs:
+
+\`\`\`sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now folio-backup-verification.timer
+systemctl list-timers folio-backup-verification.timer
+journalctl -u folio-backup-verification.service
+\`\`\`
+
+The service must run as the deployment account already authorized to access the Docker daemon; do not run the host script as root merely to gain Docker access. Keep the unit files and checkout writable only by trusted host administrators/deployment operators.
+
+**Windows Docker Desktop — Task Scheduler**
+
+Run this in the deployment account's PowerShell session, replacing C:\\Folio with the real checkout directory:
+
+\`\`\`powershell
+schtasks.exe /Create /SC MINUTE /MO 15 /TN "Folio Backup Verification" /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Folio\\scripts\\verify-pending-backups.ps1"' /IT /RL LIMITED /F
+\`\`\`
+
+The task runs as the account that registers it, only while that account is logged on (/IT). This matches Docker Desktop's user session. In Task Scheduler, keep **If the task is already running** set to **Do not start a new instance**. Do not select **Run with highest privileges** or change the task to SYSTEM. Check the task's history and last result after a run. To remove it, run schtasks.exe /Delete /TN "Folio Backup Verification" /F.
+
+**Manual trigger and retry behavior**
+
+Run bash scripts/verify-pending-backups.sh on Linux or powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\verify-pending-backups.ps1 on Windows to trigger the same pending queue immediately. A poll with no pending scheduled packages exits successfully without changing state. If the manager, Docker daemon, identity, lock or receipt channel is temporarily unavailable, the package remains **Unchecked** and the next poll retries it. A positively detected corrupt/tampered package can receive a durable **Failed** integrity receipt and is not automatically treated as a transient retry. The polling trigger normally considers each successful scheduled backup within 15 minutes while the host and manager are available; it is not an inline completion callback.
+
+The initial verifier supports only format-2 **Database only** packages; it rejects whole recovery-set packages until all component-specific payload validators are integrated.
 
 The manager must already be running with the `backup-management` profile, the separate `backup_verifier_token` file must exist, and the selected package must be present beneath `FOLIO_BACKUP_PATH/recovery-sets`. The verifier receives the offline age identity as a read-only Compose secret only for this invocation. It has a read-only recovery-package mount, no database credential, no database network, no Docker socket and no original image-library mount. It holds the exclusive global maintenance-operation lock while it hashes and verifies the package. Decrypted SQL is streamed through gzip and database-identity validation; it is never written to disk or imported.
 
