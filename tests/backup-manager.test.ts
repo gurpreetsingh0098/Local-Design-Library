@@ -496,3 +496,32 @@ test('manager refuses deletion of unverified backups and never offers a live res
     await value.dispose();
   }
 });
+
+
+test('pending automatic verification exposes only unchecked scheduled database packages', async () => {
+  const value = await fixture();
+  try {
+    await value.manager.updateSchedule({
+      enabled: true,
+      intervalHours: 1,
+      timeZone: 'UTC',
+      scope: 'database',
+      retention: { enabled: false },
+    });
+    const scheduledJob = await value.manager.runScheduledBackupIfDue();
+    assert.ok(scheduledJob);
+    await value.manager.waitForIdle();
+    const scheduled = (await value.manager.listBackups())[0]!;
+    assert.equal(scheduled.origin, 'scheduled');
+
+    await value.manager.createBackup({
+      idempotencyKey: parseIdempotencyKey(randomUUID())!,
+      scope: 'database',
+    });
+    await value.manager.waitForIdle();
+
+    assert.deepEqual(await value.manager.listPendingScheduledVerificationIds(), [scheduled.id]);
+  } finally {
+    await value.dispose();
+  }
+});
