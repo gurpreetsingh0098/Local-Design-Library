@@ -648,6 +648,7 @@ jobs:
           compose=(docker compose --project-name folio-backup-manager-smoke --file compose.yaml --file compose.backup-management.yaml --profile backup-management)
           cleanup() {
             local exit_code=$?
+            docker rm -f folio-backup-manager-smoke-lock-holder >/dev/null 2>&1 || true
             "${compose[@]}" down --volumes --remove-orphans || true
             return "$exit_code"
           }
@@ -701,6 +702,61 @@ jobs:
           done
           [[ "$scheduled_id" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]]
           verifier_compose=(docker compose --project-name folio-backup-manager-smoke --file compose.yaml --file compose.backup-management.yaml --file compose.recovery.yaml --profile backup-management --profile backup-verification)
+          # A manager outage must not promote a package when the pending queue or receipt route is unavailable.
+          "${compose[@]}" stop backup-manager
+          set +e
+          "${verifier_compose[@]}" run --rm --no-deps backup-verifier --pending
+          pending_outage_status=$?
+          "${verifier_compose[@]}" run --rm --no-deps backup-verifier "$scheduled_id"
+          receipt_outage_status=$?
+          set -e
+          test "$pending_outage_status" -eq 1
+          test "$receipt_outage_status" -eq 1
+
+          # Restoring the manager leaves the same package eligible for the next host poll.
+          "${compose[@]}" start backup-manager
+          manager_health=""
+          for attempt in $(seq 1 90); do
+            manager_id="$("${compose[@]}" ps -q backup-manager)"
+            manager_health="$(docker inspect --format '{{.State.Health.Status}}' "$manager_id" 2>/dev/null || true)"
+            if [[ "$manager_health" == "healthy" ]]; then break; fi
+            sleep 2
+          done
+          test "$manager_health" = "healthy"
+          "${compose[@]}" exec -T -e BACKUP_ID="$scheduled_id" app node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const token=readFileSync(process.env.BACKUP_MANAGER_TOKEN_FILE,"utf8").trim();
+            const response=await fetch(process.env.BACKUP_MANAGER_URL+"/v1/backups",{headers:{Authorization:"Bearer "+token}});
+            if(!response.ok) throw new Error("Could not reload the scheduled backup index after manager recovery.");
+            const entries=await response.json();
+            const backup=entries.find((entry)=>entry.id===process.env.BACKUP_ID);
+            if(!backup||backup.integrityState!=="unchecked"||backup.status!=="unverified"
+              ||backup.sourceProvenance!=="local-job"||backup.restoreTest.status!=="not-tested") {
+              throw new Error("A failed manager/receipt exchange changed recovery evidence: "+JSON.stringify(backup));
+            }
+          '
+
+          # The shared maintenance lock must reject a concurrent verifier without consuming pending work.
+          docker run -d --name folio-backup-manager-smoke-lock-holder --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 8 \
+            --user "$(id -u):$(id -g)" \
+            --volume "$RUNNER_TEMP/folio-backups/.folio-state/maintenance.lock:/maintenance.lock" \
+            --entrypoint /usr/bin/flock folio-backup-verifier:local -n /maintenance.lock sleep 60 >/dev/null
+          lock_holder_running=""
+          for attempt in $(seq 1 15); do
+            lock_holder_running="$(docker inspect --format '{{.State.Running}}' folio-backup-manager-smoke-lock-holder 2>/dev/null || true)"
+            if [[ "$lock_holder_running" == "true" ]]; then break; fi
+            sleep 1
+          done
+          test "$lock_holder_running" = "true"
+          set +e
+          "${verifier_compose[@]}" run --rm --no-deps backup-verifier --pending
+          lock_contention_status=$?
+          set -e
+          test "$lock_contention_status" -eq 1
+          docker rm -f folio-backup-manager-smoke-lock-holder >/dev/null
+
+          # The following 15-minute host poll can now acquire the lock and complete verification.
           "${verifier_compose[@]}" run --rm backup-verifier --pending
           "${compose[@]}" exec -T -e BACKUP_ID="$scheduled_id" app node --input-type=module -e '
             import { readFileSync } from "node:fs";
