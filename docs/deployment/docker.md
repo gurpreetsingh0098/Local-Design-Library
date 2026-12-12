@@ -220,7 +220,7 @@ Use an **additive overlap**, never overwrite the active key pair in place. New a
    foreach ($Recipient in $Recipients) { if ($Recipient -notmatch '^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$') { throw 'Every entry must be a canonical PQ recipient.' } }
    $Recipients | Set-Content -LiteralPath .\secrets\age-recipients-overlap.txt -Encoding Ascii
    ```
-4. Before activation, encrypt a disposable challenge to the overlap file and decrypt it with both identities. The secrets directory is read-only in this container and the challenge stays in tmpfs:
+4. Before activation, encrypt a disposable challenge to the overlap file. Both the previous and replacement identity must decrypt the same ciphertext. The secrets directory is read-only in this container and the challenge stays in tmpfs:
    ```powershell
    docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --mount "type=bind,src=$Secrets,dst=/age-keys,readonly" --entrypoint /bin/bash folio-maintenance:local -ec 'set -euo pipefail; umask 077; printf "Folio recipient rollover" > /tmp/challenge.txt; AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -R /age-keys/age-recipients-overlap.txt -o /tmp/challenge.age < /tmp/challenge.txt; for identity in /age-keys/age-identity.txt /age-keys/age-identity-next.txt; do AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$identity" /tmp/challenge.age | cmp -s - /tmp/challenge.txt; done'
    ```
