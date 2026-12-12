@@ -156,6 +156,7 @@ async function main(): Promise<void> {
     token,
     verifier: {
       token: verifierToken,
+      listPendingBackupIds: () => manager.listPendingScheduledVerificationIds(),
       recordReceipt: (backupId, receipt) => manager.recordVerificationReceipt(backupId, receipt),
     },
   });
