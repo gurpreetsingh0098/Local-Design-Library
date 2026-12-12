@@ -126,6 +126,76 @@ function assertManifestRecipients(recipientIds: readonly string[], trustedRecipi
   }
 }
 
+function managerOrigin(managerUrl: string): string {
+  const url = new URL(managerUrl);
+  if (url.protocol !== 'http:' || url.hostname !== 'backup-manager' || url.port !== '5058'
+    || url.pathname !== '/' || url.username || url.password || url.search || url.hash) {
+    fail('The configured backup-manager verification endpoint is invalid.');
+  }
+  return url.origin;
+}
+
+async function fetchPendingBackupIds(
+  managerUrl: string,
+  verifierToken: string,
+): Promise<string[]> {
+  const response = await fetch(managerOrigin(managerUrl) + '/v1/verification-pending', {
+    headers: { Authorization: 'Bearer ' + verifierToken },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    fail('The backup manager could not provide pending verification work.');
+  }
+  const body = await response.text();
+  if (Buffer.byteLength(body, 'utf8') > 4096) {
+    fail('The pending verification response exceeded its supported size.');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    fail('The pending verification response was invalid.');
+  }
+  if (!Array.isArray(parsed) || parsed.length > 20
+    || new Set(parsed).size !== parsed.length
+    || parsed.some((id) => typeof id !== 'string' || !BACKUP_ID_PATTERN.test(id))) {
+    fail('The pending verification response contained invalid backup identifiers.');
+  }
+  return parsed as string[];
+}
+
+async function runPendingScheduledVerifications(
+  managerUrl: string,
+  identityFile: string,
+  recipientsFile: string,
+  tokenFile: string,
+): Promise<void> {
+  await requireRegularFile(identityFile, 1, 65_536, 'The operator-owned age identity');
+  await readTrustedRecipients(recipientsFile);
+  const verifierToken = await readSingleLineSecret(tokenFile, 'The verifier report token');
+  const backupIds = await fetchPendingBackupIds(managerUrl, verifierToken);
+  if (backupIds.length === 0) {
+    process.stdout.write('No scheduled database backups await verification.\\n');
+    return;
+  }
+
+  let failed = 0;
+  for (const backupId of backupIds) {
+    const child = spawn(process.execPath, [process.argv[1]!, backupId], {
+      stdio: 'inherit',
+      env: process.env,
+    });
+    const exitCode = await new Promise<number>((resolve, reject) => {
+      child.once('error', () => reject(new Error('A one-shot backup verifier could not be started.')));
+      child.once('close', (code) => resolve(code ?? 1));
+    });
+    if (exitCode !== 0) failed += 1;
+  }
+  if (failed > 0) fail('One or more scheduled database packages remain unverified.');
+  process.stdout.write('Verified ' + backupIds.length + ' scheduled database backup(s).\\n');
+}
+
 function waitForSuccessfulExit(child: ReturnType<typeof spawn>, message: string): Promise<void> {
   return new Promise((resolve, reject) => {
     child.once('error', () => reject(new Error(message)));
@@ -161,12 +231,8 @@ async function postReceipt(
   verifierToken: string,
   receipt: BackupVerificationReceipt,
 ): Promise<void> {
-  const url = new URL(managerUrl);
-  if (url.protocol !== 'http:' || url.hostname !== 'backup-manager' || url.port !== '5058'
-    || url.pathname !== '/' || url.username || url.password || url.search || url.hash) {
-    fail('The configured backup-manager verification endpoint is invalid.');
-  }
-  const response = await fetch(url.origin + '/v1/verification-receipts/' + receipt.backupId, {
+  const origin = managerOrigin(managerUrl);
+  const response = await fetch(origin + '/v1/verification-receipts/' + receipt.backupId, {
     method: 'POST',
     headers: {
       Authorization: 'Bearer ' + verifierToken,
@@ -182,15 +248,19 @@ async function postReceipt(
 }
 
 async function main(): Promise<void> {
-  if (process.argv.length !== 3 || !BACKUP_ID_PATTERN.test(process.argv[2] ?? '')) {
-    fail('Usage: folio backup verifier <backup-set-uuid>');
-  }
-  const backupId = process.argv[2]!;
+  if (process.argv.length !== 3) fail('Usage: folio backup verifier <backup-set-uuid|--pending>');
+  const argument = process.argv[2] ?? '';
   const packageRoot = process.env.FOLIO_RECOVERY_PACKAGE_DIR ?? '/recovery-sets';
   const identityFile = process.env.FOLIO_AGE_IDENTITY_FILE ?? '';
   const recipientsFile = process.env.FOLIO_AGE_RECIPIENTS_FILE ?? '';
   const tokenFile = process.env.FOLIO_BACKUP_VERIFIER_TOKEN_FILE ?? '';
   const managerUrl = process.env.BACKUP_MANAGER_URL ?? 'http://backup-manager:5058';
+  if (argument === '--pending') {
+    await runPendingScheduledVerifications(managerUrl, identityFile, recipientsFile, tokenFile);
+    return;
+  }
+  if (!BACKUP_ID_PATTERN.test(argument)) fail('Usage: folio backup verifier <backup-set-uuid|--pending>');
+  const backupId = argument;
   const databaseName = process.env.FOLIO_DATABASE_NAME ?? 'folio';
   if (!/^[A-Za-z0-9_]{1,64}$/.test(databaseName)) fail('The configured database identifier is invalid.');
   await requireRegularFile(identityFile, 1, 65_536, 'The operator-owned age identity');
