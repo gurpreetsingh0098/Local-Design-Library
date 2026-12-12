@@ -142,15 +142,24 @@ async function fetchPendingBackupIds(
   const response = await fetch(managerOrigin(managerUrl) + '/v1/verification-pending', {
     headers: { Authorization: 'Bearer ' + verifierToken },
     signal: AbortSignal.timeout(15_000),
+    redirect: 'error',
   });
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
     fail('The backup manager could not provide pending verification work.');
   }
-  const body = await response.text();
-  if (Buffer.byteLength(body, 'utf8') > 4096) {
-    fail('The pending verification response exceeded its supported size.');
+  if (!response.body) fail('The pending verification response was empty.');
+  const chunks: Buffer[] = [];
+  let responseBytes = 0;
+  for await (const chunk of response.body) {
+    responseBytes += chunk.byteLength;
+    if (responseBytes > 4096) {
+      await response.body.cancel().catch(() => {});
+      fail('The pending verification response exceeded its supported size.');
+    }
+    chunks.push(Buffer.from(chunk));
   }
+  const body = Buffer.concat(chunks).toString('utf8');
   let parsed: unknown;
   try {
     parsed = JSON.parse(body);
