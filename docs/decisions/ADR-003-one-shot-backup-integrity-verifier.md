@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — operator-invoked, one-shot verification is approved for format-2 **Database only** packages. Automatic post-schedule triggering and full recovery-set component verification remain separate open gates.
+Accepted — operator-invoked, one-shot verification is approved for format-2 **Database only** packages. Automatic host-scheduled polling for eligible scheduled Database-only packages is separately accepted by ADR-004; Windows Task Scheduler owner-host acceptance remains open. Full recovery-set component verification remains a separate gate.
 
 ## Date
 
@@ -44,9 +44,9 @@ The one-shot container should be attached only to a dedicated Compose network ma
 - **Failed:** a check positively establishes corrupt, tampered, malformed, incompatible or unauthentic package content.
 - **Inconclusive / unavailable:** no trusted key is available, the verifier cannot start, or the report channel is unavailable. These conditions must leave `integrityState=unchecked`; they must not falsely mark a sound package failed or verified. Persist a sanitized attempt code separately if needed.
 
-### Automatic trigger remains open
+### Automatic host trigger — separately accepted by ADR-004
 
-The accepted initial trigger is an **operator-invoked one-shot Compose command** for an explicitly selected backup. This provides a useful, auditable capability without granting Docker control to Folio containers or keeping the private identity mounted in a long-lived service. It does not satisfy the specification's mandatory automatic post-backup verification. Until a cross-platform trigger is separately accepted and verified for Linux Docker Engine and Windows Docker Desktop, scheduled jobs remain created but unverified until an operator invokes verification. Do not add a Docker-socket sidecar, privileged container, host daemon or native host scheduler implicitly.
+ADR-004 subsequently accepts a 15-minute host-scheduled polling trigger for eligible scheduled format-2 Database-only packages. A Linux systemd timer or Windows Task Scheduler invokes the disposable verifier's bounded `--pending` mode through the fixed Compose wrapper; the manager queue is limited to 20 oldest-first scheduled `local-job` Database-only IDs. The offline age identity is mounted only into each disposable verifier invocation. The app and manager receive neither Docker control nor the private identity. Linux Docker runtime now verifies a real scheduled package receipt and the fail-closed outage/lock-contention retry path on PR #412; Windows Docker Desktop + Task Scheduler acceptance remains an owner-run gate. This later trigger decision does not expand verification beyond Database-only packages or enable full recovery-set verification.
 
 ## Alternatives considered
 
@@ -68,7 +68,7 @@ Rejected. It avoids the trigger problem but makes the offline identity continuou
 
 ### Use a one-shot verifier with a narrowly scoped evidence receipt
 
-Recommended for the verification execution boundary. It preserves the manager's durable evidence ownership while confining the decryption identity to a disposable process. The automatic trigger remains a separate open decision and a hard delivery gate.
+Recommended for the verification execution boundary. It preserves the manager's durable evidence ownership while confining the decryption identity to a disposable process. ADR-004 subsequently accepts a separate native host-scheduler trigger that invokes this same one-shot execution boundary.
 
 ## Consequences
 
@@ -77,13 +77,13 @@ Recommended for the verification execution boundary. It preserves the manager's 
 - A verifier outage, missing identity or rejected report leaves the package unverified and protected.
 - Retention/deletion, upload restore eligibility and any Restore action stay disabled until the relevant complete-inventory, locking and orchestration contracts also pass.
 - The proposed network and callback add a narrowly scoped trust relationship; it must be authenticated, internal-only, idempotent and bound to the exact package digests.
-- Automatic verification after every scheduled backup is still incomplete until its cross-platform trigger is accepted and tested. This ADR does not mark scheduled backups as integrity-verified automatically.
+- Automatic verification is implemented for scheduled Database-only packages through the separately accepted ADR-004 host trigger. Linux runtime acceptance is verified; Windows Docker Desktop + Task Scheduler owner-host acceptance remains open.
 - Source provenance, restore-test evidence, original-image operator backups, key custody, off-host copies and clean-host recovery drills remain independent work.
 
 ## Implementation and acceptance sequence
 
 1. Implement the accepted operator-invoked database-only verifier using the existing pinned maintenance image or a separately least-privilege verifier target. It must not require MariaDB credentials or a live DB connection.
-2. Keep the verifier profile explicitly invoked with a canonical backup-set UUID. Do not add automatic scheduled triggering in this slice.
+2. Keep this ADR's operator-invoked verifier command limited to a canonical backup-set UUID. The later automatic host-scheduled trigger is a separate accepted extension documented in ADR-004.
 3. Add strict outer-package validation and stream-only authenticated decryption. Reject duplicate/unsafe tar members, links, special files, oversized entries and decompression expansion before any extraction or live-data access.
 4. Add the one-shot Compose service, internal-only report network and separate report token. Assert that the app, worker, scheduler and long-lived manager do not receive the age identity.
 5. Add a typed, idempotent manager evidence-receipt contract. Bind every receipt to the exact backup-set ID, package digest, manifest digest and component digest set; reject stale, malformed, duplicate-conflicting or unauthorized receipts.
