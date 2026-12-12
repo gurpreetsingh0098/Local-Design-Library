@@ -17,6 +17,7 @@ const BACKUP_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{
 export interface BackupManagerVerificationReceiver {
   /** A separate credential available only to the one-shot verifier. */
   token: string;
+  listPendingBackupIds: () => Promise<string[]>;
   recordReceipt: (backupId: string, receipt: BackupVerificationReceipt) => Promise<void>;
 }
 
@@ -119,6 +120,25 @@ export function createBackupManagerHttpServer(options: BackupManagerHttpOptions)
 
     if (method === 'GET' && pathname === '/health') {
       sendJson(response, 200, { status: 'ok' });
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/v1/verification-pending') {
+      if (!options.verifier || !expectedVerifierToken || !authorized(request, expectedVerifierToken)) {
+        sendJson(response, 401, { code: 'unauthorized', message: 'A valid verifier token is required.' });
+        return;
+      }
+      try {
+        const backupIds = await options.verifier.listPendingBackupIds();
+        if (!Array.isArray(backupIds) || backupIds.length > 20
+          || new Set(backupIds).size !== backupIds.length
+          || backupIds.some((id) => !BACKUP_ID_PATTERN.test(id))) {
+          throw new Error('The pending verification index was invalid.');
+        }
+        sendJson(response, 200, backupIds);
+      } catch {
+        sendJson(response, 503, { code: 'verification-unavailable', message: 'Pending verification work is unavailable.' });
+      }
       return;
     }
 
