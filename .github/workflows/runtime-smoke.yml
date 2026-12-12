@@ -667,6 +667,55 @@ jobs:
           done
           test "$manager_health" = "healthy"
           test "$app_health" = "healthy"
+          # Configure the first-run schedule while the durable backup index is empty.
+          "${compose[@]}" exec -T app node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const base = process.env.BACKUP_MANAGER_URL;
+          const token = readFileSync(process.env.BACKUP_MANAGER_TOKEN_FILE, 'utf8').trim();
+          const response = await fetch(base + '/v1/schedule', {
+            method: 'PUT',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              enabled: true,
+              intervalHours: 1,
+              timeZone: 'UTC',
+              scope: 'database',
+              retention: { enabled: false },
+            }),
+          });
+          if (response.status !== 200) throw new Error('Could not enable the first scheduled backup: ' + response.status);
+          NODE
+          scheduled_id=""
+          for attempt in $(seq 1 120); do
+            scheduled_id="$("${compose[@]}" exec -T app node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const token=readFileSync(process.env.BACKUP_MANAGER_TOKEN_FILE,"utf8").trim();
+              const response=await fetch(process.env.BACKUP_MANAGER_URL+"/v1/backups",{headers:{Authorization:"Bearer "+token}});
+              if(!response.ok) process.exit(2);
+              const entries=await response.json();
+              const backup=entries.find((entry)=>entry.origin==="scheduled" && entry.integrityState==="unchecked");
+              if(backup) process.stdout.write(backup.id);
+            ' 2>/dev/null | tr -d '\\r')"
+            if [[ "$scheduled_id" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]]; then break; fi
+            sleep 2
+          done
+          [[ "$scheduled_id" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]]
+          verifier_compose=(docker compose --project-name folio-backup-manager-smoke --file compose.yaml --file compose.backup-management.yaml --file compose.recovery.yaml --profile backup-management --profile backup-verification)
+          "${verifier_compose[@]}" run --rm backup-verifier --pending
+          "${compose[@]}" exec -T -e BACKUP_ID="$scheduled_id" app node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const token=readFileSync(process.env.BACKUP_MANAGER_TOKEN_FILE,"utf8").trim();
+            const response=await fetch(process.env.BACKUP_MANAGER_URL+"/v1/backups",{headers:{Authorization:"Bearer "+token}});
+            if(!response.ok) throw new Error("Could not reload the scheduled backup index.");
+            const entries=await response.json();
+            const backup=entries.find((entry)=>entry.id===process.env.BACKUP_ID);
+            if(!backup||backup.origin!=="scheduled"||backup.integrityState!=="verified"||backup.status!=="verified"
+              ||backup.sourceProvenance!=="local-job"||backup.restoreTest.status!=="not-tested") {
+              throw new Error("Scheduled verification did not update integrity independently: "+JSON.stringify(backup));
+            }
+          '
+          # A repeated trigger is safe and becomes a no-op after the receipt is committed.
+          "${verifier_compose[@]}" run --rm backup-verifier --pending
           {
           "${compose[@]}" exec -T app node --input-type=module <<'NODE'
           import { randomUUID } from 'node:crypto';
