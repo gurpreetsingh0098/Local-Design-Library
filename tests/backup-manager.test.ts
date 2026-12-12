@@ -521,6 +521,22 @@ test('pending automatic verification exposes only unchecked scheduled database p
     await value.manager.waitForIdle();
 
     assert.deepEqual(await value.manager.listPendingScheduledVerificationIds(), [scheduled.id]);
+
+    const statePath = path.join(value.stateDirectory, 'manager-state.json');
+    const state = JSON.parse(await readFile(statePath, 'utf8')) as {
+      backups: Array<{ summary: { id: string; sourceProvenance: string } }>;
+    };
+    const imported = state.backups.find((record) => record.summary.id === scheduled.id);
+    assert.ok(imported);
+    imported.summary.sourceProvenance = 'unverified-import';
+    await writeFile(statePath, JSON.stringify(state));
+    const reopened = await createBackupManager({
+      stateDirectory: value.stateDirectory,
+      packageDirectory: value.packageDirectory,
+      createBackup: value.createBackup,
+      now: () => new Date(timestamp),
+    });
+    assert.deepEqual(await reopened.listPendingScheduledVerificationIds(), []);
   } finally {
     await value.dispose();
   }
