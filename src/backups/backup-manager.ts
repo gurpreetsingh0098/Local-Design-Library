@@ -609,6 +609,7 @@ export class BackupManager implements BackupManagementPort {
   async listPendingScheduledVerificationIds(): Promise<string[]> {
     return this.serialized(() => this.state.backups
       .filter((record) => record.summary.origin === 'scheduled'
+        && record.summary.sourceProvenance === 'local-job'
         && record.summary.type === 'database'
         && record.summary.formatVersion === 2
         && record.summary.status === 'unverified'
