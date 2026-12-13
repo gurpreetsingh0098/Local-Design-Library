@@ -7,7 +7,7 @@ import type { Readable } from 'node:stream';
 
 import { parseRecoveryManifestJson } from '../src/backups/recovery-manifest.ts';
 import type { BackupVerificationReceipt } from '../src/backups/verification-evidence.ts';
-import { validateAuthenticatedPayload } from '../src/backups/backup-payload-verification.ts';
+import { validateAuthenticatedComponentPayload, validateAuthenticatedPayload } from '../src/backups/backup-payload-verification.ts';
 
 const execFileAsync = promisify(execFile);
 const BACKUP_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -85,7 +85,9 @@ async function listSafePackageMembers(packagePath: string): Promise<PackageMembe
     encoding: 'utf8',
   });
   const lines = result.stdout.split('\n').filter(Boolean);
-  if (lines.length !== 3) fail('The database-only package contains an unexpected member count.');
+  if (lines.length < 3 || lines.length > 10) {
+    fail('The recovery package contains an unexpected member count.');
+  }
 
   const members: PackageMember[] = [];
   const seen = new Set<string>();
@@ -99,7 +101,7 @@ async function listSafePackageMembers(packagePath: string): Promise<PackageMembe
       || !name
       || name.startsWith('/')
       || name.split('/').some((part) => part === '.' || part === '..' || part === '')
-      || !/^(manifest\.json|manifest\.sha256|components\/database\/[a-z0-9][a-z0-9._-]{0,123}\.age)$/.test(name)
+      || !/^(manifest\.json|manifest\.sha256|components\/(database|runtime-config|runtime-secrets|caddy-data|caddy-config|app-data)\/[a-z0-9][a-z0-9._-]{0,123}\.age)$/.test(name)
       || name.includes('..')
       || seen.has(name)) {
       fail('The recovery package contains an unsafe, duplicate or unsupported member.');
@@ -111,13 +113,13 @@ async function listSafePackageMembers(packagePath: string): Promise<PackageMembe
     seen.add(name);
     members.push({ name, sizeBytes });
   }
+  const components = members.filter((member) => member.name.startsWith('components/'));
   if (!seen.has('manifest.json') || !seen.has('manifest.sha256')
-    || members.filter((member) => member.name.startsWith('components/database/')).length !== 1) {
-    fail('The database-only package inventory is incomplete.');
+    || components.length < 1 || components.length > 8) {
+    fail('The recovery package inventory is incomplete.');
   }
   return members;
 }
-
 function assertManifestRecipients(recipientIds: readonly string[], trustedRecipients: ReadonlySet<string>): void {
   if (recipientIds.length < 1 || recipientIds.length > 8
     || new Set(recipientIds).size !== recipientIds.length
@@ -285,8 +287,20 @@ async function main(): Promise<void> {
   if (!packageDirectoryStat?.isDirectory() || packageDirectoryStat.isSymbolicLink()) {
     fail('The selected recovery point is unavailable.');
   }
-  const packageFileName = 'folio-database-' + backupId + '.folio-backup';
-  const packagePath = packageDirectory + '/' + packageFileName;
+
+  const packageCandidates = ['folio-database-' + backupId + '.folio-backup', 'folio-recovery-set-' + backupId + '.folio-backup'];
+  let packageFileName = '';
+  let packagePath = '';
+  for (const candidate of packageCandidates) {
+    const candidatePath = packageDirectory + '/' + candidate;
+    const candidateStat = await lstat(candidatePath).catch(() => null);
+    if (candidateStat?.isFile() && !candidateStat.isSymbolicLink()) {
+      if (packagePath) fail('The selected recovery point contains ambiguous package files.');
+      packageFileName = candidate;
+      packagePath = candidatePath;
+    }
+  }
+  if (!packagePath) fail('The selected recovery package is unavailable.');
   await requireRegularFile(packagePath, 1, MAX_PACKAGE_BYTES, 'The selected recovery package');
   const packageSidecarPath = packagePath + '.sha256';
   const packageSidecarStat = await requireRegularFile(packageSidecarPath, 65, 65, 'The package checksum sidecar');
@@ -303,10 +317,12 @@ async function main(): Promise<void> {
   const manifestValidation = parseRecoveryManifestJson(manifestText);
   if (!manifestValidation.ok) fail('The recovery manifest is invalid.');
   const manifest = manifestValidation.manifest;
-  if (manifest.backupSetId !== backupId || manifest.scope !== 'database' || manifest.components.length !== 1
-    || manifest.components[0]?.kind !== 'database') {
-    fail('The selected recovery package is not a supported Database only package.');
+  if (manifest.backupSetId !== backupId || (manifest.scope !== 'database' && manifest.scope !== 'recovery-set')) {
+    fail('The selected recovery package identity or scope is unsupported.');
   }
+  const expectedPackageFileName = 'folio-' + manifest.scope + '-' + backupId + '.folio-backup';
+  if (packageFileName !== expectedPackageFileName) fail('The recovery package filename does not match its manifest scope.');
+
   const manifestDigestMember = await extractTarMember(packagePath, 'manifest.sha256', 128);
   const manifestSidecar = manifestDigestMember.toString('utf8');
   const manifestSha256 = createHash('sha256').update(manifestMember).digest('hex');
@@ -314,35 +330,67 @@ async function main(): Promise<void> {
     fail('The manifest checksum did not match its sidecar.');
   }
 
-  const component = manifest.components[0]!;
-  assertManifestRecipients(component.encryption.recipientIds, trustedRecipients);
-  const componentMember = 'components/database/' + component.archiveFilename;
-  const member = members.find((entry) => entry.name === componentMember);
-  if (!member || member.sizeBytes !== component.sizeBytes) {
-    fail('The encrypted database component does not match the manifest inventory.');
+  const componentEvidence: BackupVerificationReceipt['components'] = [];
+  const expectedMembers = new Set(['manifest.json', 'manifest.sha256']);
+  for (const component of manifest.components) {
+    if (component.kind === 'app-data') {
+      fail('The app-data component is not supported by the current read-only verifier.');
+    }
+    assertManifestRecipients(component.encryption.recipientIds, trustedRecipients);
+    const componentMember = 'components/' + component.kind + '/' + component.archiveFilename;
+    expectedMembers.add(componentMember);
+    const member = members.find((entry) => entry.name === componentMember);
+    if (!member || member.sizeBytes !== component.sizeBytes) {
+      fail('An encrypted recovery component does not match the manifest inventory.');
+    }
+    const actualComponent = await hashTarMember(packagePath, componentMember);
+    if (actualComponent.sizeBytes !== component.sizeBytes || actualComponent.sha256 !== component.sha256) {
+      fail('An encrypted recovery component checksum did not match the manifest.');
+    }
+    componentEvidence.push({
+      kind: component.kind,
+      sizeBytes: actualComponent.sizeBytes,
+      sha256: actualComponent.sha256,
+      payloadVerified: false,
+    });
   }
-  const actualComponent = await hashTarMember(packagePath, componentMember);
-  if (actualComponent.sizeBytes !== component.sizeBytes || actualComponent.sha256 !== component.sha256) {
-    fail('The encrypted database component checksum did not match the manifest.');
+  if (expectedMembers.size !== members.length || members.some((member) => !expectedMembers.has(member.name))) {
+    fail('The recovery package contains missing or unexpected members.');
   }
 
-  let payloadFailure = false;
-  try {
-    await validateAuthenticatedPayload(packagePath, componentMember, identityFile, databaseName);
-  } catch {
-    payloadFailure = true;
+  for (let index = 0; index < manifest.components.length; index += 1) {
+    const component = manifest.components[index]!;
+    const componentMember = 'components/' + component.kind + '/' + component.archiveFilename;
+    let payloadVerified = false;
+    try {
+      if (component.kind === 'database') {
+        await validateAuthenticatedPayload(packagePath, componentMember, identityFile, databaseName);
+      } else if (component.kind === 'runtime-config'
+        || component.kind === 'runtime-secrets'
+        || component.kind === 'caddy-data'
+        || component.kind === 'caddy-config') {
+        await validateAuthenticatedComponentPayload(
+          packagePath,
+          componentMember,
+          identityFile,
+          component.kind,
+        );
+      } else {
+        fail('The recovery component kind is not supported by the current read-only verifier.');
+      }
+      payloadVerified = true;
+    } catch {
+      payloadVerified = false;
+    }
+    componentEvidence[index]!.payloadVerified = payloadVerified;
   }
 
+  const payloadFailure = componentEvidence.some((component) => !component.payloadVerified);
   const receipt: BackupVerificationReceipt = {
     backupId,
     packageSha256,
     manifestSha256,
-    components: [{
-      kind: 'database',
-      sizeBytes: actualComponent.sizeBytes,
-      sha256: actualComponent.sha256,
-      payloadVerified: !payloadFailure,
-    }],
+    components: componentEvidence,
     verifierVersion: VERIFIER_VERSION,
     checkedAtUtc: new Date().toISOString(),
     result: payloadFailure ? 'failed' : 'verified',
@@ -350,10 +398,12 @@ async function main(): Promise<void> {
   };
   await postReceipt(managerUrl, verifierToken, receipt);
   if (payloadFailure) {
-    fail('Authenticated database payload verification failed; the manager recorded an integrity failure.');
+    fail('Authenticated recovery payload verification failed; the manager recorded an integrity failure.');
   }
-  // Integrity verification is not a disposable restore test.
-  process.stdout.write('Database-only integrity verification passed. Restore-test remains Not tested.\n');
+  process.stdout.write(
+    (manifest.scope === 'database' ? 'Database-only' : 'Whole recovery-set')
+    + ' integrity verification passed. Restore-test remains Not tested; original image files remain host/operator managed.\n',
+  );
 }
 
 main().catch(() => {

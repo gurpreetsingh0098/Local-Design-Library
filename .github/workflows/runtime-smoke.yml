@@ -846,3 +846,34 @@ jobs:
           verifier_compose=(docker compose --project-name folio-backup-manager-smoke --file compose.yaml --file compose.backup-management.yaml --file compose.recovery.yaml --profile backup-management --profile backup-verification)
           "${verifier_compose[@]}" run --rm --no-deps backup-verifier "$backup_id"
           "${compose[@]}" exec -T -e BACKUP_ID="$backup_id" app node --input-type=module -e 'import { readFileSync } from "node:fs"; const base=process.env.BACKUP_MANAGER_URL; const token=readFileSync(process.env.BACKUP_MANAGER_TOKEN_FILE,"utf8").trim(); const response=await fetch(base+"/v1/backups",{headers:{Authorization:"Bearer "+token}}); if(!response.ok) throw new Error("Could not reload verified backup index"); const entries=await response.json(); const backup=entries.find((entry)=>entry.id===process.env.BACKUP_ID); if(!backup||backup.integrityState!=="verified"||backup.status!=="verified"||backup.sourceProvenance!=="local-job"||backup.restoreTest.status!=="not-tested") throw new Error("Digest-bound verifier receipt did not update integrity independently: "+JSON.stringify(backup)); console.log("PASS: one-shot age/gzip/SQL verification accepted; provenance and restore-test remained independent.");'
+          recovery_set_compose=(docker compose --project-name folio-backup-manager-smoke --file compose.yaml --file compose.backup-management.yaml --file compose.recovery.yaml --profile backup-management --profile recovery-set)
+          database_archive="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' -printf '%T@ %f\n' | sort -nr | awk 'NR == 1 { print $2 }')"
+          runtime_config_archive="$(find "$RUNNER_TEMP/folio-backups/components/runtime-config" -maxdepth 1 -type f -name 'folio-runtime-config-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          runtime_secrets_archive="$(find "$RUNNER_TEMP/folio-backups/components/runtime-secrets" -maxdepth 1 -type f -name 'folio-runtime-secrets-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          test -n "$database_archive" && test -n "$runtime_config_archive" && test -n "$runtime_secrets_archive"
+          recovery_output="$("${recovery_set_compose[@]}" run --rm --no-deps -e FOLIO_LIBRARY_BACKUP_REFERENCE=ci-library-snapshot recovery-set-tools create \
+            --scope recovery-set --database "$database_archive" \
+            --runtime-config "$runtime_config_archive" --runtime-secrets "$runtime_secrets_archive")"
+          printf '%s\n' "$recovery_output"
+          recovery_set_id="$(printf '%s\n' "$recovery_output" | sed -n 's/^Backup-set ID: //p' | tail -n 1)"
+          [[ "$recovery_set_id" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]]
+          recovery_package="$RUNNER_TEMP/folio-backups/recovery-sets/$recovery_set_id/folio-recovery-set-$recovery_set_id.folio-backup"
+          test -s "$recovery_package" && test -s "$recovery_package.sha256" && test -s "$RUNNER_TEMP/folio-backups/recovery-sets/$recovery_set_id/evidence.json"
+          recovery_package_sha_before="$(sha256sum "$recovery_package" | awk '{print $1}')"
+          "${verifier_compose[@]}" run --rm backup-verifier "$recovery_set_id"
+          recovery_package_sha_after="$(sha256sum "$recovery_package" | awk '{print $1}')"
+          test "$recovery_package_sha_before" = "$recovery_package_sha_after"
+          "${compose[@]}" exec -T -e BACKUP_ID="$recovery_set_id" app node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const token=readFileSync(process.env.BACKUP_MANAGER_TOKEN_FILE,"utf8").trim();
+            const response=await fetch(process.env.BACKUP_MANAGER_URL+"/v1/backups",{headers:{Authorization:"Bearer "+token}});
+            if(!response.ok) throw new Error("Could not reload recovery-set index");
+            const entries=await response.json();
+            const backup=entries.find((entry)=>entry.id===process.env.BACKUP_ID);
+            if(!backup||backup.type!=="recovery-set"||backup.integrityState!=="verified"||backup.status!=="verified"
+              ||backup.sourceProvenance!=="local-job"||backup.restoreTest.status!=="not-tested"
+              ||backup.components.length!==3) {
+              throw new Error("Whole recovery-set receipt did not verify the complete inventory independently: "+JSON.stringify(backup));
+            }
+            console.log("PASS: database, runtime-config and runtime-secrets recovery-set payloads authenticated; package bytes, provenance and restore-test state remained unchanged.");
+          '

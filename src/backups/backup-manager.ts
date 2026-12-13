@@ -1,6 +1,10 @@
+import { Buffer } from 'node:buffer';
 import { createHash, randomUUID } from 'node:crypto';
+import { execFile, spawn } from 'node:child_process';
 import { createReadStream } from 'node:fs';
-import { lstat, mkdir, open, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import type { Readable } from 'node:stream';
+import { promisify } from 'node:util';
+import { lstat, mkdir, open, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type {
   BackupDetails,
@@ -32,12 +36,17 @@ import {
 } from './backup-contracts.ts';
 import { validateRecoveryManifest } from './recovery-manifest.ts';
 
+const execFileAsync = promisify(execFile);
+
 const MANAGER_STATE_VERSION = 1;
 const MAX_MANAGER_STATE_BYTES = 4 * 1024 * 1024;
 const MAX_BACKUPS = 1_000;
 const MAX_JOBS = 200;
 const MAX_PACKAGE_BYTES = 16 * 1024 * 1024 * 1024;
-const PACKAGE_NAME_PATTERN = /^folio-database-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.folio-backup$/;
+const PACKAGE_NAME_PATTERN = /^folio-(database|recovery-set)-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.folio-backup$/;
+const BACKUP_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const MAX_MANIFEST_BYTES = 128 * 1024;
+const MAX_RECOVERY_EVIDENCE_BYTES = 16 * 1024;
 const JOB_STATES = new Set<BackupJobState>(['queued', 'running', 'verifying', 'completed', 'failed', 'cancelled']);
 
 export interface BackupPackageResult {
@@ -80,6 +89,116 @@ interface StoredManagerState {
   idempotency: Record<string, string>;
 }
 
+
+interface RecoveryPackageMember {
+  name: string;
+  sizeBytes: number;
+}
+
+async function readTarMember(packagePath: string, member: string, maximumBytes: number): Promise<Buffer> {
+  const result = await execFileAsync('tar', ['-xOf', packagePath, member], {
+    timeout: 30_000,
+    maxBuffer: maximumBytes,
+    encoding: 'buffer',
+  });
+  if (!Buffer.isBuffer(result.stdout) || result.stdout.length > maximumBytes) {
+    throw new Error('The recovery package metadata exceeded its supported size.');
+  }
+  return result.stdout;
+}
+
+async function listRecoveryPackageMembers(packagePath: string): Promise<RecoveryPackageMember[]> {
+  const result = await execFileAsync('tar', [
+    '--list', '--verbose', '--numeric-owner', '--full-time', '--quoting-style=escape', '--file', packagePath,
+  ], {
+    timeout: 30_000,
+    maxBuffer: 32 * 1024,
+    encoding: 'utf8',
+  });
+  const lines = result.stdout.split('\n').filter(Boolean);
+  if (lines.length < 3 || lines.length > 10) throw new Error('The recovery package inventory is outside its supported bounds.');
+
+  const seen = new Set<string>();
+  const members: RecoveryPackageMember[] = [];
+  for (const line of lines) {
+    const columns = line.trim().split(/\s+/);
+    const mode = columns[0] ?? '';
+    const sizeText = columns[2] ?? '';
+    const name = columns[columns.length - 1] ?? '';
+    if (!/^-[-rwx]{9}$/.test(mode)
+      || !/^[0-9]+$/.test(sizeText)
+      || !name
+      || name.startsWith('/')
+      || name.split('/').some((part) => part === '.' || part === '..' || part === '')
+      || !/^(manifest\.json|manifest\.sha256|components\/(database|runtime-config|runtime-secrets|caddy-data|caddy-config|app-data)\/[a-z0-9][a-z0-9._-]{0,123}\.age)$/.test(name)
+      || name.includes('..')
+      || seen.has(name)) {
+      throw new Error('The recovery package contains an unsafe, duplicate or unsupported member.');
+    }
+    const sizeBytes = Number(sizeText);
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_PACKAGE_BYTES) {
+      throw new Error('A recovery package member has an invalid size.');
+    }
+    seen.add(name);
+    members.push({ name, sizeBytes });
+  }
+  if (!seen.has('manifest.json') || !seen.has('manifest.sha256')
+    || members.filter((member) => member.name.startsWith('components/')).length < 1) {
+    throw new Error('The recovery package inventory is incomplete.');
+  }
+  return members;
+}
+
+async function hashTarMember(packagePath: string, member: string): Promise<{ sizeBytes: number; sha256: string }> {
+  const child = spawn('tar', ['-xOf', packagePath, member], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const exited = new Promise<void>((resolve, reject) => {
+    child.once('error', () => reject(new Error('The recovery component could not be read from the package.')));
+    child.once('close', (code) => code === 0
+      ? resolve()
+      : reject(new Error('The recovery component could not be read from the package.')));
+  });
+  const hash = createHash('sha256');
+  let sizeBytes = 0;
+  try {
+    for await (const chunk of child.stdout as Readable) {
+      sizeBytes += chunk.length;
+      if (!Number.isSafeInteger(sizeBytes) || sizeBytes > MAX_PACKAGE_BYTES) {
+        child.kill('SIGKILL');
+        throw new Error('The encrypted recovery component exceeds its supported size.');
+      }
+      hash.update(chunk);
+    }
+    await exited;
+    return { sizeBytes, sha256: hash.digest('hex') };
+  } catch {
+    child.kill('SIGKILL');
+    await exited.catch(() => {});
+    throw new Error('The recovery component could not be read safely from the package.');
+  }
+}
+
+function isRecoverySetEvidence(value: unknown, backupId: string, packageFileName: string): value is Record<string, unknown> {
+  if (!isRecord(value) || Object.keys(value).sort().join(',') !== [
+    'backupSetId', 'createdAtUtc', 'integrityState', 'manifestSha256', 'packageFilename',
+    'packageSha256', 'packageSizeBytes', 'restoreTest', 'schemaVersion', 'sourceProvenance',
+  ].sort().join(',')) return false;
+  return value.schemaVersion === 1
+    && value.backupSetId === backupId
+    && value.packageFilename === packageFileName
+    && validTimestamp(value.createdAtUtc)
+    && typeof value.manifestSha256 === 'string' && /^[a-f0-9]{64}$/.test(value.manifestSha256)
+    && typeof value.packageSha256 === 'string' && /^[a-f0-9]{64}$/.test(value.packageSha256)
+    && typeof value.packageSizeBytes === 'number' && Number.isSafeInteger(value.packageSizeBytes)
+    && value.packageSizeBytes > 0 && value.packageSizeBytes <= MAX_PACKAGE_BYTES
+    && value.sourceProvenance === 'local-job'
+    && value.integrityState === 'unchecked'
+    && isRecord(value.restoreTest)
+    && Object.keys(value.restoreTest).sort().join(',') === 'failureCode,lastTestedAtUtc,state'
+    && value.restoreTest.state === 'not-tested'
+    && value.restoreTest.lastTestedAtUtc === null
+    && value.restoreTest.failureCode === null;
+}
+
 export class BackupManagerError extends Error {
   readonly code: 'operation-conflict' | 'operation-failed' | 'backup-failed' | 'manager-unavailable';
 
@@ -103,10 +222,10 @@ function validTimestamp(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
 }
 
-function safePackageFileName(value: unknown, backupId: string): value is string {
+function safePackageFileName(value: unknown, backupId: string, scope: 'database' | 'recovery-set'): value is string {
   return typeof value === 'string'
     && PACKAGE_NAME_PATTERN.test(value)
-    && value === `folio-database-${backupId}.folio-backup`;
+    && value === `folio-${scope}-${backupId}.folio-backup`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -179,7 +298,7 @@ function validateStoredState(value: unknown): value is StoredManagerState {
     if (!isRecord(record)
       || !validateBackupSummary(record.summary).ok
       || typeof record.packageFileName !== 'string'
-      || !safePackageFileName(record.packageFileName, String((record.summary as BackupSummary).id))) {
+      || !safePackageFileName(record.packageFileName, String((record.summary as BackupSummary).id), (record.summary as BackupSummary).type)) {
       return false;
     }
     const hasDigestEvidence = record.packageSha256 !== undefined
@@ -217,7 +336,7 @@ function validateStoredState(value: unknown): value is StoredManagerState {
         }
       }
       if (receipt.value.result === 'verified' && (
-        summary.type !== 'database'
+        (summary.type !== 'database' && summary.type !== 'recovery-set')
         || summary.formatVersion !== 2
         || receipt.value.components.length !== expected.size
         || receipt.value.components.some((component) => !component.payloadVerified)
@@ -238,6 +357,7 @@ export class BackupManager implements BackupManagementPort {
   private readonly now: () => Date;
   private mutationQueue: Promise<unknown> = Promise.resolve();
   private worker: Promise<void> | null = null;
+  private recoverySetRefresh: Promise<void> | null = null;
   private readonly options: BackupManagerOptions;
 
   private constructor(
@@ -407,7 +527,7 @@ export class BackupManager implements BackupManagementPort {
         }
         const manifest = manifestResult.manifest;
         const id = parseBackupId(manifest.backupSetId);
-        if (!id || !safePackageFileName(result.packageFileName, id)) {
+        if (!id || !safePackageFileName(result.packageFileName, id, 'database')) {
           throw new BackupManagerError('backup-failed', 'The created package identity or filename was invalid.');
         }
         if (!Number.isSafeInteger(result.packageSizeBytes)
@@ -509,7 +629,162 @@ export class BackupManager implements BackupManagementPort {
   }
 
   async listBackups(): Promise<BackupSummary[]> {
+    await this.refreshRecoverySetPackages();
     return this.serialized(() => this.state.backups.map((record) => clone(record.summary)));
+  }
+
+
+  /**
+   * Reconcile packages created by the separately isolated recovery-set packager.
+   * Its sidecar is treated only as local-job inventory evidence: integrity stays
+   * unchecked until the disposable verifier returns a digest-bound receipt.
+   */
+  private async refreshRecoverySetPackages(): Promise<void> {
+    if (!this.recoverySetRefresh) {
+      const refresh = this.discoverRecoverySetPackages();
+      this.recoverySetRefresh = refresh;
+    }
+    const refresh = this.recoverySetRefresh;
+    try {
+      await refresh;
+    } finally {
+      if (this.recoverySetRefresh === refresh) this.recoverySetRefresh = null;
+    }
+  }
+
+  private async discoverRecoverySetPackages(): Promise<void> {
+    const knownIds = await this.serialized(() => new Set<string>(this.state.backups.map((record) => record.summary.id)));
+    const rootStat = await lstat(this.options.packageDirectory).catch(() => null);
+    if (!rootStat?.isDirectory() || rootStat.isSymbolicLink()) {
+      throw new BackupManagerError('manager-unavailable', 'The recovery package directory is unavailable.');
+    }
+    const entries = await readdir(this.options.packageDirectory, { withFileTypes: true });
+    const discovered: StoredBackupRecord[] = [];
+
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !BACKUP_ID_PATTERN.test(entry.name) || knownIds.has(entry.name)) continue;
+      const backupId = entry.name;
+      const directory = path.join(this.options.packageDirectory, backupId);
+      const directoryStat = await lstat(directory).catch(() => null);
+      if (!directoryStat?.isDirectory() || directoryStat.isSymbolicLink()) continue;
+
+      try {
+        const packageFileName = 'folio-recovery-set-' + backupId + '.folio-backup';
+        if (!safePackageFileName(packageFileName, backupId, 'recovery-set')) continue;
+        const packagePath = path.join(directory, packageFileName);
+        const packageStat = await lstat(packagePath).catch(() => null);
+        const packageSidecarPath = packagePath + '.sha256';
+        const packageSidecarStat = await lstat(packageSidecarPath).catch(() => null);
+        const evidencePath = path.join(directory, 'evidence.json');
+        const evidenceStat = await lstat(evidencePath).catch(() => null);
+        if (!packageStat?.isFile() || packageStat.isSymbolicLink()
+          || packageStat.size < 1 || packageStat.size > MAX_PACKAGE_BYTES
+          || !packageSidecarStat?.isFile() || packageSidecarStat.isSymbolicLink() || packageSidecarStat.size !== 65
+          || !evidenceStat?.isFile() || evidenceStat.isSymbolicLink()
+          || evidenceStat.size < 2 || evidenceStat.size > MAX_RECOVERY_EVIDENCE_BYTES) continue;
+
+        const evidenceValue: unknown = JSON.parse(await readFile(evidencePath, 'utf8'));
+        if (!isRecoverySetEvidence(evidenceValue, backupId, packageFileName)
+          || evidenceValue.packageSizeBytes !== packageStat.size) continue;
+        const packageSidecar = await readFile(packageSidecarPath, 'utf8');
+        if (!/^[a-f0-9]{64}\n$/.test(packageSidecar)) continue;
+        const packageSha256 = await sha256File(packagePath);
+        if (packageSha256 !== packageSidecar.trim() || packageSha256 !== evidenceValue.packageSha256) continue;
+
+        const members = await listRecoveryPackageMembers(packagePath);
+        const manifestBytes = await readTarMember(packagePath, 'manifest.json', MAX_MANIFEST_BYTES);
+        const manifestValidation = validateRecoveryManifest(JSON.parse(manifestBytes.toString('utf8')) as unknown);
+        if (!manifestValidation.ok) continue;
+        const manifest = manifestValidation.manifest;
+        if (manifest.backupSetId !== backupId || manifest.scope !== 'recovery-set'
+          || manifest.createdAtUtc !== evidenceValue.createdAtUtc) continue;
+
+        const manifestDigest = createHash('sha256').update(manifestBytes).digest('hex');
+        const manifestSidecar = (await readTarMember(packagePath, 'manifest.sha256', 128)).toString('utf8');
+        if (!/^[a-f0-9]{64}\n$/.test(manifestSidecar)
+          || manifestSidecar.trim() !== manifestDigest
+          || manifestDigest !== evidenceValue.manifestSha256) continue;
+
+        const expectedMembers = new Set(['manifest.json', 'manifest.sha256']);
+        const componentDigests: StoredComponentDigest[] = [];
+        const componentSummaries: BackupSummary['components'] = [];
+        let inventoryValid = true;
+        for (const component of manifest.components) {
+          const memberName = 'components/' + component.kind + '/' + component.archiveFilename;
+          expectedMembers.add(memberName);
+          const member = members.find((candidate) => candidate.name === memberName);
+          if (!member || member.sizeBytes !== component.sizeBytes) {
+            inventoryValid = false;
+            break;
+          }
+          const actual = await hashTarMember(packagePath, memberName);
+          if (actual.sizeBytes !== component.sizeBytes || actual.sha256 !== component.sha256) {
+            inventoryValid = false;
+            break;
+          }
+          componentDigests.push({ kind: component.kind, sizeBytes: actual.sizeBytes, sha256: actual.sha256 });
+          componentSummaries.push({
+            kind: component.kind,
+            sizeBytes: component.sizeBytes,
+            encrypted: true,
+            required: component.kind === 'database'
+              || component.kind === 'runtime-config'
+              || component.kind === 'runtime-secrets'
+              || ((component.kind === 'caddy-data' || component.kind === 'caddy-config') && manifest.ingress.enabled),
+          });
+        }
+        if (!inventoryValid || expectedMembers.size !== members.length
+          || members.some((member) => !expectedMembers.has(member.name))) continue;
+
+        const summary: BackupSummary = {
+          id: parseBackupId(backupId)!,
+          createdAtUtc: manifest.createdAtUtc,
+          type: 'recovery-set',
+          origin: manifest.origin,
+          sourceProvenance: 'local-job',
+          formatVersion: 2,
+          folioVersion: manifest.folio.version,
+          databaseVersion: manifest.database.serverVersion,
+          schemaVersion: manifest.database.schemaVersion,
+          sizeBytes: packageStat.size,
+          status: 'unverified',
+          integrityState: 'unchecked',
+          restoreTest: { status: 'not-tested', lastTestedAtUtc: null, failureCode: null },
+          compatibility: {
+            state: 'warning',
+            warnings: ['A disposable restore has not been tested; integrity verification does not prove restoreability.'],
+          },
+          components: componentSummaries,
+        };
+        const validSummary = validateBackupSummary(summary);
+        if (!validSummary.ok) continue;
+        discovered.push({
+          summary: validSummary.value,
+          packageFileName,
+          packageSha256,
+          manifestSha256: manifestDigest,
+          componentDigests,
+        });
+      } catch {
+        // Untrusted, incomplete or concurrently changing package directories stay unindexed.
+        continue;
+      }
+    }
+
+    if (discovered.length === 0) return;
+    await this.serialized(async () => {
+      let changed = false;
+      for (const record of discovered) {
+        if (this.state.backups.some((current) => current.summary.id === record.summary.id)) continue;
+        if (this.state.backups.length >= MAX_BACKUPS) break;
+        this.state.backups.unshift(record);
+        changed = true;
+      }
+      if (changed) {
+        this.state.backups.sort((left, right) => Date.parse(right.summary.createdAtUtc) - Date.parse(left.summary.createdAtUtc));
+        await this.persist();
+      }
+    });
   }
 
   private hasActiveBackupJob(): boolean {
@@ -630,6 +905,7 @@ export class BackupManager implements BackupManagementPort {
   }
 
   async getBackupDetails(backupId: string): Promise<BackupDetails | null> {
+    await this.refreshRecoverySetPackages();
     const id = parseBackupId(backupId);
     if (!id) return null;
     return this.serialized(() => {
@@ -660,6 +936,7 @@ export class BackupManager implements BackupManagementPort {
       throw new BackupManagerError('operation-failed', 'The verification receipt is invalid.');
     }
     const receipt = validated.value;
+    await this.refreshRecoverySetPackages();
 
     await this.serialized(async () => {
       const record = this.state.backups.find((candidate) => candidate.summary.id === id);
@@ -685,8 +962,8 @@ export class BackupManager implements BackupManagementPort {
         throw new BackupManagerError('operation-conflict', 'The recovery package or manifest digest changed; verification evidence was rejected.');
       }
 
-      if (record.summary.type !== 'database' || record.summary.formatVersion !== 2) {
-        throw new BackupManagerError('operation-conflict', 'This verifier accepts only format-2 Database only packages.');
+      if ((record.summary.type !== 'database' && record.summary.type !== 'recovery-set') || record.summary.formatVersion !== 2) {
+        throw new BackupManagerError('operation-conflict', 'This verifier accepts only supported format-2 database or complete recovery-set packages.');
       }
 
       const expectedComponents = new Map(record.componentDigests.map((component) => [component.kind, component]));
@@ -699,7 +976,7 @@ export class BackupManager implements BackupManagementPort {
       if (receipt.result === 'verified') {
         if (receipt.components.length !== expectedComponents.size
           || receipt.components.some((component) => !component.payloadVerified)) {
-          throw new BackupManagerError('operation-conflict', 'Only complete format-2 Database only verification evidence can mark this recovery point verified.');
+          throw new BackupManagerError('operation-conflict', 'Only complete format-2 recovery component evidence can mark this recovery point verified.');
         }
       }
 
@@ -732,6 +1009,7 @@ export class BackupManager implements BackupManagementPort {
   }
 
   async getDownload(backupId: string): Promise<BackupDownload> {
+    await this.refreshRecoverySetPackages();
     const id = parseBackupId(backupId);
     if (!id) throw new BackupManagerError('operation-conflict', 'The recovery point was not found.');
     const record = await this.serialized(() => (

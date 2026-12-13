@@ -448,7 +448,7 @@ test('one-shot verifier rejects an encrypted component digest that differs from 
   }
 });
 
-test('one-shot verifier refuses a valid recovery-set manifest until every component validator is supported', async () => {
+test('one-shot verifier rejects recovery-set packages with missing component payloads', async () => {
   const fixture = await makeVerifierFixture();
   try {
     await createValidPackageFixture(fixture, { scope: 'recovery-set' });

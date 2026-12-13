@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { validateAuthenticatedPayload } from '../src/backups/backup-payload-verification.ts';
+import { validateAuthenticatedComponentPayload, validateAuthenticatedPayload } from '../src/backups/backup-payload-verification.ts';
 
 const requiredTools = ['age', 'age-keygen', 'gzip', 'tar'];
 const toolsAvailable = requiredTools.every((tool) => (
@@ -164,4 +164,150 @@ test('authenticated database payload rejects a SQL dump for a different database
   await assert.rejects(
     validateAuthenticatedPayload(fixture.packagePath, 'database.age', fixture.identityFile, 'folio'),
   );
+});
+
+
+type ComponentKind = 'runtime-config' | 'runtime-secrets' | 'caddy-data' | 'caddy-config';
+
+async function makeComponentFixture(
+  component: ComponentKind,
+  files: Array<{ name: string; content: string; mode?: number }>,
+): Promise<{ root: string; packagePath: string; identityFile: string; wrongIdentityFile: string }> {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'folio-backup-component-test-'));
+  const identityFile = path.join(root, 'identity.txt');
+  const wrongIdentityFile = path.join(root, 'wrong-identity.txt');
+  const sourceDirectory = path.join(root, 'source');
+  const componentTar = path.join(root, 'component.tar');
+  const encryptedFile = path.join(root, 'component.age');
+  const recipientsFile = path.join(root, 'recipients.txt');
+  const packageDirectory = path.join(root, 'package');
+  const packagePath = path.join(root, 'package.tar');
+
+  try {
+    await mkdir(sourceDirectory, { recursive: true });
+    await mkdir(packageDirectory, { recursive: true });
+    execFileSync('age-keygen', ['-o', identityFile], { stdio: 'ignore', timeout: 10_000 });
+    execFileSync('age-keygen', ['-o', wrongIdentityFile], { stdio: 'ignore', timeout: 10_000 });
+    const recipient = execFileSync('age-keygen', ['-y', identityFile], { encoding: 'utf8', timeout: 10_000 }).trim();
+
+    for (const file of files) {
+      const destination = path.join(sourceDirectory, ...file.name.split('/'));
+      await mkdir(path.dirname(destination), { recursive: true });
+      await writeFile(destination, file.content, { mode: file.mode ?? 0o600 });
+    }
+
+    const caddyOwnership = component === 'caddy-data' || component === 'caddy-config'
+      ? ['--owner=10001', '--group=10001']
+      : [];
+    const tarEntries = component === 'runtime-config' && files.some((file) => file.name.startsWith('caddy/'))
+      ? [...new Set([...files.map((file) => file.name.split('/')[0] === 'caddy' ? 'caddy' : file.name)])]
+      : files.map((file) => file.name);
+    const created = spawnSync('tar', [
+      '--create', '--file', componentTar, '--directory', sourceDirectory, ...caddyOwnership, ...tarEntries,
+    ], { encoding: 'utf8', timeout: 10_000 });
+    assert.equal(created.status, 0, created.stderr || created.stdout);
+
+    execFileSync('age', ['-r', recipient, '-o', encryptedFile, componentTar], {
+      stdio: 'ignore',
+      timeout: 10_000,
+      env: { ...process.env },
+    });
+    const member = 'components/' + component + '/component.age';
+    const memberPath = path.join(packageDirectory, ...member.split('/'));
+    await mkdir(path.dirname(memberPath), { recursive: true });
+    await writeFile(memberPath, await readFile(encryptedFile));
+    const packaged = spawnSync('tar', ['--create', '--file', packagePath, '--directory', packageDirectory, member], {
+      encoding: 'utf8',
+      timeout: 10_000,
+    });
+    assert.equal(packaged.status, 0, packaged.stderr || packaged.stdout);
+    return { root, packagePath, identityFile, wrongIdentityFile };
+  } catch (error) {
+    await rm(root, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+test('authenticated component payload accepts the complete runtime configuration and secret inventories', integration, async (context) => {
+  const runtimeConfig = await makeComponentFixture('runtime-config', [
+    { name: '.env', content: 'FOLIO_PORT=5057' },
+    { name: 'compose.yaml', content: 'services: {}' },
+    { name: 'compose.recovery.yaml', content: 'services: {}' },
+    { name: 'caddy/Caddyfile', content: ':5057' },
+    { name: 'caddy/entrypoint.sh', content: '#!/bin/sh' },
+  ]);
+  context.after(() => rm(runtimeConfig.root, { recursive: true, force: true }));
+  await validateAuthenticatedComponentPayload(
+    runtimeConfig.packagePath,
+    'components/runtime-config/component.age',
+    runtimeConfig.identityFile,
+    'runtime-config',
+  );
+
+  const runtimeSecrets = await makeComponentFixture('runtime-secrets', [
+    'db_password', 'db_worker_password', 'db_migrator_password',
+    'db_root_password', 'auth_password', 'session_secret',
+  ].map((name) => ({ name, content: 'synthetic-secret-value' })));
+  context.after(() => rm(runtimeSecrets.root, { recursive: true, force: true }));
+  await validateAuthenticatedComponentPayload(
+    runtimeSecrets.packagePath,
+    'components/runtime-secrets/component.age',
+    runtimeSecrets.identityFile,
+    'runtime-secrets',
+  );
+});
+
+test('authenticated component payload accepts Caddy archives owned by the dedicated non-root volume user', integration, async (context) => {
+  for (const component of ['caddy-data', 'caddy-config'] as const) {
+    const fixture = await makeComponentFixture(component, [
+      { name: 'caddy/state.txt', content: 'synthetic-caddy-state', mode: 0o600 },
+    ]);
+    context.after(() => rm(fixture.root, { recursive: true, force: true }));
+    await validateAuthenticatedComponentPayload(
+      fixture.packagePath,
+      'components/' + component + '/component.age',
+      fixture.identityFile,
+      component,
+    );
+  }
+});
+
+test('authenticated component payload rejects an unexpected runtime secret entry', integration, async (context) => {
+  const fixture = await makeComponentFixture('runtime-secrets', [
+    'db_password', 'db_worker_password', 'db_migrator_password',
+    'db_root_password', 'auth_password', 'session_secret', 'unexpected.txt',
+  ].map((name) => ({ name, content: 'synthetic-secret-value' })));
+  context.after(() => rm(fixture.root, { recursive: true, force: true }));
+  await assert.rejects(validateAuthenticatedComponentPayload(
+    fixture.packagePath,
+    'components/runtime-secrets/component.age',
+    fixture.identityFile,
+    'runtime-secrets',
+  ));
+});
+
+test('authenticated Caddy component payload rejects a private key readable by group users', integration, async (context) => {
+  const fixture = await makeComponentFixture('caddy-data', [
+    { name: 'caddy/issuer.key', content: 'synthetic-private-key', mode: 0o640 },
+  ]);
+  context.after(() => rm(fixture.root, { recursive: true, force: true }));
+  await assert.rejects(validateAuthenticatedComponentPayload(
+    fixture.packagePath,
+    'components/caddy-data/component.age',
+    fixture.identityFile,
+    'caddy-data',
+  ));
+});
+
+test('authenticated component payload rejects a ciphertext encrypted for another identity', integration, async (context) => {
+  const fixture = await makeComponentFixture('caddy-config', [
+    { name: 'caddy/Caddyfile', content: ':5057' },
+  ]);
+  context.after(() => rm(fixture.root, { recursive: true, force: true }));
+  await assert.rejects(validateAuthenticatedComponentPayload(
+    fixture.packagePath,
+    'components/caddy-config/component.age',
+    fixture.wrongIdentityFile,
+    'caddy-config',
+  ));
 });
