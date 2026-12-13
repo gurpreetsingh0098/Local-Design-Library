@@ -514,7 +514,7 @@ test('package service is isolated, read-only except for its output and shared lo
   assert.match(service, /user: "\$\{FOLIO_BACKUP_UID:-1000\}:\$\{FOLIO_BACKUP_GID:-1000\}"/);
   assert.match(service, /FOLIO_MAINTENANCE_LOCK_FILE: \/maintenance\.lock/);
   assert.match(service, /FOLIO_RECOVERY_PACKAGE_DIR: \/recovery-sets/);
-  assert.match(service, /source: "\\$\\{FOLIO_RECOVERY_SET_PATH:-\\$\\{FOLIO_BACKUP_PATH:-\\.\\/backups\\}\\/recovery-sets\\}"/);
+  assert.match(service, /source: "\\$\\{FOLIO_BACKUP_PATH:-\\.\\/backups\\}\\/recovery-sets"/);
   assert.match(service, /target: \/database/);
   assert.match(service, /target: \/components/);
   assert.match(service, /read_only: true/);
@@ -550,6 +550,9 @@ test('one-shot verifier is isolated from database credentials and receives read-
   assert.match(managerService, /backup-verification/);
   assert.match(backupManagementCompose, /backup-verification:\s*\n\s+internal: true/);
   assert.doesNotMatch(managerService, /AGE_IDENTITY_FILE|FOLIO_AGE_IDENTITY_FILE|age_identity:/);
+  assert.match(managerService, /FOLIO_RECOVERY_PACKAGE_DIR: \/backups\/recovery-sets/);
+  assert.match(managerService, /source: "\\$\\{FOLIO_BACKUP_PATH:-\\.\\/backups\\}"[\\s\\S]*?target: \/backups/);
+  assert.match(verifier, /source: "\\$\\{FOLIO_BACKUP_PATH:-\\.\\/backups\\}\\/recovery-sets"/);
 
   assert.match(dockerfile, /AS backup-verifier/);
   assert.match(dockerfile, /COPY --from=age-verification \/out\/age \/usr\/local\/bin\/age/);

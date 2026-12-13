@@ -575,7 +575,7 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: "${FOLIO_RECOVERY_SET_PATH:-${FOLIO_BACKUP_PATH:-./backups}/recovery-sets}"
+        source: "${FOLIO_BACKUP_PATH:-./backups}/recovery-sets"
         target: /recovery-sets
         bind:
           create_host_path: false

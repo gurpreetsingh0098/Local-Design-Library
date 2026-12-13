@@ -659,6 +659,9 @@ export class BackupManager implements BackupManagementPort {
       throw new BackupManagerError('manager-unavailable', 'The recovery package directory is unavailable.');
     }
     const entries = await readdir(this.options.packageDirectory, { withFileTypes: true });
+    if (entries.length > MAX_BACKUPS * 2) {
+      throw new BackupManagerError('manager-unavailable', 'The recovery package index exceeded its supported entry limit.');
+    }
     const discovered: StoredBackupRecord[] = [];
 
     for (const entry of entries) {
