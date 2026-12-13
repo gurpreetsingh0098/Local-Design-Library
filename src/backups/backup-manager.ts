@@ -18,6 +18,7 @@ import type {
   CreateBackupInput,
   RetentionPolicy,
   RetentionPreview,
+  RetentionDeleteRequest,
   StagedBackup,
   StagedBackupUpload,
 } from './backup-contracts.ts';
@@ -63,6 +64,8 @@ export interface BackupManagerOptions {
   stateDirectory: string;
   /** The manager-owned recovery package directory. Never mounted into the web app. */
   packageDirectory: string;
+  /** The exact flock file shared with backup, component-maintenance and verifier operations. */
+  maintenanceLockFile?: string;
   createBackup: (origin: 'manual' | 'scheduled') => Promise<BackupPackageResult>;
   now?: () => Date;
 }
@@ -1020,7 +1023,7 @@ export class BackupManager implements BackupManagementPort {
     throw new BackupManagerError('operation-conflict', 'Upload staging is not enabled until the bounded archive validator is available.');
   }
 
-  async deleteBackup(backupId: string): Promise<void> {
+  async deleteBackup(backupId: string, _request: RetentionDeleteRequest): Promise<void> {
     const id = parseBackupId(backupId);
     if (!id) return;
     const record = await this.serialized(() => this.state.backups.find((candidate) => candidate.summary.id === id) ?? null);

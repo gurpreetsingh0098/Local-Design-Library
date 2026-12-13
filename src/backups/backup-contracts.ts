@@ -186,6 +186,12 @@ export interface RetentionPreviewValidationContext {
   inUseBackupIds?: readonly string[];
 }
 
+/** The exact read-only preview a user reviewed before requesting one prune operation. */
+export interface RetentionDeleteRequest {
+  policy: RetentionPolicy;
+  indexRevision: string;
+}
+
 export interface ValidationIssue {
   path: string;
   code: string;
@@ -216,7 +222,7 @@ export interface BackupManagementPort {
   getBackupDetails(backupId: string): Promise<BackupDetails | null>;
   stageUpload(input: StagedBackupUpload): Promise<StagedBackup>;
   getStagedUpload(uploadId: string): Promise<StagedBackup | null>;
-  deleteBackup(backupId: string): Promise<void>;
+  deleteBackup(backupId: string, request: RetentionDeleteRequest): Promise<void>;
   getDownload(backupId: string): Promise<BackupDownload>;
   previewRetention(policy: RetentionPolicy): Promise<RetentionPreview>;
 }

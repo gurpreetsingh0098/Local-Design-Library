@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { RecoveryManifestV2 } from '../src/backups/recovery-manifest.ts';
 import type { BackupVerificationReceipt } from '../src/backups/verification-evidence.ts';
+import type { RetentionDeleteRequest } from '../src/backups/backup-contracts.ts';
 import { parseIdempotencyKey } from '../src/backups/backup-contracts.ts';
 import { createBackupManager } from '../src/backups/backup-manager.ts';
 
@@ -38,8 +39,10 @@ async function fixture(options: { now?: () => Date } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-backup-manager-'));
   const stateDirectory = path.join(root, 'state');
   const packageDirectory = path.join(root, 'packages');
+  const maintenanceLockFile = path.join(root, 'maintenance.lock');
   await mkdir(stateDirectory);
   await mkdir(packageDirectory);
+  await writeFile(maintenanceLockFile, '', { mode: 0o600 });
   let calls = 0;
   let lastManifestSha256 = '';
   const createdPackages = new Map<string, { manifestSha256: string; components: RecoveryManifestV2['components']; packageFileName: string }>();
@@ -56,6 +59,20 @@ async function fixture(options: { now?: () => Date } = {}) {
     const packageContents = `portable-package-${origin}-${calls}`;
     await mkdir(packagePath);
     await writeFile(path.join(packagePath, packageFileName), packageContents, { mode: 0o600 });
+    const packageSha256 = createHash('sha256').update(packageContents).digest('hex');
+    await writeFile(path.join(packagePath, packageFileName + '.sha256'), packageSha256 + '\\n', { mode: 0o600 });
+    await writeFile(path.join(packagePath, 'evidence.json'), JSON.stringify({
+      schemaVersion: 1,
+      backupSetId: id,
+      createdAtUtc,
+      manifestSha256: lastManifestSha256,
+      packageFilename: packageFileName,
+      packageSizeBytes: Buffer.byteLength(packageContents),
+      packageSha256,
+      sourceProvenance: 'local-job',
+      integrityState: 'unchecked',
+      restoreTest: { state: 'not-tested', lastTestedAtUtc: null, failureCode: null },
+    }), { mode: 0o600 });
     return {
       manifest: manifestValue,
       manifestSha256: lastManifestSha256,
@@ -66,6 +83,7 @@ async function fixture(options: { now?: () => Date } = {}) {
   const manager = await createBackupManager({
     stateDirectory,
     packageDirectory,
+    maintenanceLockFile,
     createBackup,
     now: options.now ?? (() => new Date(timestamp)),
   });
@@ -73,6 +91,7 @@ async function fixture(options: { now?: () => Date } = {}) {
     root,
     stateDirectory,
     packageDirectory,
+    maintenanceLockFile,
     manager,
     get calls() { return calls; },
     get lastManifestSha256() { return lastManifestSha256; },
@@ -524,6 +543,80 @@ test('retention preview uses the verified complete inventory and protects the ne
   }
 });
 
+
+test('retention deletion requires a fresh preview revision and revalidates package eligibility', async () => {
+  const value = await fixture();
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+      await value.manager.waitForIdle();
+    }
+    const created = await value.manager.listBackups();
+    for (const backup of created) await markDatabaseBackupVerified(value, backup.id);
+    const policy = { enabled: true, maxBackupSets: 1 };
+    const preview = await value.manager.previewRetention(policy);
+    const selected = preview.eligible[0]!;
+    const selectedDirectory = path.join(value.packageDirectory, selected.backupId);
+
+    await value.manager.updateSchedule({
+      enabled: false,
+      intervalHours: 24,
+      timeZone: 'UTC',
+      scope: 'database',
+      retention: { enabled: false },
+    });
+    await assert.rejects(
+      value.manager.deleteBackup(selected.backupId, { policy, indexRevision: preview.indexRevision }),
+      /stale|revision/i,
+    );
+    assert.ok((await readdir(value.packageDirectory)).includes(selected.backupId));
+    const freshPreview = await value.manager.previewRetention(policy);
+    const freshSelected = freshPreview.eligible.find((entry) => entry.backupId === selected.backupId);
+    assert.ok(freshSelected);
+    await value.manager.deleteBackup(selected.backupId, {
+      policy,
+      indexRevision: freshPreview.indexRevision,
+    });
+
+    assert.equal((await value.manager.listBackups()).some((backup) => backup.id === selected.backupId), false);
+    assert.equal((await readdir(value.packageDirectory)).includes(selected.backupId), false);
+    assert.equal(await readdir(selectedDirectory).then(() => true, () => false), false);
+    assert.equal((await value.manager.listBackups()).length, 2);
+  } finally {
+    await value.dispose();
+  }
+});
+
+test('retention deletion refuses an in-use package even when the earlier preview marked it eligible', async () => {
+  const value = await fixture();
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+      await value.manager.waitForIdle();
+    }
+    const created = await value.manager.listBackups();
+    for (const backup of created) await markDatabaseBackupVerified(value, backup.id);
+    const policy = { enabled: true, maxBackupSets: 1 };
+    const before = await value.manager.previewRetention(policy);
+    const selected = before.eligible[0]!;
+    const download = await value.manager.getDownload(selected.backupId);
+
+    await assert.rejects(
+      value.manager.deleteBackup(selected.backupId, { policy, indexRevision: before.indexRevision }),
+      /in.use|eligible|protected/i,
+    );
+    assert.ok((await readdir(value.packageDirectory)).includes(selected.backupId));
+    for await (const _chunk of download.body) { /* consume the package to release its reservation */ }
+
+    const after = await value.manager.previewRetention(policy);
+    assert.ok(after.eligible.some((entry) => entry.backupId === selected.backupId));
+    await value.manager.deleteBackup(selected.backupId, { policy, indexRevision: after.indexRevision });
+    assert.equal((await value.manager.listBackups()).some((backup) => backup.id === selected.backupId), false);
+  } finally {
+    await value.dispose();
+  }
+});
+
 test('downloads expose a portable stream and details never expose storage paths', async () => {
   const value = await fixture();
   try {
@@ -550,7 +643,12 @@ test('manager refuses deletion of unverified backups and never offers a live res
     await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
     await value.manager.waitForIdle();
     const backup = (await value.manager.listBackups())[0]!;
-    await assert.rejects(value.manager.deleteBackup(backup.id), /integrity|verified|protected/i);
+    const policy = { enabled: true, maxBackupSets: 1 };
+    const preview = await value.manager.previewRetention(policy);
+    await assert.rejects(
+      value.manager.deleteBackup(backup.id, { policy, indexRevision: preview.indexRevision }),
+      /integrity|verified|protected|eligible/i,
+    );
     assert.equal('restoreBackup' in value.manager, false);
   } finally {
     await value.dispose();

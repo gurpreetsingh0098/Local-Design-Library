@@ -5,6 +5,7 @@ import type {
   BackupManagementPort,
   CreateBackupInput,
   RetentionPolicy,
+  RetentionDeleteRequest,
 } from './backup-contracts.ts';
 import { parseIdempotencyKey } from './backup-contracts.ts';
 import { BackupManagerError } from './backup-manager.ts';
@@ -262,7 +263,8 @@ export function createBackupManagerHttpServer(options: BackupManagerHttpOptions)
           return;
         }
         if (method === 'POST' && action === 'delete') {
-          await options.manager.deleteBackup(id);
+          const body = await readJsonBody(request);
+          await options.manager.deleteBackup(id, body as unknown as RetentionDeleteRequest);
           response.writeHead(204, { 'Cache-Control': 'no-store' });
           response.end();
           return;

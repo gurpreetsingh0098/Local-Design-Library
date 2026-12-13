@@ -9,6 +9,7 @@ import type {
   CreateBackupInput,
   RetentionPolicy,
   RetentionPreview,
+  RetentionDeleteRequest,
   StagedBackup,
   StagedBackupUpload,
 } from './backup-contracts.ts';
@@ -149,10 +150,10 @@ export class BackupManagementClient implements BackupManagementPort {
     return null;
   }
 
-  async deleteBackup(backupId: string): Promise<void> {
+  async deleteBackup(backupId: string, request: RetentionDeleteRequest): Promise<void> {
     await this.request<void>('/v1/backups/' + encodeURIComponent(backupId) + '/delete', {
       method: 'POST',
-      body: JSON.stringify({}),
+      body: JSON.stringify(request),
     });
   }
 
