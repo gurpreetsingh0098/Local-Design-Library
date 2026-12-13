@@ -796,10 +796,24 @@ export class BackupManager implements BackupManagementPort {
   }
 
   /** Keep the Settings deadline and scheduler retry gate on the same UTC calculation. */
+  private latestDatabaseBackupAt(): string | null {
+    let latestTimestamp = Number.NEGATIVE_INFINITY;
+    let latestAtUtc: string | null = null;
+    for (const record of this.state.backups) {
+      if (record.summary.type !== 'database') continue;
+      const timestamp = Date.parse(record.summary.createdAtUtc);
+      if (Number.isFinite(timestamp) && timestamp > latestTimestamp) {
+        latestTimestamp = timestamp;
+        latestAtUtc = record.summary.createdAtUtc;
+      }
+    }
+    return latestAtUtc;
+  }
+
   private nextScheduledRunAt(schedule: BackupScheduleInput): string | null {
     if (!schedule.enabled || this.hasActiveBackupJob()) return null;
 
-    const lastSuccessfulBackupAt = this.state.backups[0]?.summary.createdAtUtc ?? null;
+    const lastSuccessfulBackupAt = this.latestDatabaseBackupAt();
     const latestScheduledFailure = this.state.jobs.find((job) => (
       job.operation === 'backup' && job.origin === 'scheduled' && job.state === 'failed'
     ));
@@ -821,7 +835,7 @@ export class BackupManager implements BackupManagementPort {
     return this.serialized(() => {
       const schedule = this.state.schedule;
       if (!schedule) return null;
-      const lastSuccessAtUtc = this.state.backups[0]?.summary.createdAtUtc ?? null;
+      const lastSuccessAtUtc = this.latestDatabaseBackupAt();
       return {
         ...clone(schedule),
         lastSuccessAtUtc,

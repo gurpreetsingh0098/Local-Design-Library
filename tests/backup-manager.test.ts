@@ -545,6 +545,20 @@ test('pending automatic verification exposes only unchecked scheduled database p
 
 
 test('manager discovers a locally packaged recovery set and accepts only its complete digest-bound component receipt', async () => {
+  await value.manager.updateSchedule({
+    enabled: true,
+    intervalHours: 24,
+    timeZone: 'UTC',
+    scope: 'database',
+    retention: { enabled: false },
+  });
+  await value.manager.createBackup({
+    idempotencyKey: parseIdempotencyKey(randomUUID())!,
+    scope: 'database',
+  });
+  await value.manager.waitForIdle();
+  const databaseBackup = (await value.manager.listBackups())[0]!;
+
   const value = await fixture();
   const backupId = randomUUID();
   const createdAtUtc = '2026-12-12T09:00:00.000Z';
@@ -616,6 +630,13 @@ test('manager discovers a locally packaged recovery set and accepts only its com
     assert.equal(discovered.sourceProvenance, 'local-job');
     assert.equal(discovered.restoreTest.status, 'not-tested');
     assert.equal(discovered.components.length, 3);
+    const schedule = await value.manager.getSchedule();
+    assert.equal(schedule?.lastSuccessAtUtc, databaseBackup.createdAtUtc);
+    assert.equal(
+      schedule?.nextDueAtUtc,
+      new Date(Date.parse(databaseBackup.createdAtUtc) + 24 * 60 * 60 * 1000).toISOString(),
+      'a newer manual recovery set must not postpone the scheduled database backup deadline',
+    );
 
     const receipt = {
       backupId,
