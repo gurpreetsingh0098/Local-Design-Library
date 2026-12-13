@@ -170,7 +170,7 @@ export interface RetentionPreviewEntry {
 }
 
 export interface ProtectedRetentionEntry extends RetentionPreviewEntry {
-  reason: 'last-known-good' | 'in-use' | 'policy-excluded' | 'active-operation' | 'integrity-not-verified';
+  reason: 'last-known-good' | 'in-use' | 'policy-excluded' | 'active-operation' | 'integrity-not-verified' | 'incomplete-inventory';
 }
 
 export interface RetentionPreview {
@@ -680,7 +680,7 @@ function validateRetentionEntry(
   const reason = value.reason;
   if (reason !== 'last-known-good' && reason !== 'in-use'
     && reason !== 'policy-excluded' && reason !== 'active-operation'
-    && reason !== 'integrity-not-verified') {
+    && reason !== 'integrity-not-verified' && reason !== 'incomplete-inventory') {
     return invalid(issue(path + '.reason', 'invalid-reason'));
   }
   return valid({ backupId: id, sizeBytes: value.sizeBytes, reason });
@@ -691,7 +691,7 @@ function validateRetentionEntry(
  * contain the database and both runtime archives; Caddy data/config are an
  * all-or-nothing pair when ingress is part of the recovery set.
  */
-function hasCompleteComponentInventory(summary: BackupSummary): boolean {
+export function hasCompleteComponentInventory(summary: BackupSummary): boolean {
   const components = new Map(summary.components.map((component) => [component.kind, component]));
 
   if (summary.type === 'database') {
@@ -813,7 +813,7 @@ export function validateRetentionPreview(
   }
 
   const lastKnownGood = [...known.values()]
-    .filter((summary) => summary.status === 'verified' && summary.integrityState === 'verified')
+    .filter((summary) => summary.status === 'verified' && summary.integrityState === 'verified' && hasCompleteComponentInventory(summary))
     .sort((left, right) => right.createdAtUtc.localeCompare(left.createdAtUtc))[0];
   if (lastKnownGood && eligibleIds.has(lastKnownGood.id)) {
     issues.push(issue('eligible', 'last-known-good-protected'));
