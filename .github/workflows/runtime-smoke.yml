@@ -850,10 +850,16 @@ jobs:
           database_archive="$(find "$RUNNER_TEMP/folio-backups" -maxdepth 1 -type f -name 'folio-db-*.sql.gz.age' -printf '%T@ %f\n' | sort -nr | awk 'NR == 1 { print $2 }')"
           runtime_config_archive="$(find "$RUNNER_TEMP/folio-backups/components/runtime-config" -maxdepth 1 -type f -name 'folio-runtime-config-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
           runtime_secrets_archive="$(find "$RUNNER_TEMP/folio-backups/components/runtime-secrets" -maxdepth 1 -type f -name 'folio-runtime-secrets-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          caddy_data_archive="$(find "$RUNNER_TEMP/folio-backups/components/caddy-data" -maxdepth 1 -type f -name 'folio-caddy-data-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
+          caddy_config_archive="$(find "$RUNNER_TEMP/folio-backups/components/caddy-config" -maxdepth 1 -type f -name 'folio-caddy-config-manual-*.tar.age' -printf '%f\n' | sort | tail -n 1)"
           test -n "$database_archive" && test -n "$runtime_config_archive" && test -n "$runtime_secrets_archive"
-          recovery_output="$("${recovery_set_compose[@]}" run --rm --no-deps -e FOLIO_LIBRARY_BACKUP_REFERENCE=ci-library-snapshot recovery-set-tools create \
+          test -n "$caddy_data_archive" && test -n "$caddy_config_archive"
+          recovery_output="$("${recovery_set_compose[@]}" run --rm --no-deps \
+            -e FOLIO_INGRESS_ENABLED=true \
+            -e FOLIO_LIBRARY_BACKUP_REFERENCE=ci-library-snapshot recovery-set-tools create \
             --scope recovery-set --database "$database_archive" \
-            --runtime-config "$runtime_config_archive" --runtime-secrets "$runtime_secrets_archive")"
+            --runtime-config "$runtime_config_archive" --runtime-secrets "$runtime_secrets_archive" \
+            --caddy-data "$caddy_data_archive" --caddy-config "$caddy_config_archive")"
           printf '%s\n' "$recovery_output"
           recovery_set_id="$(printf '%s\n' "$recovery_output" | sed -n 's/^Backup-set ID: //p' | tail -n 1)"
           [[ "$recovery_set_id" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]]
@@ -870,10 +876,12 @@ jobs:
             if(!response.ok) throw new Error("Could not reload recovery-set index");
             const entries=await response.json();
             const backup=entries.find((entry)=>entry.id===process.env.BACKUP_ID);
-            if(!backup||backup.type!=="recovery-set"||backup.integrityState!=="verified"||backup.status!=="verified"
+            const kinds=backup?.components.map((component)=>component.kind).sort();
+            const expectedKinds=["caddy-config","caddy-data","database","runtime-config","runtime-secrets"];
+            if(!backup||JSON.stringify(kinds)!==JSON.stringify(expectedKinds)||backup.type!=="recovery-set"||backup.integrityState!=="verified"||backup.status!=="verified"
               ||backup.sourceProvenance!=="local-job"||backup.restoreTest.status!=="not-tested"
-              ||backup.components.length!==3) {
+              ||backup.components.length!==5) {
               throw new Error("Whole recovery-set receipt did not verify the complete inventory independently: "+JSON.stringify(backup));
             }
-            console.log("PASS: database, runtime-config and runtime-secrets recovery-set payloads authenticated; package bytes, provenance and restore-test state remained unchanged.");
+            console.log("PASS: database, runtime-config, runtime-secrets and both ingress-enabled Caddy recovery payloads authenticated; package bytes, provenance and restore-test state remained unchanged.");
           '
