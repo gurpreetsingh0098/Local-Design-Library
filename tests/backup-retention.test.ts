@@ -40,9 +40,9 @@ test('maxBackupSets removes only older verified complete points beyond the confi
 });
 
 test('the last complete integrity-verified recovery point is never eligible', () => {
-  const result=planRetention([candidate('only-good','2020-01-01T00:00:00.000Z')],{enabled:true,maxAgeDays:1},{now});
+  const result=planRetention([candidate(ids.onlyGood,'2020-01-01T00:00:00.000Z')],{enabled:true,maxAgeDays:1},{now});
   assert.deepEqual(result.eligibleBackupIds,[]);
-  assert.deepEqual(result.protected,[{backupId:'only-good',reason:'last-known-good'}]);
+  assert.deepEqual(result.protected,[{backupId:ids.onlyGood,sizeBytes:100,reason:'last-known-good'}]);
 });
 
 test('incomplete and unverified recovery points are protected instead of pruned', () => {
