@@ -872,7 +872,7 @@ jobs:
           recovery_package="$RUNNER_TEMP/folio-backups/recovery-sets/$recovery_set_id/folio-recovery-set-$recovery_set_id.folio-backup"
           test -s "$recovery_package" && test -s "$recovery_package.sha256" && test -s "$RUNNER_TEMP/folio-backups/recovery-sets/$recovery_set_id/evidence.json"
           recovery_package_sha_before="$(sha256sum "$recovery_package" | awk '{print $1}')"
-          "${verifier_compose[@]}" run --rm backup-verifier "$recovery_set_id"
+          "${verifier_compose[@]}" run --rm -e FOLIO_BACKUP_VERIFIER_DIAGNOSTICS=1 backup-verifier "$recovery_set_id"
           recovery_package_sha_after="$(sha256sum "$recovery_package" | awk '{print $1}')"
           test "$recovery_package_sha_before" = "$recovery_package_sha_after"
           "${compose[@]}" exec -T -e BACKUP_ID="$recovery_set_id" app node --input-type=module -e '
