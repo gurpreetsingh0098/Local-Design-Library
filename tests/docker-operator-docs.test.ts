@@ -101,6 +101,11 @@ test('Docker operator guide documents one-shot and host-scheduled database verif
   assert.match(deployment, /Integrity.*Source provenance.*Restore test/s);
   assert.match(deployment, /read-only recovery-package mount/);
   assert.match(deployment, /no database credential, no database network, no Docker socket/);
+  assert.match(deployment, /Folio recovery set/);
+  assert.match(deployment, /runtime-config and runtime-secrets/);
+  assert.match(deployment, /both Caddy data\/config components/);
+  assert.match(deployment, /app-data.*not supported/is);
+  assert.match(deployment, /--pending.*Database-only/s);
 });
 
 

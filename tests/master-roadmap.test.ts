@@ -142,7 +142,7 @@ test('Phase 4 production Button adoption remains gated after the failed Web Awes
   assert.match(pilot, /production adapter pilot remains NOT STARTED/);
 });
 
-test('Phase 4 recovery checkpoint reconciles the three isolated draft workstreams', () => {
+test('Phase 4 recovery checkpoint reconciles integrated foundation slices and retained source drafts', () => {
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
   assert.match(checkpoint, /P4-T6-ASSURANCE[\s\S]*?COMPLETED[\s\S]*?PR #376 merged/);
@@ -176,6 +176,9 @@ test('Docker-only production readiness is a first-class master-roadmap workstrea
   assert.ok(roadmap.includes("| 4 | Data durability and recovery | **IN PROGRESS — Tasks 1–6 MERGED — VERIFIED; Task 7 management surface PARTIALLY IMPLEMENTED — PR #412 DRAFT; operator recovery acceptance remains open**"));
   assert.ok(roadmap.includes("PR #412"));
   assert.ok(roadmap.includes("a21e584ba2052fc72398e9fbbcc920e91f40da93"));
+  assert.ok(roadmap.includes("34be6874ecb91ca3a5ea7de77297096f5332d2a8"));
+  assert.ok(roadmap.includes("five-component"));
+  assert.ok(roadmap.includes("Automatic host-pending verification remains Database-only"));
   assert.match(roadmap, /oldest-first bounded scheduled-ID query/i);
   assert.ok(roadmap.includes("Website-triggered live restore stays blocked"));
   assert.ok(roadmap.includes("no-Docker-socket design"));

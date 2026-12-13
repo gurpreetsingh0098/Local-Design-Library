@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — operator-invoked, one-shot verification is approved for format-2 **Database only** packages. Automatic host-scheduled polling for eligible scheduled Database-only packages is separately accepted by ADR-004; Windows Task Scheduler owner-host acceptance remains open. Full recovery-set component verification remains a separate gate.
+Accepted — the disposable UUID-based verifier supports format-2 **Database only** and complete recovery sets for the currently supported component kinds. Automatic host-scheduled polling for eligible scheduled **Database-only** packages is separately accepted by ADR-004; Windows Task Scheduler owner-host acceptance remains open. The optional `app-data` component is not supported by this verifier.
 
 ## Date
 
@@ -10,7 +10,7 @@ Accepted — operator-invoked, one-shot verification is approved for format-2 **
 
 ## Context
 
-Folio's Settings Backup Manager currently creates a format-2 encrypted **Database only** recovery package and stores its durable job/index state outside MariaDB. The package's integrity remains `unchecked`. That is the correct state: the manager can inspect the manifest and package metadata, but it does not possess the offline age decryption identity.
+Folio's Settings Backup Manager creates format-2 encrypted **Database only** packages and stores its durable job/index state outside MariaDB. A separate packager creates portable multi-component recovery sets with manifest and external local-job evidence. Both remain `unchecked` until the disposable verifier returns a digest-bound receipt. The manager can inspect manifest/package metadata, but it does not possess the offline age decryption identity.
 
 The existing maintenance paths establish several constraints:
 
@@ -23,7 +23,7 @@ The approved Settings specification requires integrity to mean all of: strict ma
 
 ## Decision
 
-Introduce a **dedicated, one-shot backup verifier**. The initial implementation is deliberately limited to operator-invoked verification of the format-2 **Database only** packages created by the Settings manager. An operator runs the verifier explicitly with a canonical backup-set UUID; the command does not accept a path or filename. The automatic post-backup trigger is not part of this accepted slice, and scheduled packages must continue to display `unchecked` until an operator invokes the verifier. Full recovery-set verification remains disabled until each component's complete validation contract is integrated. Do not add the offline decryption identity to the app, worker, scheduler, long-lived Backup Manager or existing database restore service.
+Use a **dedicated, one-shot backup verifier** with an explicit canonical backup-set UUID; it does not accept a path or filename. The one-shot path supports format-2 **Database only** and complete recovery-set packages for the currently supported component kinds. Automatic `--pending` host polling remains separately bounded by ADR-004 to scheduled Database-only packages; recovery sets are verified only by explicit UUID. Do not add the offline decryption identity to the app, worker, scheduler, long-lived Backup Manager or existing database restore service.
 
 The proposed verifier contract is:
 
@@ -47,6 +47,16 @@ The one-shot container should be attached only to a dedicated Compose network ma
 ### Automatic host trigger — separately accepted by ADR-004
 
 ADR-004 subsequently accepts a 15-minute host-scheduled polling trigger for eligible scheduled format-2 Database-only packages. A Linux systemd timer or Windows Task Scheduler invokes the disposable verifier's bounded `--pending` mode through the fixed Compose wrapper; the manager queue is limited to 20 oldest-first scheduled `local-job` Database-only IDs. The offline age identity is mounted only into each disposable verifier invocation. The app and manager receive neither Docker control nor the private identity. Linux Docker runtime now verifies a real scheduled package receipt and the fail-closed outage/lock-contention retry path on PR #412; Windows Docker Desktop + Task Scheduler acceptance remains an owner-run gate. This later trigger decision does not expand verification beyond Database-only packages or enable full recovery-set verification.
+
+### Full recovery-set coverage — implementation follow-up (2026-12-13)
+
+The explicit UUID path now validates the full manifest-declared inventory for database, runtime-config, runtime-secrets, caddy-data and caddy-config. Canonical manifest validation enforces the required recovery-set component pairing; ingress-enabled sets require both Caddy components. The optional app-data component is deliberately rejected until a dedicated payload/allowlist contract is defined.
+
+Each component's outer ciphertext size and SHA-256 are checked against the manifest before authenticated decryption. Database plaintext is streamed through age, gzip and SQL identity validation. Other component plaintext streams through age into a bounded tar-listing validator enforcing component-specific filenames, member types, path rules, ownership/mode rules, entry counts and expanded-size bounds. No archive is extracted and no plaintext payload is persisted. The verifier receives only the read-only package mount and one-invocation identity; it still has no DB credential, DB network, Docker control or original image-library mount.
+
+The manager independently discovers the packager-created recovery set, validates the exact manifest/member inventory and recomputes package, manifest and per-component digests before accepting a receipt. A successful receipt must describe every expected component. It changes integrity only: source provenance remains `local-job` and restore-test remains `not-tested`. The exact-head Docker/Compose test created and verified a five-component ingress-enabled set and confirmed that the package bytes were unchanged.
+
+This follow-up does not widen the ADR-004 host queue: automatic `--pending` verification remains restricted to scheduled Database-only records. Windows Docker Desktop + Task Scheduler acceptance and actual operator key custody remain owner-run gates.
 
 ## Alternatives considered
 
