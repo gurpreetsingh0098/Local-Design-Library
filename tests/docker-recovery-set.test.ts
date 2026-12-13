@@ -553,7 +553,7 @@ test('one-shot verifier is isolated from database credentials and receives read-
   assert.match(managerService, /FOLIO_RECOVERY_PACKAGE_DIR: \/backups\/recovery-sets/);
   assert.ok(managerService.includes('source: "${FOLIO_BACKUP_PATH:-./backups}"'));
   assert.ok(managerService.includes('target: /backups'));
-  assert.ok(verifier.includes('source: "${FOLIO_BACKUP_PATH:-./backups}/recovery-sets"'));
+  assert.ok(service.includes('source: "${FOLIO_BACKUP_PATH:-./backups}/recovery-sets"'));
 
   assert.match(dockerfile, /AS backup-verifier/);
   assert.match(dockerfile, /COPY --from=age-verification \/out\/age \/usr\/local\/bin\/age/);

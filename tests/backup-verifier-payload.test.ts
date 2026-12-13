@@ -37,7 +37,6 @@ async function makePayloadFixture(
   const identityFile = path.join(root, 'identity.txt');
   const alternateIdentityFile = path.join(root, 'alternate-identity.txt');
   const payloadFile = path.join(root, 'payload.bin');
-  const recipientsFile = path.join(root, 'recipients.txt');
   const encryptedFile = path.join(root, 'payload.age');
   const packagePath = path.join(root, 'package.tar');
 
