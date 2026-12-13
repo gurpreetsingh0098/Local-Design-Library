@@ -307,7 +307,13 @@ export async function validateAuthenticatedComponentPayload(
 
   try {
     await Promise.all([outerTarToAge, ageToComponentTar, listingValidation, ...exits]);
-  } catch {
+  } catch (error) {
+    if (process.env.FOLIO_BACKUP_VERIFIER_DIAGNOSTICS === '1') {
+      const message = error instanceof Error
+        ? error.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+        : 'Unknown component payload validation failure';
+      process.stderr.write('Component payload diagnostic [' + component + ']: ' + message + '\\n');
+    }
     outerTar.kill('SIGKILL');
     age.kill('SIGKILL');
     componentTar.kill('SIGKILL');
