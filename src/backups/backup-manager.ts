@@ -655,7 +655,7 @@ export class BackupManager implements BackupManagementPort {
     }
 
     const directory = path.join(this.options.packageDirectory, record.summary.id);
-    const package = await validatePortablePackageDirectory(
+    const validatedPackage = await validatePortablePackageDirectory(
       directory,
       record.summary.id,
       record.summary.type,
@@ -664,7 +664,7 @@ export class BackupManager implements BackupManagementPort {
       record.manifestSha256,
       record.summary.createdAtUtc,
     );
-    if (package.packageSizeBytes !== record.summary.sizeBytes) {
+    if (validatedPackage.packageSizeBytes !== record.summary.sizeBytes) {
       throw new BackupManagerError('operation-conflict', 'The recovery package size changed; retention was refused.');
     }
     return directory;
@@ -1490,12 +1490,6 @@ export class BackupManager implements BackupManagementPort {
       if (changed) await this.persist();
     });
   }
-}
-
-export async function createBackupManager(options: BackupManagerOptions): Promise<BackupManager> {
-  return BackupManager.create(options);
-}
-).test(value.tombstoneDirectory);
 }
 
 async function syncDirectory(directory: string): Promise<void> {
