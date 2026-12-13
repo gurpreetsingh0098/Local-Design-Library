@@ -438,6 +438,6 @@ main().catch((error: unknown) => {
       : 'Unknown verifier failure';
     process.stderr.write('Verifier diagnostic: ' + message + '\n');
   }
-  process.stderr.write('Backup verification did not complete. The package remains unverified unless a valid receipt was accepted.\\n');
+  process.stderr.write('Backup verification did not complete. The package remains unverified unless a valid receipt was accepted.\n');
   process.exitCode = 1;
 });
