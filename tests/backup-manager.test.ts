@@ -60,7 +60,7 @@ async function fixture(options: { now?: () => Date } = {}) {
     await mkdir(packagePath);
     await writeFile(path.join(packagePath, packageFileName), packageContents, { mode: 0o600 });
     const packageSha256 = createHash('sha256').update(packageContents).digest('hex');
-    await writeFile(path.join(packagePath, packageFileName + '.sha256'), packageSha256 + '\\n', { mode: 0o600 });
+    await writeFile(path.join(packagePath, packageFileName + '.sha256'), packageSha256 + '\n', { mode: 0o600 });
     await writeFile(path.join(packagePath, 'evidence.json'), JSON.stringify({
       schemaVersion: 1,
       backupSetId: id,
