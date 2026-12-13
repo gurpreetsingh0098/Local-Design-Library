@@ -545,147 +545,146 @@ test('pending automatic verification exposes only unchecked scheduled database p
 
 
 test('manager discovers a locally packaged recovery set and accepts only its complete digest-bound component receipt', async () => {
-  await value.manager.updateSchedule({
-    enabled: true,
-    intervalHours: 24,
-    timeZone: 'UTC',
-    scope: 'database',
-    retention: { enabled: false },
-  });
-  await value.manager.createBackup({
-    idempotencyKey: parseIdempotencyKey(randomUUID())!,
-    scope: 'database',
-  });
-  await value.manager.waitForIdle();
-  const databaseBackup = (await value.manager.listBackups())[0]!;
-
   const value = await fixture();
-  const backupId = randomUUID();
-  const createdAtUtc = '2026-12-12T09:00:00.000Z';
-  const recipientId = 'age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj';
-  const componentPayloads = {
-    database: Buffer.from('database-ciphertext'),
-    'runtime-config': Buffer.from('runtime-config-ciphertext'),
-    'runtime-secrets': Buffer.from('runtime-secrets-ciphertext'),
-  };
-  const components = Object.entries(componentPayloads).map(([kind, bytes]) => ({
-    kind: kind as 'database' | 'runtime-config' | 'runtime-secrets',
-    archiveFilename: kind + '.tar.gz.age',
-    sizeBytes: bytes.length,
-    sha256: createHash('sha256').update(bytes).digest('hex'),
-    encryption: { algorithm: 'age' as const, recipientIds: [recipientId] },
-  }));
-  const recoveryManifest: RecoveryManifestV2 = {
-    ...manifest(backupId, createdAtUtc),
-    scope: 'recovery-set',
-    sourceLibrary: { mountId: 'primary-library', operatorBackupReference: 'snapshot-ci-001' },
-    components,
-  };
-  const directory = path.join(value.packageDirectory, backupId);
-  const source = path.join(value.root, 'recovery-source');
-  const packageFileName = 'folio-recovery-set-' + backupId + '.folio-backup';
-  const packagePath = path.join(directory, packageFileName);
-  await mkdir(path.join(source, 'components'), { recursive: true });
-  await mkdir(directory, { recursive: true });
-  const manifestBytes = Buffer.from(JSON.stringify(recoveryManifest));
-  const manifestSha256 = createHash('sha256').update(manifestBytes).digest('hex');
-  await writeFile(path.join(source, 'manifest.json'), manifestBytes);
-  await writeFile(path.join(source, 'manifest.sha256'), manifestSha256 + '\n');
-
-  const members = ['manifest.json', 'manifest.sha256'];
-  for (const [kind, bytes] of Object.entries(componentPayloads)) {
-    const member = 'components/' + kind + '/' + kind + '.tar.gz.age';
-    const memberPath = path.join(source, ...member.split('/'));
-    await mkdir(path.dirname(memberPath), { recursive: true });
-    await writeFile(memberPath, bytes);
-    members.push(member);
-  }
-  const archived = spawnSync('tar', ['--create', '--file', packagePath, '--directory', source, ...members], {
-    encoding: 'utf8',
-    timeout: 10_000,
-  });
-  assert.equal(archived.status, 0, archived.stderr || archived.stdout);
-  const packageBytes = await readFile(packagePath);
-  const packageSha256 = createHash('sha256').update(packageBytes).digest('hex');
-  await writeFile(packagePath + '.sha256', packageSha256 + '\n');
-  await writeFile(path.join(directory, 'evidence.json'), JSON.stringify({
-    schemaVersion: 1,
-    backupSetId: backupId,
-    createdAtUtc,
-    manifestSha256,
-    packageFilename: packageFileName,
-    packageSizeBytes: packageBytes.length,
-    packageSha256,
-    sourceProvenance: 'local-job',
-    integrityState: 'unchecked',
-    restoreTest: { state: 'not-tested', lastTestedAtUtc: null, failureCode: null },
-  }));
-
   try {
-    const discovered = (await value.manager.listBackups()).find((backup) => backup.id === backupId);
-    assert.ok(discovered, 'the recovery-set packager output must enter the durable manager index');
-    assert.equal(discovered.type, 'recovery-set');
-    assert.equal(discovered.status, 'unverified');
-    assert.equal(discovered.integrityState, 'unchecked');
-    assert.equal(discovered.sourceProvenance, 'local-job');
-    assert.equal(discovered.restoreTest.status, 'not-tested');
-    assert.equal(discovered.components.length, 3);
-    const schedule = await value.manager.getSchedule();
-    assert.equal(schedule?.lastSuccessAtUtc, databaseBackup.createdAtUtc);
-    assert.equal(
-      schedule?.nextDueAtUtc,
-      new Date(Date.parse(databaseBackup.createdAtUtc) + 24 * 60 * 60 * 1000).toISOString(),
-      'a newer manual recovery set must not postpone the scheduled database backup deadline',
-    );
-
-    const receipt = {
-      backupId,
-      packageSha256,
-      manifestSha256,
-      components: components.map((component) => ({
-        kind: component.kind,
-        sizeBytes: component.sizeBytes,
-        sha256: component.sha256,
-        payloadVerified: true,
-      })),
-      verifierVersion: '1.0.0',
-      checkedAtUtc: '2026-12-12T09:10:00.000Z',
-      result: 'verified' as const,
-      failureCode: null,
+    await value.manager.updateSchedule({
+      enabled: true,
+      intervalHours: 24,
+      timeZone: 'UTC',
+      scope: 'database',
+      retention: { enabled: false },
+    });
+    await value.manager.createBackup({
+      idempotencyKey: parseIdempotencyKey(randomUUID())!,
+      scope: 'database',
+    });
+    await value.manager.waitForIdle();
+    const databaseBackup = (await value.manager.listBackups())[0]!;
+    const backupId = randomUUID();
+    const createdAtUtc = '2026-12-12T09:00:00.000Z';
+    const recipientId = 'age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj';
+    const componentPayloads = {
+      database: Buffer.from('database-ciphertext'),
+      'runtime-config': Buffer.from('runtime-config-ciphertext'),
+      'runtime-secrets': Buffer.from('runtime-secrets-ciphertext'),
     };
+    const components = Object.entries(componentPayloads).map(([kind, bytes]) => ({
+      kind: kind as 'database' | 'runtime-config' | 'runtime-secrets',
+      archiveFilename: kind + '.tar.gz.age',
+      sizeBytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      encryption: { algorithm: 'age' as const, recipientIds: [recipientId] },
+    }));
+    const recoveryManifest: RecoveryManifestV2 = {
+      ...manifest(backupId, createdAtUtc),
+      scope: 'recovery-set',
+      sourceLibrary: { mountId: 'primary-library', operatorBackupReference: 'snapshot-ci-001' },
+      components,
+    };
+    const directory = path.join(value.packageDirectory, backupId);
+    const source = path.join(value.root, 'recovery-source');
+    const packageFileName = 'folio-recovery-set-' + backupId + '.folio-backup';
+    const packagePath = path.join(directory, packageFileName);
+    await mkdir(path.join(source, 'components'), { recursive: true });
+    await mkdir(directory, { recursive: true });
+    const manifestBytes = Buffer.from(JSON.stringify(recoveryManifest));
+    const manifestSha256 = createHash('sha256').update(manifestBytes).digest('hex');
+    await writeFile(path.join(source, 'manifest.json'), manifestBytes);
+    await writeFile(path.join(source, 'manifest.sha256'), manifestSha256 + '\n');
 
-    await assert.rejects(
-      value.manager.recordVerificationReceipt(backupId, {
-        ...receipt,
-        components: receipt.components.slice(0, 1),
-      }),
-      /complete|inventory|component/i,
-    );
-    assert.equal((await value.manager.listBackups()).find((backup) => backup.id === backupId)?.integrityState, 'unchecked');
-
-    await value.manager.recordVerificationReceipt(backupId, receipt);
-    const verified = (await value.manager.listBackups()).find((backup) => backup.id === backupId)!;
-    assert.equal(verified.integrityState, 'verified');
-    assert.equal(verified.status, 'verified');
-    assert.equal(verified.sourceProvenance, 'local-job');
-    assert.deepEqual(verified.restoreTest, {
-      status: 'not-tested',
-      lastTestedAtUtc: null,
-      failureCode: null,
+    const members = ['manifest.json', 'manifest.sha256'];
+    for (const [kind, bytes] of Object.entries(componentPayloads)) {
+      const member = 'components/' + kind + '/' + kind + '.tar.gz.age';
+      const memberPath = path.join(source, ...member.split('/'));
+      await mkdir(path.dirname(memberPath), { recursive: true });
+      await writeFile(memberPath, bytes);
+      members.push(member);
+    }
+    const archived = spawnSync('tar', ['--create', '--file', packagePath, '--directory', source, ...members], {
+      encoding: 'utf8',
+      timeout: 10_000,
     });
+    assert.equal(archived.status, 0, archived.stderr || archived.stdout);
+    const packageBytes = await readFile(packagePath);
+    const packageSha256 = createHash('sha256').update(packageBytes).digest('hex');
+    await writeFile(packagePath + '.sha256', packageSha256 + '\n');
+    await writeFile(path.join(directory, 'evidence.json'), JSON.stringify({
+      schemaVersion: 1,
+      backupSetId: backupId,
+      createdAtUtc,
+      manifestSha256,
+      packageFilename: packageFileName,
+      packageSizeBytes: packageBytes.length,
+      packageSha256,
+      sourceProvenance: 'local-job',
+      integrityState: 'unchecked',
+      restoreTest: { state: 'not-tested', lastTestedAtUtc: null, failureCode: null },
+    }));
 
-    const reopened = await createBackupManager({
-      stateDirectory: value.stateDirectory,
-      packageDirectory: value.packageDirectory,
-      createBackup: value.createBackup,
-      now: () => new Date(timestamp),
-    });
-    const persisted = (await reopened.listBackups()).find((backup) => backup.id === backupId);
-    assert.equal(persisted?.type, 'recovery-set');
-    assert.equal(persisted?.integrityState, 'verified');
-    assert.equal(persisted?.sourceProvenance, 'local-job');
-    assert.equal(persisted?.restoreTest.status, 'not-tested');
-    assert.deepEqual(await readFile(packagePath), packageBytes, 'verification must not mutate portable package bytes');
+      const discovered = (await value.manager.listBackups()).find((backup) => backup.id === backupId);
+      assert.ok(discovered, 'the recovery-set packager output must enter the durable manager index');
+      assert.equal(discovered.type, 'recovery-set');
+      assert.equal(discovered.status, 'unverified');
+      assert.equal(discovered.integrityState, 'unchecked');
+      assert.equal(discovered.sourceProvenance, 'local-job');
+      assert.equal(discovered.restoreTest.status, 'not-tested');
+      assert.equal(discovered.components.length, 3);
+      const schedule = await value.manager.getSchedule();
+      assert.equal(schedule?.lastSuccessAtUtc, databaseBackup.createdAtUtc);
+      assert.equal(
+        schedule?.nextDueAtUtc,
+        new Date(Date.parse(databaseBackup.createdAtUtc) + 24 * 60 * 60 * 1000).toISOString(),
+        'a newer manual recovery set must not postpone the scheduled database backup deadline',
+      );
+
+      const receipt = {
+        backupId,
+        packageSha256,
+        manifestSha256,
+        components: components.map((component) => ({
+          kind: component.kind,
+          sizeBytes: component.sizeBytes,
+          sha256: component.sha256,
+          payloadVerified: true,
+        })),
+        verifierVersion: '1.0.0',
+        checkedAtUtc: '2026-12-12T09:10:00.000Z',
+        result: 'verified' as const,
+        failureCode: null,
+      };
+
+      await assert.rejects(
+        value.manager.recordVerificationReceipt(backupId, {
+          ...receipt,
+          components: receipt.components.slice(0, 1),
+        }),
+        /complete|inventory|component/i,
+      );
+      assert.equal((await value.manager.listBackups()).find((backup) => backup.id === backupId)?.integrityState, 'unchecked');
+
+      await value.manager.recordVerificationReceipt(backupId, receipt);
+      const verified = (await value.manager.listBackups()).find((backup) => backup.id === backupId)!;
+      assert.equal(verified.integrityState, 'verified');
+      assert.equal(verified.status, 'verified');
+      assert.equal(verified.sourceProvenance, 'local-job');
+      assert.deepEqual(verified.restoreTest, {
+        status: 'not-tested',
+        lastTestedAtUtc: null,
+        failureCode: null,
+      });
+
+      const reopened = await createBackupManager({
+        stateDirectory: value.stateDirectory,
+        packageDirectory: value.packageDirectory,
+        createBackup: value.createBackup,
+        now: () => new Date(timestamp),
+      });
+      const persisted = (await reopened.listBackups()).find((backup) => backup.id === backupId);
+      assert.equal(persisted?.type, 'recovery-set');
+      assert.equal(persisted?.integrityState, 'verified');
+      assert.equal(persisted?.sourceProvenance, 'local-job');
+      assert.equal(persisted?.restoreTest.status, 'not-tested');
+      assert.deepEqual(await readFile(packagePath), packageBytes, 'verification must not mutate portable package bytes');
   } finally {
     await value.dispose();
   }

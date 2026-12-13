@@ -38,6 +38,7 @@ async function makePayloadFixture(
   const alternateIdentityFile = path.join(root, 'alternate-identity.txt');
   const payloadFile = path.join(root, 'payload.bin');
   const encryptedFile = path.join(root, 'payload.age');
+  const recipientsFile = path.join(root, 'recipients.txt');
   const packagePath = path.join(root, 'package.tar');
 
   try {
@@ -178,7 +179,6 @@ async function makeComponentFixture(
   const sourceDirectory = path.join(root, 'source');
   const componentTar = path.join(root, 'component.tar');
   const encryptedFile = path.join(root, 'component.age');
-  const recipientsFile = path.join(root, 'recipients.txt');
   const packageDirectory = path.join(root, 'package');
   const packagePath = path.join(root, 'package.tar');
 
