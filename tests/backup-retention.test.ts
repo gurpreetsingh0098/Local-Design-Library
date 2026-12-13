@@ -28,7 +28,7 @@ const now = new Date('2026-12-13T12:00:00.000Z');
 test('disabled retention never marks a recovery point eligible', () => {
   const result = planRetention([candidate(ids.newest,'2026-12-12T12:00:00.000Z'),candidate(ids.older,'2026-11-01T12:00:00.000Z')],{enabled:false},{now});
   assert.deepEqual(result.eligibleBackupIds,[]);
-  assert.deepEqual(result.protected,[{backupId:ids.newest,sizeBytes:100,reason:'policy-excluded'},{backupId:ids.older,sizeBytes:100,reason:'policy-excluded'}]);
+  assert.deepEqual(result.protected,[{backupId:ids.newest,sizeBytes:100,reason:'last-known-good'},{backupId:ids.older,sizeBytes:100,reason:'policy-excluded'}]);
   assert.equal(result.estimatedReclaimedBytes,0);
 });
 
