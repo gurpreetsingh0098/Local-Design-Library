@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { RecoveryManifestV2 } from '../src/backups/recovery-manifest.ts';
+import type { BackupVerificationReceipt } from '../src/backups/verification-evidence.ts';
 import { parseIdempotencyKey } from '../src/backups/backup-contracts.ts';
 import { createBackupManager } from '../src/backups/backup-manager.ts';
 
@@ -41,6 +42,7 @@ async function fixture(options: { now?: () => Date } = {}) {
   await mkdir(packageDirectory);
   let calls = 0;
   let lastManifestSha256 = '';
+  const createdPackages = new Map<string, { manifestSha256: string; components: RecoveryManifestV2['components']; packageFileName: string }>();
   const createBackup = async (origin: 'manual' | 'scheduled') => {
     calls += 1;
     const id = randomUUID();
@@ -48,6 +50,7 @@ async function fixture(options: { now?: () => Date } = {}) {
     const packageFileName = `folio-database-${id}.folio-backup`;
     const packagePath = path.join(packageDirectory, id);
     const manifestValue = { ...manifest(id, createdAtUtc), origin };
+    createdPackages.set(id, { manifestSha256: lastManifestSha256, components: manifestValue.components, packageFileName });
     const manifestJson = JSON.stringify(manifestValue);
     lastManifestSha256 = createHash('sha256').update(manifestJson).digest('hex');
     const packageContents = `portable-package-${origin}-${calls}`;
@@ -73,11 +76,38 @@ async function fixture(options: { now?: () => Date } = {}) {
     manager,
     get calls() { return calls; },
     get lastManifestSha256() { return lastManifestSha256; },
+    createdPackages,
     createBackup,
     async dispose() {
       await rm(root, { recursive: true, force: true });
     },
   };
+}
+
+async function markDatabaseBackupVerified(
+  value: Awaited<ReturnType<typeof fixture>>,
+  backupId: string,
+): Promise<void> {
+  const metadata = value.createdPackages.get(backupId);
+  assert.ok(metadata, 'test fixture should retain the manifest metadata for every package');
+  const packagePath = path.join(value.packageDirectory, backupId, metadata.packageFileName);
+  const packageBytes = await readFile(packagePath);
+  const receipt: BackupVerificationReceipt = {
+    backupId,
+    packageSha256: createHash('sha256').update(packageBytes).digest('hex'),
+    manifestSha256: metadata.manifestSha256,
+    components: metadata.components.map((component) => ({
+      kind: component.kind,
+      sizeBytes: component.sizeBytes,
+      sha256: component.sha256,
+      payloadVerified: true,
+    })),
+    verifierVersion: '1.0.0',
+    checkedAtUtc: '2026-12-13T09:00:00.000Z',
+    result: 'verified',
+    failureCode: null,
+  };
+  await value.manager.recordVerificationReceipt(backupId, receipt);
 }
 
 test('manager starts with no implicit schedule, backups or retention policy', async () => {
@@ -460,6 +490,35 @@ test('retention preview protects every backup until authenticated integrity veri
     assert.equal(preview.protected.length, 1);
     assert.equal(preview.protected[0]?.reason, 'integrity-not-verified');
     assert.equal(preview.estimatedReclaimedBytes, 0);
+  } finally {
+    await value.dispose();
+  }
+});
+
+
+test('retention preview uses the verified complete inventory and protects the newest known-good package', async () => {
+  const value = await fixture();
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+      await value.manager.waitForIdle();
+    }
+    const created = await value.manager.listBackups();
+    assert.equal(created.length, 3);
+    for (const backup of created) await markDatabaseBackupVerified(value, backup.id);
+
+    const preview = await value.manager.previewRetention({ enabled: true, maxBackupSets: 1 });
+    assert.deepEqual(preview.eligible.map((entry) => entry.backupId), created.slice(1).map((backup) => backup.id).reverse());
+    assert.deepEqual(preview.protected, [{
+      backupId: created[0]!.id,
+      sizeBytes: created[0]!.sizeBytes,
+      reason: 'last-known-good',
+    }]);
+    assert.equal(
+      preview.estimatedReclaimedBytes,
+      created.slice(1).reduce((total, backup) => total + backup.sizeBytes, 0),
+    );
+    assert.match(preview.indexRevision, /^revision-[0-9]+$/);
   } finally {
     await value.dispose();
   }
