@@ -253,8 +253,27 @@ async function postReceipt(
     signal: AbortSignal.timeout(15_000),
   });
   if (response.status !== 204) {
-    await response.body?.cancel().catch(() => {});
-    fail('The backup manager did not accept the verification receipt.');
+    let diagnostic = '';
+    if (process.env.FOLIO_BACKUP_VERIFIER_DIAGNOSTICS === '1') {
+      const body = await response.text().catch(() => '');
+      try {
+        const parsed: unknown = JSON.parse(body);
+        if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+          const value = parsed as Record<string, unknown>;
+          const code = typeof value.code === 'string' ? value.code : '';
+          const message = typeof value.message === 'string'
+            ? value.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+            : '';
+          diagnostic = [code, message].filter(Boolean).join(': ');
+        }
+      } catch {
+        diagnostic = '';
+      }
+    } else {
+      await response.body?.cancel().catch(() => {});
+    }
+    fail('The backup manager did not accept the verification receipt (HTTP ' + response.status
+      + (diagnostic ? '; ' + diagnostic : '') + ').');
   }
 }
 
@@ -379,7 +398,13 @@ async function main(): Promise<void> {
         fail('The recovery component kind is not supported by the current read-only verifier.');
       }
       payloadVerified = true;
-    } catch {
+    } catch (error) {
+      if (process.env.FOLIO_BACKUP_VERIFIER_DIAGNOSTICS === '1') {
+        const message = error instanceof Error
+          ? error.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+          : 'Unknown payload validation failure';
+        process.stderr.write('Verifier diagnostic [' + component.kind + ']: ' + message + '\\n');
+      }
       payloadVerified = false;
     }
     componentEvidence[index]!.payloadVerified = payloadVerified;
@@ -406,7 +431,13 @@ async function main(): Promise<void> {
   );
 }
 
-main().catch(() => {
-  process.stderr.write('Backup verification did not complete. The package remains unverified unless a valid receipt was accepted.\n');
+main().catch((error: unknown) => {
+  if (process.env.FOLIO_BACKUP_VERIFIER_DIAGNOSTICS === '1') {
+    const message = error instanceof Error
+      ? error.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+      : 'Unknown verifier failure';
+    process.stderr.write('Verifier diagnostic: ' + message + '\\n');
+  }
+  process.stderr.write('Backup verification did not complete. The package remains unverified unless a valid receipt was accepted.\\n');
   process.exitCode = 1;
 });
