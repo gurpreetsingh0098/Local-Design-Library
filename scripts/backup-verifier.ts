@@ -262,7 +262,7 @@ async function postReceipt(
           const value = parsed as Record<string, unknown>;
           const code = typeof value.code === 'string' ? value.code : '';
           const message = typeof value.message === 'string'
-            ? value.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+            ? value.message.replace(/[\r\n\t]+/g, ' ').slice(0, 240)
             : '';
           diagnostic = [code, message].filter(Boolean).join(': ');
         }
@@ -401,9 +401,9 @@ async function main(): Promise<void> {
     } catch (error) {
       if (process.env.FOLIO_BACKUP_VERIFIER_DIAGNOSTICS === '1') {
         const message = error instanceof Error
-          ? error.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+          ? error.message.replace(/[\r\n\t]+/g, ' ').slice(0, 240)
           : 'Unknown payload validation failure';
-        process.stderr.write('Verifier diagnostic [' + component.kind + ']: ' + message + '\\n');
+        process.stderr.write('Verifier diagnostic [' + component.kind + ']: ' + message + '\n');
       }
       payloadVerified = false;
     }
@@ -434,9 +434,9 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   if (process.env.FOLIO_BACKUP_VERIFIER_DIAGNOSTICS === '1') {
     const message = error instanceof Error
-      ? error.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+      ? error.message.replace(/[\r\n\t]+/g, ' ').slice(0, 240)
       : 'Unknown verifier failure';
-    process.stderr.write('Verifier diagnostic: ' + message + '\\n');
+    process.stderr.write('Verifier diagnostic: ' + message + '\n');
   }
   process.stderr.write('Backup verification did not complete. The package remains unverified unless a valid receipt was accepted.\\n');
   process.exitCode = 1;
