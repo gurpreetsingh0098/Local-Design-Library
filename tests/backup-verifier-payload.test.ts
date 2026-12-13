@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -172,6 +172,7 @@ type ComponentKind = 'runtime-config' | 'runtime-secrets' | 'caddy-data' | 'cadd
 async function makeComponentFixture(
   component: ComponentKind,
   files: Array<{ name: string; content: string; mode?: number }>,
+  options: { trailingPaddingBytes?: number } = {},
 ): Promise<{ root: string; packagePath: string; identityFile: string; wrongIdentityFile: string }> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'folio-backup-component-test-'));
   const identityFile = path.join(root, 'identity.txt');
@@ -202,9 +203,21 @@ async function makeComponentFixture(
       ? [...new Set([...files.map((file) => file.name.split('/')[0] === 'caddy' ? 'caddy' : file.name)])]
       : files.map((file) => file.name);
     const created = spawnSync('tar', [
-      '--create', '--file', componentTar, '--directory', sourceDirectory, ...caddyOwnership, ...tarEntries,
+      '--create', '--file', componentTar, '--directory', sourceDirectory,
+      '--numeric-owner', '--acls', '--xattrs', '--xattrs-include=*', '--format=posix',
+      ...caddyOwnership, ...tarEntries,
     ], { encoding: 'utf8', timeout: 10_000 });
     assert.equal(created.status, 0, created.stderr || created.stdout);
+
+    if (options.trailingPaddingBytes !== undefined) {
+      assert.ok(
+        Number.isSafeInteger(options.trailingPaddingBytes)
+          && options.trailingPaddingBytes >= 0
+          && options.trailingPaddingBytes <= 4 * 1024 * 1024,
+        'the component fixture padding must stay within its small test-only bound',
+      );
+      await appendFile(componentTar, Buffer.alloc(options.trailingPaddingBytes));
+    }
 
     execFileSync('age', ['-r', recipient, '-o', encryptedFile, componentTar], {
       stdio: 'ignore',
@@ -255,6 +268,28 @@ test('authenticated component payload accepts the complete runtime configuration
     'runtime-secrets',
   );
 });
+
+test(
+  'authenticated component payload drains legal POSIX tar zero-block padding without closing the age stream early',
+  integration,
+  async (context) => {
+    const fixture = await makeComponentFixture('runtime-config', [
+      { name: '.env', content: 'FOLIO_PORT=5057' },
+      { name: 'compose.yaml', content: 'services: {}' },
+      { name: 'compose.recovery.yaml', content: 'services: {}' },
+      { name: 'caddy/Caddyfile', content: ':5057' },
+      { name: 'caddy/entrypoint.sh', content: '#!/bin/sh' },
+    ], { trailingPaddingBytes: 4 * 1024 * 1024 });
+    context.after(() => rm(fixture.root, { recursive: true, force: true }));
+
+    await validateAuthenticatedComponentPayload(
+      fixture.packagePath,
+      'components/runtime-config/component.age',
+      fixture.identityFile,
+      'runtime-config',
+    );
+  },
+);
 
 test('authenticated component payload accepts Caddy archives owned by the dedicated non-root volume user', integration, async (context) => {
   for (const component of ['caddy-data', 'caddy-config'] as const) {
