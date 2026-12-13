@@ -567,6 +567,12 @@ jobs:
             echo "A modified component archive was incorrectly accepted." >&2
             exit 1
           fi
+          # The malformed fixture must not remain eligible for later recovery-set packaging.
+          rm -f -- "$caddy_data_dir/$corrupt_name" "$caddy_data_dir/$corrupt_name.sha256" "$caddy_data_dir/$corrupt_name.meta"
+          test "$(find "$caddy_data_dir" -maxdepth 1 -type f -name 'folio-caddy-data-manual-*.tar.age' | wc -l)" -eq "$data_archive_count_before"
+          test -s "$caddy_data_dir/$caddy_data_archive"
+          test -s "$caddy_data_dir/$caddy_data_archive.sha256"
+          test -s "$caddy_data_dir/$caddy_data_archive.meta"
 
           # Verify Caddy restores affect only the requested volume and preserve the original archive.
           docker run --rm --network none --user 10001:10001 --volume "$data_volume:/target" --entrypoint /bin/bash folio-maintenance:local -ec 'printf "%s\n" marker > /target/caddy/folio-recovery-smoke-marker'
