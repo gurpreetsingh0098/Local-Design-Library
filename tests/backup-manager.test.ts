@@ -50,9 +50,9 @@ async function fixture(options: { now?: () => Date } = {}) {
     const packageFileName = `folio-database-${id}.folio-backup`;
     const packagePath = path.join(packageDirectory, id);
     const manifestValue = { ...manifest(id, createdAtUtc), origin };
-    createdPackages.set(id, { manifestSha256: lastManifestSha256, components: manifestValue.components, packageFileName });
     const manifestJson = JSON.stringify(manifestValue);
     lastManifestSha256 = createHash('sha256').update(manifestJson).digest('hex');
+    createdPackages.set(id, { manifestSha256: lastManifestSha256, components: manifestValue.components, packageFileName });
     const packageContents = `portable-package-${origin}-${calls}`;
     await mkdir(packagePath);
     await writeFile(path.join(packagePath, packageFileName), packageContents, { mode: 0o600 });

@@ -31,10 +31,12 @@ import {
   parseIdempotencyKey,
   validateBackupScheduleInput,
   validateBackupSummary,
+  hasCompleteComponentInventory,
   validateRetentionPolicy,
   validateRetentionPreview,
 } from './backup-contracts.ts';
 import { validateRecoveryManifest } from './recovery-manifest.ts';
+import { planRetention } from './backup-retention.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -358,6 +360,7 @@ export class BackupManager implements BackupManagementPort {
   private mutationQueue: Promise<unknown> = Promise.resolve();
   private worker: Promise<void> | null = null;
   private recoverySetRefresh: Promise<void> | null = null;
+  private readonly activeDownloads = new Map<BackupSummary['id'], number>();
   private readonly options: BackupManagerOptions;
 
   private constructor(
@@ -1029,24 +1032,44 @@ export class BackupManager implements BackupManagementPort {
     await this.refreshRecoverySetPackages();
     const id = parseBackupId(backupId);
     if (!id) throw new BackupManagerError('operation-conflict', 'The recovery point was not found.');
-    const record = await this.serialized(() => (
-      this.state.backups.find((candidate) => candidate.summary.id === id) ?? null
-    ));
-    if (!record) throw new BackupManagerError('operation-conflict', 'The recovery point was not found.');
-    const filePath = path.join(this.options.packageDirectory, id, record.packageFileName);
-    const directoryStat = await lstat(path.dirname(filePath)).catch(() => null);
-    const fileStat = await lstat(filePath).catch(() => null);
-    if (!directoryStat?.isDirectory() || directoryStat.isSymbolicLink()
-      || !fileStat?.isFile() || fileStat.isSymbolicLink()
-      || fileStat.size !== record.summary.sizeBytes) {
-      throw new BackupManagerError('manager-unavailable', 'The recovery package is temporarily unavailable.');
-    }
-    return {
-      fileName: record.packageFileName,
-      contentType: 'application/vnd.folio.backup',
-      sizeBytes: record.summary.sizeBytes,
-      body: createReadStream(filePath),
-    };
+    return this.serialized(async () => {
+      const record = this.state.backups.find((candidate) => candidate.summary.id === id) ?? null;
+      if (!record) throw new BackupManagerError('operation-conflict', 'The recovery point was not found.');
+      const filePath = path.join(this.options.packageDirectory, id, record.packageFileName);
+      const directoryStat = await lstat(path.dirname(filePath)).catch(() => null);
+      const fileStat = await lstat(filePath).catch(() => null);
+      if (!directoryStat?.isDirectory() || directoryStat.isSymbolicLink()
+        || !fileStat?.isFile() || fileStat.isSymbolicLink()
+        || fileStat.size !== record.summary.sizeBytes) {
+        throw new BackupManagerError('manager-unavailable', 'The recovery package is temporarily unavailable.');
+      }
+
+      this.activeDownloads.set(id, (this.activeDownloads.get(id) ?? 0) + 1);
+      const stream = createReadStream(filePath);
+      let released = false;
+      const release = async () => {
+        if (released) return;
+        released = true;
+        await this.serialized(() => {
+          const active = this.activeDownloads.get(id) ?? 0;
+          if (active <= 1) this.activeDownloads.delete(id);
+          else this.activeDownloads.set(id, active - 1);
+        });
+      };
+      const body = (async function* (): AsyncGenerator<Uint8Array> {
+        try {
+          for await (const chunk of stream) yield chunk;
+        } finally {
+          await release();
+        }
+      })();
+      return {
+        fileName: record.packageFileName,
+        contentType: 'application/vnd.folio.backup',
+        sizeBytes: record.summary.sizeBytes,
+        body,
+      };
+    });
   }
 
   async previewRetention(policy: RetentionPolicy): Promise<RetentionPreview> {
@@ -1054,24 +1077,42 @@ export class BackupManager implements BackupManagementPort {
     if (!validated.ok) {
       throw new BackupManagerError('operation-failed', 'The retention preview settings are invalid.');
     }
-    const backups = await this.listBackups();
-    const protectedEntries = backups.map((backup) => ({
-      backupId: backup.id,
-      sizeBytes: backup.sizeBytes,
-      reason: backup.integrityState === 'verified'
-        ? 'active-operation' as const
-        : 'integrity-not-verified' as const,
-    }));
-    const preview = {
-      generatedAtUtc: this.timestamp(),
-      indexRevision: `revision-${await this.serialized(() => this.state.revision)}`,
-      eligible: [],
-      protected: protectedEntries,
-      estimatedReclaimedBytes: 0,
-    };
-    const result = validateRetentionPreview(preview, backups);
-    if (!result.ok) throw new BackupManagerError('manager-unavailable', 'The retention preview could not be validated.');
-    return result.value;
+    await this.refreshRecoverySetPackages();
+    return this.serialized(() => {
+      const backups = this.state.backups.map((record) => clone(record.summary));
+      const indexRevision = `revision-${this.state.revision}`;
+      const inUseBackupIds = [...this.activeDownloads.keys()];
+      const activeBackupIds = this.hasActiveBackupJob() ? backups.map((backup) => backup.id) : [];
+      const plan = planRetention(backups.map((backup) => ({
+        backupId: backup.id,
+        createdAtUtc: backup.createdAtUtc,
+        sizeBytes: backup.sizeBytes,
+        complete: hasCompleteComponentInventory(backup),
+        integrityVerified: backup.status === 'verified' && backup.integrityState === 'verified',
+      })), validated.value, {
+        now: this.now(),
+        inUseBackupIds,
+        activeBackupIds,
+      });
+      const byId = new Map(backups.map((backup) => [backup.id, backup]));
+      const preview = {
+        generatedAtUtc: this.timestamp(),
+        indexRevision,
+        eligible: plan.eligibleBackupIds.map((backupId) => {
+          const backup = byId.get(backupId);
+          if (!backup) throw new BackupManagerError('manager-unavailable', 'The retention preview index changed unexpectedly.');
+          return { backupId, sizeBytes: backup.sizeBytes };
+        }),
+        protected: plan.protected,
+        estimatedReclaimedBytes: plan.estimatedReclaimedBytes,
+      };
+      const result = validateRetentionPreview(preview, backups, {
+        currentIndexRevision: indexRevision,
+        inUseBackupIds,
+      });
+      if (!result.ok) throw new BackupManagerError('manager-unavailable', 'The retention preview could not be validated.');
+      return result.value;
+    });
   }
 
   private async recoverInterruptedJobs(): Promise<void> {
