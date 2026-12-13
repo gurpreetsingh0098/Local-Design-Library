@@ -305,8 +305,21 @@ export async function validateAuthenticatedComponentPayload(
     waitForSuccessfulExit(componentTar, 'The decrypted component tar archive is invalid.'),
   ];
 
+  const labelledChecks: Array<[string, Promise<unknown>]> = [
+    ['outer tar to age stdin', outerTarToAge],
+    ['age output to component tar stdin', ageToComponentTar],
+    ['component tar inventory', listingValidation],
+    ['outer tar process exit', exits[0]!],
+    ['age process exit', exits[1]!],
+    ['component tar process exit', exits[2]!],
+  ];
+  const checked = labelledChecks.map(([label, check]) => check.catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    throw new Error(label + ': ' + message);
+  }));
+
   try {
-    await Promise.all([outerTarToAge, ageToComponentTar, listingValidation, ...exits]);
+    await Promise.all(checked);
   } catch (error) {
     if (process.env.FOLIO_BACKUP_VERIFIER_DIAGNOSTICS === '1') {
       const message = error instanceof Error
