@@ -281,7 +281,10 @@ export async function validateAuthenticatedComponentPayload(
     env: { ...process.env, AGE_PQC_REQUIRED: 'ALLOW_ONLY_DECRYPT' },
   });
   const componentTar = spawn('tar', [
-    '--list', '--verbose', '--numeric-owner', '--full-time', '--quoting-style=escape', '--file=-',
+    // Read through the archive's zero-block padding to EOF. GNU tar may otherwise
+    // close stdin after the first end marker while age is still streaming output.
+    '--list', '--verbose', '--numeric-owner', '--full-time', '--quoting-style=escape',
+    '--ignore-zeros', '--file=-',
   ], { stdio: ['pipe', 'pipe', 'ignore'] });
 
   let plaintextBytes = 0;
