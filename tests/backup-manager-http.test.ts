@@ -238,6 +238,36 @@ test('only the verifier credential can submit a well-formed receipt and it canno
   assert.equal(mismatchedId.status, 400);
 });
 
+
+test('retention delete forwards the reviewed policy and exact preview revision to the manager', async (t) => {
+  let received: { backupId: string; policy: RetentionPolicy; indexRevision: string } | null = null;
+  const manager = mockManager({
+    deleteBackup: async (backupId, request) => {
+      received = { backupId, policy: request.policy, indexRevision: request.indexRevision };
+    },
+  });
+  const { server, baseUrl } = await startServer(manager);
+  t.after(() => new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+
+  const request = {
+    policy: { enabled: true, maxBackupSets: 2 },
+    indexRevision: 'revision-42',
+  };
+  const response = await fetch(baseUrl + '/v1/backups/4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31/delete', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  });
+  assert.equal(response.status, 204);
+  assert.deepEqual(received, {
+    backupId: '4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31',
+    ...request,
+  });
+});
+
 test('download streams bytes with a safe filename and the manager exposes no restore endpoint', async (t) => {
   const { server, baseUrl } = await startServer(mockManager());
   t.after(() => new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));

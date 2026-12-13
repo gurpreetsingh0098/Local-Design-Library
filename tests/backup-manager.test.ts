@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { once } from 'node:events';
 import { test } from 'node:test';
 import type { RecoveryManifestV2 } from '../src/backups/recovery-manifest.ts';
 import type { BackupVerificationReceipt } from '../src/backups/verification-evidence.ts';
-import type { RetentionDeleteRequest } from '../src/backups/backup-contracts.ts';
 import { parseIdempotencyKey } from '../src/backups/backup-contracts.ts';
 import { createBackupManager } from '../src/backups/backup-manager.ts';
 
@@ -127,6 +127,60 @@ async function markDatabaseBackupVerified(
     failureCode: null,
   };
   await value.manager.recordVerificationReceipt(backupId, receipt);
+}
+
+async function holdExternalMaintenanceLock(lockFile: string): Promise<() => Promise<void>> {
+  const child = spawn('flock', [
+    '-n',
+    lockFile,
+    process.execPath,
+    '-e',
+    "process.stdout.write('LOCK_HELD'); process.stdin.resume(); process.stdin.on('end', () => process.exit(0));",
+  ], { stdio: ['pipe', 'pipe', 'ignore'] });
+  let acquired = false;
+  await new Promise<void>((resolve, reject) => {
+    child.stdout?.setEncoding('utf8');
+    child.stdout?.on('data', (chunk: string) => {
+      if (chunk.includes('LOCK_HELD')) {
+        acquired = true;
+        resolve();
+      }
+    });
+    child.once('error', reject);
+    child.once('close', (code) => {
+      if (!acquired) reject(new Error('External maintenance lock could not be acquired (' + code + ').'));
+    });
+  });
+  return async () => {
+    child.stdin?.end();
+    await once(child, 'close');
+  };
+}
+
+async function createRetentionJournalFixture(
+  value: Awaited<ReturnType<typeof fixture>>,
+  backupId: string,
+): Promise<{ journalPath: string; tombstonePath: string }> {
+  const metadata = value.createdPackages.get(backupId);
+  assert.ok(metadata);
+  const backup = (await value.manager.listBackups()).find((entry) => entry.id === backupId);
+  assert.ok(backup);
+  const packageDirectory = path.join(value.packageDirectory, backupId);
+  const packagePath = path.join(packageDirectory, metadata.packageFileName);
+  const packageSha256 = createHash('sha256').update(await readFile(packagePath)).digest('hex');
+  const tombstoneDirectory = '.retention-delete-' + backupId + '-' + randomUUID();
+  const journalPath = path.join(value.stateDirectory, 'retention-delete-' + backupId + '.json');
+  await writeFile(journalPath, JSON.stringify({
+    schemaVersion: 1,
+    backupId,
+    scope: 'database',
+    packageFileName: metadata.packageFileName,
+    packageSha256,
+    manifestSha256: metadata.manifestSha256,
+    createdAtUtc: backup.createdAtUtc,
+    tombstoneDirectory,
+  }), { mode: 0o600 });
+  return { journalPath, tombstonePath: path.join(value.packageDirectory, tombstoneDirectory) };
 }
 
 test('manager starts with no implicit schedule, backups or retention policy', async () => {
@@ -613,6 +667,98 @@ test('retention deletion refuses an in-use package even when the earlier preview
     await value.manager.deleteBackup(selected.backupId, { policy, indexRevision: after.indexRevision });
     assert.equal((await value.manager.listBackups()).some((backup) => backup.id === selected.backupId), false);
   } finally {
+    await value.dispose();
+  }
+});
+
+
+test('manager restores a renamed package when restart finds an uncommitted retention journal', async () => {
+  const value = await fixture();
+  try {
+    await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+    await value.manager.waitForIdle();
+    const backup = (await value.manager.listBackups())[0]!;
+    await markDatabaseBackupVerified(value, backup.id);
+    const metadata = value.createdPackages.get(backup.id)!;
+    const originalDirectory = path.join(value.packageDirectory, backup.id);
+    const journal = await createRetentionJournalFixture(value, backup.id);
+    await rename(originalDirectory, journal.tombstonePath);
+
+    const reopened = await createBackupManager({
+      stateDirectory: value.stateDirectory,
+      packageDirectory: value.packageDirectory,
+      maintenanceLockFile: value.maintenanceLockFile,
+      createBackup: value.createBackup,
+      now: () => new Date(timestamp),
+    });
+
+    assert.equal((await reopened.listBackups()).some((entry) => entry.id === backup.id), true);
+    assert.ok((await readdir(originalDirectory)).includes(metadata.packageFileName));
+    assert.equal(await readdir(journal.tombstonePath).then(() => true, () => false), false);
+    assert.equal(await readFile(journal.journalPath, 'utf8').then(() => true, () => false), false);
+  } finally {
+    await value.dispose();
+  }
+});
+
+test('manager finishes a committed retention tombstone after restart without re-indexing the deleted package', async () => {
+  const value = await fixture();
+  try {
+    await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+    await value.manager.waitForIdle();
+    const backup = (await value.manager.listBackups())[0]!;
+    await markDatabaseBackupVerified(value, backup.id);
+    const originalDirectory = path.join(value.packageDirectory, backup.id);
+    const journal = await createRetentionJournalFixture(value, backup.id);
+    await rename(originalDirectory, journal.tombstonePath);
+
+    const statePath = path.join(value.stateDirectory, 'manager-state.json');
+    const stored = JSON.parse(await readFile(statePath, 'utf8')) as {
+      revision: number;
+      backups: Array<{ summary: { id: string } }>;
+    };
+    stored.backups = stored.backups.filter((record) => record.summary.id !== backup.id);
+    stored.revision += 1;
+    await writeFile(statePath, JSON.stringify(stored), { mode: 0o600 });
+
+    const reopened = await createBackupManager({
+      stateDirectory: value.stateDirectory,
+      packageDirectory: value.packageDirectory,
+      maintenanceLockFile: value.maintenanceLockFile,
+      createBackup: value.createBackup,
+      now: () => new Date(timestamp),
+    });
+
+    assert.equal((await reopened.listBackups()).some((entry) => entry.id === backup.id), false);
+    assert.equal(await readdir(journal.tombstonePath).then(() => true, () => false), false);
+    assert.equal(await readFile(journal.journalPath, 'utf8').then(() => true, () => false), false);
+  } finally {
+    await value.dispose();
+  }
+});
+
+test('retention deletion fails closed while another process holds the shared maintenance lock', async () => {
+  const value = await fixture();
+  let release: (() => Promise<void>) | null = null;
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      await value.manager.createBackup({ idempotencyKey: parseIdempotencyKey(randomUUID())!, scope: 'database' });
+      await value.manager.waitForIdle();
+    }
+    const backups = await value.manager.listBackups();
+    for (const backup of backups) await markDatabaseBackupVerified(value, backup.id);
+    const policy = { enabled: true, maxBackupSets: 1 };
+    const preview = await value.manager.previewRetention(policy);
+    const selected = preview.eligible[0]!;
+    release = await holdExternalMaintenanceLock(value.maintenanceLockFile);
+
+    await assert.rejects(
+      value.manager.deleteBackup(selected.backupId, { policy, indexRevision: preview.indexRevision }),
+      /another Folio|maintenance operation|lock/i,
+    );
+    assert.ok((await readdir(value.packageDirectory)).includes(selected.backupId));
+  } finally {
+    if (release) await release();
     await value.dispose();
   }
 });

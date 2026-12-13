@@ -13,6 +13,7 @@ const STATE_DIR = path.resolve(process.env.FOLIO_MANAGER_STATE_DIR ?? path.join(
 const PACKAGE_DIR = path.resolve(process.env.FOLIO_RECOVERY_PACKAGE_DIR ?? path.join(BACKUP_DIR, 'recovery-sets'));
 const DATABASE_DIR = path.resolve(process.env.FOLIO_RECOVERY_DATABASE_DIR ?? BACKUP_DIR);
 const COMPONENT_ROOT = path.resolve(process.env.FOLIO_RECOVERY_COMPONENT_ROOT ?? path.join(BACKUP_DIR, 'components'));
+const MAINTENANCE_LOCK_FILE = path.resolve(process.env.FOLIO_MAINTENANCE_LOCK_FILE ?? path.join(BACKUP_DIR, '.folio-state', 'maintenance.lock'));
 const TOKEN_FILE = process.env.FOLIO_BACKUP_MANAGER_TOKEN_FILE ?? '';
 const VERIFIER_TOKEN_FILE = process.env.FOLIO_BACKUP_VERIFIER_TOKEN_FILE ?? '';
 const ROOT_PASSWORD_FILE = process.env.MARIADB_ROOT_PASSWORD_FILE ?? '';
@@ -149,6 +150,7 @@ async function main(): Promise<void> {
   const manager = await createBackupManager({
     stateDirectory: STATE_DIR,
     packageDirectory: PACKAGE_DIR,
+    maintenanceLockFile: MAINTENANCE_LOCK_FILE,
     createBackup: createEncryptedPackage,
   });
   const server = createBackupManagerHttpServer({
