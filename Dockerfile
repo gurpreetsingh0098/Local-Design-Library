@@ -43,7 +43,7 @@ RUN set -eux; \
     mariadb-dump --version
 
 # Keep the app stages last so the default Docker build remains Folio's runtime image.
-FROM node:26.14.0-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -51,7 +51,7 @@ COPY . .
 RUN npm run build
 RUN npm prune --omit=dev
 
-FROM node:26.14.0-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=5057 \
     IMAGE_ROOT=/library \
