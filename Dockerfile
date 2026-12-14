@@ -26,7 +26,7 @@ RUN set -eu; \
     done
 
 # The maintenance target has the MariaDB client and archive tools but is opt-in.
-FROM mariadb:11.4.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476 AS maintenance
+FROM mariadb:13.1.2@sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c AS maintenance
 LABEL org.opencontainers.image.title="Folio maintenance tools" \
       org.opencontainers.image.description="Opt-in database maintenance with Sigsum-verified age v1.4.0"
 COPY --from=age-verification /out/age /usr/local/bin/age
