@@ -119,7 +119,7 @@ test("mobile brand and topbar share the documented compact 64px header row", () 
 
 test("Apple-inspired squircle geometry is selective and progressively enhanced", () => {
   assert.match(css, /\.app-shell\s*\{[^}]*border-radius:\s*24px/s);
-  assert.match(css, /\.sidebar-rail-link\s*\{[^}]*border-radius:\s*14px/s);
+  assert.match(css, /\.sidebar-rail-link\s*\{\s*border-radius:\s*14px;/);
   assert.match(css, /@supports \(corner-shape:\s*squircle\)[\s\S]*?\.app-shell\s*\{[^}]*corner-shape:\s*squircle;[\s\S]*?\.sidebar-rail-link\s*\{[^}]*corner-shape:\s*squircle;/s);
   assert.doesNotMatch(css, /\.image-frame\s*\{[^}]*corner-shape/);
   assert.doesNotMatch(css, /\.gallery-category-chip\s*\{[^}]*corner-shape/);

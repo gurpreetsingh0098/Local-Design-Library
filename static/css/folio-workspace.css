@@ -37,6 +37,9 @@
 
 body.app-page { background:var(--app-frame); color:var(--ink); }
 
+/* Rounded-square rail tiles retain their fallback geometry on every viewport. */
+.sidebar-rail-link { border-radius:14px; }
+
 @media (min-width: 761px) {
   html:has(body.app-page) { height:100%; overflow:hidden; background:var(--app-frame); }
   body.app-page { height:100dvh; min-height:0; overflow:hidden; padding:14px 16px; }
