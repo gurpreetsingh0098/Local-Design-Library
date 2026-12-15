@@ -2,7 +2,7 @@
 :root {
   color-scheme: light;
   --canvas:#F4F1ED; --surface:#FFFEFC; --surface-raised:#FFFFFF;
-  --sidebar:#EFEBE5; --sidebar-hover:#E8E1D7; --sidebar-active:#F4E5C8; --sidebar-active-ink:#65430F;
+  --sidebar:#EFEBE5; --sidebar-context:#F7F4EF; --sidebar-hover:#E8E1D7; --sidebar-active:#F4E5C8; --sidebar-active-ink:#65430F;
   --sidebar-line:#DED7CD; --sidebar-field:#FFFEFC; --sidebar-field-border:#D7CFC4; --sidebar-scroll-thumb:#BAAFA2;
   --ink:#26231F; --ink-soft:#514A41; --muted:#6E655B; --line:#E4DDD3; --line-strong:#C4B9AA;
   --accent:#D7A649; --accent-ink:#2B1F0D; --accent-wash:#F7EEDC; --accent-strong:#A86F16;
@@ -21,7 +21,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --canvas:#1E1D1B; --surface:#252421; --surface-raised:#2E2B27;
-  --sidebar:#191917; --sidebar-hover:#292723; --sidebar-active:#44361F; --sidebar-active-ink:#F3D699;
+  --sidebar:#191917; --sidebar-context:#22211F; --sidebar-hover:#292723; --sidebar-active:#44361F; --sidebar-active-ink:#F3D699;
   --sidebar-line:#38352F; --sidebar-field:#252421; --sidebar-field-border:#504A40; --sidebar-scroll-thumb:#71685D;
   --ink:#F5F0E8; --ink-soft:#DAD2C7; --muted:#B1A99E; --line:#3B3832; --line-strong:#5B554C;
   --accent:#E1B45F; --accent-ink:#2A1C08; --accent-wash:#3A2E1B; --accent-strong:#E8C47D;
@@ -49,7 +49,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
   .sidebar {
     position:relative; top:auto; display:grid; height:100%; min-height:0;
     grid-template-columns:var(--rail-width) minmax(0,1fr); grid-template-rows:var(--topbar-height) minmax(0,1fr);
-    padding:0; overflow:hidden; background:var(--sidebar); border-right:1px solid var(--sidebar-line);
+    padding:0; overflow:hidden; background:var(--sidebar-context); border-right:1px solid var(--sidebar-line);
   }
   .brand-row {
     grid-column:1 / -1; grid-row:1; min-height:var(--topbar-height); height:var(--topbar-height);
@@ -63,7 +63,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
   }
   .sidebar-rail-nav {
     display:flex; min-height:0; grid-column:1; grid-row:2; flex-direction:column; align-items:center;
-    gap:10px; padding:18px 10px; overflow-y:auto; border-right:1px solid var(--sidebar-line); background:var(--sidebar);
+    gap:10px; padding:18px 10px; overflow-y:auto; border-right:1px solid var(--sidebar-line); background:var(--sidebar-context);
   }
   .sidebar-rail-link {
     position:relative; display:grid; width:44px; min-width:44px; height:44px; min-height:44px; flex:0 0 44px;
@@ -88,7 +88,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
   .sidebar-rail-link[data-sidebar-rail-link="settings"] { margin-top:auto; }
   .sidebar-context {
     display:flex; min-width:0; min-height:0; grid-column:2; grid-row:2; flex-direction:column;
-    overflow:hidden; padding:16px 12px 14px; background:var(--sidebar);
+    overflow:hidden; padding:16px 12px 14px; background:var(--sidebar-context);
   }
   .sidebar-context-header { flex:0 0 auto; padding:5px 8px 14px; border-bottom:1px solid var(--sidebar-line); }
   .sidebar-context-kicker { margin:0 0 6px; color:var(--sidebar-muted); font-size:11px; font-weight:650; letter-spacing:.08em; }
@@ -155,7 +155,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
     position:fixed; z-index:21; inset:0 auto 0 0; display:grid; width:min(92vw,380px); height:100dvh; min-height:0;
     grid-template-columns:64px minmax(0,1fr); grid-template-rows:var(--topbar-height) minmax(0,1fr);
     padding:0; overflow:hidden; border:0; border-right:1px solid var(--sidebar-line);
-    border-radius:0 20px 20px 0; background:var(--sidebar); box-shadow:var(--shadow-drawer);
+    border-radius:0 20px 20px 0; background:var(--sidebar-context); box-shadow:var(--shadow-drawer);
   }
   .brand-row {
     grid-column:1 / -1; grid-row:1; min-height:var(--topbar-height); height:var(--topbar-height);
@@ -173,7 +173,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
   .sidebar-rail-link { width:44px; min-width:44px; height:44px; min-height:44px; flex:0 0 44px; }
   .sidebar-context {
     display:flex; min-width:0; min-height:0; grid-column:2; grid-row:2; flex-direction:column;
-    padding:14px 10px 12px; overflow:hidden; background:var(--sidebar);
+    padding:14px 10px 12px; overflow:hidden; background:var(--sidebar-context);
   }
   .sidebar-context-header { padding-inline:6px; }
   .sidebar-context .sidebar-nav {
