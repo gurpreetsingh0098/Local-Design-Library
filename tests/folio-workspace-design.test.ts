@@ -79,7 +79,7 @@ test("desktop layout has separate rail and contextual tracks and preserves the s
   assert.match(css, /\.sidebar-context\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*2;/s);
   assert.match(css, /:root\[data-sidebar-collapsed="true"\] \.app-shell \.sidebar-context\s*\{[^}]*display:\s*none/s);
   assert.match(css, /:root\[data-sidebar-collapsed="true"\] \.app-shell \.brand-row\s*\{[^}]*width:\s*100%;[^}]*margin-inline:\s*0;/s);
-  assert.match(css, /@media \\(min-width: 761px\\) and \\(pointer: coarse\\)\\s*\\{[\\s\\S]*?:root\\[data-sidebar-collapsed="true"\\] \\.app-shell \\.brand-row\\s*\\{[^}]*padding-inline:\\s*3px;/);
+  assert.ok(css.includes('@media (min-width: 761px) and (pointer: coarse) {\\n  :root[data-sidebar-collapsed="true"] .app-shell { --sidebar-width:92px; }\\n  :root[data-sidebar-collapsed="true"] .app-shell .brand-row { padding-inline:3px; }'));
   assert.match(css, /:root\[data-sidebar-collapsed="true"\] \.app-shell \.sidebar\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
   assert.match(css, /--rail-width:\s*72px/);
   assert.match(css, /--sidebar-width:\s*352px/);
