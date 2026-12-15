@@ -347,7 +347,13 @@ export async function verifyProjectRowIdentity(baseUrl: string, projectId: strin
     }, projectId);
     await page.waitForFunction((id) => {
       const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]');
-      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(237, 238, 255)';
+      if (!activeRow) return false;
+      const expected = document.createElement('span');
+      expected.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-active').trim();
+      document.body.append(expected);
+      const expectedColor = getComputedStyle(expected).backgroundColor;
+      expected.remove();
+      return getComputedStyle(activeRow).backgroundColor === expectedColor;
     }, projectId);
     await page.waitForFunction((id) => {
       const marker = document.querySelector<HTMLElement>('.project-color-marker--detail[data-project-id="' + id + '"]');
