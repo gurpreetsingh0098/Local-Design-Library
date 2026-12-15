@@ -113,16 +113,16 @@ test("workspace controls preserve visible focus, reduced motion and forced-colou
 });
 
 test("mobile brand and topbar share the documented compact 64px header row", () => {
-  assert.match(css, /@media \\(max-width: 760px\\)\\s*\\{\\s*:root\\s*\\{\\s*--topbar-height:\\s*64px;/);
-  assert.match(index, /folio-workspace\\.css\\?v=20261216-2/);
+  assert.match(css, /@media \(max-width: 760px\)\s*\{\s*:root\s*\{\s*--topbar-height:\s*64px;/);
+  assert.match(index, /folio-workspace\.css\?v=20261216-2/);
 });
 
 test("Apple-inspired squircle geometry is selective and progressively enhanced", () => {
-  assert.match(css, /\\.app-shell\\s*\\{[^}]*border-radius:\\s*24px/s);
-  assert.match(css, /\\.sidebar-rail-link\\s*\\{[^}]*border-radius:\\s*14px/s);
-  assert.match(css, /@supports \\(corner-shape:\\s*squircle\\)[\\s\\S]*?\\.app-shell\\s*\\{[^}]*corner-shape:\\s*squircle;[\\s\\S]*?\\.sidebar-rail-link\\s*\\{[^}]*corner-shape:\\s*squircle;/s);
-  assert.doesNotMatch(css, /\\.image-frame\\s*\\{[^}]*corner-shape/);
-  assert.doesNotMatch(css, /\\.gallery-category-chip\\s*\\{[^}]*corner-shape/);
+  assert.match(css, /\.app-shell\s*\{[^}]*border-radius:\s*24px/s);
+  assert.match(css, /\.sidebar-rail-link\s*\{[^}]*border-radius:\s*14px/s);
+  assert.match(css, /@supports \(corner-shape:\s*squircle\)[\s\S]*?\.app-shell\s*\{[^}]*corner-shape:\s*squircle;[\s\S]*?\.sidebar-rail-link\s*\{[^}]*corner-shape:\s*squircle;/s);
+  assert.doesNotMatch(css, /\.image-frame\s*\{[^}]*corner-shape/);
+  assert.doesNotMatch(css, /\.gallery-category-chip\s*\{[^}]*corner-shape/);
 });
 
 test("product and Impeccable surface guidance describe the same warm two-level Folio world", () => {
