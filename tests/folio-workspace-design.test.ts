@@ -129,7 +129,8 @@ test("warm workspace radius, elevation and metadata tokens stay internally consi
   assert.match(design, /rounded:\s*\n\s+control:\s*"8px"\s*\n\s+surface:\s*"14px"\s*\n\s+dialog:\s*"22px"/);
   assert.match(design, /card-raised:\s*"0 1px 2px rgb\(38 35 31 \/ 4%\), 0 8px 22px rgb\(38 35 31 \/ 4%\)"/);
   assert.match(css, /--shadow-card-raised:\s*0 1px 2px rgb\(38 35 31 \/ 4%\), 0 8px 22px rgb\(38 35 31 \/ 4%\)/);
-  assert.match(css, /\.sidebar-context-kicker\s*\{[^}]*font-size:\s*12px/s);
+  assert.doesNotMatch(index, /sidebar-context-kicker|YOUR LIBRARY/);
+  assert.match(index, /<header class="sidebar-context-header">\s*<h2>Library<\/h2>/);
 });
 
 test("product and Impeccable surface guidance describe the same warm two-level Folio world", () => {
