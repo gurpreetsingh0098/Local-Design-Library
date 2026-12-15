@@ -514,14 +514,26 @@ export async function verifyProjectRowIdentity(baseUrl: string, projectId: strin
       document.documentElement.dataset.sidebarCollapsed === 'true' &&
       getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('86px'),
     );
-    const collapsed = await row.evaluate((element) => ({
-      rowWidth: element.getBoundingClientRect().width,
-      sidebarWidth: document.querySelector<HTMLElement>('.sidebar')!.getBoundingClientRect().width,
-      markerDisplay: getComputedStyle(element.querySelector('.project-color-marker--sidebar')!).display,
-    }));
+    const collapsed = await row.evaluate((element) => {
+      const projectDestination = document.querySelector<HTMLElement>('.sidebar-rail-link[data-sidebar-rail-link="projects"]');
+      const destinationBox = projectDestination?.getBoundingClientRect();
+      return {
+        rowWidth: element.getBoundingClientRect().width,
+        sidebarWidth: document.querySelector<HTMLElement>('.sidebar')!.getBoundingClientRect().width,
+        markerDisplay: getComputedStyle(element.querySelector('.project-color-marker--sidebar')!).display,
+        contextDisplay: getComputedStyle(document.querySelector('.sidebar-context')!).display,
+        railDisplay: getComputedStyle(document.querySelector('.sidebar-rail-nav')!).display,
+        projectDestinationWidth: destinationBox?.width ?? 0,
+        projectDestinationHeight: destinationBox?.height ?? 0,
+      };
+    });
     assert.equal(collapsed.sidebarWidth, 86, JSON.stringify(collapsed));
-    assert.equal(collapsed.rowWidth, 40, JSON.stringify(collapsed));
+    assert.equal(collapsed.rowWidth, 0, 'contextual project rows are hidden when the secondary panel is collapsed: ' + JSON.stringify(collapsed));
+    assert.equal(collapsed.contextDisplay, 'none', JSON.stringify(collapsed));
     assert.equal(collapsed.markerDisplay, 'none', JSON.stringify(collapsed));
+    assert.equal(collapsed.railDisplay, 'flex', JSON.stringify(collapsed));
+    assert.equal(collapsed.projectDestinationWidth, 44, JSON.stringify(collapsed));
+    assert.equal(collapsed.projectDestinationHeight, 44, JSON.stringify(collapsed));
   } finally {
     await browser.close();
   }
