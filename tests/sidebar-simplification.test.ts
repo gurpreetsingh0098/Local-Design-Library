@@ -45,7 +45,7 @@ test('sidebar does not repeat source connection and visibility totals', () => {
   const sidebar = index.slice(sidebarStart, sidebarEnd);
 
   assert.ok(sidebarStart >= 0 && sidebarEnd > sidebarStart);
-  assert.match(sidebar, /data-sidebar-rail-link="settings" href="\/settings"/);
+  assert.doesNotMatch(sidebar, /sidebar-bottom|source-status|source-copy|available_source_count|visible_source_count|hidden_source_count/);
   assert.doesNotMatch(css, /\.sidebar-bottom\s*\{|\.source-status\s*\{|\.source-copy\b/);
 });
 
@@ -65,7 +65,7 @@ test('sidebar keeps project/category navigation with Settings available in the r
   assert.ok(projectSection >= 0 && categorySection > projectSection);
   assert.ok(sidebarStart >= 0 && sidebarEnd > sidebarStart);
   assert.ok(accountStart >= 0 && accountEnd > accountStart);
-  assert.doesNotMatch(sidebar, /href="\/settings"/);
+  assert.match(sidebar, /data-sidebar-rail-link="settings" href="\/settings"/);
   assert.match(account, /href="\/settings"/);
   assert.match(index, /data-projects-toggle/);
   assert.match(index, /data-open-project-create/);
