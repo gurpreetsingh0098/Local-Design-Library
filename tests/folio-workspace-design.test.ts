@@ -20,15 +20,6 @@ function sidebarMarkup(): string {
   return index.slice(start, end);
 }
 
-function cssRule(selector: string): string {
-  const start = css.lastIndexOf(selector);
-  assert.ok(start >= 0, "missing rule: " + selector);
-  const open = css.indexOf("{", start);
-  const close = css.indexOf("}", open);
-  assert.ok(close > open, "unclosed rule: " + selector);
-  return css.slice(open + 1, close);
-}
-
 test("Folio uses a primary icon rail beside its existing contextual Library navigation", () => {
   const sidebar = sidebarMarkup();
   assert.match(sidebar, /<nav class="sidebar-rail-nav" aria-label="Primary workspace">/);
