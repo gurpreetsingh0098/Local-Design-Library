@@ -19,6 +19,8 @@ import { scanProgressPercent } from './src/catalog/scan-progress.ts';
 import { runOneVisualAnalysisBatch } from './src/catalog/visual-analysis.ts';
 import { createThumbnail, previewFailureState, renderUnavailablePreview, mimeTypeForExtension } from './src/catalog/image-formats.ts';
 import { buildImageSearch } from './src/catalog/search.ts';
+import { buildImageSuggestionQuery, type SearchSuggestionDbRow } from './src/catalog/search-suggestions.ts';
+import { createSearchSuggestionsRouter } from './src/http/routes/search-suggestions.ts';
 import { buildKeysetOrderBy, buildKeysetPredicate, type KeysetColumn } from './src/catalog/keyset-navigation.ts';
 import { buildGalleryPaginationItems } from './src/catalog/gallery-pagination.ts';
 import { FILE_TYPES, FORMATS, RATIO_PRESETS, DEFAULT_GALLERY_COLOR_PALETTE, buildGalleryFilterWhere, countActiveGalleryFilters, normalizeGalleryFilters, serializeGalleryFilters, serializeQuickGalleryFilters } from './src/catalog/gallery-filters.ts';
@@ -167,6 +169,16 @@ app.use((req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD') return res.redirect('/login');
   return res.status(401).send('Sign in to use the library.');
 });
+
+app.use(createSearchSuggestionsRouter(async (query) => {
+  const suggestionQuery = buildImageSuggestionQuery(query);
+  if (!suggestionQuery) return [];
+  const [rows] = await pool.execute<Array<RowDataPacket & SearchSuggestionDbRow>>(
+    suggestionQuery.sql,
+    suggestionQuery.values,
+  );
+  return rows;
+}));
 
 app.get('/project-colors.css', async (_req, res, next) => {
   try {
