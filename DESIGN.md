@@ -146,7 +146,7 @@ components:
 
 ## Overview
 
-**Current design direction: Folio Warm Workspace.** Use a warm mineral canvas (#F4F1ED), paper-white content surfaces (#FFFEFC), a distinct mineral navigation surface (#EFEBE5), and a measured amber accent (#D7A649). Let the masonry image wall remain the visual centre; use amber for active navigation, focus and primary actions rather than broad decorative fills. Dark mode uses warm graphite surfaces (#1E1D1B / #252421) and a lighter amber accent (#E1B45F). Status colours remain semantic and independent of the brand accent.
+**Current design direction: Folio Warm Workspace.** Use a warm mineral palette: a warm mineral canvas (#F4F1ED), paper-white content surfaces (#FFFEFC), a distinct mineral navigation surface (#EFEBE5), and a measured amber accent (#D7A649). Let the masonry image wall remain the visual centre; use amber for active navigation, focus and primary actions rather than broad decorative fills. Dark mode uses warm graphite surfaces (#1E1D1B / #252421) and a lighter amber accent (#E1B45F). Status colours remain semantic and independent of the brand accent.
 
 The product is **Local Design Library** and its visual brand is **Folio**. Use the supplied SVG wordmarks and symbol without a background. Keep the theme-aware full Folio wordmark in the sidebar brand row above navigation; when the desktop sidebar is collapsed, show the compact Folio symbol in that same brand row. Use the symbol for the favicon. Locally hosted Google Material Symbols are the icon set. Avoid missing icon fonts and external icon dependencies.
 
