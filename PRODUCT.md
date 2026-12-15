@@ -24,7 +24,7 @@ Local Design Library helps its owner find, inspect, and collect useful design im
 
 ## Brand and positioning
 
-The product is **Local Design Library**. **Folio** is the visual brand used by its logo and mark. The library reads configured image folders in place; it does not manage or alter original files. Existing Windows paths are legacy migration inputs; runtime source paths must resolve inside the read-only `/library` mount.
+The product is **Local Design Library**. Its warm-neutral workspace is branded **Folio** and pairs a compact primary icon rail with a contextual Library panel; the image-first masonry wall remains the main working surface. The library reads configured image folders in place; it does not manage or alter original files. Existing Windows paths are legacy migration inputs; runtime source paths must resolve inside the read-only `/library` mount.
 
 ## Core capabilities
 
