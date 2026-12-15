@@ -131,7 +131,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
   :root[data-sidebar-collapsed="true"] .app-shell .sidebar { grid-template-columns:minmax(0,1fr); }
   :root[data-sidebar-collapsed="true"] .app-shell .sidebar-context { display:none; }
   :root[data-sidebar-collapsed="true"] .app-shell .sidebar-rail-nav { grid-column:1; grid-row:2; padding-inline:0; border-right:0; }
-  :root[data-sidebar-collapsed="true"] .app-shell .brand-row { gap:2px; padding-inline:4px; }
+  :root[data-sidebar-collapsed="true"] .app-shell .brand-row { width:100%; margin-inline:0; justify-content:flex-start; gap:2px; padding-inline:4px; }
   :root[data-sidebar-collapsed="true"] .app-shell .brand { width:38px; flex:0 0 38px; }
   :root[data-sidebar-collapsed="true"] .app-shell .brand-logo-full { display:none; }
   :root[data-sidebar-collapsed="true"] .app-shell .brand-logo-mark { display:grid; }
