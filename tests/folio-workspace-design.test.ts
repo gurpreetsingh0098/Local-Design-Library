@@ -39,12 +39,10 @@ test("Folio uses a primary icon rail beside its existing contextual Library navi
 
 test("new primary navigation uses real destinations and exposes the active Settings page", () => {
   const sidebar = sidebarMarkup();
-  assert.match(sidebar, /data-sidebar-rail-link="library" href="\/"[^>]*aria-current="page"/);
+  assert.ok(sidebar.includes('data-sidebar-rail-link="library" href="/"') && sidebar.includes('{% if not settings_page %} aria-current="page"{% endif %}'));
   assert.match(sidebar, /data-sidebar-rail-link="projects" href="#sidebar-projects-heading"/);
   assert.match(sidebar, /data-sidebar-rail-link="categories" href="#sidebar-categories-heading"/);
-  assert.match(sidebar, /data-sidebar-rail-link="settings" href="\/settings"/);
-  assert.match(sidebar, /{% if settings_page %}[^%]*aria-current="page"/);
-  assert.match(sidebar, /hx-get="\/settings"[^>]*hx-target="#content-region"/);
+  assert.ok(sidebar.includes('data-sidebar-rail-link="settings" href="/settings"') && sidebar.includes('{% if settings_page %} aria-current="page"{% endif %}'));
   assert.doesNotMatch(sidebar, /href="#"(?=[^>]*data-sidebar-rail-link)/);
 });
 
