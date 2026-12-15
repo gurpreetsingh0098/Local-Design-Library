@@ -85,13 +85,12 @@ test("desktop layout has separate rail and contextual tracks and preserves the s
 
 test("responsive sidebar keeps the contextual panel in the mobile drawer and respects touch geometry", () => {
   const mobile = css.match(/@media \(max-width: 760px\)\s*\{[\s\S]*?\n\}/g)?.join("\n") ?? "";
-  assert.match(css, /\.sidebar\s*\{[^}]*width:\s*min\(92vw,\s*380px\)/s);
-  assert.match(css, /\.sidebar-rail-link\s*\{[^}]*min-height:\s*44px/s);
-  assert.match(css, /\.sidebar-rail-link\s*\{[^}]*min-width:\s*44px/s);
-  assert.match(css, /\.sidebar\.*/);
-  assert.match(css, /\.app-shell\[data-sidebar-open="true"\] \.sidebar-context/);
-  assert.match(css, /\.app-shell\[data-sidebar-open="true"\] \.sidebar-rail-nav/);
-  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)/);
+  assert.match(mobile, /\.sidebar\s*\{[^}]*width:\s*min\(92vw,\s*380px\)/s);
+  assert.match(mobile, /\.sidebar-context\s*\{[^}]*grid-column:\s*2/s);
+  assert.match(mobile, /\.sidebar-rail-nav\s*\{[^}]*grid-column:\s*1/s);
+  assert.match(mobile, /\.sidebar-rail-link\s*\{[^}]*min-height:\s*44px/s);
+  assert.match(mobile, /\.sidebar-rail-link\s*\{[^}]*min-width:\s*44px/s);
+  assert.match(css, /@media \(hover:\s*none\),\s*\(pointer:\s*coarse\)/);
   assert.match(css, /\.sidebar-rail-link\[aria-current="page"\]/);
   assert.ok(mobile.length > 0);
 });
@@ -104,6 +103,9 @@ test("workspace controls preserve visible focus, reduced motion and forced-colou
   assert.doesNotMatch(css, /transition\s*:\s*all\b/);
   assert.doesNotMatch(index, /<aside\b[^>]*\bstyle=/i);
   assert.doesNotMatch(index, /<a\b[^>]*\bstyle=/i);
+  const appSource = read("client/app.ts");
+  assert.match(appSource, /data-sidebar-rail-link="projects"[\s\S]*?data-sidebar-collapsed === "true"/);
+  assert.match(appSource, /localStorage\.setItem\("local-design-library-sidebar", "false"\)/);
 });
 
 test("product and Impeccable surface guidance describe the same warm two-level Folio world", () => {
