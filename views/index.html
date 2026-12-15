@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
-  <meta name="theme-color" content="#F8F8F8">
+  <meta name="theme-color" content="#F4F1ED">
   <title>Folio · Local Design Library</title>
   <script src="/static/js/sidebar-state.js?v=20261124-1"></script>
   <script src="/static/js/gallery-density-state.js?v=20261124-1"></script>
-  <script src="/static/js/theme-state.js?v=20261201-2"></script>
+  <script src="/static/js/theme-state.js?v=20261216-1"></script>
   <script src="/static/js/image-reveal-bootstrap.js?v=20261208-1"></script>
   <link rel="icon" type="image/svg+xml" href="/static/img/folio-symbol.svg">
   <link rel="stylesheet" href="/static/css/material-symbols.css">
   <link rel="stylesheet" href="/static/ui/app.css?v=20261201-1">
   <link rel="stylesheet" href="/static/css/app.css?v=20261209-5">
+  <link rel="stylesheet" href="/static/css/folio-workspace.css?v=20261216-2">
   <link id="project-color-stylesheet" rel="stylesheet" href="/project-colors.css">
   <script src="/static/js/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
   <script type="module" src="/static/js/gallery-controls.js?v=20261207-1" defer></script>
@@ -24,7 +25,7 @@
 </head>
 <body class="app-page">
   <div class="app-shell" id="app-shell">
-    <aside class="sidebar" id="library-sidebar" aria-label="Library navigation">
+    <aside class="sidebar" id="library-sidebar" aria-label="Workspace navigation">
       <div class="brand-row">
         <a class="brand" href="/" aria-label="Folio home">
           <span class="brand-mark brand-logo-mark" aria-hidden="true"><img src="/static/img/folio-symbol.svg" alt="" width="26" height="26"></span>
@@ -38,38 +39,52 @@
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
-      <nav class="sidebar-nav" aria-label="Library navigation">
-        <section class="sidebar-projects" aria-labelledby="sidebar-projects-heading">
-          <div class="sidebar-projects-heading">
-            <div class="sidebar-projects-title-group">
-              <p id="sidebar-projects-heading" class="sidebar-label sidebar-projects-title"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">workspaces</span><span class="sidebar-label-text">Projects</span></p>
-              <button class="sidebar-project-toggle" type="button" data-projects-toggle aria-expanded="true" aria-controls="project-sidebar-list" aria-label="Hide projects" title="Hide projects">
-                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-              </button>
-            </div>
-            <div class="sidebar-projects-controls">
-              <button class="sidebar-project-add" type="button" data-open-project-create aria-label="Create project" title="Create project">
-                <span class="material-symbols-outlined" aria-hidden="true">add</span>
-              </button>
-            </div>
-          </div>
-          {% include "project-sidebar-list.html" %}
-        </section>
-        <section class="sidebar-categories" aria-labelledby="sidebar-categories-heading">
-          <p class="sidebar-label sidebar-categories-title" id="sidebar-categories-heading"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">category</span><span class="sidebar-label-text">Browse by category</span></p>
-          <div class="category-filter" data-shadcn-widget="category-filter"></div>
-          <div id="category-links" class="category-links">
-          {% for category in page.categories %}
-          <a class="category-link{% if category.selected %} is-active{% endif %}" href="{{ category.href }}" hx-get="{{ category.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ category.href }}" aria-label="{{ category.label }}"{% if category.selected %} aria-current="page"{% endif %} title="{{ category.label }}">
-
-            <span class="material-symbols-outlined category-icon" aria-hidden="true">{{ "photo_library" if not category.value else "folder" }}</span>
-            <span class="category-name">{{ category.label }}</span>
-            <span class="category-count">{{ category.count }}</span>
-          </a>
-          {% endfor %}
-          </div>
-        </section>
+      <nav class="sidebar-rail-nav" aria-label="Primary workspace">
+        <a class="sidebar-rail-link{% if not settings_page %} is-active{% endif %}" data-sidebar-rail-link="library" href="/" aria-label="Library" title="Library"{% if not settings_page %} aria-current="page"{% endif %}>
+          <span class="material-symbols-outlined" aria-hidden="true">photo_library</span><span class="sidebar-rail-label">Library</span>
+        </a>
+        <a class="sidebar-rail-link" data-sidebar-rail-link="projects" href="#sidebar-projects-heading" aria-label="Projects" title="Projects">
+          <span class="material-symbols-outlined" aria-hidden="true">workspaces</span><span class="sidebar-rail-label">Projects</span>
+        </a>
+        <a class="sidebar-rail-link" data-sidebar-rail-link="categories" href="#sidebar-categories-heading" aria-label="Categories" title="Categories">
+          <span class="material-symbols-outlined" aria-hidden="true">category</span><span class="sidebar-rail-label">Categories</span>
+        </a>
+        <a class="sidebar-rail-link{% if settings_page %} is-active{% endif %}" data-sidebar-rail-link="settings" href="/settings" aria-label="Settings" title="Settings"{% if settings_page %} aria-current="page"{% endif %}>
+          <span class="material-symbols-outlined" aria-hidden="true">settings</span><span class="sidebar-rail-label">Settings</span>
+        </a>
       </nav>
+      <section class="sidebar-context" aria-label="Library navigation">
+        <header class="sidebar-context-header">
+          <h2>Library</h2>
+          <p>Projects and categories</p>
+        </header>
+        <nav class="sidebar-nav" aria-label="Library navigation">
+          <section class="sidebar-projects" aria-labelledby="sidebar-projects-heading">
+            <div class="sidebar-projects-heading">
+              <div class="sidebar-projects-title-group">
+                <p id="sidebar-projects-heading" class="sidebar-label sidebar-projects-title"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">workspaces</span><span class="sidebar-label-text">Projects</span></p>
+                <button class="sidebar-project-toggle" type="button" data-projects-toggle aria-expanded="true" aria-controls="project-sidebar-list" aria-label="Hide projects" title="Hide projects"><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></button>
+              </div>
+              <div class="sidebar-projects-controls">
+                <button class="sidebar-project-add" type="button" data-open-project-create aria-label="Create project" title="Create project"><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
+              </div>
+            </div>
+            {% include "project-sidebar-list.html" %}
+          </section>
+          <section class="sidebar-categories" aria-labelledby="sidebar-categories-heading">
+            <p class="sidebar-label sidebar-categories-title" id="sidebar-categories-heading"><span class="material-symbols-outlined sidebar-heading-icon" aria-hidden="true">category</span><span class="sidebar-label-text">Browse by category</span></p>
+            <div class="category-filter" data-shadcn-widget="category-filter"></div>
+            <div id="category-links" class="category-links">
+            {% for category in page.categories %}
+            <a class="category-link{% if category.selected %} is-active{% endif %}" href="{{ category.href }}" hx-get="{{ category.partial_href }}" hx-target="#content-region" hx-swap="outerHTML" hx-push-url="{{ category.href }}" aria-label="{{ category.label }}"{% if category.selected %} aria-current="page"{% endif %} title="{{ category.label }}">
+              <span class="material-symbols-outlined category-icon" aria-hidden="true">{{ "photo_library" if not category.value else "folder" }}</span>
+              <span class="category-name">{{ category.label }}</span><span class="category-count">{{ category.count }}</span>
+            </a>
+            {% endfor %}
+            </div>
+          </section>
+        </nav>
+      </section>
     </aside>
 
     <section class="main-column">

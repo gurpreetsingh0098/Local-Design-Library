@@ -150,12 +150,12 @@ test('source folder status and visibility controls remain available in Settings'
 
 
 test('theme bootstrap restores a saved appearance before stylesheets are parsed', () => {
-  assert.deepEqual(initialThemeState('dark'), { theme: 'dark', themeColor: '#08090A' });
-  assert.deepEqual(initialThemeState('light', true), { theme: 'light', themeColor: '#F8F8F8' });
+  assert.deepEqual(initialThemeState('dark'), { theme: 'dark', themeColor: '#1E1D1B' });
+  assert.deepEqual(initialThemeState('light', true), { theme: 'light', themeColor: '#F4F1ED' });
 });
 
 test('theme bootstrap falls back to system appearance when preference is missing, invalid, or unavailable', () => {
-  assert.deepEqual(initialThemeState(null, true), { theme: 'dark', themeColor: '#08090A' });
-  assert.deepEqual(initialThemeState('system', false), { theme: 'light', themeColor: '#F8F8F8' });
-  assert.deepEqual(initialThemeState(null, true, true), { theme: 'dark', themeColor: '#08090A' });
+  assert.deepEqual(initialThemeState(null, true), { theme: 'dark', themeColor: '#1E1D1B' });
+  assert.deepEqual(initialThemeState('system', false), { theme: 'light', themeColor: '#F4F1ED' });
+  assert.deepEqual(initialThemeState(null, true, true), { theme: 'dark', themeColor: '#1E1D1B' });
 });

@@ -153,7 +153,11 @@ export async function verifyInspectorDialogFadeTransition(baseUrl: string, image
     assert.equal(durationMilliseconds(reducedState.transitionDuration.split(",")[0]?.trim()), 0.01);
     assert.equal(durationMilliseconds(reducedState.backdropTransitionDuration.split(",")[0]?.trim()), 0.01);
     await page.locator("[data-close-inspector]").click();
-    await waitForCompletedFade(false, 6);
+    await page.waitForFunction(() => {
+      const dialog = document.querySelector<HTMLDialogElement>("#inspector");
+      return Boolean(dialog && !dialog.open && getComputedStyle(dialog).display === "none");
+    });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#inspector")!).opacity), "0");
     assert.equal(await page.locator("html").getAttribute("data-inspector-view-transition-count"), "0");
     await context.close();
   } finally {
@@ -421,9 +425,11 @@ export async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: str
         if (profile.width <= 760) {
           const sidebar = await page.locator('#library-sidebar').boundingBox();
           assert.ok(sidebar, `${context}: mobile navigation drawer is present`);
+          const drawerMaxWidth = profile.width <= 520 ? 360 : 380;
+          const drawerWidthCap = Math.min(profile.width * 0.92, drawerMaxWidth);
           assert.ok(
-            sidebar.width <= Math.min(profile.width * 0.84, 310) + 1,
-            `${context}: mobile navigation drawer exceeds its width cap (${sidebar.width}px)`,
+            sidebar.width <= drawerWidthCap + 1,
+            `${context}: mobile navigation drawer exceeds its configured width cap (${sidebar.width}px > ${drawerWidthCap}px)`,
           );
         }
 
@@ -1392,20 +1398,20 @@ export async function verifyInspectorThemeColors(baseUrl: string, imageId: strin
       };
     });
     assert.deepEqual(light, {
-      dialog: 'rgb(255, 255, 255)',
-      header: 'rgb(255, 255, 255)',
-      heading: 'rgb(40, 42, 48)',
-      details: 'rgb(255, 255, 255)',
-      detailText: 'rgb(60, 65, 73)',
+      dialog: 'rgb(255, 254, 252)',
+      header: 'rgb(255, 254, 252)',
+      heading: 'rgb(38, 35, 31)',
+      details: 'rgb(255, 254, 252)',
+      detailText: 'rgb(81, 74, 65)',
       projectActions: 'rgb(255, 255, 255)',
-      category: 'rgb(241, 241, 255)',
-      sidebar: 'rgb(244, 244, 244)',
-      sidebarText: 'rgb(40, 42, 48)',
-      previewShell: 'rgb(240, 241, 243)',
-      preview: 'rgb(240, 241, 243)',
+      category: 'rgb(247, 238, 220)',
+      sidebar: 'rgb(239, 235, 229)',
+      sidebarText: 'rgb(42, 39, 34)',
+      previewShell: 'rgb(240, 236, 229)',
+      preview: 'rgb(240, 236, 229)',
       previewGrid: { backgroundSize: '28px 28px', gradientLayerCount: 2 },
       previewControls: 'rgb(255, 255, 255)',
-      previewControlText: 'rgb(40, 42, 48)',
+      previewControlText: 'rgb(38, 35, 31)',
     });
 
     const dark = await page.evaluate(() => {
@@ -1434,20 +1440,20 @@ export async function verifyInspectorThemeColors(baseUrl: string, imageId: strin
       };
     });
     assert.deepEqual(dark, {
-      dialog: 'rgb(15, 16, 17)',
-      header: 'rgb(15, 16, 17)',
-      heading: 'rgb(247, 248, 248)',
-      details: 'rgb(15, 16, 17)',
-      detailText: 'rgb(208, 214, 224)',
-      projectActions: 'rgb(24, 25, 26)',
-      category: 'rgb(24, 24, 47)',
-      sidebar: 'rgb(8, 9, 10)',
-      sidebarText: 'rgb(247, 248, 248)',
-      previewShell: 'rgb(8, 9, 10)',
-      preview: 'rgb(8, 9, 10)',
+      dialog: 'rgb(37, 36, 33)',
+      header: 'rgb(37, 36, 33)',
+      heading: 'rgb(245, 240, 232)',
+      details: 'rgb(37, 36, 33)',
+      detailText: 'rgb(218, 210, 199)',
+      projectActions: 'rgb(46, 43, 39)',
+      category: 'rgb(58, 46, 27)',
+      sidebar: 'rgb(25, 25, 23)',
+      sidebarText: 'rgb(245, 240, 232)',
+      previewShell: 'rgb(23, 23, 21)',
+      preview: 'rgb(23, 23, 21)',
       previewGrid: { backgroundSize: '28px 28px', gradientLayerCount: 2 },
-      previewControls: 'rgb(24, 25, 26)',
-      previewControlText: 'rgb(247, 248, 248)',
+      previewControls: 'rgb(46, 43, 39)',
+      previewControlText: 'rgb(245, 240, 232)',
     });
   } finally {
     await browser.close();

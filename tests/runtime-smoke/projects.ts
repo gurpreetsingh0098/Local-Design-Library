@@ -347,7 +347,13 @@ export async function verifyProjectRowIdentity(baseUrl: string, projectId: strin
     }, projectId);
     await page.waitForFunction((id) => {
       const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row[data-project-id="' + id + '"]');
-      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(237, 238, 255)';
+      if (!activeRow) return false;
+      const expected = document.createElement('span');
+      expected.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-active').trim();
+      document.body.append(expected);
+      const expectedColor = getComputedStyle(expected).backgroundColor;
+      expected.remove();
+      return getComputedStyle(activeRow).backgroundColor === expectedColor;
     }, projectId);
     await page.waitForFunction((id) => {
       const marker = document.querySelector<HTMLElement>('.project-color-marker--detail[data-project-id="' + id + '"]');
@@ -400,6 +406,15 @@ export async function verifyProjectRowIdentity(baseUrl: string, projectId: strin
         const bounds = node?.getBoundingClientRect();
         return bounds ? { left: bounds.left, right: bounds.right, width: bounds.width } : null;
       };
+      const tokenColor = (property: 'background-color' | 'color', token: string) => {
+        const probe = document.createElement('span');
+        probe.style.setProperty(property, `var(${token})`);
+        document.body.append(probe);
+        const computed = getComputedStyle(probe);
+        const value = property === 'background-color' ? computed.backgroundColor : computed.color;
+        probe.remove();
+        return value;
+      };
       const link = element.querySelector<HTMLElement>('[data-project-sidebar-link]');
       const pin = element.querySelector<HTMLElement>('[data-project-pin-toggle]');
       const menu = element.querySelector<HTMLElement>('[data-project-action-trigger]');
@@ -410,20 +425,22 @@ export async function verifyProjectRowIdentity(baseUrl: string, projectId: strin
         row: rect(element), link: rect(link), pin: rect(pin), menu: rect(menu), sidebar: rect(sidebar),
         selected: link?.getAttribute('aria-current') || null,
         rowBackground: getComputedStyle(element).backgroundColor,
+        activeTokenColor: tokenColor('background-color', '--sidebar-active'),
         linkBackground: link ? getComputedStyle(link).backgroundColor : '',
         pinBackground: pin ? getComputedStyle(pin).backgroundColor : '',
         menuBackground: menu ? getComputedStyle(menu).backgroundColor : '',
         titleColor: title ? getComputedStyle(title).color : '',
+        inkTokenColor: tokenColor('color', '--ink'),
         markerColor: marker ? getComputedStyle(marker).backgroundColor : '',
         titleText: title?.textContent?.trim() || '',
       };
     });
     assert.equal(light.selected, 'page');
-    assert.equal(light.rowBackground, 'rgb(237, 238, 255)', JSON.stringify(light));
+    assert.equal(light.rowBackground, light.activeTokenColor, JSON.stringify(light));
     assert.equal(light.linkBackground, 'rgba(0, 0, 0, 0)', JSON.stringify(light));
     assert.equal(light.pinBackground, 'rgba(0, 0, 0, 0)', JSON.stringify(light));
     assert.equal(light.menuBackground, 'rgba(0, 0, 0, 0)', JSON.stringify(light));
-    assert.equal(light.titleColor, 'rgb(40, 42, 48)', JSON.stringify(light));
+    assert.equal(light.titleColor, light.inkTokenColor, JSON.stringify(light));
     assert.equal(light.markerColor, 'rgb(255, 0, 170)', JSON.stringify(light));
     assert.equal(light.titleText, projectName);
     assert.ok(light.row && light.sidebar && light.link && light.pin && light.menu);
@@ -434,18 +451,41 @@ export async function verifyProjectRowIdentity(baseUrl: string, projectId: strin
 
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await page.waitForFunction(() => {
+      const tokenColor = (property: 'background-color' | 'color', token: string) => {
+        const probe = document.createElement('span');
+        probe.style.setProperty(property, `var(${token})`);
+        document.body.append(probe);
+        const computed = getComputedStyle(probe);
+        const value = property === 'background-color' ? computed.backgroundColor : computed.color;
+        probe.remove();
+        return value;
+      };
       const activeRow = document.querySelector<HTMLElement>('.sidebar-project-row.is-active');
       const title = document.querySelector<HTMLElement>('.project-title-name');
-      return activeRow && getComputedStyle(activeRow).backgroundColor === 'rgb(24, 24, 47)' &&
-        title && getComputedStyle(title).color === 'rgb(247, 248, 248)';
+      return Boolean(activeRow && title &&
+        getComputedStyle(activeRow).backgroundColor === tokenColor('background-color', '--sidebar-active') &&
+        getComputedStyle(title).color === tokenColor('color', '--ink'));
     });
-    const dark = await row.evaluate(() => ({
-      rowBackground: getComputedStyle(document.querySelector('.sidebar-project-row.is-active')!).backgroundColor,
-      titleColor: getComputedStyle(document.querySelector('.project-title-name')!).color,
-      markerColor: getComputedStyle(document.querySelector('.project-color-marker--detail')!).backgroundColor,
-    }));
-    assert.equal(dark.rowBackground, 'rgb(24, 24, 47)', JSON.stringify(dark));
-    assert.equal(dark.titleColor, 'rgb(247, 248, 248)', JSON.stringify(dark));
+    const dark = await row.evaluate(() => {
+      const tokenColor = (property: 'background-color' | 'color', token: string) => {
+        const probe = document.createElement('span');
+        probe.style.setProperty(property, `var(${token})`);
+        document.body.append(probe);
+        const computed = getComputedStyle(probe);
+        const value = property === 'background-color' ? computed.backgroundColor : computed.color;
+        probe.remove();
+        return value;
+      };
+      return {
+        rowBackground: getComputedStyle(document.querySelector('.sidebar-project-row.is-active')!).backgroundColor,
+        activeTokenColor: tokenColor('background-color', '--sidebar-active'),
+        titleColor: getComputedStyle(document.querySelector('.project-title-name')!).color,
+        inkTokenColor: tokenColor('color', '--ink'),
+        markerColor: getComputedStyle(document.querySelector('.project-color-marker--detail')!).backgroundColor,
+      };
+    });
+    assert.equal(dark.rowBackground, dark.activeTokenColor, JSON.stringify(dark));
+    assert.equal(dark.titleColor, dark.inkTokenColor, JSON.stringify(dark));
     assert.equal(dark.markerColor, 'rgb(255, 0, 170)', JSON.stringify(dark));
 
     await page.setViewportSize({ width: 320, height: 568 });
@@ -474,14 +514,26 @@ export async function verifyProjectRowIdentity(baseUrl: string, projectId: strin
       document.documentElement.dataset.sidebarCollapsed === 'true' &&
       getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('86px'),
     );
-    const collapsed = await row.evaluate((element) => ({
-      rowWidth: element.getBoundingClientRect().width,
-      sidebarWidth: document.querySelector<HTMLElement>('.sidebar')!.getBoundingClientRect().width,
-      markerDisplay: getComputedStyle(element.querySelector('.project-color-marker--sidebar')!).display,
-    }));
+    const collapsed = await row.evaluate((element) => {
+      const projectDestination = document.querySelector<HTMLElement>('.sidebar-rail-link[data-sidebar-rail-link="projects"]');
+      const destinationBox = projectDestination?.getBoundingClientRect();
+      return {
+        rowWidth: element.getBoundingClientRect().width,
+        sidebarWidth: document.querySelector<HTMLElement>('.sidebar')!.getBoundingClientRect().width,
+        markerDisplay: getComputedStyle(element.querySelector('.project-color-marker--sidebar')!).display,
+        contextDisplay: getComputedStyle(document.querySelector('.sidebar-context')!).display,
+        railDisplay: getComputedStyle(document.querySelector('.sidebar-rail-nav')!).display,
+        projectDestinationWidth: destinationBox?.width ?? 0,
+        projectDestinationHeight: destinationBox?.height ?? 0,
+      };
+    });
     assert.equal(collapsed.sidebarWidth, 86, JSON.stringify(collapsed));
-    assert.equal(collapsed.rowWidth, 40, JSON.stringify(collapsed));
+    assert.equal(collapsed.rowWidth, 0, 'contextual project rows are hidden when the secondary panel is collapsed: ' + JSON.stringify(collapsed));
+    assert.equal(collapsed.contextDisplay, 'none', JSON.stringify(collapsed));
     assert.equal(collapsed.markerDisplay, 'none', JSON.stringify(collapsed));
+    assert.equal(collapsed.railDisplay, 'flex', JSON.stringify(collapsed));
+    assert.equal(collapsed.projectDestinationWidth, 44, JSON.stringify(collapsed));
+    assert.equal(collapsed.projectDestinationHeight, 44, JSON.stringify(collapsed));
   } finally {
     await browser.close();
   }
