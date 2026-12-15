@@ -10,7 +10,7 @@
   --success:#28794F; --warning:#926114; --danger:#B84A3C; --danger-ink:#FFFFFF;
   --focus:#A86F16; --overlay:rgb(43 35 25 / 48%); --preview:#F0ECE5; --app-frame:#BAB4B9;
   --rail-width:72px; --sidebar-width:352px; --topbar-height:72px; --page-max-width:1560px;
-  --radius-control:999px; --radius-panel:18px; --radius-dialog:22px;
+  --radius-control:999px; --control-radius:999px; --radius-panel:18px; --radius:var(--radius-panel); --radius-dialog:22px;
   --shadow-card-raised:0 1px 2px rgb(38 35 31 / 4%), 0 8px 22px rgb(38 35 31 / 4%);
   --shadow-floating-surface:0 1px 2px rgb(38 35 31 / 6%), 0 14px 34px rgb(38 35 31 / 9%);
   --shadow-dialog:0 2px 8px rgb(38 35 31 / 8%), 0 24px 64px rgb(38 35 31 / 14%);
