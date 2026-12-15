@@ -158,6 +158,16 @@ Use the semantic CSS variables defined in `static/css/folio-workspace.css` as th
 
 Use the approved system-first UI sans-serif stack throughout; do not add a remote font dependency. Body copy is 14px with a 1.55 line height. Small labels and metadata use 12px or larger. Headings use semibold weights and restrained negative tracking. Use tabular numerals for counts, dimensions, file sizes, progress, and zoom where useful.
 
+## Platform-informed shape and craft
+
+Use Apple's Human Interface Guidelines as a source of principles, not as a visual skin to copy. For Folio's task-focused web workspace, apply purpose, agency, responsibility, familiarity, flexibility, simplicity, craft and delight where they improve the actual browsing and collection workflow. Preserve browser-native affordances, Folio's warm visual identity, the image-first hierarchy and existing interaction contracts.
+
+Use continuous-corner or squircle geometry selectively where it clarifies a compact rounded-square object. In this direction, reserve the enhanced shape for the desktop application frame and primary icon-rail tiles. Keep search and category/filter chips as capsules; keep ordinary controls, gallery imagery and content cards on their established radii. Do not make every surface a squircle.
+
+Implement CSS `corner-shape: squircle` only as progressive enhancement inside `@supports`. Keep conventional `border-radius` declarations as the complete fallback for browsers without support. Do not use masks, filters or JavaScript geometry to imitate the effect. Preserve focus visibility, contrast, forced-colour behavior, responsive sizing and reduced-motion behavior.
+
+References: [Apple Human Interface Guidelines — Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles/) and [Apple Developer — continuous corner curves](https://developer.apple.com/videos/tech-talks/10857/).
+
 ## Interaction feedback
 
 Button press feedback uses a 0.97 scale over the 120ms fast-motion token. Enabled native buttons and shared React Button controls respond on activation without changing layout or action timing. Keep hover and focus feedback independent, exclude non-interactive backdrops, and remove the scale under `prefers-reduced-motion: reduce`.

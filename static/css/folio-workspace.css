@@ -148,7 +148,23 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
   }
 }
 
+/* Continuous corners are an enhancement, never a browser requirement. The radii above remain the fallback. */
+@supports (corner-shape: squircle) {
+  @media (min-width: 761px) {
+    .app-shell {
+      border-radius:30px;
+      corner-shape:squircle;
+    }
+  }
+
+  .sidebar-rail-link {
+    border-radius:18px;
+    corner-shape:squircle;
+  }
+}
+
 @media (max-width: 760px) {
+  :root { --topbar-height:64px; }
   body.app-page { padding:0; background:var(--canvas); }
   .app-shell { display:block; height:auto; min-height:100dvh; overflow:visible; border:0; border-radius:0; box-shadow:none; }
   .sidebar {

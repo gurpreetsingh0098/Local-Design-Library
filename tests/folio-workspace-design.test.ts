@@ -112,6 +112,19 @@ test("workspace controls preserve visible focus, reduced motion and forced-colou
   assert.match(appSource, /localStorage\.setItem\("local-design-library-sidebar", "false"\)/);
 });
 
+test("mobile brand and topbar share the documented compact 64px header row", () => {
+  assert.match(css, /@media \\(max-width: 760px\\)\\s*\\{\\s*:root\\s*\\{\\s*--topbar-height:\\s*64px;/);
+  assert.match(index, /folio-workspace\\.css\\?v=20261216-2/);
+});
+
+test("Apple-inspired squircle geometry is selective and progressively enhanced", () => {
+  assert.match(css, /\\.app-shell\\s*\\{[^}]*border-radius:\\s*24px/s);
+  assert.match(css, /\\.sidebar-rail-link\\s*\\{[^}]*border-radius:\\s*14px/s);
+  assert.match(css, /@supports \\(corner-shape:\\s*squircle\\)[\\s\\S]*?\\.app-shell\\s*\\{[^}]*corner-shape:\\s*squircle;[\\s\\S]*?\\.sidebar-rail-link\\s*\\{[^}]*corner-shape:\\s*squircle;/s);
+  assert.doesNotMatch(css, /\\.image-frame\\s*\\{[^}]*corner-shape/);
+  assert.doesNotMatch(css, /\\.gallery-category-chip\\s*\\{[^}]*corner-shape/);
+});
+
 test("product and Impeccable surface guidance describe the same warm two-level Folio world", () => {
   for (const source of [design, surface, legacySurface]) {
     assert.match(source, /warm mineral|warm-neutral/i);
@@ -119,6 +132,9 @@ test("product and Impeccable surface guidance describe the same warm two-level F
     assert.match(source, /icon rail/i);
     assert.match(source, /contextual (?:Library|navigation) panel/i);
     assert.doesNotMatch(source, /#[0-9A-Fa-f]{6}.*(?:indigo|cobalt)/i);
+    assert.match(source, /Apple Human Interface Guidelines/i);
+    assert.match(source, /squircle/i);
+    assert.match(source, /progressive enhancement/i);
   }
   assert.match(product, /warm-neutral.*Folio/i);
   assert.match(product, /masonry/i);
