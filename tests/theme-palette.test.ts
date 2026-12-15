@@ -96,7 +96,7 @@ test('theme metadata and cache keys match the updated palette assets', () => {
   }
 });
 
-test('design documentation describes the same neutral and indigo direction', () => {
+test('design documentation describes the same warm mineral and amber direction', () => {
   assert.match(design, /canvas: "#F4F1ED"/);
   assert.match(design, /accent: "#D7A649"/);
   assert.match(design, /dark-canvas: "#1E1D1B"/);
