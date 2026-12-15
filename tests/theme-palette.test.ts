@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const css = fs.readFileSync(path.join(__dirname, '../static/css/app.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '../static/css/folio-workspace.css'), 'utf8');
 const themeStateSource = fs.readFileSync(path.join(__dirname, '../client/theme-state.ts'), 'utf8');
 const themeStateBuild = fs.readFileSync(path.join(__dirname, '../static/js/theme-state.js'), 'utf8');
 const index = fs.readFileSync(path.join(__dirname, '../views/index.html'), 'utf8');
@@ -38,37 +38,37 @@ function themeBlock(selector: string): string {
   return css.slice(start, end + 1);
 }
 
-test('light theme uses neutral surfaces and the restrained indigo accent', () => {
+test('light theme uses warm mineral surfaces and a restrained amber accent', () => {
   const light = themeBlock(':root {');
-  assert.equal(token(light, 'canvas'), '#F8F8F8');
-  assert.equal(token(light, 'surface'), '#FFFFFF');
-  assert.equal(token(light, 'sidebar'), '#F4F4F4');
-  assert.equal(token(light, 'sidebar-active'), '#EDEEFF');
-  assert.equal(token(light, 'sidebar-active-ink'), '#3B428F');
-  assert.equal(token(light, 'ink'), '#282A30');
-  assert.equal(token(light, 'muted'), '#6F6E77');
-  assert.equal(token(light, 'accent'), '#5E6AD2');
-  assert.equal(token(light, 'accent-wash'), '#F1F1FF');
+  assert.equal(token(light, 'canvas'), '#F4F1ED');
+  assert.equal(token(light, 'surface'), '#FFFEFC');
+  assert.equal(token(light, 'sidebar'), '#EFEBE5');
+  assert.equal(token(light, 'sidebar-active'), '#F4E5C8');
+  assert.equal(token(light, 'sidebar-active-ink'), '#65430F');
+  assert.equal(token(light, 'ink'), '#26231F');
+  assert.equal(token(light, 'muted'), '#6E655B');
+  assert.equal(token(light, 'accent'), '#D7A649');
+  assert.equal(token(light, 'accent-wash'), '#F7EEDC');
 });
 
-test('dark theme uses charcoal surfaces and a brighter violet-indigo accent', () => {
+test('dark theme uses warm graphite surfaces and a readable amber accent', () => {
   const dark = themeBlock(':root[data-theme="dark"]');
-  assert.equal(token(dark, 'canvas'), '#08090A');
-  assert.equal(token(dark, 'surface'), '#0F1011');
-  assert.equal(token(dark, 'surface-raised'), '#18191A');
-  assert.equal(token(dark, 'sidebar-active'), '#18182F');
-  assert.equal(token(dark, 'sidebar-active-ink'), '#F1F1FF');
-  assert.equal(token(dark, 'ink'), '#F7F8F8');
-  assert.equal(token(dark, 'muted'), '#8A8F98');
-  assert.equal(token(dark, 'accent'), '#7170FF');
-  assert.equal(token(dark, 'accent-wash'), '#18182F');
-  assert.equal(token(dark, 'preview'), '#08090A');
+  assert.equal(token(dark, 'canvas'), '#1E1D1B');
+  assert.equal(token(dark, 'surface'), '#252421');
+  assert.equal(token(dark, 'surface-raised'), '#2E2B27');
+  assert.equal(token(dark, 'sidebar-active'), '#44361F');
+  assert.equal(token(dark, 'sidebar-active-ink'), '#F3D699');
+  assert.equal(token(dark, 'ink'), '#F5F0E8');
+  assert.equal(token(dark, 'muted'), '#B1A99E');
+  assert.equal(token(dark, 'accent'), '#E1B45F');
+  assert.equal(token(dark, 'accent-wash'), '#3A2E1B');
+  assert.equal(token(dark, 'preview'), '#171715');
 });
 
 test('primary, secondary, and muted text meet WCAG AA contrast in both themes', () => {
   const light = themeBlock(':root {');
   const dark = themeBlock(':root[data-theme="dark"]');
-  for (const [block, background] of [[light, '#F8F8F8'], [dark, '#08090A']] as const) {
+  for (const [block, background] of [[light, '#F4F1ED'], [dark, '#1E1D1B']] as const) {
     for (const name of ['ink', 'ink-soft', 'muted']) {
       assert.ok(
         contrast(token(block, name), background) >= 4.5,
@@ -83,12 +83,13 @@ test('primary, secondary, and muted text meet WCAG AA contrast in both themes', 
 });
 
 test('theme metadata and cache keys match the updated palette assets', () => {
-  assert.match(index, /<meta name="theme-color" content="#F8F8F8">/);
-  assert.match(index, /theme-state\.js\?v=20261201-2/);
+  assert.match(index, /<meta name="theme-color" content="#F4F1ED">/);
+  assert.match(index, /theme-state\.js\?v=20261216-1/);
   assert.match(index, /app\.js\?v=\d{8}-\d+/);
   assert.match(index, /app\.css\?v=\d{8}-\d+/);
+  assert.match(index, /folio-workspace\.css\?v=20261216-1/);
   for (const source of [themeStateSource, themeStateBuild]) {
-    assert.match(source, /theme === "dark" \? "#08090A" : "#F8F8F8"/);
+    assert.match(source, /theme === "dark" \? "#1E1D1B" : "#F4F1ED"/);
   }
   for (const source of [appSource, appBuild]) {
     assert.match(source, /themeMeta\.content = getComputedStyle\(document\.documentElement\)\.getPropertyValue\("--canvas"\)\.trim\(\);/);
@@ -96,9 +97,9 @@ test('theme metadata and cache keys match the updated palette assets', () => {
 });
 
 test('design documentation describes the same neutral and indigo direction', () => {
-  assert.match(design, /canvas: "#F8F8F8"/);
-  assert.match(design, /accent: "#5E6AD2"/);
-  assert.match(design, /dark-canvas: "#08090A"/);
-  assert.match(design, /dark-accent: "#7170FF"/);
-  assert.match(design, /neutral-first palette/i);
+  assert.match(design, /canvas: "#F4F1ED"/);
+  assert.match(design, /accent: "#D7A649"/);
+  assert.match(design, /dark-canvas: "#1E1D1B"/);
+  assert.match(design, /dark-accent: "#E1B45F"/);
+  assert.match(design, /warm mineral palette/i);
 });
