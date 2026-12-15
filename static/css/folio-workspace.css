@@ -62,7 +62,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
   .brand-logo-full { width:min(100%,164px); max-height:54px; }
   .sidebar .sidebar-collapse-toggle {
     width:36px; height:36px; min-width:36px; min-height:36px; flex:0 0 36px;
-    margin-inline-start:auto; border-radius:50%; color:var(--sidebar-muted);
+    margin-inline-start:auto; border-radius:999px; color:var(--sidebar-muted);
   }
   .sidebar-rail-nav {
     display:flex; min-height:0; grid-column:1; grid-row:2; flex-direction:column; align-items:center;
