@@ -153,7 +153,11 @@ export async function verifyInspectorDialogFadeTransition(baseUrl: string, image
     assert.equal(durationMilliseconds(reducedState.transitionDuration.split(",")[0]?.trim()), 0.01);
     assert.equal(durationMilliseconds(reducedState.backdropTransitionDuration.split(",")[0]?.trim()), 0.01);
     await page.locator("[data-close-inspector]").click();
-    await waitForCompletedFade(false, 6);
+    await page.waitForFunction(() => {
+      const dialog = document.querySelector<HTMLDialogElement>("#inspector");
+      return Boolean(dialog && !dialog.open && getComputedStyle(dialog).display === "none");
+    });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#inspector")!).opacity), "0");
     assert.equal(await page.locator("html").getAttribute("data-inspector-view-transition-count"), "0");
     await context.close();
   } finally {
