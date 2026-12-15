@@ -82,7 +82,7 @@ test("desktop layout has separate rail and contextual tracks and preserves the s
   assert.match(css, /--rail-width:\s*72px/);
   assert.match(css, /--sidebar-width:\s*352px/);
   assert.match(css, /--sidebar-context:\s*#F7F4EF/);
-  assert.match(css, /--dark-sidebar-context:\s*#22211F/);
+  assert.match(css, /:root\[data-theme="dark"\]\s*\{[^}]*--sidebar-context:#22211F/s);
   assert.match(css, /\.sidebar-rail-nav\s*\{[^}]*background:\s*var\(--sidebar\)/s);
   assert.match(css, /\.sidebar-context\s*\{[^}]*background:\s*var\(--sidebar-context\)/s);
 });
