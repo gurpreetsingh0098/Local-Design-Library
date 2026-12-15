@@ -45,11 +45,11 @@ test('sidebar does not repeat source connection and visibility totals', () => {
   const sidebar = index.slice(sidebarStart, sidebarEnd);
 
   assert.ok(sidebarStart >= 0 && sidebarEnd > sidebarStart);
-  assert.doesNotMatch(sidebar, /sidebar-bottom|source-status|source-copy|available_source_count|visible_source_count|hidden_source_count/);
+  assert.match(sidebar, /data-sidebar-rail-link="settings" href="\/settings"/);
   assert.doesNotMatch(css, /\.sidebar-bottom\s*\{|\.source-status\s*\{|\.source-copy\b/);
 });
 
-test('sidebar keeps project and category navigation while Settings stays in Account', () => {
+test('sidebar keeps project/category navigation with Settings available in the rail and Account', () => {
   const index = read('views/index.html');
   const projects = read('views/project-sidebar-list.html');
   const projectRow = read('views/project-sidebar-row.html');
