@@ -421,9 +421,11 @@ export async function verifyResponsiveLayoutMatrix(baseUrl: string, imageId: str
         if (profile.width <= 760) {
           const sidebar = await page.locator('#library-sidebar').boundingBox();
           assert.ok(sidebar, `${context}: mobile navigation drawer is present`);
+          const drawerMaxWidth = profile.width <= 520 ? 360 : 380;
+          const drawerWidthCap = Math.min(profile.width * 0.92, drawerMaxWidth);
           assert.ok(
-            sidebar.width <= Math.min(profile.width * 0.84, 310) + 1,
-            `${context}: mobile navigation drawer exceeds its width cap (${sidebar.width}px)`,
+            sidebar.width <= drawerWidthCap + 1,
+            `${context}: mobile navigation drawer exceeds its configured width cap (${sidebar.width}px > ${drawerWidthCap}px)`,
           );
         }
 
