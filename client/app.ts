@@ -685,6 +685,16 @@ type ProjectDragState = PointerProjectDrag | KeyboardProjectDrag;
       return;
     }
 
+    const sidebarContextJump = event.target.closest<HTMLAnchorElement>(
+      '[data-sidebar-rail-link="projects"], [data-sidebar-rail-link="categories"]',
+    );
+    if (sidebarContextJump && !mobileQuery.matches
+      && document.documentElement.dataset.sidebarCollapsed === "true") {
+      document.documentElement.dataset.sidebarCollapsed = "false";
+      try { localStorage.setItem("local-design-library-sidebar", "false"); } catch (_) {}
+      updateSidebarLabel();
+    }
+
     if (event.target.closest("[data-sidebar-close]")) setMobileSidebarOpen(false);
   });
 
