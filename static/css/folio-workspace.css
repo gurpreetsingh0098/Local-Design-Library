@@ -145,6 +145,7 @@ body.app-page { background:var(--app-frame); color:var(--ink); }
 }
 @media (min-width: 761px) and (pointer: coarse) {
   :root[data-sidebar-collapsed="true"] .app-shell { --sidebar-width:92px; }
+  :root[data-sidebar-collapsed="true"] .app-shell .brand-row { padding-inline:3px; }
   :root[data-sidebar-collapsed="true"] .app-shell .sidebar-collapse-toggle {
     width:44px; min-width:44px; height:44px; min-height:44px; flex-basis:44px;
   }
