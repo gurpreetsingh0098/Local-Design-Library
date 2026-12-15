@@ -1188,22 +1188,26 @@ export async function verifyDesktopShell(baseUrl: string): Promise<void> {
       'every primary rail destination retains its 44px target');
 
     await page.locator('[data-sidebar-rail-link="projects"]').click();
-    await page.waitForFunction(() =>
-      document.documentElement.dataset.sidebarCollapsed === 'false' &&
-      getComputedStyle(document.querySelector('.sidebar-context')!).display !== 'none',
-      { timeout: 3000 },
-    );
+    await page.waitForFunction(() => {
+      const heading = document.querySelector<HTMLElement>('#sidebar-projects-heading');
+      const box = heading?.getBoundingClientRect();
+      return document.documentElement.dataset.sidebarCollapsed === 'false' &&
+        getComputedStyle(document.querySelector('.sidebar-context')!).display !== 'none' &&
+        Boolean(box && box.width > 0 && box.height > 0 && getComputedStyle(heading!).visibility === 'visible');
+    }, { timeout: 3000 });
     assert.equal(await page.locator('#sidebar-projects-heading').isVisible(), true,
       'Projects from the collapsed rail expands and reveals its contextual heading');
 
     await page.locator('.sidebar-collapse-toggle').click();
     await page.waitForFunction(() => document.documentElement.dataset.sidebarCollapsed === 'true');
     await page.locator('[data-sidebar-rail-link="categories"]').click();
-    await page.waitForFunction(() =>
-      document.documentElement.dataset.sidebarCollapsed === 'false' &&
-      getComputedStyle(document.querySelector('.sidebar-context')!).display !== 'none',
-      { timeout: 3000 },
-    );
+    await page.waitForFunction(() => {
+      const heading = document.querySelector<HTMLElement>('#sidebar-categories-heading');
+      const box = heading?.getBoundingClientRect();
+      return document.documentElement.dataset.sidebarCollapsed === 'false' &&
+        getComputedStyle(document.querySelector('.sidebar-context')!).display !== 'none' &&
+        Boolean(box && box.width > 0 && box.height > 0 && getComputedStyle(heading!).visibility === 'visible');
+    }, { timeout: 3000 });
     assert.equal(await page.locator('#sidebar-categories-heading').isVisible(), true,
       'Categories from the collapsed rail expands and reveals its contextual heading');
 
