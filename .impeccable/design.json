@@ -591,21 +591,26 @@
   ],
   "narrative": {
     "northStar": "The Local Reference Workspace",
-    "overview": "Local Design Library, branded Folio, is a local-first image workspace built on the existing Node.js and MariaDB app. Its neutral shadcn-style interface includes the responsive masonry library, search and category navigation, Projects in the sidebar, a zoomable and pannable inspector, Settings for Libraries and Server, and one shared notification system with toast history. Configured source images remain read-only.",
+    "overview": "Local Design Library, branded Folio, is a local-first image workspace. Warm mineral and paper surfaces, graphite text, a restrained amber accent, and two-level navigation frame the existing responsive masonry library. A compact primary icon rail sits beside the contextual Library panel with the existing Projects and category controls. Search, image inspection, project collections, Settings and notifications keep their existing behavior. Configured source images remain read-only.",
     "keyCharacteristics": [
-      "Neutral zinc palette with light and dark semantic tokens.",
-      "Compact readable controls with visible keyboard focus.",
-      "Responsive masonry image gallery with concise captions.",
-      "Inspector dialog with a large preview and separate file details.",
-      "Project collections with color-coded titles, suggestions, and drag-reordered images.",
-      "Image inspector with preserved gallery position, zoom, pan, and project actions.",
-      "Shared header notifications with timed toasts, persistent history, and running progress."
+      "Warm mineral canvas and paper-white content surfaces in light appearance; warm graphite and ivory in dark appearance.",
+      "Restrained amber selected, focus and primary action states, with semantic status colours kept separate.",
+      "Compact primary icon rail beside a contextual Library panel; desktop collapse retains the rail and mobile drawer keeps both levels.",
+      "Responsive masonry image gallery with natural proportions and concise category pills.",
+      "Image inspector with a large preview, file details and preserved gallery position.",
+      "Project collections retain pinned-first navigation, colour markers, suggestions and drag-reordered images.",
+      "One shared notification system with timed toasts, persistent history and running progress."
     ],
     "rules": [
       {
-        "name": "Semantic Surface Rule",
-        "body": "Use semantic theme variables for controls and surfaces; keep the image collection visually dominant.",
+        "name": "Warm Surface Rule",
+        "body": "Use semantic warm mineral, paper and graphite theme tokens. Keep the image collection visually dominant and avoid decorative accent washes.",
         "section": "colors"
+      },
+      {
+        "name": "Two-Level Navigation Rule",
+        "body": "Use a compact primary icon rail beside the existing contextual Library panel. Preserve real destinations, active-page semantics, the Folio brand row, collapsed rail, mobile drawer and existing Projects/category controls.",
+        "section": "layout"
       },
       {
         "name": "Readable Metadata Rule",
@@ -614,29 +619,31 @@
       },
       {
         "name": "Overlay Depth Rule",
-        "body": "Use the shared, theme-aware two-layer elevation roles: a tight contact shadow plus a broader, softer ambient shadow. Apply card-raised only to genuinely raised cards, floating-surface to menus and popovers, dialog to modals, and the directional drawer role to the mobile sidebar. Keep resting cards, buttons, flat content, focus rings and selection halos out of the elevation system.",
+        "body": "Use the theme-aware two-layer elevation roles: a tight contact shadow plus a softer ambient shadow. Apply them only to genuinely raised cards, floating surfaces, dialogs and the directional mobile drawer.",
         "section": "elevation"
       },
       {
         "name": "No Inline Styling",
-        "body": "Keep authored interface styling in CSS files; do not use style attributes, React style props, or JavaScript element style writes.",
+        "body": "Keep authored interface styling in CSS; do not use style attributes, React style props or JavaScript element style writes.",
         "section": "implementation"
       },
       {
         "name": "Shared Notifications",
-        "body": "Route status, activity, toast, and notification messages through the existing notification system; extend it instead of creating a separate surface.",
+        "body": "Route status, activity, toast and notification messages through the existing notification system; extend it instead of creating a separate surface.",
         "section": "notifications"
       }
     ],
     "dos": [
       "Keep masonry as the image-browsing default.",
-      "Preserve search, category filtering, density, theme, source management, and inspector behavior.",
+      "Preserve search, category filtering, density, theme, source management, inspector and project behavior.",
       "Use locally hosted Material Symbols and accessible names for icon-only controls.",
+      "Use the primary icon rail for Library, Projects, Categories and Settings; keep the contextual panel as the home for the existing project/category navigation.",
       "Keep source images read-only and never modify originals.",
-      "Keep project collections, inspector actions, Settings, and notifications in the current shared visual system.",
+      "Keep project collections, inspector actions, Settings and notifications in the same visual system.",
       "Update product, design, and project guidance with behavior changes."
     ],
     "donts": [
+      "Do not copy the healthcare content or labels from the visual reference.",
       "Do not add decorative colors that compete with images.",
       "Do not use labels smaller than 12px.",
       "Do not imply image sources are writable.",
