@@ -104,7 +104,7 @@ test("workspace controls preserve visible focus, reduced motion and forced-colou
   assert.doesNotMatch(index, /<aside\b[^>]*\bstyle=/i);
   assert.doesNotMatch(index, /<a\b[^>]*\bstyle=/i);
   const appSource = read("client/app.ts");
-  assert.match(appSource, /data-sidebar-rail-link="projects"[\s\S]*?data-sidebar-collapsed === "true"/);
+  assert.match(appSource, /data-sidebar-rail-link="projects"[\s\S]*?sidebarCollapsed === "true"/);
   assert.match(appSource, /localStorage\.setItem\("local-design-library-sidebar", "false"\)/);
 });
 
