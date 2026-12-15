@@ -651,3 +651,59 @@ test("backup schedule describes unverified package creation without implying int
   });
   assert.ok(empty.includes("No package created yet"));
 });
+
+
+test("retention editor exposes bounded opt-in limits and a read-only preview action", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: {
+      enabled: false,
+      intervalHours: 24,
+      timeZone: "Asia/Kolkata",
+      scope: "database",
+    },
+    retention: { enabled: true, maxBackupSets: 8, maxAgeDays: 30, maxBytes: 107374182400 },
+    scheduleAction: "/settings/backups/schedule",
+    retentionPreviewAction: "/settings/backups/retention/preview",
+    csrfToken: "csrf-token-value",
+  });
+
+  assert.match(html, /name="retentionEnabled" value="true" checked/);
+  assert.match(html, /name="maxBackupSets"[^>]+min="1"[^>]+max="365"/);
+  assert.match(html, /name="maxAgeDays"[^>]+min="1"[^>]+max="3650"/);
+  assert.match(html, /name="maxBytes"[^>]+min="1"/);
+  assert.match(html, /formaction="\/settings\/backups\/retention\/preview"/);
+  assert.match(html, /Preview retention impact/);
+  assert.match(html, /Save schedule/);
+  assert.match(html, /No files are removed until you confirm each deletion/i);
+});
+
+test("retention preview offers a separate confirmation step for eligible recovery points only", () => {
+  const html = render("backup-settings.html", {
+    managerAvailable: true,
+    schedule: { enabled: false, intervalHours: 24, timeZone: "Asia/Kolkata", scope: "database" },
+    retention: { enabled: true, maxBackupSets: 8 },
+    retentionPreview: {
+      indexRevision: "revision-42",
+      eligibleCount: 1,
+      protectedCount: 1,
+      estimatedReclaimedLabel: "512 MB",
+      eligibleEntries: [{
+        id: "4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31",
+        label: "Database recovery point · 9 Dec 2026, 10:15",
+        sizeLabel: "512 MB",
+      }],
+      protectedEntries: [{ label: "Last complete recovery point", reason: "Only known-good copy" }],
+    },
+    retentionDeleteAction: "/settings/backups/4c2bde93-0b3d-4c77-9aab-9f3a8c3f5e31/delete",
+    csrfToken: "csrf-token-value",
+  });
+
+  assert.match(html, /Retention impact preview/);
+  assert.match(html, /Review permanent deletion/);
+  assert.match(html, /name="indexRevision" value="revision-42"/);
+  assert.match(html, /name="_csrf" value="csrf-token-value"/);
+  assert.match(html, /Delete this recovery point/);
+  assert.match(html, /Last complete recovery point/);
+  assert.match(html, /Only known-good copy/);
+});
