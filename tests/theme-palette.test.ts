@@ -87,7 +87,7 @@ test('theme metadata and cache keys match the updated palette assets', () => {
   assert.match(index, /theme-state\.js\?v=20261216-1/);
   assert.match(index, /app\.js\?v=\d{8}-\d+/);
   assert.match(index, /app\.css\?v=\d{8}-\d+/);
-  assert.match(index, /folio-workspace\.css\?v=20261216-1/);
+  assert.match(index, /folio-workspace\.css\?v=20261216-2/);
   for (const source of [themeStateSource, themeStateBuild]) {
     assert.match(source, /theme === "dark" \? "#1E1D1B" : "#F4F1ED"/);
   }

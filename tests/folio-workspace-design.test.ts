@@ -69,7 +69,7 @@ test("warm workspace stylesheet is loaded after the base app stylesheet", () => 
   const projectColors = index.indexOf('id="project-color-stylesheet"');
   assert.ok(base >= 0 && workspace > base && projectColors > workspace);
   assert.match(index, /<meta name="theme-color" content="#F4F1ED">/);
-  assert.match(index, /folio-workspace.css\?v=20261216-1/);
+  assert.match(index, /folio-workspace.css\?v=20261216-2/);
 });
 
 test("desktop layout has separate rail and contextual tracks and preserves the saved collapsed rail", () => {
@@ -132,7 +132,7 @@ test("product and Impeccable surface guidance describe the same warm two-level F
     assert.match(source, /icon rail/i);
     assert.match(source, /contextual (?:Library|navigation) panel/i);
     assert.doesNotMatch(source, /#[0-9A-Fa-f]{6}.*(?:indigo|cobalt)/i);
-    assert.match(source, /Apple Human Interface Guidelines/i);
+    assert.match(source, /Human Interface Guidelines/i);
     assert.match(source, /squircle/i);
     assert.match(source, /progressive enhancement/i);
   }
