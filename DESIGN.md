@@ -72,7 +72,7 @@ typography:
     letterSpacing: "-0.025em"
 rounded:
   control: "8px"
-  surface: "#FFFEFC"
+  surface: "14px"
   dialog: "22px"
 spacing:
   fine: "4px"
@@ -91,11 +91,11 @@ motion:
   image-reveal: "320ms"
   easing: "cubic-bezier(0.2, 0.8, 0.2, 1)"
 elevation:
-  card-raised: "0 1px 2px rgb(38 35 31 / 5%), 0 6px 16px rgb(24 32 48 / 4%)"
-  floating-surface: "0 1px 2px rgb(38 35 31 / 7%), 0 12px 32px rgb(24 32 48 / 10%)"
-  dialog: "0 2px 8px rgb(38 35 31 / 10%), 0 24px 64px rgb(24 32 48 / 16%)"
-  drawer: "10px 0 24px rgb(38 35 31 / 10%), 28px 0 48px rgb(24 32 48 / 6%)"
-  preview-image: "0 1px 3px rgb(38 35 31 / 12%), 0 10px 26px rgb(24 32 48 / 10%)"
+  card-raised: "0 1px 2px rgb(38 35 31 / 4%), 0 8px 22px rgb(38 35 31 / 4%)"
+  floating-surface: "0 1px 2px rgb(38 35 31 / 6%), 0 14px 34px rgb(38 35 31 / 9%)"
+  dialog: "0 2px 8px rgb(38 35 31 / 8%), 0 24px 64px rgb(38 35 31 / 14%)"
+  drawer: "10px 0 24px rgb(38 35 31 / 10%), 28px 0 48px rgb(38 35 31 / 7%)"
+  preview-image: "0 1px 3px rgb(38 35 31 / 12%), 0 10px 26px rgb(38 35 31 / 10%)"
 components:
   button:
     backgroundColor: "{colors.accent}"

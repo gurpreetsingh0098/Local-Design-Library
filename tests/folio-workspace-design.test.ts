@@ -125,6 +125,13 @@ test("Apple-inspired squircle geometry is selective and progressively enhanced",
   assert.doesNotMatch(css, /\.gallery-category-chip\s*\{[^}]*corner-shape/);
 });
 
+test("warm workspace radius, elevation and metadata tokens stay internally consistent", () => {
+  assert.match(design, /rounded:\s*\n\s+control:\s*"8px"\s*\n\s+surface:\s*"14px"\s*\n\s+dialog:\s*"22px"/);
+  assert.match(design, /card-raised:\s*"0 1px 2px rgb\(38 35 31 \/ 4%\), 0 8px 22px rgb\(38 35 31 \/ 4%\)"/);
+  assert.match(css, /--shadow-card-raised:\s*0 1px 2px rgb\(38 35 31 \/ 4%\), 0 8px 22px rgb\(38 35 31 \/ 4%\)/);
+  assert.match(css, /\.sidebar-context-kicker\s*\{[^}]*font-size:\s*12px/s);
+});
+
 test("product and Impeccable surface guidance describe the same warm two-level Folio world", () => {
   for (const source of [design, surface, legacySurface]) {
     assert.match(source, /warm mineral|warm-neutral/i);
