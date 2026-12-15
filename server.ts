@@ -46,9 +46,13 @@ import {
   parseBackupId,
   parseBackupJobId,
   parseIdempotencyKey,
+  validateBackupScheduleInput,
+  validateRetentionPolicy,
   type BackupJob,
   type BackupSchedule,
   type BackupSummary,
+  type RetentionPolicy,
+  type RetentionPreview,
 } from './src/backups/backup-contracts.ts';
 import {
   BackupManagementClient,
@@ -812,7 +816,91 @@ function backupSummaryView(summary: BackupSummary, timeZone = 'UTC'): Record<str
   };
 }
 
-async function backupSettingsContext(detailId?: string, includeJobNotifications = false): Promise<Record<string, unknown>> {
+type BackupSettingsOverrides = {
+  schedule?: Record<string, unknown> | null;
+  retention?: RetentionPolicy;
+  allowRetentionDelete?: boolean;
+};
+
+function retentionProtectedReason(reason: string): string {
+  const labels: Record<string, string> = {
+    'last-known-good': 'Only complete, integrity-verified recovery point retained',
+    'in-use': 'The recovery package is currently being downloaded',
+    'policy-excluded': 'Within the configured retention limits',
+    'active-operation': 'A backup or maintenance operation is active',
+    'integrity-not-verified': 'Integrity has not been verified',
+    'incomplete-inventory': 'The recovery package has an incomplete component inventory',
+  };
+  return labels[reason] ?? 'Protected by the recovery safety checks';
+}
+
+function retentionPreviewView(
+  preview: RetentionPreview,
+  backups: BackupSummary[],
+  timeZone: string,
+  allowDelete: boolean,
+): Record<string, unknown> {
+  const byId = new Map(backups.map((backup) => [backup.id, backup]));
+  const labelFor = (backupId: string) => {
+    const backup = byId.get(backupId as BackupSummary['id']);
+    const typeLabel = backup?.type === 'recovery-set' ? 'Folio recovery set' : 'Database recovery point';
+    return typeLabel + ' · ' + (backup ? backupDateLabel(backup.createdAtUtc, timeZone) : 'Recovery point');
+  };
+  return {
+    indexRevision: preview.indexRevision,
+    eligibleCount: preview.eligible.length,
+    protectedCount: preview.protected.length,
+    estimatedReclaimedLabel: formatSize(preview.estimatedReclaimedBytes),
+    eligibleEntries: preview.eligible.map((entry) => ({
+      id: entry.backupId,
+      label: labelFor(entry.backupId),
+      sizeLabel: formatSize(entry.sizeBytes),
+      ...(allowDelete ? { deleteAction: '/settings/backups/' + encodeURIComponent(entry.backupId) + '/delete' } : {}),
+    })),
+    protectedEntries: preview.protected.map((entry) => ({
+      label: labelFor(entry.backupId),
+      reason: retentionProtectedReason(entry.reason),
+    })),
+  };
+}
+
+function parseOptionalFormInteger(value: unknown): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return Number.NaN;
+  return Number(value);
+}
+
+function retentionPolicyFromForm(body: Record<string, unknown>) {
+  const policy: Record<string, unknown> = { enabled: body.retentionEnabled === 'true' };
+  const maxBackupSets = parseOptionalFormInteger(body.maxBackupSets);
+  const maxAgeDays = parseOptionalFormInteger(body.maxAgeDays);
+  const maxBytes = parseOptionalFormInteger(body.maxBytes);
+  if (maxBackupSets !== undefined) policy.maxBackupSets = maxBackupSets;
+  if (maxAgeDays !== undefined) policy.maxAgeDays = maxAgeDays;
+  if (maxBytes !== undefined) policy.maxBytes = maxBytes;
+  return validateRetentionPolicy(policy);
+}
+
+function scheduleDraftFromForm(
+  body: Record<string, unknown>,
+  current: BackupSchedule | null,
+): Record<string, unknown> {
+  const rawInterval = typeof body.intervalHours === 'string' ? body.intervalHours : '';
+  const rawTimeZone = typeof body.timeZone === 'string' ? body.timeZone.trim() : '';
+  const rawScope = typeof body.scope === 'string' ? body.scope : '';
+  return {
+    enabled: body.enabled === 'true',
+    intervalHours: rawInterval || current?.intervalHours || null,
+    timeZone: rawTimeZone || current?.timeZone || '',
+    scope: rawScope || current?.scope || '',
+  };
+}
+
+async function backupSettingsContext(
+  detailId?: string,
+  includeJobNotifications = false,
+  overrides: BackupSettingsOverrides = {},
+): Promise<Record<string, unknown>> {
   const unavailable = {
     managerAvailable: false,
     managerMessage: 'Backup management is not connected. Enable the optional Backup Management service to manage recovery points.',
@@ -838,12 +926,28 @@ async function backupSettingsContext(detailId?: string, includeJobNotifications 
       return Number.isFinite(finishedAt) && nowMs >= finishedAt && nowMs - finishedAt <= 60_000;
     });
     const timeZone = scheduleResult?.timeZone || 'UTC';
-    const schedule = scheduleResult ? {
+    const schedule = overrides.schedule ?? (scheduleResult ? {
       ...scheduleResult,
       lastSuccessAtLabel: backupDateLabel(scheduleResult.lastSuccessAtUtc, timeZone),
       nextDueAtLabel: hasActiveBackupJobs ? 'After the current run'
         : backupDateLabel(scheduleResult.nextDueAtUtc, timeZone),
-    } : null;
+    } : null);
+    const retention = overrides.retention ?? scheduleResult?.retention ?? { enabled: false };
+    let retentionPreview: Record<string, unknown> | null = null;
+    let retentionPreviewMessage = '';
+    if (retention.enabled) {
+      try {
+        const preview = await backupManager.previewRetention(retention);
+        retentionPreview = retentionPreviewView(
+          preview,
+          backupResults,
+          timeZone,
+          overrides.allowRetentionDelete ?? overrides.retention === undefined,
+        );
+      } catch {
+        retentionPreviewMessage = 'The retention preview is temporarily unavailable. No recovery points were changed.';
+      }
+    }
     const backups = backupResults.map((backup) => backupSummaryView(backup, timeZone));
     const jobStateLabels: Record<string, string> = {
       queued: 'Queued',
@@ -917,9 +1021,11 @@ async function backupSettingsContext(detailId?: string, includeJobNotifications 
     }
     return {
       managerAvailable: true,
-      managerMessage: '',
+      managerMessage: retentionPreviewMessage,
       schedule,
-      retention: scheduleResult?.retention ?? { enabled: false },
+      retention,
+      retentionPreview,
+      retentionPreviewAction: '/settings/backups/retention/preview',
       backups,
       jobs,
       hasActiveBackupJobs,
@@ -946,12 +1052,13 @@ async function renderSettings(
   next: NextFunction,
   sourceFormError?: SourceFormError,
   backupDetailId?: string,
+  backupOverrides: BackupSettingsOverrides = {},
 ): Promise<void> {
   try {
     const partial = isHtmx(req);
     const page = partial ? null : await pageData();
     const csrf = csrfToken(req);
-    const backupContext = await backupSettingsContext(backupDetailId);
+    const backupContext = await backupSettingsContext(backupDetailId, false, backupOverrides);
     const settingsContext = {
       page,
       csrf_token: csrf,
@@ -997,29 +1104,73 @@ app.post('/settings/backups/schedule', requireCsrf, async (req, res) => {
     res.redirect('/settings');
     return;
   }
-  const intervalHours = typeof req.body.intervalHours === 'string' && /^\d{1,3}$/.test(req.body.intervalHours)
-    ? Number(req.body.intervalHours)
-    : Number.NaN;
-  const timeZone = typeof req.body.timeZone === 'string' ? req.body.timeZone.trim() : '';
-  const scope = typeof req.body.scope === 'string' ? req.body.scope : '';
+  const retention = retentionPolicyFromForm(req.body);
+  if (!retention.ok) {
+    setFlash(req, 'The retention settings are invalid. Check the configured limits and try again.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  const schedule = validateBackupScheduleInput({
+    enabled: req.body.enabled === 'true',
+    intervalHours: parseOptionalFormInteger(req.body.intervalHours),
+    timeZone: typeof req.body.timeZone === 'string' ? req.body.timeZone.trim() : '',
+    scope: typeof req.body.scope === 'string' ? req.body.scope : '',
+    retention: retention.value,
+  });
+  if (!schedule.ok || schedule.value.scope !== 'database') {
+    setFlash(req, 'The schedule is invalid. Use a whole-hour interval, a valid timezone and Database-only scope.', 'error');
+    res.redirect('/settings');
+    return;
+  }
   try {
-    await backupManager.updateSchedule({
-      enabled: req.body.enabled === 'true',
-      intervalHours,
-      timeZone,
-      scope: scope as BackupSchedule['scope'],
-      retention: { enabled: false },
-    });
-    setFlash(req, req.body.enabled === 'true'
+    await backupManager.updateSchedule(schedule.value);
+    setFlash(req, (schedule.value.enabled
       ? 'Automatic database backups are enabled.'
-      : 'Automatic database backups are off. The saved interval is retained for when you enable them again.');
+      : 'Automatic database backups are off.')
+      + (schedule.value.retention.enabled
+        ? ' Retention settings were saved; no recovery points are deleted automatically.'
+        : ' Retention is off; no recovery points will be deleted.')
+      + ' Each eligible deletion requires its own reviewed preview and confirmation.');
   } catch (error) {
     const message = error instanceof BackupManagementClientError
       ? error.message
-      : 'The backup schedule could not be saved. Check the interval, timezone and backup scope.';
+      : 'The backup schedule could not be saved. Check the interval, timezone, scope and retention limits.';
     setFlash(req, message, 'error');
   }
   res.redirect('/settings');
+});
+
+app.post('/settings/backups/retention/preview', requireCsrf, async (req, res, next) => {
+  if (!backupManager) {
+    setFlash(req, 'Backup management is unavailable. Libraries settings remain usable.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  const retention = retentionPolicyFromForm(req.body);
+  if (!retention.ok) {
+    setFlash(req, 'The retention policy is invalid. Enable it only after entering at least one valid limit.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  if (!retention.value.enabled) {
+    setFlash(req, 'Enable a retention limit before requesting an impact preview. No recovery points were changed.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  try {
+    const currentSchedule = await backupManager.getSchedule();
+    await renderSettings(req, res, next, undefined, undefined, {
+      schedule: scheduleDraftFromForm(req.body, currentSchedule),
+      retention: retention.value,
+      allowRetentionDelete: false,
+    });
+  } catch (error) {
+    const message = error instanceof BackupManagementClientError
+      ? error.message
+      : 'The retention preview could not be generated. No recovery points were changed.';
+    setFlash(req, message, 'error');
+    res.redirect('/settings');
+  }
 });
 
 app.post('/settings/backups/manual', requireCsrf, async (req, res) => {
@@ -1057,6 +1208,48 @@ app.get('/settings/backups/jobs/:jobId', async (req, res) => {
   } catch {
     res.status(503).json({ error: 'The backup job status is temporarily unavailable.' });
   }
+});
+
+app.post('/settings/backups/:backupId/delete', requireCsrf, async (req, res) => {
+  if (!backupManager) {
+    setFlash(req, 'Backup management is unavailable. Libraries settings remain usable.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  const backupId = parseBackupId(req.params.backupId);
+  const indexRevision = typeof req.body.indexRevision === 'string'
+    && /^revision-(0|[1-9][0-9]*)$/.test(req.body.indexRevision)
+    ? req.body.indexRevision
+    : null;
+  if (!backupId || !indexRevision) {
+    setFlash(req, 'The reviewed recovery point or preview revision is invalid. Refresh the preview before trying again.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  if (req.body.confirmDelete !== 'true') {
+    setFlash(req, 'Confirm that you understand this recovery package will be permanently deleted.', 'error');
+    res.redirect('/settings');
+    return;
+  }
+  try {
+    const schedule = await backupManager.getSchedule();
+    if (!schedule?.retention.enabled) {
+      setFlash(req, 'Retention deletion is unavailable because no retention policy is enabled.', 'error');
+      res.redirect('/settings');
+      return;
+    }
+    await backupManager.deleteBackup(backupId, {
+      policy: schedule.retention,
+      indexRevision,
+    });
+    setFlash(req, 'The reviewed recovery point was deleted.');
+  } catch (error) {
+    const message = error instanceof BackupManagementClientError
+      ? error.message
+      : 'The recovery point could not be deleted. Refresh the preview and check its protection status.';
+    setFlash(req, message, 'error');
+  }
+  res.redirect('/settings');
 });
 
 app.get('/settings/backups/:backupId/details', async (req, res, next) => {

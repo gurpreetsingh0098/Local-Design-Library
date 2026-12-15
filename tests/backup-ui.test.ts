@@ -704,6 +704,7 @@ test("retention preview offers a separate confirmation step for eligible recover
   assert.match(html, /name="indexRevision" value="revision-42"/);
   assert.match(html, /name="_csrf" value="csrf-token-value"/);
   assert.match(html, /Delete this recovery point/);
+  assert.match(html, /name="confirmDelete" value="true" required/);
   assert.match(html, /Last complete recovery point/);
   assert.match(html, /Only known-good copy/);
 });
