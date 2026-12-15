@@ -48,3 +48,24 @@ test("Settings design records the Libraries and Backup & Restore surfaces", () =
   assert.match(appCssVersion, /^\d{8}-\d+$/);
   assert.ok(login.includes("/static/css/app.css?v=" + appCssVersion));
 });
+
+test("Settings exposes a separate Backup & Restore section without changing the Libraries folder manager", () => {
+  const panel = read("views/settings-panel.html");
+  assert.match(panel, /Libraries/);
+  assert.match(panel, /Backup &amp; Restore/);
+  assert.match(panel, /source-manager.html/);
+  assert.match(panel, /backup-settings.html/);
+  assert.match(panel, /backup-history.html/);
+  assert.match(panel, /backup-upload.html/);
+});
+
+test("Backup management mutations are authenticated, CSRF protected and do not expose restore or deletion routes", () => {
+  const server = read("server.ts");
+  assert.ok(server.includes("app.post('/settings/backups/schedule', requireCsrf"));
+  assert.ok(server.includes("app.post('/settings/backups/manual', requireCsrf"));
+  assert.ok(server.includes("readSecret('BACKUP_MANAGER_TOKEN')"));
+  assert.ok(server.includes("new BackupManagementClient"));
+  assert.ok(server.includes("parseIdempotencyKey"));
+  assert.ok(!server.includes("app.post('/settings/backups/restore"));
+  assert.ok(!server.includes("app.post('/settings/backups/delete"));
+});

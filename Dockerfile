@@ -51,6 +51,62 @@ COPY . .
 RUN npm run build
 RUN npm prune --omit=dev
 
+
+# The opt-in backup manager shares the verified maintenance tooling, but keeps
+# the HTTP control plane in a Node runtime with no Docker socket or decryption identity.
+FROM node:26.14.0-bookworm-slim AS backup-manager
+ENV NODE_ENV=production \
+    PORT=5058
+WORKDIR /app
+COPY --from=build --chown=node:node /app/ /app/
+# These are server modules, not backup payloads; .dockerignore keeps this source path in context.
+COPY --chown=node:node src/backups/ /app/src/backups/
+COPY --chown=node:node scripts/backup-manager-server.ts /app/scripts/backup-manager-server.ts
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash mariadb-client gzip tar coreutils util-linux findutils diffutils grep gawk sed \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=age-verification /out/age /usr/local/bin/age
+COPY scripts/docker-db-maintenance.sh /usr/local/bin/folio-db-maintenance
+COPY scripts/docker-recovery-set.sh /usr/local/bin/folio-recovery-set
+RUN chmod 0555 /usr/local/bin/folio-db-maintenance /usr/local/bin/folio-recovery-set \
+    && node --version \
+    && mariadb-dump --version \
+    && age --version | grep -F 'v1.4.0' \
+    && command -v flock
+USER node
+EXPOSE 5058
+CMD ["node", "scripts/backup-manager-server.ts"]
+
+
+# The one-shot verifier receives a read-only package mount and the offline identity
+# only for an explicit invocation; it has no database client or database credentials.
+FROM node:26.14.0-bookworm-slim AS backup-verifier
+WORKDIR /app
+COPY --chown=node:node package.json /app/package.json
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tar gzip coreutils util-linux \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=age-verification /out/age /usr/local/bin/age
+COPY --chown=node:node src/backups/recovery-manifest.ts /app/src/backups/recovery-manifest.ts
+COPY --chown=node:node src/backups/verification-evidence.ts /app/src/backups/verification-evidence.ts
+COPY --chown=node:node src/backups/backup-payload-verification.ts /app/src/backups/backup-payload-verification.ts
+COPY --chown=node:node scripts/backup-verifier.ts /app/scripts/backup-verifier.ts
+RUN age --version | grep -F 'v1.4.0' \
+    && command -v tar \
+    && command -v gzip \
+    && command -v flock
+USER node
+CMD ["node", "scripts/backup-verifier.ts"]
+
+# Test-only target adds key generation without expanding the production verifier.
+FROM backup-verifier AS backup-verifier-test
+USER root
+COPY --from=age-verification /out/age-keygen /usr/local/bin/age-keygen
+RUN age-keygen --version | grep -F 'v1.4.0'
+USER node
+
 FROM node:26.14.0-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=5057 \
@@ -58,6 +114,8 @@ ENV NODE_ENV=production \
     APP_DATA_DIR=/app/data
 WORKDIR /app
 COPY --from=build --chown=node:node /app/ /app/
+# The app imports these server-side modules even when manager integration is disabled.
+COPY --chown=node:node src/backups/ /app/src/backups/
 RUN mkdir -p /app/data \
     && chown -R node:node /app
 USER node

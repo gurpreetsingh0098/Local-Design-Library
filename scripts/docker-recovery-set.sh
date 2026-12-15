@@ -141,8 +141,8 @@ validate_operator_metadata() {
     || die "FOLIO_LIBRARY_MOUNT_ID must be an opaque ID, not a host path."
   [[ "${FOLIO_INGRESS_ENABLED:-}" == "true" || "${FOLIO_INGRESS_ENABLED:-}" == "false" ]] \
     || die "FOLIO_INGRESS_ENABLED must be explicitly set to true or false."
-  [[ "$ORIGIN" == "manual" ]] \
-    || die "Recovery-set origin is manual until scheduled/pre-update component capture is implemented."
+  [[ "$ORIGIN" == "manual" || "$ORIGIN" == "scheduled" ]] \
+    || die "Recovery-set origin must be manual or scheduled until pre-update component capture is implemented."
 
   if [[ "$SCOPE" == "recovery-set" ]]; then
     local reference="${FOLIO_LIBRARY_BACKUP_REFERENCE:-}"
@@ -227,6 +227,7 @@ validate_ciphertext_and_sidecars() {
   local archive_path="$1"
   local expected_size="$2"
   local expected_digest_file="$3"
+  local component_label="$4"
   local size actual_digest expected_digest checksum_lines
 
   [[ -f "$archive_path" && ! -L "$archive_path" && -r "$archive_path" ]] \
@@ -235,7 +236,7 @@ validate_ciphertext_and_sidecars() {
     || die "Component payload is not an age-encrypted archive."
   size="$(stat -c '%s' -- "$archive_path")"
   [[ "$size" =~ ^[1-9][0-9]{0,15}$ ]] || die "Encrypted component size is invalid."
-  [[ "$size" == "$expected_size" ]] || die "Encrypted component size does not match its metadata."
+  [[ "$size" == "$expected_size" ]] || die "Encrypted component size does not match its metadata for $component_label (actual=$size expected=$expected_size)."
   [[ ! -L "$expected_digest_file" && -f "$expected_digest_file" && -r "$expected_digest_file" ]] \
     || die "Encrypted component checksum sidecar is missing or unsafe."
   checksum_lines="$(wc -l < "$expected_digest_file")"
@@ -267,7 +268,7 @@ validate_database_component() {
   validate_recipients "${META[recipient_ids]}"
   [[ "${META[archive_size_bytes]}" =~ ^[1-9][0-9]{0,15}$ ]] || die "Database archive size metadata is invalid."
   (( ${META[archive_size_bytes]} <= MAX_PACKAGE_BYTES )) || die "Database archive exceeds the recovery-set package limit."
-  validate_ciphertext_and_sidecars "$archive_path" "${META[archive_size_bytes]}" "$archive_path.sha256"
+  validate_ciphertext_and_sidecars "$archive_path" "${META[archive_size_bytes]}" "$archive_path.sha256" "database:$filename"
 
   COMPONENT_SIZE[database]="${META[archive_size_bytes]}"
   COMPONENT_SHA[database]="$(awk '{print $1}' "$archive_path.sha256")"
@@ -301,7 +302,7 @@ validate_component_archive() {
     && (( ${META[archive_size_bytes]} <= MAX_COMPONENT_ARCHIVE_BYTES )) \
     || die "Component archive size metadata is invalid or exceeds the supported limit."
   validate_recipients "${META[recipient_ids]}"
-  validate_ciphertext_and_sidecars "$archive_path" "${META[archive_size_bytes]}" "$archive_path.sha256"
+  validate_ciphertext_and_sidecars "$archive_path" "${META[archive_size_bytes]}" "$archive_path.sha256" "$kind:$filename"
 
   COMPONENT_SIZE["$kind"]="${META[archive_size_bytes]}"
   COMPONENT_SHA["$kind"]="$(awk '{print $1}' "$archive_path.sha256")"

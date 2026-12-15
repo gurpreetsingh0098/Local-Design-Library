@@ -50,15 +50,15 @@
       <dd>{% if schedule.scope == "recovery-set" %}Folio recovery set{% elif schedule.scope == "database" %}Database only{% else %}Not configured{% endif %}</dd>
     </div>
     <div>
-      <dt>Last successful backup</dt>
-      <dd>{{ schedule.lastSuccessAtLabel or "No successful run yet" }}</dd>
+      <dt>Last package created</dt>
+      <dd>{{ schedule.lastSuccessAtLabel or "No package created yet" }}</dd>
     </div>
     <div>
       <dt>Next due</dt>
       <dd>{{ schedule.nextDueAtLabel or "Not scheduled yet" }}</dd>
     </div>
   </dl>
-  <p class="backup-helper">The next run is measured from the last successful backup. Missed runs are coalesced rather than started in a burst.</p>
+  <p class="backup-helper">The next run is measured from the later of the last created package and any failed scheduled attempt. Verification remains a separate status. Missed runs are coalesced rather than started in a burst.</p>
   {% else %}
   <div class="backup-empty-state">
     <p class="backup-empty-title">Automatic backups are off</p>
@@ -106,6 +106,45 @@
       <div><dt>Protected</dt><dd>{{ retentionPreview.protectedCount }}</dd></div>
       <div><dt>Estimated space to reclaim</dt><dd>{{ retentionPreview.estimatedReclaimedLabel }}</dd></div>
     </dl>
+    {% if retentionPreview.eligibleEntries and retentionPreview.eligibleEntries.length %}
+    <ul class="backup-history-list backup-retention-eligible-list">
+      {% for entry in retentionPreview.eligibleEntries %}
+      <li class="backup-history-row">
+        <div class="backup-history-topline">
+          <div><strong>{{ entry.label }}</strong><p class="backup-history-meta">{{ entry.sizeLabel }}</p></div>
+          <span class="backup-status" data-state="warning">Eligible</span>
+        </div>
+        {% if entry.deleteAction and csrfToken %}
+        <details class="backup-retention-delete">
+          <summary>Review permanent deletion</summary>
+          <form action="{{ entry.deleteAction }}" method="post" class="backup-retention-delete-form">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <input type="hidden" name="indexRevision" value="{{ retentionPreview.indexRevision }}">
+            <label class="backup-choice">
+              <input type="checkbox" name="confirmDelete" value="true" required>
+              <span><strong>I understand this permanently removes the recovery package.</strong><small>The manager checks the preview revision and all safety protections again before deletion.</small></span>
+            </label>
+            <button class="backup-button" type="submit">Delete this recovery point</button>
+          </form>
+        </details>
+        {% elif retentionDeleteAction and csrfToken %}
+        <details class="backup-retention-delete">
+          <summary>Review permanent deletion</summary>
+          <form action="{{ retentionDeleteAction }}" method="post" class="backup-retention-delete-form">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <input type="hidden" name="indexRevision" value="{{ retentionPreview.indexRevision }}">
+            <label class="backup-choice">
+              <input type="checkbox" name="confirmDelete" value="true" required>
+              <span><strong>I understand this permanently removes the recovery package.</strong><small>The manager checks the preview revision and all safety protections again before deletion.</small></span>
+            </label>
+            <button class="backup-button" type="submit">Delete this recovery point</button>
+          </form>
+        </details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
     {% if retentionPreview.protectedEntries and retentionPreview.protectedEntries.length %}
     <ul class="backup-warning-list">
       {% for entry in retentionPreview.protectedEntries %}
@@ -113,7 +152,7 @@
       {% endfor %}
     </ul>
     {% endif %}
-    <p class="backup-field-help">Preview only. Eligibility is recalculated under the maintenance lock before any pruning; this view does not delete files.</p>
+    <p class="backup-field-help">Preview only. Eligibility is recalculated under the shared maintenance lock before deletion. This preview does not remove files.</p>
   </div>
   {% endif %}
 
@@ -121,6 +160,10 @@
   <form class="backup-schedule-form" action="{{ scheduleAction }}" method="post" aria-labelledby="backup-schedule-form-heading">
     {% if csrfToken %}<input type="hidden" name="_csrf" value="{{ csrfToken }}">{% endif %}
     <h3 id="backup-schedule-form-heading">Schedule settings</h3>
+    <label class="backup-choice backup-schedule-enable">
+      <input type="checkbox" name="enabled" value="true"{% if schedule and schedule.enabled %} checked{% endif %}>
+      <span><strong>Enable automatic backups</strong><small>Folio runs without an open browser session. Unchecked means no scheduled backups are started.</small></span>
+    </label>
     <div class="backup-form-grid">
       <div class="backup-field">
         <label for="backup-schedule-interval">Interval in hours</label>
@@ -145,14 +188,45 @@
         <input type="radio" name="scope" value="database" required{% if schedule and schedule.scope == "database" %} checked{% endif %}>
         <span><strong>Database only</strong><small>Catalog and Folio database state.</small></span>
       </label>
-      <label class="backup-choice">
-        <input type="radio" name="scope" value="recovery-set" required{% if schedule and schedule.scope == "recovery-set" %} checked{% endif %}>
-        <span><strong>Folio recovery set</strong><small>Database plus the supported runtime and service components.</small></span>
+      <label class="backup-choice backup-choice--unavailable">
+        <input type="radio" name="scope" value="recovery-set" disabled>
+        <span><strong>Folio recovery set</strong><small>Not yet schedulable. Runtime and service-component capture is still being integrated.</small></span>
       </label>
     </fieldset>
     {% if scheduleErrors and scheduleErrors.scope %}<p class="backup-form-error" role="alert">{{ scheduleErrors.scope }}</p>{% endif %}
     {% if scheduleErrors and scheduleErrors.summary %}<p class="backup-form-error" role="alert">{{ scheduleErrors.summary }}</p>{% endif %}
-    <button class="backup-button backup-button--primary" type="submit">Save schedule</button>
+    <fieldset class="backup-scope-fieldset backup-retention-editor">
+      <legend>Retention policy</legend>
+      <label class="backup-choice">
+        <input type="checkbox" name="retentionEnabled" value="true"{% if retention and retention.enabled %} checked{% endif %}>
+        <span><strong>Enable retention limits</strong><small>This makes older, complete and integrity-verified recovery points eligible for individual reviewed deletion. It does not delete files automatically.</small></span>
+      </label>
+      <div class="backup-form-grid">
+        <div class="backup-field">
+          <label for="backup-retention-count">Maximum backup sets</label>
+          <input id="backup-retention-count" name="maxBackupSets" type="number" min="1" max="365" step="1"
+            {% if retention and retention.maxBackupSets %}value="{{ retention.maxBackupSets }}"{% endif %}>
+          <p class="backup-field-help">Keep at least one known-good recovery point.</p>
+        </div>
+        <div class="backup-field">
+          <label for="backup-retention-age">Maximum age in days</label>
+          <input id="backup-retention-age" name="maxAgeDays" type="number" min="1" max="3650" step="1"
+            {% if retention and retention.maxAgeDays %}value="{{ retention.maxAgeDays }}"{% endif %}>
+          <p class="backup-field-help">Older verified points may be eligible for review.</p>
+        </div>
+        <div class="backup-field">
+          <label for="backup-retention-bytes">Storage ceiling in bytes</label>
+          <input id="backup-retention-bytes" name="maxBytes" type="number" min="1" step="1"
+            {% if retention and retention.maxBytes %}value="{{ retention.maxBytes }}"{% endif %}>
+          <p class="backup-field-help">Use a positive whole number of bytes.</p>
+        </div>
+      </div>
+      <p class="backup-field-help">Saving a policy never prunes recovery points. No files are removed until you confirm each deletion. Every deletion requires a fresh impact preview and a final safety check by the maintenance manager.</p>
+    </fieldset>
+    <div class="backup-history-actions">
+      <button class="backup-button" type="submit" formaction="{{ retentionPreviewAction or '/settings/backups/retention/preview' }}" formmethod="post" formnovalidate>Preview retention impact</button>
+      <button class="backup-button backup-button--primary" type="submit">Save schedule</button>
+    </div>
   </form>
   {% endif %}
 </section>

@@ -41,6 +41,19 @@ test('Docker operator guide documents safe database, sign-in and session-secret 
   assert.match(deployment, /rollback/i);
 });
 
+test('Docker operator guide documents additive PQ age-recipient rollover without stranding old archives', () => {
+  assert.ok(deployment.includes('### Additive age-recipient rollover'));
+  assert.ok(deployment.includes('AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -R'));
+  assert.ok(deployment.includes('age-recipients-overlap.txt'));
+  assert.ok(deployment.includes('age-identity-next.txt'));
+  assert.match(deployment, /both the previous and replacement identity must decrypt/i);
+  assert.match(deployment, /old-only ciphertext/i);
+  assert.match(deployment, /eight-recipient limit/i);
+  assert.match(deployment, /no automated archive re-encryption or deletion path/i);
+  assert.match(deployment, /private age identity.*read-only/i);
+  assert.match(deployment, /\*\*Rollback:\*\*/);
+});
+
 test('Docker operator guide documents the opt-in Caddy ingress and exact static IPv4 tuple', () => {
   assert.match(deployment, /## Optional Caddy ingress and TLS/);
   assert.match(deployment, /docker compose --profile ingress up -d/);
@@ -71,4 +84,41 @@ test('Docker operator guide documents Caddy state recovery and public ACME prere
   assert.match(deployment, /firewall/);
   assert.match(deployment, /ACME/);
   assert.match(deployment, /Phase 4/);
+});
+
+test('Docker operator guide documents one-shot and host-scheduled database verification', () => {
+  assert.match(deployment, /backup_manager_token/);
+  assert.match(deployment, /backup_verifier_token/);
+  assert.match(deployment, /two separate internal bearer tokens/);
+  assert.match(deployment, /Automatic scheduled database package integrity verification/);
+  assert.match(deployment, /ADR-004/);
+  assert.match(deployment, /15 minutes/);
+  assert.match(deployment, /Windows Docker Desktop/);
+  assert.match(deployment, /systemd timer/);
+  assert.match(deployment, /--profile backup-verification run --rm --no-deps backup-verifier BACKUP_SET_UUID/);
+  assert.match(deployment, /same pending queue immediately/);
+  assert.match(deployment, /--no-deps backup-verifier BACKUP_SET_UUID/i);
+  assert.match(deployment, /Integrity.*Source provenance.*Restore test/s);
+  assert.match(deployment, /read-only recovery-package mount/);
+  assert.match(deployment, /no database credential, no database network, no Docker socket/);
+  assert.match(deployment, /Folio recovery set/);
+  assert.match(deployment, /runtime-config and runtime-secrets/);
+  assert.match(deployment, /both Caddy data\/config components/);
+  assert.match(deployment, /app-data.*not supported/is);
+  assert.match(deployment, /--pending.*Database-only/s);
+});
+
+
+test('Docker operator guide documents coordinated Backup Manager token rotation and rollback', () => {
+  assert.match(deployment, /Rotate Backup Manager bearer tokens/);
+  assert.match(deployment, /backup_manager_token\.next/);
+  assert.match(deployment, /backup_verifier_token\.next/);
+  assert.match(deployment, /systemctl stop folio-backup-verification\.timer/);
+  assert.match(deployment, /Disable-ScheduledTask/);
+  assert.match(deployment, /already-running verifier invocation to finish/i);
+  assert.match(deployment, /stop app backup-manager/);
+  assert.match(deployment, /--force-recreate app backup-manager/);
+  assert.match(deployment, /Enable-ScheduledTask/);
+  assert.match(deployment, /\*\*Rollback:\*\*/);
+  assert.match(deployment, /Age recipient\/identity rotation remains a separate recovery migration/);
 });

@@ -413,3 +413,31 @@ test('backup summaries accept only the supported legacy and encrypted archive fo
     assert.equal(validateBackupSummary(validSummary({ formatVersion })).ok, false);
   }
 });
+
+test('unverified records must remain visibly unverified and cannot enter a retention-eligible state', () => {
+  const unverified = validSummary({
+    status: 'unverified',
+    integrityState: 'unchecked',
+    sourceProvenance: 'local-job',
+  });
+  assert.equal(validateBackupSummary(unverified).ok, true);
+
+  const falselyVerified = validSummary({
+    status: 'unverified',
+    integrityState: 'verified',
+  });
+  assert.equal(validateBackupSummary(falselyVerified).ok, false);
+
+  const preview = {
+    generatedAtUtc: '2026-12-10T08:00:00.000Z',
+    indexRevision: 'revision-42',
+    eligible: [],
+    protected: [{ backupId, sizeBytes: 1024, reason: 'integrity-not-verified' }],
+    estimatedReclaimedBytes: 0,
+  };
+  assert.equal(validateRetentionPreview(preview, [unverified]).ok, true);
+  assert.equal(validateRetentionPreview({
+    ...preview,
+    protected: [{ backupId, sizeBytes: 1024, reason: 'policy-excluded' }],
+  }, [unverified]).ok, false);
+});

@@ -15,14 +15,76 @@
       job?: { phase: string, progress: { kind: "indeterminate"|"determinate",
         completedUnits?: number, totalUnits?: number, percentage?: number } }
     }>
+    jobs?: Array<{
+      id: string, state: string, stateLabel: string, phase: string,
+      message: string, originLabel: string, createdAtLabel: string,
+      finishedAtLabel: string, showNotification: boolean,
+      notificationLevel: string, notificationMessage: string,
+      notificationCreatedAt: number
+    }>
+    historyPollInterval?: string | null
 #}
-<section class="backup-section backup-history" aria-labelledby="backup-history-heading">
+<section id="backup-history" class="backup-section backup-history" aria-labelledby="backup-history-heading"
+  {% if managerAvailable and historyPollInterval %}hx-get="/settings/backups/history" hx-trigger="every {{ historyPollInterval }}" hx-swap="outerHTML"{% endif %}>
   <header class="backup-section-header">
     <div>
       <h2 id="backup-history-heading">Recent recovery points</h2>
       <p>Review what each backup contains and what has—and has not—been verified.</p>
     </div>
   </header>
+
+  {% if managerAvailable and manualAction and csrfToken and manualIdempotencyKey %}
+  <form class="backup-manual-form" action="{{ manualAction }}" method="post" aria-label="Create a manual database backup">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="idempotencyKey" value="{{ manualIdempotencyKey }}">
+    <button class="backup-button backup-button--primary" type="submit">Create database backup</button>
+    <p class="backup-field-help">Creates a database-only encrypted package. Integrity remains unverified until authenticated decryption is completed.</p>
+  </form>
+  {% endif %}
+
+  {% if managerAvailable and jobs and jobs.length %}
+  <section class="backup-job-activity" aria-labelledby="backup-job-activity-heading">
+    <h3 id="backup-job-activity-heading">Recent backup activity</h3>
+    <ol class="backup-job-activity-list">
+      {% for job in jobs %}
+      <li class="backup-job-activity-row" data-job-id="{{ job.id }}">
+        <div class="backup-history-topline">
+          <strong>{{ job.originLabel }} database backup</strong>
+          <span class="backup-status" data-state="{{ job.state }}">{{ job.stateLabel }}</span>
+        </div>
+        <p>{{ job.phase }}</p>
+        <p class="backup-field-help">{{ job.createdAtLabel }}{% if job.finishedAtLabel %} · Finished {{ job.finishedAtLabel }}{% endif %}</p>
+        {% if job.message %}<p class="backup-helper">{{ job.message }}</p>{% endif %}
+        {% if job.showNotification %}
+        <article class="notification-entry notification-source notification--{{ job.notificationLevel }}"
+          data-notification-source
+          data-notification-id="backup-job:{{ job.id }}"
+          data-notification-level="{{ job.notificationLevel }}"
+          data-notification-created="{{ job.notificationCreatedAt }}"
+          data-notification-origin="backup"
+          hidden>
+          <span class="notification-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">{% if job.notificationLevel == "progress" %}sync{% elif job.notificationLevel == "success" %}check_circle{% elif job.notificationLevel == "error" %}error{% else %}warning{% endif %}</span>
+          </span>
+          <div class="notification-copy">
+            <p class="notification-message">{{ job.notificationMessage }}</p>
+            <time class="notification-age" data-notification-age></time>
+          </div>
+          <button class="notification-close" type="button" data-notification-close aria-label="Dismiss notification">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </article>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% if historyPollInterval %}
+    <p class="backup-field-help">Activity updates automatically while a backup is running. Phase text is shown without inventing a percentage.</p>
+    {% else %}
+    <p class="backup-field-help">Job status is saved outside the database and remains available after a page reload.</p>
+    {% endif %}
+  </section>
+  {% endif %}
 
   {% if not managerAvailable %}
   <p class="backup-notice" role="status">

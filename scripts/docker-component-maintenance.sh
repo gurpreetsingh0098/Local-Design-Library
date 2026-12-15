@@ -375,14 +375,15 @@ validate_tar_listing() {
 
 validate_tar_members() {
   local archive="$1"
+  # Keep GNU tar reading the complete authenticated stream, including legal end-block padding.
   AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" \
-    | tar --list --verbose --numeric-owner --full-time --quoting-style=escape --file=- \
+    | tar --list --ignore-zeros --verbose --numeric-owner --full-time --quoting-style=escape --file=- \
     | validate_tar_listing
 }
 
 validate_source_tar_stream() {
   create_component_tar_stream \
-    | tar --list --verbose --numeric-owner --full-time --quoting-style=escape --file=- \
+    | tar --list --ignore-zeros --verbose --numeric-owner --full-time --quoting-style=escape --file=- \
     | validate_tar_listing
 }
 clear_caddy_target() {
@@ -408,7 +409,7 @@ clear_caddy_target() {
 extract_caddy_archive() {
   local archive="$1"
   AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$archive" \
-    | tar --extract --file=- --directory=/target --no-same-owner --same-permissions \
+    | tar --extract --ignore-zeros --file=- --directory=/target --no-same-owner --same-permissions \
       --acls --xattrs --xattrs-include='*' --delay-directory-restore
 }
 
@@ -449,7 +450,7 @@ restore_to_staging() {
   mkdir -m 700 -- "$staging_path"
 
   if ! AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT age -d -i "$IDENTITY_FILE" "$BACKUP_DIR/$requested_name" \
-    | tar --extract --file=- --directory="$staging_path" --no-same-owner --same-permissions \
+    | tar --extract --ignore-zeros --file=- --directory="$staging_path" --no-same-owner --same-permissions \
       --acls --xattrs --xattrs-include='*' --delay-directory-restore; then
     rm -rf -- "$staging_path"
     die "The component could not be extracted to recovery staging."
