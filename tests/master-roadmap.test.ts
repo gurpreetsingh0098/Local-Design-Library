@@ -41,8 +41,8 @@ test('latest coordinator close-outs record the inspector runtime correction and 
   const checkpoint = read('docs/DEVELOPMENT-CHECKPOINT.md');
 
   assert.match(checkpoint, /P1-INSPECTOR-THUMBNAIL-FAILURE-ORDERING[\s\S]*?PR #410[\s\S]*?COMPLETED — VERIFIED[\s\S]*?15117185194d3f33d7b0c6fc93fbc16a80270e80/);
-  assert.match(checkpoint, /P6-SIDEBAR-PROJECT-TOUCH-TARGETS[\s\S]*?PR #409[\s\S]*?COMPLETED — VERIFIED[\s\S]*?32c200355c9171132257fd6f1f8e1952d43b5c34/);
-  assert.match(roadmap, /Phase 6 coarse-pointer sidebar project controls — MERGED — VERIFIED[\s\S]*?PR #409[\s\S]*?32c200355c9171132257fd6f1f8e1952d43b5c34/);
+  assert.match(checkpoint, /P6-SIDEBAR-PROJECT-TOUCH-TARGETS[\s\S]*?PR #409[\s\S]*?COMPLETED — VERIFIED[\s\S]*?6ed333a7f302bd66337dab8ae6274de324cb5d37/);
+  assert.match(roadmap, /Phase 6 coarse-pointer sidebar project controls — MERGED — VERIFIED[\s\S]*?PR #409[\s\S]*?6ed333a7f302bd66337dab8ae6274de324cb5d37/);
   assert.match(roadmap, /PR #410's test-only inspector thumbnail-failure ordering correction/);
 });
 
