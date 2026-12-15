@@ -1092,10 +1092,10 @@ export async function verifyDesktopShell(baseUrl: string): Promise<void> {
     assert.ok(expanded.documentScrollHeight <= expanded.documentClientHeight + 1, 'the outer document must not create a redundant vertical scrollbar');
     assert.ok(expanded.bodyScrollHeight <= expanded.bodyClientHeight + 1, 'the desktop body must remain viewport-locked');
     assert.equal(expanded.contentOverflowY, 'auto', 'the content pane owns vertical scrolling');
-    assert.equal(expanded.sidebar, 'rgb(244, 244, 244)');
-    assert.equal(expanded.sidebarText, 'rgb(40, 42, 48)');
-    assert.equal(expanded.brand.height, 70);
-    assert.equal(expanded.topbar.height, 70);
+    assert.equal(expanded.sidebar, 'rgb(239, 235, 229)');
+    assert.equal(expanded.sidebarText, 'rgb(42, 39, 34)');
+    assert.equal(expanded.brand.height, 72);
+    assert.equal(expanded.topbar.height, 72);
     assert.equal(expanded.brand.y, expanded.topbar.y);
     assert.ok(expanded.logo.height > 0 && expanded.logo.height <= 54);
     assert.equal(expanded.projectAction.width, 28);
@@ -1128,29 +1128,9 @@ export async function verifyDesktopShell(baseUrl: string): Promise<void> {
     assert.equal(hoveredScrollbarWidth, '6px', 'scrollbar widens only while the sidebar is hovered');
     assert.notEqual(hoveredThumb, idleThumb, 'scrollbar thumb appears on hover');
 
-    await page.evaluate(() => {
-      const nav = document.querySelector('.sidebar-nav')!;
-      const fixture = document.createElement('div');
-      fixture.className = 'sidebar-collapse-fixture';
-      fixture.innerHTML = `
-        <div class="sidebar-project-row">
-          <a class="sidebar-project-link" href="#">
-            <span class="material-symbols-outlined sidebar-project-icon">folder</span>
-            <span class="sidebar-project-name">Fixture project</span>
-          </a>
-        </div>
-        <details class="sidebar-archived-projects">
-          <summary>
-            <span class="material-symbols-outlined">archive</span>
-            <span class="sidebar-archived-label">Archived projects</span>
-            <span class="material-symbols-outlined sidebar-archived-chevron">chevron_right</span>
-          </summary>
-        </details>`;
-      nav.append(fixture);
-    });
-
     await page.locator('.sidebar-collapse-toggle').click();
     await page.waitForFunction(() =>
+      document.documentElement.dataset.sidebarCollapsed === 'true' &&
       getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns.startsWith('86px'),
       { timeout: 3000 },
     );
@@ -1160,7 +1140,17 @@ export async function verifyDesktopShell(baseUrl: string): Promise<void> {
         const box = element.getBoundingClientRect();
         return { x: box.x, right: box.right, width: box.width, height: box.height, radius: getComputedStyle(element).borderRadius };
       };
-      const iconLeft = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
+      const rail = document.querySelector('.sidebar-rail-nav')!;
+      const links = Array.from(rail.querySelectorAll<HTMLAnchorElement>('.sidebar-rail-link')).map((element) => {
+        const box = element.getBoundingClientRect();
+        return {
+          label: element.getAttribute('aria-label'),
+          href: element.getAttribute('href'),
+          current: element.getAttribute('aria-current'),
+          width: box.width,
+          height: box.height,
+        };
+      });
       return {
         sidebar: metrics('.sidebar'),
         rootCollapsed: document.documentElement.dataset.sidebarCollapsed,
@@ -1172,20 +1162,17 @@ export async function verifyDesktopShell(baseUrl: string): Promise<void> {
         collapseButton: metrics('.sidebar-collapse-toggle'),
         expanded: document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded'),
         icon: document.querySelector('.sidebar-collapse-toggle .material-symbols-outlined')?.textContent,
-        category: metrics('.category-link'),
-        project: metrics('.sidebar-project-link'),
-        archived: metrics('.sidebar-archived-projects > summary'),
-        iconLefts: [
-          iconLeft('.category-link .category-icon'),
-          iconLeft('.sidebar-project-link .sidebar-project-icon'),
-          iconLeft('.sidebar-archived-projects > summary > .material-symbols-outlined'),
-        ],
-        archiveChevron: getComputedStyle(document.querySelector('.sidebar-archived-chevron')!).display,
+        contextDisplay: getComputedStyle(document.querySelector('.sidebar-context')!).display,
+        railDisplay: getComputedStyle(rail).display,
+        railLinks: links,
       };
     });
+    assert.equal(collapsed.rootCollapsed, 'true');
     assert.equal(collapsed.expanded, 'false');
     assert.equal(collapsed.icon, 'left_panel_open');
     assert.equal(collapsed.sidebar.width, 86, 'the collapsed sidebar retains its 86px track: ' + JSON.stringify(collapsed));
+    assert.equal(collapsed.contextDisplay, 'none', 'the contextual panel is hidden while the primary rail remains');
+    assert.equal(collapsed.railDisplay, 'flex');
     assert.equal(collapsed.brandMark.width, 38);
     assert.equal(collapsed.collapseButton.width, 36);
     assert.equal(collapsed.collapseButton.height, 36);
@@ -1194,18 +1181,31 @@ export async function verifyDesktopShell(baseUrl: string): Promise<void> {
       'the collapse control does not overlap the compact Folio symbol');
     assert.ok(collapsed.collapseButton.right <= collapsed.sidebar.right,
       'the collapse control stays within the 86px sidebar');
-    for (const control of [collapsed.category, collapsed.project, collapsed.archived]) {
-      assert.equal(control.width, 40);
-      assert.equal(control.height, 40);
-      assert.equal(control.radius, '10px');
-    }
-    assert.ok(collapsed.iconLefts.every((value) => value === collapsed.iconLefts[0]),
-      'category, project and archived icons share one fixed left-aligned rail');
-    assert.equal(collapsed.archiveChevron, 'none', 'archived chevron does not distort the collapsed tile');
+    assert.deepEqual(collapsed.railLinks.map((link) => link.label), ['Library', 'Projects', 'Categories', 'Settings']);
+    assert.deepEqual(collapsed.railLinks.map((link) => link.href), ['/', '#sidebar-projects-heading', '#sidebar-categories-heading', '/settings']);
+    assert.equal(collapsed.railLinks[0].current, 'page', 'Library remains the current page in the compact rail');
+    assert.ok(collapsed.railLinks.every((link) => link.width === 44 && link.height === 44),
+      'every primary rail destination retains its 44px target');
+
+    await page.locator('[data-sidebar-rail-link="projects"]').click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.sidebarCollapsed === 'false' &&
+      getComputedStyle(document.querySelector('.sidebar-context')!).display !== 'none',
+      { timeout: 3000 },
+    );
+    assert.equal(await page.locator('#sidebar-projects-heading').isVisible(), true,
+      'Projects from the collapsed rail expands and reveals its contextual heading');
 
     await page.locator('.sidebar-collapse-toggle').click();
-    await page.waitForFunction(() => document.querySelector('.sidebar-collapse-toggle')?.getAttribute('aria-expanded') === 'true');
-    assert.equal(await page.locator('.sidebar-collapse-toggle .material-symbols-outlined').textContent(), 'left_panel_close');
+    await page.waitForFunction(() => document.documentElement.dataset.sidebarCollapsed === 'true');
+    await page.locator('[data-sidebar-rail-link="categories"]').click();
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.sidebarCollapsed === 'false' &&
+      getComputedStyle(document.querySelector('.sidebar-context')!).display !== 'none',
+      { timeout: 3000 },
+    );
+    assert.equal(await page.locator('#sidebar-categories-heading').isVisible(), true,
+      'Categories from the collapsed rail expands and reveals its contextual heading');
 
     const touchPage = await browser.newPage({
       viewport: { width: 1024, height: 768 },
