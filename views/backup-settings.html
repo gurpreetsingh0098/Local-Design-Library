@@ -221,7 +221,7 @@
           <p class="backup-field-help">Use a positive whole number of bytes.</p>
         </div>
       </div>
-      <p class="backup-field-help">Saving a policy never prunes recovery points. Each deletion requires a fresh impact preview, an explicit confirmation and a final safety check by the maintenance manager.</p>
+      <p class="backup-field-help">Saving a policy never prunes recovery points. No files are removed until you confirm each deletion. Every deletion requires a fresh impact preview and a final safety check by the maintenance manager.</p>
     </fieldset>
     <div class="backup-history-actions">
       <button class="backup-button" type="submit" formaction="{{ retentionPreviewAction or '/settings/backups/retention/preview' }}" formmethod="post" formnovalidate>Preview retention impact</button>

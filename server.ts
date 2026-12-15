@@ -866,7 +866,7 @@ function retentionPreviewView(
 
 function parseOptionalFormInteger(value: unknown): number | undefined {
   if (value === undefined || value === null || value === '') return undefined;
-  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return Number.NaN;
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return Number.NaN;
   return Number(value);
 }
 
