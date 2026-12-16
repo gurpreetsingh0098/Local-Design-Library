@@ -86,6 +86,20 @@ test('Phase 5 uses automated acceptance and Phase 6 is not blocked by human sign
   assert.match(agents, /Human review is not a routine gate/);
   assert.doesNotMatch(roadmap, /Do not begin Phase 6 before.*manual/i);
   assert.match(roadmap, /Cross-phase QA tranche/);
+  assert.match(roadmap, /PR #420[\\s\\S]*squash-merged into main as `80fea6b6a9999f5c7028488a5edaa0e7679a2e07`/);
+});
+
+test("Folio Warm Workspace merge is recorded and Backup Manager remains the next coordinator priority", () => {
+  const checkpoint = read("docs/DEVELOPMENT-CHECKPOINT.md");
+  const roadmap = read("docs/roadmap/MASTER-ROADMAP.md");
+  const errors = read("docs/development/recurring-errors.md");
+  assert.match(checkpoint, /Latest verified main:\\s*`80fea6b6a9999f5c7028488a5edaa0e7679a2e07`/);
+  assert.match(checkpoint, /P1-FOLIO-WARM-WORKSPACE[^\\n]*COMPLETED — MERGED AND VERIFIED/);
+  assert.match(checkpoint, /Backup Manager umbrella PR #412[\\s\\S]*#378\\/#380\\/#381/);
+  assert.match(roadmap, /PR #420[^\\n]*squash-merged into main/);
+  assert.match(roadmap, /Current active execution — Backup Manager \\/ Phase 4 data durability and recovery/);
+  assert.match(errors, /Resolved and squash-merged via PR #420/);
+  assert.doesNotMatch(checkpoint, /PR #420[^\\n]*DRAFT/);
 });
 
 test('approved Phase 6 visual plans follow the colour-swatch-first priority', () => {
